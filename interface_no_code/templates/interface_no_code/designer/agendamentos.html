@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block titulo %}Tarefas Rotineiras — {{ template.name }}{% endblock %}
+{% block header_titulo %}Designer · Tarefas rotineiras do agente{% endblock %}
+{% block conteudo %}
+<div class="card__titulo" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-5);">
+    <h1 style="margin:0;">Tarefas Rotineiras: {{ template.name }}</h1>
+    <div style="display:flex; gap: var(--space-3);">
+        <a class="botao botao--claro" href="{% url 'interface_no_code:auditoria_agente' template.id %}">Auditoria</a>
+        <a class="botao botao--claro" href="{% url 'interface_no_code:designer' %}">← Designer</a>
+    </div>
+</div>
+
+<section class="card" style="margin-bottom: var(--space-5);">
+    <h2>➕ Nova tarefa rotineira</h2>
+    <form method="post" action="{% url 'interface_no_code:agendamento_novo' template.id %}">
+        {% csrf_token %}
+        <div class="campo">
+            <label for="nome">Nome da tarefa</label>
+            <input id="nome" name="nome" placeholder="Ex: Resumo diário de vendas" required>
+        </div>
+
+        <fieldset style="border:none; margin:0 0 var(--space-3); padding:0;">
+            <legend style="font-weight:600; margin-bottom: var(--space-2);">Quando essa tarefa é disparada?</legend>
+            <label style="display:block; margin-bottom: var(--space-2);">
+                <input type="radio" name="gatilho_tipo" value="CRON" checked onchange="alternarGatilho(this.value)">
+                ⏰ Temporizador — em dias e horários definidos
+            </label>
+            <label style="display:block; margin-bottom: var(--space-2);">
+                <input type="radio" name="gatilho_tipo" value="EMAIL" onchange="alternarGatilho(this.value)">
+                📧 Novo e-mail recebido — dispara quando chega um e-mail
+            </label>
+            <label style="display:block; margin-bottom: var(--space-2);">
+                <input type="radio" name="gatilho_tipo" value="WEBHOOK" onchange="alternarGatilho(this.value)">
+                🌐 Chamada HTTP (webhook) — dispara por uma chamada externa
+            </label>
+            <label style="display:block; margin-bottom: var(--space-2);">
+                <input type="radio" name="gatilho_tipo" value="MANUAL" onchange="alternarGatilho(this.value)">
+                🖐 Apenas manual — só executa quando você clicar em "Executar agora"
+            </label>
+        </fieldset>
+
+        <div id="bloco-temporizador">
+            <div class="campo">
+                <label>Dias da semana</label>
+                <div style="display:flex; gap: var(--space-2); flex-wrap: wrap;">
+                    {% for valor, nome in Agendamento.DIAS_SEMANA %}
+                    <label class="dia-semana">
+                        <input type="checkbox" name="dias_semana" value="{{ valor }}"
+                               {% if forloop.counter <= 5 %}checked{% endif %}> {{ nome }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div style="display:flex; gap: var(--space-3); align-items:end;">
+                <label>Hora
+                    <select name="hora">
+                        {% for h in horas %}
+                        <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ h|stringformat:"02d" }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>Minuto
+                    <select name="minuto">
+                        {% for m in minutos %}
+                        <option value="{{ m }}" {% if m == 0 %}selected{% endif %}>{{ m|stringformat:"02d" }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+        </div>
+
+        <div id="bloco-email" style="display:none;">
+            <div style="display:flex; gap: var(--space-3);">
+                <div class="campo" style="flex:1;">
+                    <label for="remetente_contem">Só disparar se o remetente contém (opcional)</label>
+                    <input id="remetente_contem" name="remetente_contem" placeholder="Ex: @fornecedor.com">
+                </div>
+                <div class="campo" style="flex:1;">
+                    <label for="assunto_contem">Só disparar se o assunto contém (opcional)</label>
+                    <input id="assunto_contem" name="assunto_contem" placeholder="Ex: Fatura">
+                </div>
+            </div>
+        </div>
+
+        <div id="bloco-webhook" style="display:none;">
+            <div class="campo">
+                <label for="url_webhook">URL do webhook (identificador da chamada)</label>
+                <input id="url_webhook" name="url_webhook" placeholder="Ex: /webhook/nova-pedido/">
+            </div>
+        </div>
+
+        <div class="campo">
+            <label for="prompt">Tarefa (instrução para a sessão)</label>
+            <input id="prompt" name="prompt" placeholder="Ex: Reúna as vendas de ontem e entregue um resumo.">
+        </div>
+        <button class="botao" type="submit">Criar tarefa</button>
+    </form>
+</section>
+
+<script>
+function alternarGatilho(valor) {
+    document.getElementById('bloco-temporizador').style.display = valor === 'CRON' ? '' : 'none';
+    document.getElementById('bloco-email').style.display = valor === 'EMAIL' ? '' : 'none';
+    document.getElementById('bloco-webhook').style.display = valor === 'WEBHOOK' ? '' : 'none';
+}
+</script>
+
+<section class="card">
+    <h2>🗓 Tarefas rotineiras</h2>
+    <div class="tabela-wrapper">
+        <table class="tabela">
+            <thead><tr><th>Tarefa</th><th>Disparo</th><th>Próxima execução</th><th>Última execução</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>
+                {% for ag in agendamentos %}
+                <tr>
+                    <td>
+                        <strong>{{ ag.nome }}</strong>
+                        <br><span class="meta">{{ ag.get_gatilho_tipo_display }}</span>
+                    </td>
+                    <td>{{ ag.descricao_disparo }}{% if ag.gatilho_config and ag.gatilho_tipo == 'EMAIL' %}<br><span class="meta">{{ ag.gatilho_config.remetente_contem|default:"qualquer remetente" }} · {{ ag.gatilho_config.assunto_contem|default:"qualquer assunto" }}</span>{% endif %}</td>
+                    <td>{{ ag.next_run_at|default:"—" }}</td>
+                    <td>{{ ag.last_run_at|default:"—" }}</td>
+                    <td>{% if ag.is_active %}<span class="status status-OK">ativo</span>{% else %}<span class="status status-FAILED">pausado</span>{% endif %}</td>
+                    <td style="white-space: nowrap;">
+                        <a class="botao botao--claro botao--sm" href="{% url 'interface_no_code:agendamento_status' template.id ag.id %}">
+                            {{ ag.is_active|yesno:"Pausar,Ativar" }}
+                        </a>
+                        <a class="botao botao--azul botao--sm" href="{% url 'interface_no_code:agendamento_executar' template.id ag.id %}">Executar agora</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="meta" style="text-align:center;">Nenhuma tarefa rotineira criada ainda.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card" style="margin-top: var(--space-5);">
+    <h2>📜 Histórico de execuções</h2>
+    <div class="tabela-wrapper">
+        <table class="tabela">
+            <thead><tr><th>Iniciada em</th><th>Tarefa</th><th>Status</th><th>Sessão</th><th>Resultado</th></tr></thead>
+            <tbody>
+                {% for ag in agendamentos %}
+                    {% for ex in ag.execucoes.all %}
+                    <tr>
+                        <td class="meta">{{ ex.iniciada_em }}</td>
+                        <td><strong>{{ ex.agendamento.nome }}</strong></td>
+                        <td><span class="status status-{{ ex.status }}">{{ ex.status }}</span></td>
+                        <td class="meta">{{ ex.session_id|default:"—"|slice:":8" }}</td>
+                        <td class="meta">{{ ex.resultado|truncatechars:80 }}</td>
+                    </tr>
+                    {% empty %}
+                    {% if forloop.first %}
+                    <tr><td colspan="5" class="meta" style="text-align:center;">Nenhuma execução registrada.</td></tr>
+                    {% endif %}
+                    {% endfor %}
+                {% empty %}
+                <tr><td colspan="5" class="meta" style="text-align:center;">Nenhuma execução registrada.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

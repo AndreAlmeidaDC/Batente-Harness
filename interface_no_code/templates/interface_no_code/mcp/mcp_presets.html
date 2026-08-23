@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Presets MCP — Sovereign AI{% endblock %}
+{% block header_titulo %}Biblioteca de MCPs Populares{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Presets de MCP Populares</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Selecione um preset para instalar automaticamente no seu departamento.</p>
+    </div>
+    <a class="px-5 py-2.5 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors flex items-center gap-1" href="{% url 'interface_no_code:mcp_lista' %}">
+        ← Voltar aos MCPs
+    </a>
+</div>
+
+{% for categoria, presets in por_categoria.items %}
+<div class="mb-8">
+    <h3 class="font-headline-md text-lg font-bold text-on-surface mb-4 border-b border-border-muted pb-2">{{ categoria }}</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for preset in presets %}
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-[0_4px_20px_rgba(15,23,42,0.02)] flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.05)] transition-all">
+            <div>
+                <div class="text-3xl mb-2">{{ preset.icon }}</div>
+                <h4 class="font-bold text-on-surface text-base mb-1">{{ preset.nome }}</h4>
+                <p class="text-xs text-on-surface-variant mb-3 line-clamp-2">{{ preset.descricao }}</p>
+                <div class="flex items-center gap-2 text-[11px] font-semibold text-on-primary-container">
+                    <span class="px-2 py-0.5 rounded bg-surface-container-high">{{ preset.get_transport_type_display }}</span>
+                    {% if preset.requires_api_key %}<span class="px-2 py-0.5 rounded bg-warning-amber/10 text-warning-amber">Requer API Key</span>{% endif %}
+                </div>
+            </div>
+            <div class="pt-4 mt-4 border-t border-border-muted flex justify-between items-center">
+                {% if preset.nome in instalados %}
+                <span class="text-xs font-bold text-success-vibrant flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">check_circle</span> Instalado
+                </span>
+                {% else %}
+                <form method="post" action="{% url 'interface_no_code:mcp_instalar_preset' preset.id %}" class="w-full">
+                    {% csrf_token %}
+                    <button class="w-full py-2 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors" type="submit">Instalar Preset</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% empty %}
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center text-on-surface-variant text-sm">
+    Nenhum preset de MCP disponível no momento.
+</div>
+{% endfor %}
+{% endblock %}

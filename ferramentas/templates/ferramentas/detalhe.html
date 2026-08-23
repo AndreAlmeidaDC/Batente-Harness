@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block titulo %}{{ tool.nome }}{% endblock %}
+{% block header_titulo %}Ferramentas - {{ tool.nome }}{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-3xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <div class="flex justify-between items-start mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center">
+                    <span class="material-symbols-outlined text-2xl">http</span>
+                </div>
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-on-surface m-0">{{ tool.nome }}</h2>
+                    <p class="text-xs text-on-surface-variant mt-0.5">{{ tool.descricao|default:"Sem descricao" }}</p>
+                </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-full text-xs font-bold {% if tool.is_active %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                {% if tool.is_active %}ATIVO{% else %}INATIVO{% endif %}
+            </span>
+        </div>
+
+        <div class="flex gap-2">
+            <form method="post" action="{% url 'ferramentas:ferramenta_toggle' tool.id %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors">
+                    {% if tool.is_active %}Desativar{% else %}Ativar{% endif %}
+                </button>
+            </form>
+            <a href="{% url 'ferramentas:ferramenta_editar' tool.id %}" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors">
+                Editar
+            </a>
+            <form method="post" action="{% url 'ferramentas:ferramenta_deletar' tool.id %}" class="inline"
+                  onsubmit="return confirm('Tem certeza que deseja remover esta tool?')">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-danger-soft text-danger-bold hover:bg-danger-bold/10 transition-colors">
+                    Remover
+                </button>
+            </form>
+            <a href="{% url 'ferramentas:lista' %}" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors ml-auto flex items-center gap-1">
+                <span class="material-symbols-outlined text-base">arrow_back</span> Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- Configuracao -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-primary">settings</span>
+            Endpoint
+        </h3>
+        <dl class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Metodo</dt>
+                <dd class="mt-0.5">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if tool.method == 'GET' %}bg-success-vibrant/10 text-success-vibrant{% elif tool.method == 'POST' %}bg-primary/10 text-primary{% elif tool.method == 'DELETE' %}bg-danger-soft text-danger-bold{% else %}bg-warning-amber/15 text-warning-amber{% endif %}">
+                        {{ tool.method }}
+                    </span>
+                </dd>
+            </div>
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Autenticacao</dt>
+                <dd class="text-on-surface font-bold mt-0.5">{{ tool.get_auth_type_display }}</dd>
+            </div>
+            <div class="col-span-2">
+                <dt class="text-xs text-on-surface-variant font-semibold">URL</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5 bg-surface-container-high rounded-lg p-2 break-all">{{ tool.url }}</dd>
+            </div>
+            {% if tool.headers %}
+            <div class="col-span-2">
+                <dt class="text-xs text-on-surface-variant font-semibold">Headers</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5 bg-surface-container-high rounded-lg p-2">{{ tool.headers }}</dd>
+            </div>
+            {% endif %}
+            {% if tool.body_template %}
+            <div class="col-span-2">
+                <dt class="text-xs text-on-surface-variant font-semibold">Body Template</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5 bg-surface-container-high rounded-lg p-2 whitespace-pre-wrap">{{ tool.body_template }}</dd>
+            </div>
+            {% endif %}
+            {% if tool.response_mapping %}
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">JSONPath Resposta</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5">{{ tool.response_mapping }}</dd>
+            </div>
+            {% endif %}
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Requer aprovacao</dt>
+                <dd class="text-on-surface font-bold mt-0.5">{% if tool.requer_aprovacao %}Sim{% else %}Nao{% endif %}</dd>
+            </div>
+        </dl>
+    </div>
+
+    <!-- Autenticacao -->
+    {% if tool.auth_type != "none" %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-warning-amber">key</span>
+            Autenticacao
+        </h3>
+        <dl class="grid grid-cols-3 gap-4 text-sm">
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Tipo</dt>
+                <dd class="text-on-surface font-bold mt-0.5">{{ tool.get_auth_type_display }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Header</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5">{{ tool.auth_header }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Prefixo</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5">{{ tool.auth_prefix }}</dd>
+            </div>
+        </dl>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

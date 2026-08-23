@@ -1,0 +1,16 @@
+{"ts": "2026-08-22T00:00:00Z", "action": "feature_started", "feature_id": "004", "short_name": "mcp-hub"}
+{"ts": "2026-08-22T00:01:00Z", "action": "stage_completed", "stage": "requirements"}
+{"ts": "2026-08-22T00:02:00Z", "action": "stage_completed", "stage": "plan"}
+{"ts": "2026-08-22T00:03:00Z", "action": "stage_completed", "stage": "to-do"}
+{"ts": "2026-08-22T00:04:00Z", "action": "stage_started", "stage": "coding"}
+{"ts": "2026-08-22T12:00:00Z", "action": "task_completed", "task_id": "T101-T104", "detail": "mcp_hub app structure, models, migration, INSTALLED_APPS"}
+{"ts": "2026-08-22T12:01:00Z", "action": "task_completed", "task_id": "T105-T106", "detail": "mcp_hub services: connector.py, bridge.py, credentials.py"}
+{"ts": "2026-08-22T12:02:00Z", "action": "task_completed", "task_id": "T123-T129", "detail": "mcp_hub forms.py + views.py (lista, form, instalar, ativar, detalhe, toggle, testar, rotacionar)"}
+{"ts": "2026-08-22T12:03:00Z", "action": "task_completed", "task_id": "T130-T132", "detail": "mcp_hub/urls.py (9 rotas) + harness_base_pme/urls.py updated + interface_no_code MCP routes removed"}
+{"ts": "2026-08-22T12:04:00Z", "action": "task_completed", "task_id": "T150-T159", "detail": "Imports updated: views_designer, views_config, views, forms, test_gestao, test_bridge_mcp, seed_mcp_presets. M2M AgentTemplate retargeted to mcp_hub.McpServerConnector. Migration 0011 applied."}
+{"ts": "2026-08-22T12:05:00Z", "action": "task_completed", "task_id": "sidebar", "detail": "Sidebar MCP -> MCP Hub. Configuracoes link updated."}
+{"ts": "2026-08-22T12:06:00Z", "action": "tests_passed", "count": 91, "detail": "ferramentas/tests + interface_no_code/tests + billing_byok/tests all green"}
+{"ts": "2026-08-22T13:00:00Z", "action": "task_completed", "task_id": "T135-T139", "detail": "Templates mcp_hub: mcp_lista.html, mcp_form.html, mcp_ativar.html, mcp_detalhe.html, mcp_rotacionar.html"}
+{"ts": "2026-08-22T13:01:00Z", "action": "task_completed", "task_id": "T142-T149", "detail": "mcp_hub/tests: test_models.py (11), test_views.py (14), test_services.py (9) = 34 tests"}
+{"ts": "2026-08-22T13:02:00Z", "action": "tests_passed", "count": 125, "detail": "Full suite: ferramentas + billing_byok + interface_no_code + mcp_hub all green"}
+{"ts": "2026-08-22T14:00:00Z", "action": "stage_completed", "stage": "coding"}

@@ -1,0 +1,329 @@
+"""Runtime ``react_loop`` real com ToolNode, allowlist e gates de aprovação.
+
+Executa o ciclo Perceber → Planejar → Agir → Observar usando um chat model
+LangChain com ``bind_tools`` + ``ToolNode``. Ferramentas vêm do ToolBus
+(allowlist imposta) e dos servidores MCP vinculados ao agente. Ações
+mutáveis (ex.: ``comm_skill``) passam por gate de aprovação humana via
+``interrupt()``, com retomada por ``Command(resume=...)``.
+
+Sem chave de API configurada, a construção do modelo falha com
+``RoteamentoError`` — a UI avisa e a sessão não é criada.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from typing import Annotated
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.types import Command, interrupt
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+from agente_runtime.grafo.checkpointer import configuracao_thread, obter_checkpointer
+from agente_runtime.grafo.modelo import construir_chat_model
+from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
+from typing_extensions import TypedDict
+
+logger = logging.getLogger(__name__)
+
+
+class EstadoReact(TypedDict):
+    """Estado persistido do grafo react (com reducer de mensagens)."""
+
+    messages: Annotated[list, add_messages]
+    session_id: str
+    tenant_id: str
+    department_id: str | None
+    employee_id: str
+    current_turn: int
+    max_turns: int
+    accumulated_cost: float
+    status: str
+    pending_approval: bool
+    aprovacao: dict | None
+
+
+class RuntimeReact:
+    """Executa sessões com o react_loop real (LLM + ToolNode + gates)."""
+
+    def __init__(self, roteador=None, model_builder=None):
+        self.roteador = roteador or RoteadorLLM()
+        self.model_builder = model_builder or construir_chat_model
+
+    # -- grafo --------------------------------------------------------------
+
+    def construir_grafo(self, tools):
+        def _agente(estado):
+            """Chama o LLM com as ferramentas vinculadas e registra o uso."""
+            try:
+                modelo = self.model_builder(estado["tenant_id"], tools=tools)
+            except RoteamentoError as exc:
+                logger.warning("Sem modelo para a sessão %s: %s", estado["session_id"], exc)
+                return {"status": "FAILED", "aprovacao": {"erro": str(exc)}}
+            inicio = time.monotonic()
+            try:
+                resposta = modelo.invoke(list(estado["messages"]))
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Falha na chamada de LLM: %s", exc)
+                return {"status": "FAILED", "aprovacao": {"erro": str(exc)}}
+            duracao_ms = int((time.monotonic() - inicio) * 1000)
+            self._registrar_uso(estado, resposta, duracao_ms)
+            return {
+                "messages": [resposta],
+                "current_turn": estado["current_turn"] + 1,
+                "status": "RUNNING",
+            }
+
+        def _decidir(estado):
+            """Rota para o gate de aprovação (tools) ou encerra o loop."""
+            ultima = estado["messages"][-1]
+            tem_tools = bool(getattr(ultima, "tool_calls", None))
+            if tem_tools and estado["current_turn"] < estado["max_turns"]:
+                return "gate"
+            return END
+
+        def _gate(estado):
+            """Interrompe em aprovação humana quando uma tool mutável é chamada."""
+            ultima = estado["messages"][-1]
+            chamadas = list(getattr(ultima, "tool_calls", None) or [])
+            exigidas = [
+                c for c in chamadas if _requer_aprovacao(c.get("name", ""))
+            ]
+            if not exigidas:
+                return {"aprovacao": None}
+            decisao = interrupt(
+                {
+                    "tipo": "aprovacao",
+                    "session_id": estado["session_id"],
+                    "turn": estado["current_turn"],
+                    "descricao": (
+                        "Ações mutáveis solicitadas: "
+                        + ", ".join(c["name"] for c in exigidas)
+                    ),
+                }
+            )
+            if not decisao.get("aprovado"):
+                negadas = {c["name"] for c in exigidas}
+                permitidas = [c for c in chamadas if c.get("name") not in negadas]
+                revisada = AIMessage(
+                    content=ultima.content or "",
+                    tool_calls=permitidas,
+                    id=ultima.id,
+                )
+                return {"messages": [revisada], "aprovacao": decisao}
+            return {"aprovacao": decisao}
+
+        def _ferramenta(estado):
+            """Executa as tool_calls inline na thread principal (auditoria Django)."""
+            ultima = estado["messages"][-1]
+            chamadas = list(getattr(ultima, "tool_calls", None) or [])
+            por_nome = {t.name: t for t in tools}
+            respostas = []
+            for chamada in chamadas:
+                nome = chamada.get("name", "")
+                args = chamada.get("args", {})
+                id_chamada = chamada.get("id", f"call_{uuid.uuid4().hex[:12]}")
+                ferramenta = por_nome.get(nome)
+                if ferramenta is None:
+                    conteudo = f"Ferramenta não encontrada: {nome}"
+                else:
+                    try:
+                        resultado = ferramenta.invoke(args)
+                        conteudo = resultado if isinstance(resultado, str) else str(resultado)
+                    except Exception as exc:  # noqa: BLE001
+                        conteudo = f"Erro ao executar {nome}: {exc}"
+                respostas.append(
+                    ToolMessage(content=conteudo, tool_call_id=id_chamada, name=nome)
+                )
+            return {"messages": respostas}
+
+        def _apos_gate(estado):
+            """Após o gate: ferramenta se aprovado/desnecessário, fim se rejeitado."""
+            decisao = estado.get("aprovacao") or {}
+            if decisao and not decisao.get("aprovado"):
+                return END
+            return "ferramenta"
+
+        builder = StateGraph(EstadoReact)
+        builder.add_node("agente", _agente)
+        builder.add_node("gate", _gate)
+        builder.add_node("ferramenta", _ferramenta)
+        builder.add_edge(START, "agente")
+        builder.add_conditional_edges("agente", _decidir, {"gate": "gate", END: END})
+        builder.add_conditional_edges("gate", _apos_gate, {"ferramenta": "ferramenta", END: END})
+        builder.add_edge("ferramenta", "agente")
+        return builder.compile(checkpointer=obter_checkpointer())
+
+    # -- orquestração ---------------------------------------------------------
+
+    def rodar(self, sessao, mensagem_inicial: str):
+        """Inicia (ou continua) uma sessão react com uma mensagem do usuário."""
+        from agente_runtime.ferramentas import montar_tools
+
+        contexto = self._contexto(sessao)
+        tools = montar_tools(sessao.agent_template, contexto)
+        estado = self._estado_inicial(sessao, mensagem_inicial)
+        grafo = self.construir_grafo(tools)
+        config = configuracao_thread(str(sessao.id))
+        resultado = grafo.invoke(estado, config=config)
+        return self._persistir(sessao, resultado)
+
+    def retomar(self, sessao, decisao: dict):
+        """Retoma uma sessão congelada em aprovação com a decisão humana."""
+        from agente_runtime.ferramentas import montar_tools
+
+        contexto = self._contexto(sessao)
+        tools = montar_tools(sessao.agent_template, contexto)
+        grafo = self.construir_grafo(tools)
+        config = configuracao_thread(str(sessao.id))
+        resultado = grafo.invoke(Command(resume=decisao), config=config)
+        return self._persistir(sessao, resultado)
+
+    # -- estado ---------------------------------------------------------------
+
+    def _contexto(self, sessao):
+        departamento = sessao.employee.department if sessao.employee else sessao.agent_template.department
+        return {
+            "session": sessao,
+            "session_id": str(sessao.id),
+            "turn": sessao.current_turn,
+            "tenant_id": str(departamento.tenant_id),
+            "department_id": str(departamento.id),
+            "employee_id": str(sessao.employee_id) if sessao.employee_id else "",
+        }
+
+    def _estado_inicial(self, sessao, mensagem_inicial):
+        estado = dict(sessao.state_data or {})
+        mensagens = list(estado.pop("messages", [])) if isinstance(estado.get("messages"), list) else []
+        objetos = [_para_mensagem(m) for m in mensagens if isinstance(m, dict)]
+        objetos.append(HumanMessage(content=mensagem_inicial))
+        departamento = sessao.employee.department if sessao.employee else sessao.agent_template.department
+        estado.update(
+            {
+                "session_id": str(sessao.id),
+                "tenant_id": str(departamento.tenant_id),
+                "department_id": str(departamento.id),
+                "employee_id": str(sessao.employee_id) if sessao.employee_id else "",
+                "messages": objetos,
+                "current_turn": sessao.current_turn,
+                "max_turns": sessao.max_turns,
+                "accumulated_cost": float(sessao.accumulated_cost),
+                "status": "RUNNING",
+                "pending_approval": False,
+                "aprovacao": None,
+            }
+        )
+        return estado
+
+    def _persistir(self, sessao, resultado):
+        from django.utils import timezone
+
+        if "__interrupt__" in resultado:
+            sessao.status = "WAITING_FOR_APPROVAL"
+            sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
+            sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
+            dados = {k: v for k, v in resultado.items() if k != "__interrupt__"}
+            sessao.state_data = _serializar_estado(dados)
+            sessao.save(
+                update_fields=["status", "current_turn", "accumulated_cost", "state_data"]
+            )
+            logger.info("Sessão %s congelada para aprovação no turno %s", sessao.id, sessao.current_turn)
+            return sessao.state_data
+
+        sessao.status = resultado.get("status", "COMPLETED")
+        if sessao.status == "RUNNING":
+            sessao.status = "COMPLETED"
+        sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
+        sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
+        sessao.state_data = _serializar_estado(resultado)
+        sessao.finished_at = (
+            None if sessao.status == "RUNNING" else sessao.finished_at or timezone.now()
+        )
+        sessao.save(
+            update_fields=["status", "current_turn", "accumulated_cost", "state_data", "finished_at"]
+        )
+        logger.info(
+            "Sessão %s finalizada com status %s no turno %s (custo %.6f)",
+            sessao.id, sessao.status, sessao.current_turn, sessao.accumulated_cost,
+        )
+        return sessao.state_data
+
+    # -- auditoria -------------------------------------------------------------
+
+    def _registrar_uso(self, estado, resposta, duracao_ms):
+        from agente_runtime.auditoria.registro import registrar_uso_llm
+        from agente_runtime.models import AgentSession
+
+        try:
+            sessao = AgentSession.objects.get(pk=estado["session_id"])
+        except AgentSession.DoesNotExist:
+            return
+        uso = getattr(resposta, "usage_metadata", None) or {}
+        provider, config = self.roteador.resolver_provedor(estado["tenant_id"])
+        modelo = config.byok_model_name if config else (provider or "desconhecido")
+        registrar_uso_llm(
+            session=sessao,
+            turn=estado["current_turn"],
+            no="agente",
+            tenant_id=estado["tenant_id"],
+            department_id=estado.get("department_id"),
+            provider=provider or "desconhecido",
+            modelo=modelo or provider or "desconhecido",
+            prompt_tokens=uso.get("input_tokens", 0),
+            completion_tokens=uso.get("output_tokens", 0),
+            custo=_estimar_custo(uso),
+            detalhe={"duracao_ms": duracao_ms},
+        )
+        _debitar(sessao, _estimar_custo(uso))
+
+
+def _requer_aprovacao(nome: str) -> bool:
+    from ferramentas.toolbus import FerramentaNaoEncontrada, obter_ferramenta
+
+    try:
+        spec = obter_ferramenta(nome)
+    except FerramentaNaoEncontrada:
+        return False
+    return spec.requer_aprovacao
+
+
+def _estimar_custo(uso: dict) -> float:
+    prompt = uso.get("input_tokens", 0)
+    output = uso.get("output_tokens", 0)
+    return (prompt / 1_000_000) * 3 + (output / 1_000_000) * 15
+
+
+def _debitar(sessao, custo: float) -> None:
+    """Debita o custo na sessão convertendo para Decimal (campo DecimalField)."""
+    from decimal import Decimal
+
+    sessao.debitar_custo(Decimal(str(custo)))
+
+
+def _para_mensagem(objeto):
+    """Converte um dict de mensagem persistida em objeto LangChain."""
+    if isinstance(objeto, dict):
+        role = objeto.get("role")
+        if role == "assistant":
+            return AIMessage(content=objeto.get("content", ""))
+        if role == "tool":
+            return ToolMessage(content=objeto.get("content", ""), tool_call_id=objeto.get("id", "0"))
+        return HumanMessage(content=objeto.get("content", ""))
+    return objeto
+
+
+def _serializar_estado(estado: dict) -> dict:
+    """Serializa as mensagens para JSON (estado persistido)."""
+    dados = dict(estado)
+    dados["messages"] = [
+        {
+            "role": "assistant" if m.type == "ai" else ("tool" if m.type == "tool" else "user"),
+            "content": getattr(m, "content", ""),
+            "id": getattr(m, "tool_call_id", "") if m.type == "tool" else str(id(m)),
+        }
+        for m in dados.get("messages", [])
+    ]
+    return dados

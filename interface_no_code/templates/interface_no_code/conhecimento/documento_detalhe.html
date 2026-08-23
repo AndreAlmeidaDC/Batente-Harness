@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}{{ documento.document_name }} — Conhecimento{% endblock %}
+{% block header_titulo %}Conhecimento · {{ documento.document_name }}{% endblock %}
+{% block conteudo %}
+<div class="card">
+    <h1>{{ documento.document_name }}</h1>
+    <p class="meta">Status: 
+        {% if documento.status == 'INDEXED' %}<span class="status status-COMPLETED">Indexado</span>
+        {% elif documento.status == 'FAILED' %}<span class="status status-FAILED">Falhou</span>
+        {% else %}<span class="status status-PENDING">Pendente</span>{% endif %}
+        · {{ documento.chunk_total }} chunks · {{ documento.created_at|date:"d/m/Y H:i" }}
+    </p>
+    {% if documento.erro %}<div class="alerta">{{ documento.erro }}</div>{% endif %}
+    <a class="botao botao--claro botao--sm" href="{% url 'interface_no_code:conhecimento' %}">← Voltar</a>
+</div>
+
+<h2>Chunks indexados</h2>
+<div class="lista">
+    {% for chunk in chunks %}
+    <div class="card" style="margin-bottom: var(--space-4);">
+        <div class="card__titulo"><h3>Chunk {{ chunk.chunk_index }}</h3><span class="meta">{{ chunk.created_at|date:"d/m/Y" }}</span></div>
+        <pre style="white-space: pre-wrap; max-height: 200px; overflow-y: auto;">{{ chunk.content|truncatechars:600 }}</pre>
+        <div class="meta">Chroma: {{ chunk.chroma_id|truncatechars:24 }}</div>
+    </div>
+    {% empty %}
+    <div class="card">Nenhum chunk gerado (a indexação pode ter falhado ou ainda estar pendente).</div>
+    {% endfor %}
+</div>
+{% endblock %}

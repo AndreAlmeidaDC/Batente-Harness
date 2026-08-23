@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Faturas — Sovereign AI{% endblock %}
+{% block header_titulo %}Billing · Faturas{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Histórico de Faturas</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Consulte detalhamento financeiro por período do workspace.</p>
+    </div>
+</div>
+
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-border-muted text-xs font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                    <th class="p-3">Período</th>
+                    <th class="p-3">Valor Base</th>
+                    <th class="p-3">Uso Extra</th>
+                    <th class="p-3">Total</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-right">Ação</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for fatura in faturas %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-3 font-semibold text-on-surface">
+                        {{ fatura.billing_period_start|date:"d/m/Y" }} → {{ fatura.billing_period_end|date:"d/m/Y" }}
+                    </td>
+                    <td class="p-3 text-xs font-mono">{{ fatura.base_amount }}</td>
+                    <td class="p-3 text-xs font-mono">{{ fatura.usage_amount }}</td>
+                    <td class="p-3 font-mono font-bold text-on-surface">{{ fatura.total_amount }}</td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if fatura.is_paid %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-warning-amber/10 text-warning-amber{% endif %}">
+                            {% if fatura.is_paid %}Paga{% else %}Em aberto{% endif %}
+                        </span>
+                    </td>
+                    <td class="p-3 text-right">
+                        <a class="text-xs font-semibold text-primary hover:underline" href="{% url 'interface_no_code:fatura_detalhe' fatura.id %}">Detalhes</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="p-8 text-center text-on-surface-variant text-xs">
+                        Nenhuma fatura gerada para este workspace.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

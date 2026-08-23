@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Planos — Billing{% endblock %}
+{% block header_titulo %}Billing · Planos{% endblock %}
+{% block conteudo %}
+<h1>Planos de assinatura</h1>
+<div class="card-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-5);">
+    {% for plano in planos %}
+    <div class="card" style="margin: 0; {% if config.plan_id == plano.id %}border: 2px solid var(--accent-green);{% endif %}">
+        <h3>{{ plano.name }}</h3>
+        <div class="kpi__valor">{{ plano.price_monthly }} <span class="meta" style="font-size: var(--text-sm);">/mês</span></div>
+        <ul class="lista" style="margin-top: var(--space-4);">
+            <li class="lista__item">{{ plano.max_departments }} departamento(s)</li>
+            <li class="lista__item">{{ plano.max_agents_per_dept }} agente(s) por departamento</li>
+            <li class="lista__item">{{ plano.max_monthly_tokens }} tokens/mês</li>
+            <li class="lista__item">{% if plano.allow_custom_llm_provider %}✓{% else %}✗{% endif %} LLM próprio (BYOK)</li>
+            <li class="lista__item">{% if plano.allow_external_mcp %}✓{% else %}✗{% endif %} MCP externo</li>
+        </ul>
+        {% if config.plan_id == plano.id %}
+        <span class="status status-COMPLETED">Plano atual</span>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="card">Nenhum plano cadastrado ainda.</div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard — Sovereign AI{% endblock %}
+{% block header_titulo %}Dashboard{% endblock %}
+{% block conteudo %}
+<!-- Welcome Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Visão Geral da Operação</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Acompanhe o desempenho dos seus agentes soberanos hoje.</p>
+    </div>
+    <a href="{% url 'interface_no_code:criar_agente_wizard' %}" class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text text-button-text hover:bg-surface-deep transition-colors flex items-center gap-2 shadow-sm">
+        <span class="material-symbols-outlined">add</span>
+        Novo Agente
+    </a>
+</div>
+
+<!-- KPI Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+    <!-- KPI 1: Sessões Ativas -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)] flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.05)] transition-shadow">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-10 h-10 bg-secondary-fixed rounded-lg flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-secondary-fixed">forum</span>
+            </div>
+            <span class="bg-surface-container-high text-on-surface-variant px-2 py-1 rounded text-xs font-medium flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-success-vibrant"></span>
+                Em tempo real
+            </span>
+        </div>
+        <div>
+            <p class="font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Sessões Ativas</p>
+            <div class="flex items-baseline gap-2">
+                <h3 class="font-headline-lg text-headline-lg text-on-surface m-0">{{ sessoes }}</h3>
+                <span class="text-success-vibrant text-sm font-medium flex items-center">
+                    <span class="material-symbols-outlined text-[16px]">trending_up</span> +12%
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 2: Agentes Ativos -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)] flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.05)] transition-shadow">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-10 h-10 bg-primary-fixed rounded-lg flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-primary-fixed">smart_toy</span>
+            </div>
+            <span class="text-on-surface-variant text-xs font-medium">Cadastrados</span>
+        </div>
+        <div>
+            <p class="font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Agentes no Departamento</p>
+            <div class="flex items-baseline gap-2">
+                <h3 class="font-headline-lg text-headline-lg text-on-surface m-0">{{ agentes }}</h3>
+                <span class="text-on-surface-variant text-sm font-medium flex items-center">
+                    <span class="material-symbols-outlined text-[16px]">trending_flat</span> 0%
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 3: Aprovações Pendentes -->
+    <div class="bg-surface-container-lowest border border-warning-amber/30 rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.05)] flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-warning-amber/5 rounded-bl-full -z-10"></div>
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-10 h-10 bg-warning-amber/10 rounded-lg flex items-center justify-center border border-warning-amber/20">
+                <span class="material-symbols-outlined text-warning-amber">rule</span>
+            </div>
+            <span class="bg-warning-amber/10 text-warning-amber px-2 py-1 rounded text-xs font-medium">Requer Atenção</span>
+        </div>
+        <div>
+            <p class="font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wider">Aprovações Pendentes</p>
+            <div class="flex items-baseline gap-2">
+                <h3 class="font-headline-lg text-headline-lg text-on-surface m-0">{{ pendentes }}</h3>
+                {% if pendentes %}
+                <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="text-warning-amber text-sm font-medium flex items-center hover:underline">
+                    <span class="material-symbols-outlined text-[16px]">warning</span> Analisar agora
+                </a>
+                {% else %}
+                <span class="text-success-vibrant text-sm font-medium flex items-center">
+                    <span class="material-symbols-outlined text-[16px]">check_circle</span> Tudo aprovado
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
+    <!-- Graph Section (2/3 width) -->
+    <div class="lg:col-span-2 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h3 class="font-headline-md text-headline-md text-on-surface m-0">Uso de Tokens</h3>
+                <p class="font-body-md text-body-md text-on-surface-variant text-sm mt-1">Consumo diário por modelo (Últimos 7 dias)</p>
+            </div>
+            <div class="flex gap-2">
+                <span class="flex items-center gap-1 text-xs text-on-surface-variant"><span class="w-3 h-3 rounded bg-primary"></span> OpenAI / GPT</span>
+                <span class="flex items-center gap-1 text-xs text-on-surface-variant"><span class="w-3 h-3 rounded bg-secondary-fixed"></span> Anthropic / Claude</span>
+            </div>
+        </div>
+
+        <!-- CSS Bar Chart -->
+        <div class="h-64 flex items-end gap-2 sm:gap-4 mt-8 pt-4 border-b border-l border-border-muted relative">
+            <div class="absolute left-[-35px] top-0 text-xs text-on-surface-variant">{{ max_tokens_label }}</div>
+            <div class="absolute left-[-30px] top-1/2 text-xs text-on-surface-variant">{{ meio_tokens_label }}</div>
+
+            {% for item in dias_dados %}
+            <div class="flex-1 flex flex-col justify-end group cursor-pointer relative h-full" title="{{ item.data }}: {{ item.gpt|floatformat:0 }} GPT / {{ item.claude|floatformat:0 }} Claude">
+                {% if item.total > 0 %}
+                <div class="w-full bg-primary/80 rounded-t-sm hover:bg-primary transition-colors" style="height: {{ item.pct_gpt }}%;"></div>
+                <div class="w-full bg-secondary-fixed rounded-b-sm" style="height: {{ item.pct_claude }}%;"></div>
+                {% else %}
+                <div class="w-full bg-surface-container-high h-[2px] rounded-sm"></div>
+                {% endif %}
+                <div class="text-center text-xs text-on-surface-variant mt-2">{{ item.dia }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Recent Activity List (1/3 width) -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)] flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="font-headline-md text-[20px] font-semibold text-on-surface m-0">Atividades Recentes</h3>
+            <a href="{% url 'interface_no_code:chat_agente' %}" class="text-primary text-sm font-medium hover:underline">Ver todas</a>
+        </div>
+        <div class="flex-1 overflow-y-auto pr-2 space-y-4">
+            {% if atividades_recentes %}
+                {% for act in atividades_recentes %}
+                <div class="flex gap-3">
+                    {% if act.is_pending %}
+                    <div class="w-8 h-8 rounded-full bg-warning-amber/10 flex items-center justify-center shrink-0 mt-1">
+                        <span class="material-symbols-outlined text-warning-amber text-[16px]">hourglass_empty</span>
+                    </div>
+                    <div>
+                        <p class="font-body-md text-sm text-on-surface m-0"><span class="font-semibold">{{ act.agente }}</span> {{ act.descricao }}</p>
+                        <p class="text-xs text-on-surface-variant mt-1">{{ act.criado_em|timesince }} atrás</p>
+                        <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="inline-block mt-2 text-xs bg-tertiary-container text-on-tertiary-container px-3 py-1 rounded hover:bg-tertiary-container/80 transition-colors border border-tertiary-fixed-dim/30">Analisar</a>
+                    </div>
+                    {% else %}
+                    <div class="w-8 h-8 rounded-full bg-success-vibrant/10 flex items-center justify-center shrink-0 mt-1">
+                        <span class="material-symbols-outlined text-success-vibrant text-[16px]">check_circle</span>
+                    </div>
+                    <div>
+                        <p class="font-body-md text-sm text-on-surface m-0"><span class="font-semibold">{{ act.agente }}</span> {{ act.descricao }}</p>
+                        <p class="text-xs text-on-surface-variant mt-1">{{ act.criado_em|timesince }} atrás</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="py-8 text-center text-on-surface-variant text-sm">
+                    <span class="material-symbols-outlined text-[32px] mb-2 block opacity-40">history</span>
+                    Nenhuma atividade registrada nos últimos dias.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

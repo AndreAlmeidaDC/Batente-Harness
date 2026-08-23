@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Presets — Governança{% endblock %}
+{% block header_titulo %}Governança · Presets de departamento{% endblock %}
+{% block conteudo %}
+<div class="card__titulo" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-5);">
+    <h1 style="margin:0;">Presets de departamento</h1>
+    <a class="botao botao--claro" href="{% url 'interface_no_code:departamentos' %}">← Departamentos</a>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4);">
+    {% for preset in presets %}
+    <div class="card">
+        <h2>{{ preset.nome }}</h2>
+        <p class="meta">{{ preset.descricao }}</p>
+        <ul style="margin: var(--space-3) 0;">
+            {% for agente in preset.agentes %}
+            <li><strong>{{ agente.nome }}</strong> <span class="meta">· {{ agente.cargo }}</span></li>
+            {% endfor %}
+        </ul>
+        {% if preset.ja_criado %}
+        <span class="status status-PAUSADO">Já criado</span>
+        {% else %}
+        <form method="post" action="{% url 'interface_no_code:presets_ativar' preset.slug %}">
+            {% csrf_token %}
+            <button class="botao" type="submit">Ativar departamento + agentes</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

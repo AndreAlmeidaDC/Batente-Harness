@@ -1,0 +1,403 @@
+"""Views CRUD para skills reutilizáveis do catálogo."""
+
+import json
+
+from django import forms
+from django.contrib import messages
+from django.http import HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
+
+from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
+from skills.analyzer import analisar_skill
+from interface_no_code.permissoes_ui import (
+    employee_atual,
+    e_tenant_admin,
+    requerir_supervisor,
+    tenant_do,
+)
+
+
+def scoped_skills(request):
+    """Skills visíveis: empresa (todas) + depto do usuário."""
+    tenant = tenant_do(request)
+    if tenant is None:
+        return Skill.objects.none()
+    emp = employee_atual(request)
+    if emp and emp.is_tenant_admin:
+        return Skill.objects.filter(tenant=tenant)
+    return Skill.objects.filter(
+        tenant=tenant,
+    ).filter(
+        models_depto_null_or_dept_atribuido(tenant, emp)
+    )
+
+
+def models_depto_null_or_dept_atribuido(tenant, emp):
+    """Q-object: department=null OU department=do employee."""
+    from django.db.models import Q
+
+    if emp and emp.department:
+        return Q(department__isnull=True) | Q(department=emp.department)
+    return Q(department__isnull=True)
+
+
+def _log_audit(skill_id, action, employee=None, agent_template_id=None,
+               before=None, after=None):
+    SkillAuditEvent.objects.create(
+        skill_id=skill_id,
+        agent_template_id=agent_template_id,
+        action=action,
+        before_snapshot=before or {},
+        after_snapshot=after or {},
+        employee=employee,
+    )
+
+
+def skill_lista(request):
+    """Lista de skills do catálogo do tenant."""
+    skills = scoped_skills(request).select_related("department", "criado_por").order_by(
+        "categoria", "nome"
+    )
+    return render(request, "skills/skill_lista.html", {"skills": skills})
+
+
+def skill_detalhe(request, skill_id):
+    """Detalhe de uma skill + versões + agentes vinculados."""
+    skill = get_object_or_404(Skill, pk=skill_id)
+    versoes = skill.versions.order_by("-version_number")[:20]
+    agentes = AgentSkill.objects.filter(skill=skill).select_related("agent_template")
+    return render(request, "skills/skill_detalhe.html", {
+        "skill": skill,
+        "versoes": versoes,
+        "agentes_vinculados": agentes,
+    })
+
+
+@requerir_supervisor
+@require_http_methods(["GET", "POST"])
+def skill_nova(request):
+    """Wizard de 3 passos para criar skill: descricao -> preview -> aprovacao."""
+    tenant = tenant_do(request)
+
+    if request.method == "POST":
+        step = request.POST.get("step", "1")
+
+        if step == "1":
+            descricao = request.POST.get("descricao", "").strip()
+            nome = request.POST.get("nome", "").strip()
+            if not descricao:
+                messages.error(request, "Descreva o que a skill deve fazer.")
+                return render(request, "skills/skill_wizard.html", {"step": 1})
+            from skills.creator import gerar_skill_markdown
+            skill_md = gerar_skill_markdown(nome=nome or "Skill Custom", descricao=descricao)
+            request.session["skill_preview"] = {"nome": nome or "Skill Custom", "descricao": descricao, "markdown": skill_md}
+            return render(request, "skills/skill_wizard.html", {"step": 2, "preview": skill_md, "nome": nome})
+
+        elif step == "2":
+            skill_md = request.POST.get("skill_markdown", "").strip()
+            nome = request.POST.get("nome", "Skill Custom")
+            resultado = analisar_skill(skill_md)
+            request.session["skill_preview"]["markdown"] = skill_md
+            request.session["skill_preview"]["resultado"] = resultado.to_dict()
+            return render(request, "skills/skill_wizard.html", {
+                "step": 3,
+                "preview": skill_md,
+                "nome": nome,
+                "resultado": resultado,
+            })
+
+        elif step == "3":
+            preview = request.session.pop("skill_preview", {})
+            skill_md = request.POST.get("skill_markdown", preview.get("markdown", ""))
+            nome = preview.get("nome", "Skill Custom")
+            skill = Skill.objects.create(
+                tenant=tenant,
+                nome=nome,
+                descricao=preview.get("descricao", ""),
+                categoria="custom",
+                skill_markdown=skill_md,
+                criado_por=employee_atual(request),
+            )
+            _log_audit(skill.id, "skill_criada", employee=employee_atual(request),
+                       after={"nome": skill.nome, "categoria": skill.categoria})
+            resultado = analisar_skill(skill_md)
+            _log_audit(skill.id, "skill_analisada", employee=employee_atual(request),
+                       after=resultado.to_dict())
+            if not resultado.approved:
+                messages.warning(request, f"Skill '{skill.nome}' criada, mas bloquada pela analise (score: {resultado.score}/100).")
+            else:
+                messages.success(request, f"Skill '{skill.nome}' criada com sucesso.")
+            return redirect("skills:skill_detalhe", skill_id=skill.id)
+
+    return render(request, "skills/skill_wizard.html", {"step": 1})
+
+
+@requerir_supervisor
+@require_http_methods(["GET", "POST"])
+def skill_editar(request, skill_id):
+    """Editar skill existente."""
+    skill = get_object_or_404(Skill, pk=skill_id)
+    if skill.is_system:
+        messages.error(request, "Skills de sistema não podem ser editadas.")
+        return redirect("skills:skill_detalhe", skill_id=skill.id)
+    before = {"nome": skill.nome, "categoria": skill.categoria}
+    if request.method == "POST":
+        form = SkillForm(request.POST, instance=skill, tenant=tenant_do(request))
+        if form.is_valid():
+            skill = form.save()
+            _log_audit(skill.id, "skill_atualizada", employee=employee_atual(request),
+                       before=before,
+                       after={"nome": skill.nome, "categoria": skill.categoria})
+            messages.success(request, f"Skill '{skill.nome}' atualizada.")
+            return redirect("skills:skill_detalhe", skill_id=skill.id)
+    else:
+        form = SkillForm(instance=skill, tenant=tenant_do(request))
+    return render(request, "skills/skill_form.html", {
+        "form": form, "titulo": f"Editar: {skill.nome}",
+    })
+
+
+@requerir_supervisor
+@require_http_methods(["POST"])
+def skill_excluir(request, skill_id):
+    """Excluir skill (PROTECT impede se vinculada a agente)."""
+    skill = get_object_or_404(Skill, pk=skill_id)
+    if skill.is_system:
+        messages.error(request, "Skills de sistema não podem ser excluídas.")
+        return redirect("skills:skill_detalhe", skill_id=skill.id)
+    if AgentSkill.objects.filter(skill=skill).exists():
+        messages.error(
+            request,
+            f"Não é possível excluir '{skill.nome}': vinculada a agentes. "
+            "Desvincule primeiro.",
+        )
+        return redirect("skills:skill_detalhe", skill_id=skill.id)
+    _log_audit(skill.id, "skill_deletada", employee=employee_atual(request),
+               before={"nome": skill.nome})
+    skill.delete()
+    messages.success(request, f"Skill '{skill.nome}' excluída.")
+    return redirect("skills:skill_lista")
+
+
+@requerir_supervisor
+@require_http_methods(["POST"])
+def skill_toggle_ativa(request, link_id):
+    """Ligar/desligar uma skill vinculada a um agente."""
+    link = get_object_or_404(AgentSkill, pk=link_id)
+    if link.skill.is_system:
+        messages.error(request, "Skills de sistema não podem ser desativadas.")
+        return redirect("interface_no_code:designer")
+    link.ativa = not link.ativa
+    link.save(update_fields=["ativa"])
+    _log_audit(
+        link.skill_id, "skill_ativa_toggle",
+        employee=employee_atual(request),
+        agent_template_id=link.agent_template_id,
+        before={"ativa": not link.ativa},
+        after={"ativa": link.ativa},
+    )
+    status = "ativada" if link.ativa else "desativada"
+    messages.success(request, f"Skill '{link.skill.nome}' {status} para este agente.")
+    return redirect("interface_no_code:designer")
+
+
+@requerir_supervisor
+@require_http_methods(["POST"])
+def skill_toggle_primaria(request, link_id):
+    """Definir skill como primária do agente."""
+    link = get_object_or_404(AgentSkill, pk=link_id)
+    if link.skill.is_system:
+        messages.error(request, "Skills de sistema não podem ter primária alterada.")
+        return redirect("interface_no_code:designer")
+    AgentSkill.objects.filter(
+        agent_template=link.agent_template, is_primary=True
+    ).update(is_primary=False)
+    link.is_primary = True
+    link.save(update_fields=["is_primary"])
+    _log_audit(
+        link.skill_id, "skill_primaria_toggle",
+        employee=employee_atual(request),
+        agent_template_id=link.agent_template_id,
+        after={"is_primary": True},
+    )
+    messages.success(request, f"Skill '{link.skill.nome}' definida como primária.")
+    return redirect("interface_no_code:designer")
+
+
+@requerir_supervisor
+@require_http_methods(["POST"])
+def skill_compilar(request, template_id):
+    """Compila skills vinculadas a um agente em AgentSpec."""
+    from agente_runtime.especificacao.skill_parser import SkillInvalida
+    from agente_runtime.models import AgentTemplate
+    from skills.business import compilar_skills, persistir_compilacao
+
+    template = get_object_or_404(AgentTemplate, pk=template_id)
+    spec = compilar_skills(template)
+    if spec is None:
+        messages.warning(request, "Nenhuma skill ativa vinculada. Adicione skills primeiro.")
+        return redirect("interface_no_code:designer")
+    try:
+        persistir_compilacao(template, spec, employee=employee_atual(request))
+    except SkillInvalida as exc:
+        messages.error(request, f"Erro na compilação: {exc}")
+        return redirect("interface_no_code:designer")
+    messages.success(request, f"Skills compiladas: {spec.blueprint} com {len(spec.tools)} tools.")
+    return redirect("interface_no_code:designer")
+
+
+@requerir_supervisor
+@require_http_methods(["GET"])
+def skill_exportar(request, skill_id):
+    """Exporta skill como arquivo .md."""
+    skill = get_object_or_404(Skill, pk=skill_id)
+    _log_audit(skill.id, "skill_exportada", employee=employee_atual(request))
+    response = HttpResponse(skill.skill_markdown, content_type="text/markdown; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{skill.nome}.md"'
+    return response
+
+
+@requerir_supervisor
+@require_http_methods(["GET", "POST"])
+def skill_importar(request):
+    """Importa skill a partir de arquivo .md."""
+    if request.method == "POST":
+        arquivo = request.FILES.get("arquivo")
+        if not arquivo:
+            messages.error(request, "Selecione um arquivo .md para importar.")
+            return redirect("skills:skill_importar")
+        try:
+            conteudo = arquivo.read().decode("utf-8")
+        except UnicodeDecodeError:
+            messages.error(request, "Arquivo deve ser UTF-8.")
+            return redirect("skills:skill_importar")
+
+        from agente_runtime.especificacao.skill_parser import SkillInvalida, parsear_skill
+        from skills.business import _parsear_de_string
+
+        try:
+            spec = _parsear_de_string(conteudo)
+        except SkillInvalida as exc:
+            messages.error(request, f"SKILL.md inválido: {exc}")
+            return redirect("skills:skill_importar")
+
+        tenant = tenant_do(request)
+        skill, created = Skill.objects.update_or_create(
+            tenant=tenant,
+            nome=spec.nome,
+            defaults={
+                "descricao": spec.descricao,
+                "categoria": "custom",
+                "skill_markdown": conteudo,
+                "criado_por": employee_atual(request),
+            },
+        )
+        action = "skill_criada" if created else "skill_atualizada"
+        _log_audit(skill.id, action, employee=employee_atual(request),
+                   after={"nome": skill.nome, "importado_de": arquivo.name})
+
+        resultado = analisar_skill(conteudo)
+        _log_audit(
+            skill.id, "skill_analisada",
+            employee=employee_atual(request),
+            after=resultado.to_dict(),
+        )
+
+        if not resultado.approved:
+            messages.warning(
+                request,
+                f"Skill '{skill.nome}' {'importada' if created else 'atualizada'}, "
+                f"mas a análise de segurança BLOCOU (score: {resultado.score}/100). "
+                f"Problemas encontrados: {len(resultado.issues)}. "
+                f"Revise antes de usar.",
+            )
+        elif resultado.score < 80:
+            messages.info(
+                request,
+                f"Skill '{skill.nome}' {'importada' if created else 'atualizada'}. "
+                f"Análise: score {resultado.score}/100. Recomenda-se revisar alertas.",
+            )
+        else:
+            msg = f"Skill '{skill.nome}' {'importada' if created else 'atualizada'} com sucesso."
+            messages.success(request, msg)
+
+        return redirect("skills:skill_detalhe", skill_id=skill.id)
+
+    return render(request, "skills/skill_importar.html")
+
+
+@requerir_supervisor
+@require_http_methods(["POST"])
+def skill_rollback(request, skill_id, version_number):
+    """Rollback de uma skill para versão anterior."""
+    skill = get_object_or_404(Skill, pk=skill_id)
+    if skill.is_system:
+        messages.error(request, "Skills de sistema não podem ter rollback.")
+        return redirect("skills:skill_detalhe", skill_id=skill.id)
+    version = get_object_or_404(
+        SkillVersion, skill=skill, version_number=version_number
+    )
+    before = {"skill_markdown": skill.skill_markdown[:200]}
+    skill.skill_markdown = version.skill_markdown
+    skill.save(update_fields=["skill_markdown", "updated_at"])
+    _log_audit(
+        skill.id, "skill_rollback",
+        employee=employee_atual(request),
+        before=before,
+        after={"rollback_to": version_number},
+    )
+    messages.success(request, f"Skill '{skill.nome}' restaurada para v{version_number}.")
+    return redirect("skills:skill_detalhe", skill_id=skill.id)
+
+
+# ── Forms ──────────────────────────────────────────────────────────────
+
+
+class SkillForm(forms.ModelForm):
+    """Form para criar/editar skill no catálogo."""
+
+    class Meta:
+        model = Skill
+        fields = ["nome", "descricao", "categoria", "department", "skill_markdown", "tags"]
+        widgets = {
+            "descricao": forms.Textarea(attrs={"rows": 3}),
+            "skill_markdown": forms.Textarea(attrs={"rows": 15, "class": "monospace"}),
+            "tags": forms.HiddenInput(),
+        }
+
+    def __init__(self, *args, tenant=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.tenant = tenant
+        self.fields["department"].required = False
+        self.fields["department"].empty_label = "Empresa (visível para todos)"
+        self.fields["tags"].widget = forms.TextInput(
+            attrs={"placeholder": "tag1, tag2, tag3"}
+        )
+        if tenant:
+            from multi_tenant.models import Department
+            self.fields["department"].queryset = Department.objects.filter(tenant=tenant)
+
+    def clean_nome(self):
+        nome = self.cleaned_data["nome"].strip()
+        qs = Skill.objects.filter(tenant=self.tenant, nome__iexact=nome)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError("Já existe uma skill com este nome neste tenant.")
+        return nome
+
+    def clean_tags(self):
+        valor = self.cleaned_data.get("tags", "")
+        if isinstance(valor, str):
+            return [t.strip() for t in valor.split(",") if t.strip()]
+        return valor or []
+
+    def save(self, commit=True):
+        instancia = super().save(commit=False)
+        instancia.tenant = self.tenant
+        if not instancia.criado_por_id:
+            instancia.criado_por = employee_atual(self._request) if hasattr(self, "_request") else None
+        if commit:
+            instancia.save()
+        return instancia

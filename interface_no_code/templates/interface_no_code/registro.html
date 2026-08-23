@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block titulo %}Criar empresa — Harness Base{% endblock %}
+{% block conteudo_publico %}
+<div class="pagina-login">
+    <div class="pagina-login__painel">
+        <div class="pagina-login__cartao">
+            <h1>Crie sua empresa</h1>
+            <p class="meta">Configure o tenant, escolha o plano e crie o Super Admin.</p>
+            {% if form.errors %}
+            <div class="erros-formulario">
+                <strong>Corrija os erros abaixo:</strong>
+                <ul>
+                    {% for campo, erros in form.errors.items %}
+                    {% for erro in erros %}<li>{{ erro }}</li>{% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="campo">
+                    <label for="id_nome_empresa">Nome da empresa</label>
+                    {{ form.nome_empresa }}
+                </div>
+                <div class="campo">
+                    <label for="id_nome_departamento">Primeiro departamento</label>
+                    {{ form.nome_departamento }}
+                </div>
+                <div class="campo">
+                    <label for="id_plano">Plano de assinatura</label>
+                    {{ form.plano }}
+                </div>
+                <div class="campo">
+                    <label for="id_username">Usuário do administrador</label>
+                    {{ form.username }}
+                </div>
+                <div class="campo">
+                    <label for="id_nome_completo">Nome completo</label>
+                    {{ form.nome_completo }}
+                </div>
+                <div class="campo">
+                    <label for="id_email">E-mail</label>
+                    {{ form.email }}
+                </div>
+                <div class="campo">
+                    <label for="id_senha">Senha</label>
+                    {{ form.senha }}
+                </div>
+                <div class="campo">
+                    <label for="id_confirmar_senha">Confirmar senha</label>
+                    {{ form.confirmar_senha }}
+                </div>
+                <button class="botao botao--bloco botao--lg" type="submit">Criar empresa e entrar</button>
+            </form>
+            <p class="meta" style="text-align: center; margin-top: var(--space-5);">
+                Já tem conta? <a href="{% url 'login' %}">Entrar</a>
+            </p>
+        </div>
+    </div>
+    <div class="pagina-login__lateral">
+        <h2>Comece governando</h2>
+        <p style="color: #9ca3af;">
+            Em poucos passos sua empresa estará pronta para modelar agentes,
+            ativar o motor LLM e operar com aprovação humana no Inbox.
+        </p>
+        <div class="x-ray x-ray--verde">
+            <div class="x-ray__titulo">✦ X-Ray: Tenant → Plan → BYOK</div>
+            <div class="x-ray__codigo">
+                <span class="kw">tenant</span> = <span class="fn">Tenant.objects.create</span>(<span class="st">"Minha Empresa"</span>)<br>
+                dept = <span class="fn">Department.objects.create</span>(tenant=tenant)<br>
+                admin = <span class="fn">Employee.objects.create</span>(is_tenant_admin=<span class="kw">True</span>)<br>
+                <span class="cm"># BYOK ativável a qualquer momento</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

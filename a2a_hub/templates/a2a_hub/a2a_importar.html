@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Importar Agent Card{% endblock %}
+{% block header_titulo %}A2A Hub - Importar Card{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-lg mx-auto">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center">
+                    <span class="material-symbols-outlined">download</span>
+                </div>
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-on-surface m-0">Importar Agent Card</h2>
+                    <p class="text-xs text-on-surface-variant mt-0.5">Busque um Agent Card de um endpoint A2A externo</p>
+                </div>
+            </div>
+            <a href="{% url 'a2a_hub:a2a_lista' %}" class="px-3 py-2 rounded-lg text-xs font-semibold border border-border-muted text-on-surface hover:bg-surface-variant/10 transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-base">arrow_back</span> Voltar
+            </a>
+        </div>
+
+        {% if messages %}
+        {% for msg in messages %}
+        <div class="p-3.5 rounded-lg {% if msg.tags == 'success' %}bg-success-vibrant/10 border border-success-vibrant/20 text-success-vibrant{% elif msg.tags == 'error' %}bg-danger-soft border border-danger-bold/30 text-danger-bold{% else %}bg-warning-amber/15 border border-warning-amber/20 text-warning-amber{% endif %} text-xs mb-6">
+            {{ msg }}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="card_url">URL do Agent Card</label>
+                <input type="url" name="card_url" id="card_url" required
+                       class="w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm font-mono focus:outline-none focus:border-primary"
+                       placeholder="https://agente.example.com/.well-known/agent-card.json">
+                <p class="text-[11px] text-on-surface-variant mt-1">O sistema vai buscar o card, validar o schema e salvar automaticamente.</p>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1" type="submit">
+                    <span class="material-symbols-outlined text-base">download</span> Importar
+                </button>
+                <a class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1" href="{% url 'a2a_hub:a2a_lista' %}">
+                    <span class="material-symbols-outlined text-base">close</span> Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Fatura — Billing{% endblock %}
+{% block header_titulo %}Billing · Fatura{% endblock %}
+{% block conteudo %}
+<div class="card" style="max-width: 640px;">
+    <h1>Fatura {{ fatura.billing_period_start|date:"m/Y" }}</h1>
+    <p class="meta">Período: {{ fatura.billing_period_start|date:"d/m/Y" }} a {{ fatura.billing_period_end|date:"d/m/Y" }}</p>
+    <ul class="lista">
+        <li class="lista__item"><span style="flex:1;">Valor base (assinatura)</span><strong>{{ fatura.base_amount }}</strong></li>
+        <li class="lista__item"><span style="flex:1;">Valor de uso (tokens/recursos)</span><strong>{{ fatura.usage_amount }}</strong></li>
+        <li class="lista__item"><span style="flex:1;">Total</span><strong class="kpi__destaque">{{ fatura.total_amount }}</strong></li>
+    </ul>
+    <p>
+        {% if fatura.is_paid %}
+        <span class="status status-COMPLETED">Paga em {{ fatura.paid_at|date:"d/m/Y H:i" }}</span>
+        {% else %}
+        <span class="status status-PENDING">Em aberto</span>
+        {% endif %}
+    </p>
+    <a class="botao botao--claro" href="{% url 'interface_no_code:faturas' %}">Voltar</a>
+</div>
+{% endblock %}

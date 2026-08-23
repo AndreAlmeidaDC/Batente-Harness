@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block titulo %}{% if servidor %}Editar{% else %}Novo{% endif %} servidor MCP{% endblock %}
+{% block header_titulo %}MCP Hub - {% if servidor %}Editar{% else %}Novo{% endif %} conector{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-lg mx-auto">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
+                    <span class="material-symbols-outlined">dns</span>
+                </div>
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-on-surface m-0">
+                        {% if servidor %}Editar "{{ servidor.name }}"{% else %}Novo servidor MCP{% endif %}
+                    </h2>
+                    <p class="text-xs text-on-surface-variant mt-0.5">
+                        {% if servidor %}Atualize a configuracao do conector{% else %}Configure um novo conector manualmente{% endif %}
+                    </p>
+                </div>
+            </div>
+            <a href="{% url 'mcp_hub:mcp_lista' %}" class="px-3 py-2 rounded-lg text-xs font-semibold border border-border-muted text-on-surface hover:bg-surface-variant/10 transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-base">arrow_back</span> Voltar
+            </a>
+        </div>
+
+        {% if form.errors %}
+        <div class="p-3.5 rounded-lg bg-danger-soft border border-danger-bold/30 text-danger-bold text-xs mb-6">
+            {% for campo, erros in form.errors.items %}{% for erro in erros %}<div>{{ campo }}: {{ erro }}</div>{% endfor %}{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" id="mcp-form" class="space-y-5">
+            {% csrf_token %}
+
+            <div class="p-4 rounded-lg bg-surface-container-high border border-border-muted space-y-4">
+                <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Identificacao</h3>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_name">Nome</label>
+                    {{ form.name }}
+                    <p class="text-[11px] text-on-surface-variant mt-1">Nome unico para identificar este conector</p>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-lg bg-surface-container-high border border-border-muted space-y-4">
+                <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Transporte</h3>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_transport_type">Tipo de servidor</label>
+                    {{ form.transport_type }}
+                    <p class="text-[11px] text-on-surface-variant mt-1">Selecione o tipo para ver as opcoes de configuracao</p>
+                </div>
+
+                <!-- Campos SSE (ocultos por padrao) -->
+                <div id="fields-sse" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_endpoint_url">URL do endpoint</label>
+                        {{ form.endpoint_url }}
+                        <p class="text-[11px] text-on-surface-variant mt-1">URL do servidor MCP remoto. Ex: https://mcp.brave.com/sse</p>
+                    </div>
+                </div>
+
+                <!-- Campos STDIO (ocultos por padrao) -->
+                <div id="fields-stdio" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_command">Comando</label>
+                        {{ form.command }}
+                        <p class="text-[11px] text-on-surface-variant mt-1">Programa executavel. Ex: npx, node, python</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_args">Argumentos</label>
+                        {{ form.args }}
+                        <div class="mt-1 p-2 rounded bg-surface-container-lowest border border-border-muted">
+                            <p class="text-[11px] text-on-surface-variant">
+                                <strong>O que e este campo?</strong> E uma lista de opcoes enviadas ao comando. Formato JSON.
+                            </p>
+                            <p class="text-[11px] text-on-surface-variant mt-1">
+                                Exemplos:<br>
+                                <code class="text-[10px] bg-surface-container-high px-1 rounded">["-y", "@modelcontextprotocol/server-github"]</code> — instala e roda um pacote npm<br>
+                                <code class="text-[10px] bg-surface-container-high px-1 rounded">["meu_servidor.py"]</code> — roda um script Python<br>
+                                <code class="text-[10px] bg-surface-container-high px-1 rounded">["--port", "8080"]</code> — passa argumentos de linha de comando
+                            </p>
+                            <p class="text-[11px] text-on-surface-variant mt-1">
+                                <strong>Dica:</strong> Para servidores MCP oficiais, use <code class="text-[10px] bg-surface-container-high px-1 rounded">["-y", "@modelcontextprotocol/server-NOME"]</code>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placeholder quando nenhum tipo selecionado -->
+                <div id="fields-placeholder" class="p-4 rounded-lg border border-dashed border-border-muted text-center">
+                    <span class="material-symbols-outlined text-2xl text-on-surface-variant mb-1">touch_app</span>
+                    <p class="text-xs text-on-surface-variant">Selecione o tipo de servidor acima</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 p-4 rounded-lg bg-surface-container-high border border-border-muted">
+                {{ form.is_active }}
+                <label class="text-sm text-on-surface font-semibold" for="id_is_active">Ativo</label>
+            </div>
+
+            <div class="p-4 rounded-lg bg-surface-container-high border border-border-muted space-y-4">
+                <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base text-warning-amber">key</span>
+                    Autenticacao
+                </h3>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_api_key">
+                        {{ form.api_key.label }}
+                    </label>
+                    {{ form.api_key }}
+                    {% if form.api_key.help_text %}
+                    <p class="text-[11px] text-on-surface-variant mt-1">{{ form.api_key.help_text }}</p>
+                    {% endif %}
+                    {% if servidor and servidor.api_key_vault_ref %}
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                        <span class="material-symbols-outlined text-[12px] text-success-vibrant">check_circle</span>
+                        <span class="text-[11px] text-success-vibrant font-semibold">Chave configurada e armazenada no Vault</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Botoes de acao -->
+            <div class="flex gap-3 pt-2">
+                {% if servidor %}
+                <!-- Modo edicao: salvar direto -->
+                <button class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1" type="submit">
+                    <span class="material-symbols-outlined text-base">save</span> Salvar alteracoes
+                </button>
+                {% else %}
+                <!-- Modo criacao: testar primeiro, depois aprovar -->
+                <button type="button" id="btn-testar" onclick="testarAntesDeCriar()"
+                    class="px-5 py-2.5 bg-tertiary-container text-on-tertiary-container text-xs font-semibold rounded-lg hover:bg-primary-container transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-base">wifi_find</span> Testar Conexao
+                </button>
+                <button type="submit" id="btn-aprovar" disabled
+                    class="hidden px-5 py-2.5 bg-success-vibrant text-white text-xs font-semibold rounded-lg hover:opacity-90 transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-base">check_circle</span> Aprovar e Criar
+                </button>
+                {% endif %}
+                <a class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1" href="{% url 'mcp_hub:mcp_lista' %}">
+                    <span class="material-symbols-outlined text-base">close</span> Cancelar
+                </a>
+            </div>
+
+            <!-- Resultado do teste -->
+            <div id="teste-resultado" class="hidden p-3 rounded-lg text-xs font-semibold"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Toggle transport fields based on type selection
+const transportSelect = document.getElementById('id_transport_type');
+const fieldsSSE = document.getElementById('fields-sse');
+const fieldsSTDIO = document.getElementById('fields-stdio');
+const placeholder = document.getElementById('fields-placeholder');
+
+function toggleTransportFields() {
+    const val = transportSelect ? transportSelect.value : '';
+    fieldsSSE.classList.add('hidden');
+    fieldsSTDIO.classList.add('hidden');
+    placeholder.classList.add('hidden');
+    if (val === 'SSE') {
+        fieldsSSE.classList.remove('hidden');
+    } else if (val === 'STDIO') {
+        fieldsSTDIO.classList.remove('hidden');
+    } else {
+        placeholder.classList.remove('hidden');
+    }
+}
+
+if (transportSelect) {
+    transportSelect.addEventListener('change', toggleTransportFields);
+    toggleTransportFields();
+}
+
+// Test connection before creating (SSE only)
+async function testarAntesDeCriar() {
+    const btn = document.getElementById('btn-testar');
+    const resultado = document.getElementById('teste-resultado');
+    const btnAprovar = document.getElementById('btn-aprovar');
+    const transportVal = transportSelect ? transportSelect.value : '';
+    const nameVal = document.getElementById('id_name') ? document.getElementById('id_name').value : '';
+    const endpointVal = document.getElementById('id_endpoint_url') ? document.getElementById('id_endpoint_url').value : '';
+    const commandVal = document.getElementById('id_command') ? document.getElementById('id_command').value : '';
+    const argsVal = document.getElementById('id_args') ? document.getElementById('id_args').value : '';
+
+    if (!nameVal) {
+        resultado.className = 'p-3 rounded-lg text-xs font-semibold bg-warning-amber/15 text-warning-amber border border-warning-amber/20';
+        resultado.textContent = 'Preencha o nome do servidor primeiro.';
+        return;
+    }
+
+    if (transportVal === 'SSE' && !endpointVal) {
+        resultado.className = 'p-3 rounded-lg text-xs font-semibold bg-warning-amber/15 text-warning-amber border border-warning-amber/20';
+        resultado.textContent = 'Preencha a URL do endpoint para testar conexao SSE.';
+        return;
+    }
+
+    if (transportVal === 'STDIO' && !commandVal) {
+        resultado.className = 'p-3 rounded-lg text-xs font-semibold bg-warning-amber/15 text-warning-amber border border-warning-amber/20';
+        resultado.textContent = 'Preencha o comando para testar conexao STDIO.';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">refresh</span> Testando...';
+    resultado.className = 'hidden';
+
+    try {
+        const resp = await fetch("{% url 'mcp_hub:mcp_testar_preview' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                transport_type: transportVal,
+                endpoint_url: endpointVal,
+                command: commandVal,
+                args: argsVal,
+            })
+        });
+        const data = await resp.json();
+        const ok = data.status === 'ok';
+        resultado.className = 'mt-2 p-3 rounded-lg text-xs font-semibold ' + (ok ? 'bg-success-vibrant/10 text-success-vibrant border border-success-vibrant/20' : 'bg-danger-soft text-danger-bold border border-danger-bold/20');
+        if (ok) {
+            resultado.innerHTML = '<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">check_circle</span> Conexao OK — ' + data.count + ' ferramenta(s) encontrada(s).</span>';
+            if (data.tools && data.tools.length > 0) {
+                const nomes = data.tools.map(function(t) { return t.name; }).join(', ');
+                resultado.innerHTML += '<div class="mt-1 text-[11px] opacity-80">' + nomes + '</div>';
+            }
+            btnAprovar.classList.remove('hidden');
+            btnAprovar.disabled = false;
+        } else {
+            let msg = data.error || 'Erro desconhecido';
+            if (msg.length > 200) msg = msg.substring(0, 200) + '...';
+            resultado.innerHTML = '<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">error</span> Falha na conexao</span><div class="mt-1 text-[11px] opacity-80">' + msg + '</div>';
+            btnAprovar.classList.add('hidden');
+            btnAprovar.disabled = true;
+        }
+    } catch (e) {
+        resultado.className = 'mt-2 p-3 rounded-lg text-xs font-semibold bg-danger-soft text-danger-bold border border-danger-bold/20';
+        resultado.innerHTML = '<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">wifi_off</span> Erro de rede</span><div class="mt-1 text-[11px] opacity-80">' + e.message + '</div>';
+        btnAprovar.classList.add('hidden');
+        btnAprovar.disabled = true;
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<span class="material-symbols-outlined text-base">wifi_find</span> Testar Conexao';
+}
+</script>
+
+{% endblock %}

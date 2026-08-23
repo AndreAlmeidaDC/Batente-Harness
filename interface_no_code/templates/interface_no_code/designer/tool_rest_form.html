@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block titulo %}{% if tool %}Editar{% else %}Nova{% endif %} Tool REST{% endblock %}
+{% block header_titulo %}Tools REST · {% if tool %}Editar{% else %}Nova{% endif %}{% endblock %}
+{% block conteudo %}
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]" style="max-width: 700px;">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">build</span>
+            {% if tool %}Editar "{{ tool.nome }}"{% else %}Nova Tool REST{% endif %}
+        </h2>
+    </div>
+
+    {% if form.errors %}
+    <div class="p-3.5 rounded-lg bg-danger-soft border border-danger-bold/30 text-danger-bold text-xs mb-6">
+        {% for campo, erros in form.errors.items %}{% for erro in erros %}<div>{{ campo }}: {{ erro }}</div>{% endfor %}{% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="space-y-5">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_nome">Nome *</label>
+                <input class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="nome" value="{{ tool.nome|default:'' }}" required>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_descricao">Descricao</label>
+                <input class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="descricao" value="{{ tool.descricao|default:'' }}">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_method">Metodo *</label>
+                <select class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="method">
+                    <option value="GET" {% if tool.method == 'GET' %}selected{% endif %}>GET</option>
+                    <option value="POST" {% if tool.method == 'POST' %}selected{% endif %}>POST</option>
+                    <option value="PUT" {% if tool.method == 'PUT' %}selected{% endif %}>PUT</option>
+                    <option value="PATCH" {% if tool.method == 'PATCH' %}selected{% endif %}>PATCH</option>
+                    <option value="DELETE" {% if tool.method == 'DELETE' %}selected{% endif %}>DELETE</option>
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_url">URL *</label>
+                <input class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="url" value="{{ tool.url|default:'' }}" required>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_headers">Headers (JSON)</label>
+            <textarea class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium font-mono" name="headers" rows="3">{{ tool.headers|default:"{}" }}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_body_template">Body template (JSON)</label>
+            <textarea class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium font-mono" name="body_template" rows="4" placeholder='{"query": "{input}"}'>{{ tool.body_template|default:"" }}</textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_auth_type">Autenticacao</label>
+                <select class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="auth_type">
+                    <option value="none" {% if tool.auth_type == 'none' %}selected{% endif %}>Nenhuma</option>
+                    <option value="api_key" {% if tool.auth_type == 'api_key' %}selected{% endif %}>API Key</option>
+                    <option value="bearer" {% if tool.auth_type == 'bearer' %}selected{% endif %}>Bearer Token</option>
+                    <option value="oauth2" {% if tool.auth_type == 'oauth2' %}selected{% endif %}>OAuth2</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_auth_header">Header auth</label>
+                <input class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="auth_header" value="{{ tool.auth_header|default:'Authorization' }}">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_auth_prefix">Prefixo token</label>
+                <input class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="auth_prefix" value="{{ tool.auth_prefix|default:'Bearer' }}">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_response_mapping">JSONPath resposta</label>
+            <input class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium" name="response_mapping" value="{{ tool.response_mapping|default:'' }}" placeholder="ex: data.items">
+        </div>
+
+        <div class="flex gap-6">
+            <label class="flex items-center gap-2 text-sm text-on-surface cursor-pointer">
+                <input type="checkbox" name="requer_aprovacao" {% if tool.requer_aprovacao %}checked{% endif %} class="w-4 h-4 rounded border-border-muted text-primary focus:ring-primary">
+                Requer aprovacao
+            </label>
+            <label class="flex items-center gap-2 text-sm text-on-surface cursor-pointer">
+                <input type="checkbox" name="is_active" {% if tool.is_active or not tool %}checked{% endif %} class="w-4 h-4 rounded border-border-muted text-primary focus:ring-primary">
+                Ativo
+            </label>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+            <button class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors" type="submit">Salvar</button>
+            {% if tool %}
+            <button type="button" class="px-5 py-2.5 bg-secondary-container text-on-secondary-container text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity" onclick="testarTool()">Testar</button>
+            {% endif %}
+            <a class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors" href="{% url 'interface_no_code:tool_rest_lista' %}">Cancelar</a>
+        </div>
+    </form>
+
+    {% if tool %}
+    <div id="test-result" class="hidden mt-6 p-4 rounded-lg bg-surface border border-border-muted">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Resultado do teste</h3>
+        <pre id="test-output" class="text-xs text-on-surface font-mono whitespace-pre-wrap"></pre>
+    </div>
+    <script>
+    function testarTool() {
+        const output = document.getElementById('test-output');
+        const result = document.getElementById('test-result');
+        result.classList.remove('hidden');
+        output.textContent = 'Testando...';
+        fetch(`/tools-rest/{{ tool.id }}/testar/`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': '{{ csrf_token }}'}
+        })
+        .then(r => r.json())
+        .then(data => { output.textContent = JSON.stringify(data, null, 2); })
+        .catch(err => { output.textContent = 'Erro: ' + err; });
+    }
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

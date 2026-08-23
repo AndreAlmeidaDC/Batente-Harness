@@ -1,0 +1,231 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>{% block titulo %}Harness Base — Sovereign AI{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f7f9fb",
+                        "on-error": "#ffffff",
+                        "danger-soft": "#FEE2E2",
+                        "on-secondary-fixed": "#0d1c2f",
+                        "error-container": "#ffdad6",
+                        "on-secondary-container": "#57657b",
+                        "surface-dim": "#d8dadc",
+                        "on-surface": "#191c1e",
+                        "on-primary-container": "#7c839b",
+                        "error": "#ba1a1a",
+                        "on-secondary": "#ffffff",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "danger-bold": "#EF4444",
+                        "primary-container": "#131b2e",
+                        "secondary-fixed": "#d5e3fd",
+                        "surface-variant": "#e0e3e5",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-tertiary-container": "#009668",
+                        "on-primary-fixed": "#131b2e",
+                        "secondary": "#515f74",
+                        "on-tertiary-fixed": "#002113",
+                        "tertiary-container": "#002113",
+                        "on-surface-variant": "#45464d",
+                        "primary-fixed-dim": "#bec6e0",
+                        "surface-tint": "#565e74",
+                        "surface-bright": "#f7f9fb",
+                        "surface-container-lowest": "#ffffff",
+                        "border-muted": "#E2E8F0",
+                        "on-background": "#191c1e",
+                        "surface-container-high": "#e6e8ea",
+                        "warning-amber": "#F59E0B",
+                        "inverse-primary": "#bec6e0",
+                        "on-secondary-fixed-variant": "#3a485c",
+                        "success-vibrant": "#10B981",
+                        "surface-container": "#eceef0",
+                        "on-tertiary": "#ffffff",
+                        "tertiary": "#000000",
+                        "surface-container-highest": "#e0e3e5",
+                        "outline-variant": "#c6c6cd",
+                        "tertiary-fixed": "#6ffbbe",
+                        "inverse-surface": "#2d3133",
+                        "surface-deep": "#1E293B",
+                        "secondary-fixed-dim": "#b9c7e0",
+                        "primary": "#000000",
+                        "on-primary": "#ffffff",
+                        "outline": "#76777d",
+                        "primary-fixed": "#dae2fd",
+                        "tertiary-fixed-dim": "#4edea3",
+                        "secondary-container": "#d5e3fd",
+                        "surface-container-low": "#f2f4f6",
+                        "surface": "#f7f9fb",
+                        "on-error-container": "#93000a",
+                        "on-tertiary-fixed-variant": "#005236"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "stack-lg": "32px",
+                        "unit": "4px",
+                        "gutter": "16px",
+                        "stack-md": "16px",
+                        "container-padding": "24px",
+                        "stack-sm": "8px"
+                    },
+                    fontFamily: {
+                        "headline-lg-mobile": ["Hanken Grotesk"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-sm": ["JetBrains Mono"],
+                        "headline-lg": ["Hanken Grotesk"],
+                        "button-text": ["Inter"],
+                        "headline-md": ["Hanken Grotesk"]
+                    },
+                    fontSize: {
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "button-text": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: theme('colors.background'); color: theme('colors.on-background'); font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .icon-fill { font-variation-settings: 'FILL' 1; }
+    </style>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body class="flex h-screen overflow-hidden">
+{% if request.user.is_authenticated %}
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-screen w-72 bg-primary-container dark:bg-primary-container border-r border-outline-variant hidden md:flex flex-col py-6 gap-2 z-50">
+    <div class="px-6 mb-8 flex items-center gap-4">
+        <div class="w-10 h-10 bg-primary-fixed rounded-lg flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-primary-fixed icon-fill text-2xl">shield_person</span>
+        </div>
+        <div>
+            <h1 class="font-headline-md text-headline-md font-bold text-on-primary m-0">Harness Base</h1>
+            <p class="font-label-sm text-label-sm text-on-primary-container">Sovereign AI</p>
+        </div>
+    </div>
+    <div class="flex-1 overflow-y-auto px-2">
+        <a class="{% if request.resolver_match.url_name == 'home' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:home' %}">
+            <span class="material-symbols-outlined">dashboard</span>
+            Dashboard
+        </a>
+        <a class="{% if request.resolver_match.url_name == 'chat_agente' or request.resolver_match.url_name == 'chat_agente_sessao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:chat_agente' %}">
+            <span class="material-symbols-outlined">chat</span>
+            Chat
+        </a>
+        <a class="{% if request.resolver_match.url_name == 'inbox_aprovacao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:inbox_aprovacao' %}">
+            <span class="material-symbols-outlined">inbox</span>
+            Inbox
+        </a>
+
+        {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin %}
+        <a class="{% if request.resolver_match.url_name == 'designer' or 'criar' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:designer' %}">
+            <span class="material-symbols-outlined">auto_fix</span>
+            Agentes
+        </a>
+        <a class="{% if 'conhecimento' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:conhecimento' %}">
+            <span class="material-symbols-outlined">database</span>
+            Conhecimento
+        </a>
+        <a class="{% if 'mcp' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'mcp_hub:mcp_lista' %}">
+            <span class="material-symbols-outlined">extension</span>
+            MCP Hub
+        </a>
+        <a class="{% if 'a2a' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'a2a_hub:a2a_lista' %}">
+            <span class="material-symbols-outlined">smart_toy</span>
+            A2A Hub
+        </a>
+        <a class="{% if 'ferramenta' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'ferramentas:lista' %}">
+            <span class="material-symbols-outlined">build</span>
+            Ferramentas
+        </a>
+        <a class="{% if 'skill' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'skills:skill_lista' %}">
+            <span class="material-symbols-outlined">school</span>
+            Skills
+        </a>
+        <a class="{% if 'painel' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_custos' %}">
+            <span class="material-symbols-outlined">monitoring</span>
+            Painel
+        </a>
+        {% endif %}
+
+        {% if request.user.employee.is_tenant_admin %}
+        <a class="{% if request.resolver_match.url_name == 'billing_hub' or 'llm' in request.resolver_match.url_name or request.resolver_match.url_name == 'byok' or request.resolver_match.url_name == 'planos' or request.resolver_match.url_name == 'faturas' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:billing_hub' %}">
+            <span class="material-symbols-outlined">receipt_long</span>
+            Billing
+        </a>
+        <a class="{% if 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
+            <span class="material-symbols-outlined">security</span>
+            Governança
+        </a>
+        <a class="{% if request.resolver_match.url_name == 'configuracoes' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:configuracoes' %}">
+            <span class="material-symbols-outlined">settings</span>
+            Configurações
+        </a>
+        {% endif %}
+    </div>
+</nav>
+
+<!-- Main Content Area -->
+<div class="flex-1 md:ml-72 flex flex-col h-screen overflow-hidden bg-background">
+    <!-- TopNavBar -->
+    <header class="docked full-width top-0 sticky bg-surface dark:bg-surface border-b border-border-muted flex justify-between items-center h-16 px-gutter w-full z-40">
+        <div class="flex items-center gap-6">
+            <h2 class="font-headline-md text-headline-md font-bold text-on-surface hidden sm:block">{% block header_titulo %}Dashboard{% endblock %}</h2>
+            <nav class="hidden md:flex gap-4">
+                <span class="text-on-surface-variant font-medium text-sm">Workspace: {% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa Demo{% endif %}</span>
+            </nav>
+        </div>
+        <div class="flex items-center gap-4">
+            <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="text-on-surface-variant hover:text-primary transition-colors hover:opacity-80">
+                <span class="material-symbols-outlined">notifications</span>
+            </a>
+            <a href="{% url 'interface_no_code:configuracoes' %}" class="text-on-surface-variant hover:text-primary transition-colors hover:opacity-80">
+                <span class="material-symbols-outlined">settings</span>
+            </a>
+            <a href="{% url 'logout' %}" class="text-on-surface-variant hover:text-primary transition-colors hover:opacity-80" title="Sair ({{ request.user.username }})">
+                <span class="material-symbols-outlined">account_circle</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Scrollable Canvas -->
+    <main class="flex-1 overflow-y-auto p-container-padding md:p-8">
+        <div class="max-w-7xl mx-auto space-y-stack-lg">
+            {% if messages %}
+            {% for message in messages %}
+            <div class="p-4 rounded-lg text-sm flex items-center gap-3 {% if message.tags == 'success' %}bg-success-vibrant/10 text-success-vibrant border border-success-vibrant/20{% else %}bg-warning-amber/10 text-warning-amber border border-warning-amber/20{% endif %}" role="status">
+                <span class="material-symbols-outlined">info</span>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% block conteudo %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% else %}
+    {% block conteudo_publico %}{% endblock %}
+{% endif %}
+</body>
+</html>

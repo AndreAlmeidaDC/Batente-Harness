@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório da Sessão{% endblock %}
+{% block conteudo %}
+<h1>Relatório da Sessão</h1>
+
+<div class="card">
+    <p><strong>Agente:</strong> {{ sessao.agent_template.name }}</p>
+    <p><strong>Status:</strong> <span class="status status-{{ sessao.status }}">{{ sessao.get_status_display }}</span></p>
+    <p><strong>Turnos:</strong> {{ sessao.current_turn }}/{{ sessao.max_turns }}</p>
+    <p><strong>Custo acumulado:</strong> R$ {{ sessao.accumulated_cost }}</p>
+    <p><strong>Iniciada:</strong> {{ sessao.created_at|date:"d/m/Y H:i" }}</p>
+    {% if sessao.finished_at %}<p><strong>Concluída:</strong> {{ sessao.finished_at|date:"d/m/Y H:i" }}</p>{% endif %}
+</div>
+
+<div class="card">
+    <h2>Trilha de rastreio</h2>
+    <div class="tabela-wrapper">
+    <table class="tabela">
+        <tr><th>Turno</th><th>Tipo</th><th>Nó</th><th>Detalhe</th><th>Custo</th></tr>
+        {% for evento in trace %}
+        <tr>
+            <td>{{ evento.turn }}</td>
+            <td>{{ evento.get_tipo_display }}</td>
+            <td>{{ evento.no }}</td>
+            <td class="payload">{{ evento.detalhe }}</td>
+            <td>{{ evento.custo }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">Sem eventos registrados.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Passos</h2>
+    <div class="tabela-wrapper">
+    <table class="tabela">
+        <tr><th>Turno</th><th>Ação</th><th>Ferramenta</th><th>Status</th><th>Custo</th></tr>
+        {% for passo in steps %}
+        <tr>
+            <td>{{ passo.turn }}</td>
+            <td>{{ passo.action }}</td>
+            <td>{{ passo.tool }}</td>
+            <td>{{ passo.status }}</td>
+            <td>{{ passo.cost }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">Sem passos registrados.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+{% endblock %}

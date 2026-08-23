@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Rotacionar Chave - {{ connector.name }}{% endblock %}
+{% block header_titulo %}MCP Hub - Rotacionar Chave{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-lg mx-auto">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-lg bg-warning-amber/10 flex items-center justify-center">
+                <span class="material-symbols-outlined text-warning-amber">key</span>
+            </div>
+            <div>
+                <h2 class="font-headline-md text-headline-md font-bold text-on-surface m-0">Rotacionar Chave</h2>
+                <p class="text-xs text-on-surface-variant mt-0.5">{{ connector.name }}</p>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-lg bg-warning-amber/10 border border-warning-amber/20 mb-6">
+            <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-warning-amber text-sm mt-0.5">warning</span>
+                <div>
+                    <p class="text-xs font-bold text-on-surface">Atencao: rotacionar a chave invalida a anterior.</p>
+                    <p class="text-[11px] text-on-surface-variant mt-1">
+                        Todos os agentes que utilizam esta conexao precisarao ser reiniciados para usar a nova chave.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_nova_chave">Nova Chave</label>
+                <input type="password" name="nova_chave" id="id_nova_chave" required
+                       class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary"
+                       placeholder="Cole a nova chave API aqui">
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button class="px-5 py-2.5 bg-warning-amber text-on-surface text-xs font-semibold rounded-lg hover:opacity-90 transition-colors" type="submit">
+                    Confirmar Rotacao
+                </button>
+                <a class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors" href="{% url 'mcp_hub:mcp_detalhe' connector.id %}">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

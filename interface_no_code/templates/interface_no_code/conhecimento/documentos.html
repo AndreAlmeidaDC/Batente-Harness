@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Base de Conhecimento RAG — Sovereign AI{% endblock %}
+{% block header_titulo %}Base de Conhecimento{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Documentos e Conhecimento (RAG)</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie a base de arquivos vetorizados consultados pelos agentes.</p>
+    </div>
+    <a href="{% url 'interface_no_code:conhecimento_enviar' %}" class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text hover:bg-surface-deep transition-colors flex items-center gap-2 shadow-sm">
+        <span class="material-symbols-outlined">upload_file</span>
+        Enviar Documento
+    </a>
+</div>
+
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-border-muted text-xs font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                    <th class="p-3">Título do Documento</th>
+                    <th class="p-3">Camada</th>
+                    <th class="p-3">Status RAG</th>
+                    <th class="p-3">Chunks</th>
+                    <th class="p-3 text-right">Ação</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for doc in documentos %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-3 font-semibold text-on-surface">📄 {{ doc.titulo }}</td>
+                    <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-high text-on-surface">{{ doc.get_camada_display }}</span></td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if doc.status == 'INDEXED' %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-warning-amber/10 text-warning-amber{% endif %}">
+                            {{ doc.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="p-3 font-mono text-xs">{{ doc.total_chunks }}</td>
+                    <td class="p-3 text-right">
+                        <a href="{% url 'interface_no_code:conhecimento_detalhe' doc.id %}" class="text-xs font-semibold text-primary hover:underline">Ver Chunks</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="p-8 text-center text-on-surface-variant text-xs">
+                        Nenhum documento indexado nesta base de conhecimento.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

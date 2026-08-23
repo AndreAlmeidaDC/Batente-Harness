@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Acesso Negado{% endblock %}
+{% block conteudo %}
+<div class="card">
+    <div class="alerta" role="alert">
+        <h1 style="margin-bottom: var(--space-2);">Tenant não resolvido</h1>
+        <p style="margin: 0;">Não foi possível identificar o seu tenant. Entre em contato com o administrador.</p>
+    </div>
+    <a class="botao botao--ghost" href="{% url 'logout' %}">Sair</a>
+</div>
+{% endblock %}

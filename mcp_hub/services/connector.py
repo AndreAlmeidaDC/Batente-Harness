@@ -1,0 +1,64 @@
+"""Conector MCP: integra o barramento de ferramentas a servidores MCP.
+
+Suporta transporte STDIO (processo local) e SSE (HTTP remoto). O gating
+por plano e feito antes de conectar: tenants sem permissao de MCP externo
+sao bloqueados.
+"""
+
+import asyncio
+import logging
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.client.sse import sse_client
+
+logger = logging.getLogger(__name__)
+
+
+class McpNaoPermitido(Exception):
+    """O plano do tenant nao permite MCP externo."""
+
+
+class ConectorMcp:
+    """Conecta e lista ferramentas de um servidor MCP."""
+
+    def __init__(self, connector):
+        self.connector = connector
+
+    def _checar_gate(self, tenant_id):
+        """Bloqueia a conexao se o plano nao permite MCP externo."""
+        from billing_byok.models import TenantByokConfig
+
+        config = TenantByokConfig.objects.select_related("plan").get(tenant_id=tenant_id)
+        if not config.plan.allow_external_mcp:
+            raise McpNaoPermitido(
+                "O plano do tenant nao permite integracao com MCP externo."
+            )
+
+    def _parametros(self):
+        if self.connector.transport_type == "STDIO":
+            return StdioServerParameters(
+                command=self.connector.command,
+                args=self.connector.args,
+            )
+        return None
+
+    async def _listar_async(self, tenant_id):
+        self._checar_gate(tenant_id)
+        if self.connector.transport_type == "SSE":
+            async with sse_client(self.connector.endpoint_url) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    return await session.list_tools()
+        async with stdio_client(self._parametros()) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                return await session.list_tools()
+
+    def listar_ferramentas(self, tenant_id):
+        """Lista as ferramentas expostas pelo servidor MCP."""
+        try:
+            return asyncio.run(self._listar_async(tenant_id))
+        except Exception as exc:
+            logger.warning("Falha ao conectar em %s: %s", self.connector.name, exc)
+            raise

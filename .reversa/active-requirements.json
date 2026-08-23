@@ -1,0 +1,52 @@
+{
+  "schema-version": 1,
+  "feature-dir": "_reversa_forward/006-a2a-hub",
+  "feature-id": "006",
+  "short-name": "a2a-hub",
+  "started-at": "2026-08-22T20:00:00Z",
+  "current-stage": "requirements",
+  "stages-completed": [],
+  "paused-features": [
+    {
+      "feature-dir": "_reversa_forward/005-mcp-hub-leigo",
+      "feature-id": "005",
+      "short-name": "mcp-hub-leigo",
+      "started-at": "2026-08-22T15:30:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "paused-at": "2026-08-22T20:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/004-mcp-hub",
+      "feature-id": "004",
+      "short-name": "mcp-hub",
+      "started-at": "2026-08-22T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "paused-at": "2026-08-22T15:30:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/003-motor-de-agentes",
+      "feature-id": "003",
+      "short-name": "motor-de-agentes",
+      "started-at": "2026-08-19T12:00:00Z",
+      "current-stage": "paused",
+      "stages-completed": [],
+      "paused-at": "2026-08-22T15:30:00Z",
+      "paused-from-stage": "paused",
+      "reason": "em progresso (Fase 7 concluida, Fases 1-6 pendentes)"
+    },
+    {
+      "feature-dir": "_reversa_forward/002-app-rag-hybrido",
+      "feature-id": "002",
+      "short-name": "app-rag-hybrido",
+      "started-at": "2026-08-19T12:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "paused-at": "2026-08-22T15:30:00Z",
+      "paused-from-stage": "done"
+    }
+  ]
+}

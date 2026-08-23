@@ -1,0 +1,26 @@
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T001", "status": "done", "files": ["rag/models.py", "harness_base_pme/settings/base.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T002", "status": "done", "files": ["pyproject.toml"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T003", "status": "done", "files": ["docker-compose.yml", ".env.example"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T004", "status": "done", "files": ["rag/migrations/0001_initial.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T005", "status": "done", "files": ["rag/config.py", "harness_base_pme/settings/base.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T006", "status": "done", "files": ["rag/tests/test_models.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T007", "status": "done", "files": ["rag/tests/test_ingestao.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T008", "status": "done", "files": ["rag/tests/test_isolamento.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T009", "status": "done", "files": ["rag/leitura.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T010", "status": "done", "files": ["rag/chunks.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T011", "status": "done", "files": ["rag/embeddings.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T012", "status": "done", "files": ["rag/base_vetorial.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T013", "status": "done", "files": ["rag/amostragem.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T014", "status": "done", "files": ["rag/schema.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T015", "status": "done", "files": ["rag/extracao.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T016", "status": "done", "files": ["rag/agregador.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T017", "status": "done", "files": ["rag/cypher.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T018", "status": "done", "files": ["rag/neo4j.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T019", "status": "done", "files": ["rag/indexacao_grafo.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T020", "status": "done", "files": ["rag/recuperador.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T021", "status": "done", "files": ["rag/consulta_grafo.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T022", "status": "done", "files": ["rag/geracao.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T023", "status": "done", "files": ["rag/servico.py", "rag/pipeline.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T024", "status": "done", "files": ["rag/servico.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T025", "status": "done", "files": ["rag/admin.py"]}
+{"ts": "2026-08-19T21:14:48.668057+00:00", "action": "T026", "status": "done", "files": ["rag/*.py"]}

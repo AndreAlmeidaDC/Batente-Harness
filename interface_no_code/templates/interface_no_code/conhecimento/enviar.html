@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Enviar documento — Conhecimento{% endblock %}
+{% block header_titulo %}Conhecimento · Enviar documento{% endblock %}
+{% block conteudo %}
+<div class="card" style="max-width: 640px;">
+    <h1>Enviar documento para indexação</h1>
+    <p class="meta">Formatos suportados: PDF, DOCX, XLSX/CSV, PPTX, TXT e Markdown.</p>
+    {% if form.errors %}
+    <div class="erros-formulario">
+        <ul>{% for campo, erros in form.errors.items %}{% for erro in erros %}<li>{{ campo }}: {{ erro }}</li>{% endfor %}{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="campo"><label for="id_arquivo">Arquivo</label>{{ form.arquivo }}</div>
+        <div class="campo"><label for="id_descricao">Descrição (opcional)</label>{{ form.descricao }}</div>
+        <div class="campo">
+            <label for="id_escopo">Camada de conhecimento</label>
+            {{ form.escopo }}
+            <p class="meta" style="margin-top: var(--space-2);">
+                Empresa: visível a todos os agentes do tenant · Departamento: visível aos agentes do departamento ·
+                Agente: visível só ao agente escolhido.
+            </p>
+        </div>
+        <div class="campo" id="campo-agente" style="display:none;">
+            <label for="id_agent_template">Agente</label>{{ form.agent_template }}
+        </div>
+        <button class="botao" type="submit">Enviar e indexar</button>
+        <a class="botao botao--claro" href="{% url 'interface_no_code:conhecimento' %}">Cancelar</a>
+    </form>
+</div>
+<script>
+    (function () {
+        var select = document.getElementById('id_escopo');
+        var campo = document.getElementById('campo-agente');
+        function alternar() {
+            campo.style.display = select.value === 'agente' ? '' : 'none';
+        }
+        select.addEventListener('change', alternar);
+        alternar();
+    })();
+</script>
+{% endblock %}

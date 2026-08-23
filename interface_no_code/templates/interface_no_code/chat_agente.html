@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block titulo %}Chat com Agentes — Sovereign AI{% endblock %}
+{% block header_titulo %}Chat{% endblock %}
+{% block conteudo %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter h-[calc(100vh-140px)]">
+    <!-- Sidebar de Conversas -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 flex flex-col h-full overflow-hidden">
+        <div class="mb-4">
+            <h3 class="font-headline-md text-lg font-bold text-on-surface mb-3">Iniciar Conversa</h3>
+            <form method="post" action="{% url 'interface_no_code:nova_sessao' %}" class="space-y-3">
+                {% csrf_token %}
+                <select name="agente_id" required class="w-full px-3 py-2 text-sm rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary">
+                    <option value="">Selecione um Agente...</option>
+                    {% for agente in agentes %}
+                    <option value="{{ agente.id }}">🤖 {{ agente.name }}</option>
+                    {% endfor %}
+                </select>
+                <textarea name="mensagem" rows="2" required placeholder="Como posso ajudar você?" class="w-full px-3 py-2 text-sm rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary"></textarea>
+                <button type="submit" class="w-full py-2 bg-primary text-on-primary font-semibold text-xs rounded-lg hover:bg-surface-deep transition-colors flex items-center justify-center gap-1">
+                    <span class="material-symbols-outlined text-sm">send</span> Iniciar Chat
+                </button>
+            </form>
+        </div>
+
+        <div class="flex-1 overflow-y-auto border-t border-border-muted pt-3">
+            <h4 class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2">Sessões Recentes</h4>
+            <div class="space-y-1">
+                {% for sessao in sessions %}
+                <a href="{% url 'interface_no_code:chat_agente_sessao' sessao.id %}" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-surface-container-low transition-colors text-xs text-on-surface">
+                    <span class="font-medium truncate">💬 {{ sessao.agent_template.name }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if sessao.status == 'RUNNING' %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                        {{ sessao.get_status_display }}
+                    </span>
+                </a>
+                {% empty %}
+                <p class="text-xs text-on-surface-variant p-2">Nenhuma conversa encontrada.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Área da Conversa -->
+    <div class="lg:col-span-2 bg-surface-container-lowest border border-border-muted rounded-xl flex flex-col h-full overflow-hidden">
+        {% if active_session %}
+        <div class="p-4 border-b border-border-muted flex justify-between items-center bg-surface-container-low">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center">
+                    <span class="material-symbols-outlined text-on-primary-fixed">smart_toy</span>
+                </div>
+                <div>
+                    <h3 class="font-bold text-on-surface text-sm m-0">{{ active_session.agent_template.name }}</h3>
+                    <p class="text-xs text-on-surface-variant m-0">{{ active_session.agent_template.role|default:"Assistente" }}</p>
+                </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-success-vibrant/10 text-success-vibrant">
+                {{ active_session.get_status_display }}
+            </span>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-3">
+            {% for msg in historico %}
+            <div class="flex flex-col {% if msg.role == 'user' %}items-end{% else %}items-start{% endif %}">
+                <div class="max-w-[80%] rounded-xl p-3.5 text-sm {% if msg.role == 'user' %}bg-primary text-on-primary rounded-br-none{% else %}bg-surface border border-border-muted text-on-surface rounded-bl-none shadow-sm{% endif %}">
+                    <p class="text-[10px] font-bold opacity-70 mb-1">{% if msg.role == 'user' %}Você{% else %}{{ active_session.agent_template.name }}{% endif %}</p>
+                    <div class="whitespace-pre-wrap leading-relaxed">{{ msg.content }}</div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="h-full flex items-center justify-center text-center p-8">
+                <p class="text-xs text-on-surface-variant">Sessão iniciada. Digite uma mensagem para conversar.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="p-3 border-t border-border-muted bg-surface-container-lowest">
+            {% if active_session.status == "WAITING_FOR_APPROVAL" %}
+            <div class="p-3 rounded-lg bg-warning-amber/10 text-warning-amber text-xs flex items-center justify-between">
+                <span>Ação suspensa aguardando aprovação humana.</span>
+                <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="font-bold underline">Ir para Inbox</a>
+            </div>
+            {% elif active_session.status != "COMPLETED" %}
+            <form method="post" action="{% url 'interface_no_code:chat_agente_sessao' active_session.id %}" class="flex gap-2">
+                {% csrf_token %}
+                <input type="text" name="mensagem" required placeholder="Digite sua mensagem..." class="flex-1 px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-sm focus:outline-none focus:border-primary">
+                <button type="submit" class="px-5 py-2.5 bg-primary text-on-primary font-semibold text-xs rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">send</span>
+                </button>
+            </form>
+            {% else %}
+            <div class="text-center">
+                <a href="{% url 'interface_no_code:relatorio_sessao' active_session.id %}" class="text-xs text-primary font-semibold hover:underline">Ver Relatório Final da Sessão</a>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="h-full flex flex-col items-center justify-center text-center p-8">
+            <span class="material-symbols-outlined text-5xl text-on-surface-variant mb-2">chat</span>
+            <h3 class="text-base font-bold text-on-surface">Selecione uma Conversa</h3>
+            <p class="text-xs text-on-surface-variant max-w-xs mt-1">Inicie um novo chat ou escolha uma conversa recente no menu lateral.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

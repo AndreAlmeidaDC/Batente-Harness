@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block titulo %}{{ connector.name }}{% endblock %}
+{% block header_titulo %}MCP Hub - {{ connector.name }}{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-3xl mx-auto space-y-6">
+
+    <!-- Header do conector -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <div class="flex justify-between items-start mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
+                    <span class="material-symbols-outlined text-2xl">extension</span>
+                </div>
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-on-surface m-0">{{ connector.name }}</h2>
+                    <p class="text-xs text-on-surface-variant mt-0.5">{% if connector.transport_type == "STDIO" %}Aplicativo local (STDIO){% else %}Servidor na nuvem (SSE){% endif %}</p>
+                </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-full text-xs font-bold {% if connector.is_active %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                {% if connector.is_active %}ATIVO{% else %}INATIVO{% endif %}
+            </span>
+        </div>
+
+        <!-- Status de saude -->
+        <div class="flex items-center gap-2 p-3 rounded-lg bg-surface-container-high border border-border-muted">
+            <span class="material-symbols-outlined text-sm {% if connector.health_status == 'healthy' %}text-success-vibrant{% elif connector.health_status == 'error' %}text-danger-bold{% else %}text-on-surface-variant{% endif %}">
+                {% if connector.health_status == 'healthy' %}check_circle{% elif connector.health_status == 'error' %}error{% else %}help{% endif %}
+            </span>
+            <span class="text-xs font-semibold text-on-surface">
+                Status: {{ connector.get_health_status_display|default:"Desconhecido" }}
+            </span>
+            {% if connector.last_health_check %}
+            <span class="text-[11px] text-on-surface-variant ml-auto">Ultima verificacao: {{ connector.last_health_check|timesince }} atras</span>
+            {% endif %}
+        </div>
+
+        <!-- Acoes -->
+        <div class="flex gap-2 mt-4">
+            <form method="post" action="{% url 'mcp_hub:mcp_toggle' connector.id %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors">
+                    {% if connector.is_active %}Desativar{% else %}Ativar{% endif %}
+                </button>
+            </form>
+            <button onclick="testarConexao()" id="btn-testar" class="px-4 py-2 rounded-lg text-xs font-semibold bg-primary-container text-on-primary-container hover:bg-primary/10 transition-colors">
+                Testar Conexao
+            </button>
+            {% if connector.api_key_vault_ref %}
+            <a href="{% url 'mcp_hub:mcp_rotacionar' connector.id %}" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors">
+                Rotacionar Chave
+            </a>
+            {% endif %}
+            <a href="{% url 'mcp_hub:mcp_editar' connector.id %}" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors ml-auto">
+                Editar
+            </a>
+        </div>
+
+        <!-- Resultado do teste -->
+        <div id="teste-resultado" class="hidden mt-4 p-3 rounded-lg text-xs font-semibold"></div>
+    </div>
+
+    <!-- Configuracao -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-primary">settings</span>
+            Configuracao
+        </h3>
+        <dl class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Transporte</dt>
+                <dd class="text-on-surface font-bold mt-0.5">{{ connector.get_transport_type_display }}</dd>
+            </div>
+            {% if connector.command %}
+            <div>
+                <dt class="text-xs text-on-surface-variant font-semibold">Comando</dt>
+                <dd class="text-on-surface font-bold font-mono text-xs mt-0.5">{{ connector.command }}</dd>
+            </div>
+            {% endif %}
+            {% if connector.args %}
+            <div class="col-span-2">
+                <dt class="text-xs text-on-surface-variant font-semibold">Argumentos</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5 bg-surface-container-high rounded-lg p-2">{{ connector.args }}</dd>
+            </div>
+            {% endif %}
+            {% if connector.endpoint_url %}
+            <div class="col-span-2">
+                <dt class="text-xs text-on-surface-variant font-semibold">Endpoint URL</dt>
+                <dd class="text-on-surface font-mono text-xs mt-0.5">{{ connector.endpoint_url }}</dd>
+            </div>
+            {% endif %}
+        </dl>
+    </div>
+
+    <!-- Credenciais -->
+    {% if connector.api_key_vault_ref %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-warning-amber">key</span>
+            Credencial
+        </h3>
+        <div class="flex items-center gap-3 p-3 rounded-lg bg-surface-container-high border border-border-muted">
+            <span class="material-symbols-outlined text-on-surface-variant">lock</span>
+            <div>
+                <p class="text-xs font-bold text-on-surface">Chave armazenada de forma segura</p>
+                <p class="text-[11px] text-on-surface-variant font-mono">{{ connector.api_key_vault_ref|truncatechars:40 }}</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Agentes vinculados -->
+    {% if agentes %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-on-surface-variant">smart_toy</span>
+            Agentes Vinculados
+        </h3>
+        <div class="space-y-2">
+            {% for agente in agentes %}
+            <div class="flex justify-between items-center p-3 rounded-lg bg-surface-container-high border border-border-muted text-sm">
+                <span class="font-semibold text-on-surface">{{ agente.name }}</span>
+                <a href="{% url 'interface_no_code:editar_agente' agente.id %}" class="text-xs text-primary hover:underline">Ver agente</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+async function testarConexao() {
+    const btn = document.getElementById('btn-testar');
+    const resultado = document.getElementById('teste-resultado');
+    btn.disabled = true;
+    btn.textContent = 'Testando...';
+    resultado.className = 'hidden mt-4 p-3 rounded-lg text-xs font-semibold';
+    try {
+        const resp = await fetch('{% url "mcp_hub:mcp_testar" connector.id %}', {
+            method: 'POST',
+            headers: {'X-CSRFToken': '{{ csrf_token }}'}
+        });
+        const data = await resp.json();
+        const ok = data.status === 'ok';
+        resultado.className = 'mt-4 p-3 rounded-lg text-xs font-semibold ' + (ok ? 'bg-success-vibrant/10 text-success-vibrant border border-success-vibrant/20' : 'bg-danger-soft text-danger-bold border border-danger-bold/20');
+        if (ok) {
+            resultado.innerHTML = '<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">check_circle</span> Conexao OK — ' + data.count + ' ferramenta(s) encontrada(s).</span>';
+            if (data.tools && data.tools.length > 0) {
+                const nomes = data.tools.map(function(t) { return t.name; }).join(', ');
+                resultado.innerHTML += '<div class="mt-1 text-[11px] opacity-80">' + nomes + '</div>';
+            }
+        } else {
+            let msg = data.error || 'Erro desconhecido';
+            if (msg.length > 200) msg = msg.substring(0, 200) + '...';
+            resultado.innerHTML = '<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">error</span> Falha na conexao</span><div class="mt-1 text-[11px] opacity-80">' + msg + '</div>';
+        }
+    } catch (e) {
+        resultado.className = 'mt-4 p-3 rounded-lg text-xs font-semibold bg-danger-soft text-danger-bold border border-danger-bold/20';
+        resultado.innerHTML = '<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm">wifi_off</span> Erro de rede</span><div class="mt-1 text-[11px] opacity-80">' + e.message + '</div>';
+    }
+    btn.disabled = false;
+    btn.textContent = 'Testar Conexao';
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,154 @@
+"""Configurações base do projeto Harness Base PME.
+
+Este módulo é importado pelos ambientes (dev/prod) e centraliza a
+configuração compartilhada, incluindo apps, middlewares e integrações.
+"""
+
+from pathlib import Path
+
+import environ
+
+# Caminhos base do projeto
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+env = environ.Env(
+    DEBUG=(bool, False),
+    ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
+)
+environ.Env.read_env(BASE_DIR / ".env")
+
+SECRET_KEY = env("DJANGO_SECRET_KEY", default="troque-por-uma-chave-secreta-forte")
+DEBUG = env("DEBUG")
+ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django_extensions",
+    "multi_tenant",
+    "billing_byok",
+    "agente_runtime",
+    "contexto",
+    "mcp_hub",
+    "ferramentas",
+    "a2a_hub",
+    "permissoes",
+    "memoria",
+    "verificacao",
+    "interface_no_code",
+    "rag",
+    "skills",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "billing_byok.middleware.TenantGatekeeperMiddleware",
+]
+
+ROOT_URLCONF = "harness_base_pme.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [
+            BASE_DIR / "interface_no_code" / "templates",
+            BASE_DIR / "skills" / "templates",
+        ],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "interface_no_code.context_processors.organograma",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "harness_base_pme.wsgi.application"
+ASGI_APPLICATION = "harness_base_pme.asgi.application"
+
+DATABASES = {
+    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
+}
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LANGUAGE_CODE = "pt-br"
+TIME_ZONE = "America/Sao_Paulo"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "interface_no_code" / "static"]
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Autenticação
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "interface_no_code:home"
+LOGOUT_REDIRECT_URL = "login"
+
+# Configuração do Celery
+CELERY_BROKER_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = env("REDIS_URL", default="redis://localhost:6379/0")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+
+# Automação: varredura de agendamentos a cada minuto (T044).
+CELERY_BEAT_SCHEDULE = {
+    "executar-agendamentos": {
+        "task": "agente_runtime.tasks.executar_agendamentos",
+        "schedule": 60.0,
+    },
+}
+
+# Configuração de sandbox
+SANDBOX_PROVIDER = env("SANDBOX_PROVIDER", default="docker")
+
+# Domínios permitidos para egress da sandbox
+EGRESS_ALLOWED_DOMAINS = env.list(
+    "EGRESS_ALLOWED_DOMAINS",
+    default=["api.openai.com", "api.anthropic.com", "pypi.org", "files.pythonhosted.org"],
+)
+
+# Configuracao do Vault (mock para desenvolvimento, hashicorp para producao)
+VAULT_MODE = env("VAULT_MODE", default="mock")
+
+# Modelo padrao do harness (usado quando o tenant/agente nao tem modelo configurado)
+HARNESS_DEFAULT_PROVIDER = env("HARNESS_DEFAULT_PROVIDER", default="openai")
+HARNESS_DEFAULT_MODEL = env("HARNESS_DEFAULT_MODEL", default="gpt-4o-mini")
+
+# Configuração do app de RAG híbrido
+NEO4J_URI = env("NEO4J_URI", default="neo4j://localhost:7687")
+NEO4J_USERNAME = env("NEO4J_USERNAME", default="neo4j")
+NEO4J_PASSWORD = env("NEO4J_PASSWORD", default="")
+NEO4J_TIMEOUT = env("NEO4J_TIMEOUT", default=10)
+CHROMA_DB_PATH = env("CHROMA_DB_PATH", default=str(BASE_DIR / "data" / "chroma_db"))
+MODELO_EMBEDDINGS = env(
+    "MODELO_EMBEDDINGS", default="paraphrase-multilingual-MiniLM-L12-v2"
+)
+COLECAO_VETORIAL = env("COLECAO_VETORIAL", default="rag_documentos")
+
+# Checkpointer durável do LangGraph (SQLite em desenvolvimento; Postgres em produção)
+LANGGRAPH_CHECKPOINTER_SQLITE = env(
+    "LANGGRAPH_CHECKPOINTER_SQLITE",
+    default=str(BASE_DIR / "data" / "langgraph.sqlite3"),
+)

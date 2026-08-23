@@ -1,0 +1,15 @@
+{"ts":"2026-08-22T16:00:00Z","action":"T001","status":"done","files":["mcp_hub/models.py"]}
+{"ts":"2026-08-22T16:01:00Z","action":"T002","status":"done","files":["mcp_hub/migrations/0002_mcpactivationlog.py"]}
+{"ts":"2026-08-22T16:02:00Z","action":"T003","status":"done","files":["mcp_hub/management/commands/seed_mcp_presets.py"]}
+{"ts":"2026-08-22T16:10:00Z","action":"T004","status":"done","files":["mcp_hub/tests/test_activation_log.py"]}
+{"ts":"2026-08-22T16:11:00Z","action":"T005","status":"done","files":["mcp_hub/tests/test_copilot.py"]}
+{"ts":"2026-08-22T16:12:00Z","action":"T006","status":"done","files":["mcp_hub/tests/test_obtention_url.py"]}
+{"ts":"2026-08-22T16:20:00Z","action":"T007","status":"done","files":["mcp_hub/forms.py"]}
+{"ts":"2026-08-22T16:21:00Z","action":"T008","status":"done","files":["mcp_hub/templates/mcp_hub/mcp_ativar.html"]}
+{"ts":"2026-08-22T16:22:00Z","action":"T009","status":"done","files":["mcp_hub/views.py"]}
+{"ts":"2026-08-22T16:23:00Z","action":"T010","status":"done","files":["mcp_hub/templates/mcp_hub/mcp_lista.html"]}
+{"ts":"2026-08-22T16:24:00Z","action":"T011","status":"done","files":["mcp_hub/views.py"]}
+{"ts":"2026-08-22T16:30:00Z","action":"T012","status":"done","files":["mcp_hub/templates/mcp_hub/mcp_lista.html","mcp_hub/templates/mcp_hub/mcp_ativar.html","mcp_hub/templates/mcp_hub/mcp_detalhe.html"]}
+{"ts":"2026-08-22T16:31:00Z","action":"T013","status":"done","files":["interface_no_code/templates/base.html"]}
+{"ts":"2026-08-22T16:32:00Z","action":"T014","status":"done","files":["mcp_hub/admin.py"]}
+{"ts":"2026-08-22T16:40:00Z","action":"T015","status":"done","files":["mcp_hub/tests/"]}

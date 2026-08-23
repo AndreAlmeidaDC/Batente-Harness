@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários & Time — Sovereign AI{% endblock %}
+{% block header_titulo %}Governança · Usuários{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Gestão de Usuários & Permissões</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Cadastre colaboradores, defina cargos e supervisione acessos.</p>
+    </div>
+    <a class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1" href="{% url 'interface_no_code:usuario_novo' %}">
+        <span class="material-symbols-outlined text-base">person_add</span> Novo Usuário
+    </a>
+</div>
+
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-border-muted text-xs font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                    <th class="p-3">Usuário</th>
+                    <th class="p-3">Departamento</th>
+                    <th class="p-3">Papel / Função</th>
+                    <th class="p-3 text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for emp in usuarios %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-3">
+                        <span class="font-bold text-on-surface block">{{ emp.user.get_full_name|default:emp.user.username }}</span>
+                        <span class="text-xs text-on-surface-variant">@{{ emp.user.username }}</span>
+                    </td>
+                    <td class="p-3 text-xs font-medium">{{ emp.department.name|default:"Empresa (Geral)" }}</td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if emp.is_tenant_admin %}bg-primary text-on-primary{% elif emp.is_department_admin %}bg-secondary-container text-on-secondary-container{% else %}bg-surface-container-high text-on-surface{% endif %}">
+                            {% if emp.is_tenant_admin %}Admin Tenant{% elif emp.is_department_admin %}Supervisor Depto{% else %}Colaborador{% endif %}
+                        </span>
+                    </td>
+                    <td class="p-3 text-right">
+                        <a class="text-xs font-semibold text-primary hover:underline" href="{% url 'interface_no_code:usuario_editar' emp.user.id %}">Editar</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="p-8 text-center text-on-surface-variant text-xs">
+                        Nenhum usuário cadastrado neste workspace.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

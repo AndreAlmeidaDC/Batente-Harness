@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Django
+db.sqlite3
+data/langgraph.sqlite3
+data/chroma_db/
+
+# Environment
+.env
+.env.local
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sandbox data
+data/sandbox/
+
+# Reversa
+.reversa/config.user.toml
+_reversa_sdd/
+
+# OS
+.DS_Store
+Thumbs.db

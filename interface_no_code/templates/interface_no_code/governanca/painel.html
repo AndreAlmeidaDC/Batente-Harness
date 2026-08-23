@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}Governança — {{ tenant.name }}{% endblock %}
+{% block header_titulo %}Governança · {{ tenant.name }}{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Painel de Governança & Organograma</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie a estrutura organizacional, níveis de permissão e colaboradores.</p>
+    </div>
+</div>
+
+<!-- KPI Grid -->
+<div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Departamentos</p>
+        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ departamentos }}</h3>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Usuários</p>
+        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ usuarios }}</h3>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Governança</p>
+        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ niveis }}</h3>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Agentes</p>
+        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ agentes }}</h3>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Sessões</p>
+        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ sessoes }}</h3>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Faturas Abertas</p>
+        <h3 class="font-headline-lg text-xl font-bold {% if faturas_abertas %}text-warning-amber{% else %}text-success-vibrant{% endif %} m-0">{{ faturas_abertas }}</h3>
+    </div>
+</div>
+
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+    <h3 class="font-headline-md text-lg font-bold text-on-surface mb-4">Gestão da Empresa</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="{% url 'interface_no_code:departamentos' %}" class="p-5 rounded-xl border border-border-muted bg-surface hover:border-primary transition-all flex flex-col justify-between group">
+            <div>
+                <span class="material-symbols-outlined text-primary text-3xl mb-2 group-hover:scale-110 transition-transform">corporate_fare</span>
+                <h4 class="font-bold text-on-surface text-base mb-1">🏛 Departamentos</h4>
+                <p class="text-xs text-on-surface-variant m-0">Criar e gerenciar departamentos do tenant.</p>
+            </div>
+        </a>
+        <a href="{% url 'interface_no_code:usuarios' %}" class="p-5 rounded-xl border border-border-muted bg-surface hover:border-primary transition-all flex flex-col justify-between group">
+            <div>
+                <span class="material-symbols-outlined text-primary text-3xl mb-2 group-hover:scale-110 transition-transform">groups</span>
+                <h4 class="font-bold text-on-surface text-base mb-1">👥 Usuários & Time</h4>
+                <p class="text-xs text-on-surface-variant m-0">Cadastrar colaboradores, supervisores e admins.</p>
+            </div>
+        </a>
+        <a href="{% url 'interface_no_code:niveis' %}" class="p-5 rounded-xl border border-border-muted bg-surface hover:border-primary transition-all flex flex-col justify-between group">
+            <div>
+                <span class="material-symbols-outlined text-primary text-3xl mb-2 group-hover:scale-110 transition-transform">admin_panel_settings</span>
+                <h4 class="font-bold text-on-surface text-base mb-1">📐 Níveis de Governança</h4>
+                <p class="text-xs text-on-surface-variant m-0">Criar escopos de permissão e regras de segurança.</p>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}

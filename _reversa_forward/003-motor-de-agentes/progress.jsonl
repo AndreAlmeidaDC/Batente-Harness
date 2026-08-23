@@ -1,0 +1,75 @@
+{"ts": "2026-08-20T00:00:00Z", "action": "requirements", "detail": "Feature 003-motor-de-agentes documentada (requirements, roadmap, actions, investigation, data-delta, legacy-impact, regression-watch, onboarding)"}{"ts": "2026-08-20T13:58:13Z", "action": "deps", "detail": "Dependencias adicionadas via uv: langchain, langgraph-checkpoint-postgres/sqlite, duckdb, pyarrow, opentelemetry, a2a-sdk (mcp pinado 1.29.0)"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "AgentSpec + parser de SKILL.md (agente_runtime/especificacao)"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "Checkpointer durável Postgres/SQLite com singleton e setting LANGGRAPH_CHECKPOINTER_SQLITE"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "TenantModelConfig + ServicoDeModelos; AgentTemplate com blueprint/tools/gates/spec/modelo/life_status"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "AgentTraceEvent + CustoRecurso + auditoria/registro.py (evento, custo, uso_llm, criacao, ativacao)"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "loop.py react_loop com interrupt() e runtime.py rodar/retomar via Command(resume)"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "tasks.py: executar_sessao + retomar_sessao; inbox.py envia decisao (aprovar/editar/rejeitar)"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "Migracoes aplicadas (agente_runtime 0002/0003/0004, billing_byok 0002); admin dos novos models"}
+{"ts": "2026-08-20T13:58:13Z", "action": "fase0", "detail": "Testes Fase 0: 10 testes (spec/parser, HITL aprova/rejeita, custo LLM, replay) verdes + fix pre-existente registrar_evento"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "Agente reversa-design-system: tokens e componentes documentados em _reversa_sdd/design-system/"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "static/css/base.css com tokens CSS e componentes (nav, card, botao, status, campo, tabela, alerta)"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "base.html refatorado: nav corrigida (home real), auth-aware, messages renderizados"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "Home route + login/logout (auth views) + LOGIN_URL/LOGIN_REDIRECT_URL"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "Designer conectado ao AgentSpec: criar_agente + compilar_skill valida e promove a PRONTO"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "Chat conectado ao runtime: nova_sessao inicia e executar_sessao roda (eager em dev)"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "Páginas inbox/billing/relatorio/erro padronizadas com os componentes"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "seed_demo (tenant, plano, usuario demo/admin123, agente analista-dados, sessao)"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "dev.py CELERY_TASK_ALWAYS_EAGER; fix bug pre-existente request.user.employee_id"}
+{"ts": "2026-08-20T14:17:42Z", "action": "ux", "detail": "Testes de fluxo da interface (5) + walkthrough autenticado: todas as rotas 200"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase1", "detail": "PDF de referencia corrompido (irrecuperavel); visual Control Room definido por descricao do usuario; base.css/base.html reescritos (sidebar escura 264px, header 70px, tokens verde/laranja/azul, X-Ray Overlay); login/registro split-screen"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase2", "detail": "Onboarding: rota registro/ + view (cria Tenant+Departamento+User+Employee admin+TenantByokConfig) + template registro.html"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase3", "detail": "Governanca: views_governanca (governanca, departamentos, departamento_form, usuarios, usuario_form, usuario_status, niveis, nivel_form) + 8 templates; permissao tenant admin via permissoes_ui"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase4", "detail": "Billing: views_billing (llm_configs, llm_config_form, byok, planos, faturas, fatura_detalhe) + 6 templates; billing_hub ampliado"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase5", "detail": "Designer: editar_agente + status_agente (Ativar/Pausar/Desativar) + agente_form.html"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase6", "detail": "MCP: views_mcp (mcp_lista, mcp_form) + 2 templates; scoped ao departamento"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase7", "detail": "Conhecimento: views_conhecimento (documentos, enviar_documento com rag.pipeline.indexar_documento, documento_detalhe) + 3 templates"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase8", "detail": "Painel: painel_custos + painel_seguranca + 2 templates"}
+{"ts": "2026-08-20T16:51:24Z", "action": "fase9", "detail": "Testes: test_gestao.py (13 testes) verdes; pytest total 37 passed (6 errors pre-existentes do app rag fora de escopo); walkthrough autenticado: 28 rotas (26 autenticadas + login/registro) retornam 200; design-system docs atualizados para a paleta Control Room"}
+{"ts": "2026-08-20T17:03:51Z", "action": "ui-map", "detail": "Criado _reversa_sdd/ui-map.md: mapeamento completo de telas/rotas (28 rotas, RBAC, templates, fluxo BYOK)"}
+{"ts": "2026-08-20T17:03:51Z", "action": "byok", "detail": "BYOK pronto para conectar chave pela UI: acoes salvar/testar/remover em views_billing; botao Testar conexao via RoteadorLLM (ChaveInvalida/RateLimit/RoteamentoError), botao Remover chave via vault.revoke_secret; KPI de status da chave e botoes na tela byok.html"}
+{"ts": "2026-08-20T17:03:51Z", "action": "byok", "detail": "Banner no chat (ia_nao_conectada) orientando conectar chave em Billing BYOK (admin) ou falar com o Super Admin (funcionario); tokens CSS antigos trocados por novas cores no chat"}
+{"ts": "2026-08-20T17:03:51Z", "action": "byok", "detail": "Testes: test_byok_salva_chave_no_vault, test_byok_testar_conexao_sucesso_e_falha, test_byok_testar_sem_chave_avisa, test_byok_remover_chave, test_chat_avisa_quando_ia_nao_conectada; suite total 42 passed (6 errors pre-existentes do app rag)"}
+{"ts": "2026-08-20T18:20:00Z", "action": "fase-7d", "detail": "T037 concluido: react_loop real com no proprio de ferramentas executando tools inline na thread principal (ToolNode do langgraph usa thread pool e causava database table is locked na auditoria Django em atomic); gate de rejeicao roteado para END evitando loop; 4/4 testes verdes em test_react_loop.py; suite 38 passed (agente_runtime+ferramentas+multi_tenant)"}
+{"ts": "2026-08-20T18:50:00Z", "action": "fase-8", "detail": "T038/T039 concluidos: RAG em camadas (metadados escopo/agent_template_id no ChromaDB, _condicao_escopo/_filtro_escopos com fallback para condicao unica, apagar_por_escopo, indexar_documento com escopo/agent_template, AgentTemplate.rag_camadas + migracao 0006, DocumentoForm com escopo, tela Conhecimento da Empresa agrupada por camadas, selecao de camadas no designer); union de escopos via recuperar_chunks_agente + recuperar_contexto_agente; 6 testes novos em rag/tests/test_camadas.py; suite 72 passed (6 errors pre-existentes usuario_tenant)"}
+{"ts": "2026-08-20T19:20:00Z", "action": "fase-9", "detail": "T040/T041 concluidos: presets.py (RH/Marketing/Vendas/Financeiro) com agentes iniciais + views presets/ativar_preset com guarda duplicado; DepartamentoForm com supervisor_agent (queryset do tenant); designer com cargo+dono (criar_agente aceita role/employee_id) e lista mostra cargo/dono; agente_form com role/employee; nav lateral Organograma Empresa→Deptos→Agentes via context_processor organograma; 7 testes novos em interface_no_code/test_organograma.py; suite 79 passed (6 errors pre-existentes usuario_tenant)"}
+{"ts": "2026-08-20T19:50:00Z", "action": "fase-10", "detail": "T042 concluido: registrar_custo deriva agent_template da sessao automaticamente (llm e tool/mcp passam a vincular ao agente); pagina /designer/<id>/auditoria/ com KPI cards, custos por recurso, seguranca (gate/aprovacao/verificacao), tool calls e trace; link Auditoria no designer; ToolCallLog ganhou created_at (migracao 0003) + ordering; 4 testes novos em interface_no_code/test_auditoria.py; suite 83 passed (6 errors pre-existentes usuario_tenant)"}
+{"ts": "2026-08-20T20:10:00Z", "action": "fase-11", "detail": "T043/T044 concluidos: registry de blueprints em agente_runtime/grafo/registry.py (react_loop padrao, construir por blueprint); AgentSession.employee agora nullable (migracao 0007) para sessoes de sistema sem humano; react_loop e tasks.py derivam tenant de agent_template.department quando sem funcionario; modos chat|executor; modelo Agendamento (crontab) + AgendamentoExecucao (historico); parser de crontab proprio (5 campos) em agente_runtime/agendamento.py com criar_sessao_sistema e executar_agendamentos_devidos; Celery beat (CELERY_BEAT_SCHEDULE) disparando executar_agendamentos a cada minuto; tela designer/agendamentos.html (criar rotina, pausar/ativar, executar agora, historico) + rotas em urls.py; 8 testes novos em agente_runtime/tests/test_automacao.py; suite 91 passed (6 errors pre-existentes usuario_tenant)"}
+{"ts": "2026-08-20T21:10:00Z", "action": "fase-11-ajustes", "detail": "Rodada de correcoes (8 itens): (1) Automação renomeada para Tarefas Rotineiras em designer/auditoria/templates; (2) agendamento por dias da semana (checkboxes Seg-Dom) + hora/minuto (selects) substituindo crontab cru; (3) gatilhos: CRON/EMAIL/WEBHOOK/MANUAL com gatilho_config (filtros remetente/assunto e URL), executar_agendamentos_por_gatilho com keymap EMAIL from/subject; (4) fix NoReverseMatch: agendamento_id <int> -> <uuid> nas URLs; (5) botao + Novo departamento no sidebar do organograma; (6) GovernanceLevel com 6 permissoes booleanas + descricoes, formulario com checkboxes e badges na listagem (permission_scope mantido como legado); (7) selecao de departamento ao criar agente (designer + views.criar_agente); (8) ciclo de vida: Ativar agora valido para RASCUNHO/DESATIVADO + diagnostico_prontidao (persona, SKILL compilado, modelo LLM) exibido no designer; migracoes 0008 (agente_runtime) e 0004 (multi_tenant); 4 testes UI novos (test_tarefas_rotineiras.py) + teste de gatilho email; suite 99 passed (6 errors pre-existentes usuario_tenant)"}
+{"ts":"2026-08-21T12:00:00Z","action":"T046","status":"done","files":["billing_byok/models.py"]}
+{"ts":"2026-08-21T12:00:00Z","action":"T047","status":"done","files":["billing_byok/services/roteador.py"]}
+{"ts":"2026-08-21T12:00:00Z","action":"T048","status":"done","files":["agente_runtime/grafo/modelo.py"]}
+{"ts":"2026-08-21T12:00:00Z","action":"T049","status":"done","files":["billing_byok/migrations/0003_expand_providers.py"]}
+{"ts":"2026-08-21T12:00:00Z","action":"T050","status":"done","files":["billing_byok/tests/test_providers.py"]}
+{"ts":"2026-08-21T12:30:00Z","action":"T051","status":"done","files":["multi_tenant/models.py"]}
+{"ts":"2026-08-21T12:30:00Z","action":"T052","status":"done","files":["multi_tenant/migrations/0005_add_governance_level_to_employee.py"]}
+{"ts":"2026-08-21T12:30:00Z","action":"T053","status":"done","files":["interface_no_code/forms.py"]}
+{"ts":"2026-08-21T12:30:00Z","action":"T054","status":"done","files":["interface_no_code/templates/interface_no_code/governanca/usuario_form.html","interface_no_code/views_governanca.py"]}
+{"ts":"2026-08-21T12:30:00Z","action":"T055","status":"done","files":["interface_no_code/tests/test_governance.py"]}
+{"ts":"2026-08-21T13:00:00Z","action":"T056","status":"done","files":["ferramentas/models.py"]}
+{"ts":"2026-08-21T13:00:00Z","action":"T057","status":"done","files":["ferramentas/management/commands/seed_mcp_presets.py"]}
+{"ts":"2026-08-21T13:00:00Z","action":"T058","status":"done","files":["interface_no_code/views_mcp.py"]}
+{"ts":"2026-08-21T13:00:00Z","action":"T059","status":"done","files":["interface_no_code/templates/interface_no_code/mcp/mcp_presets.html"]}
+{"ts":"2026-08-21T13:00:00Z","action":"T060","status":"done","files":["interface_no_code/views_mcp.py"]}
+{"ts":"2026-08-21T13:00:00Z","action":"T061","status":"done","files":["ferramentas/tests/test_mcp_presets.py"]}
+{"ts":"2026-08-21T13:30:00Z","action":"T062","status":"done","files":["ferramentas/models.py"]}
+{"ts":"2026-08-21T13:30:00Z","action":"T063","status":"done","files":["interface_no_code/views_tools.py"]}
+{"ts":"2026-08-21T13:30:00Z","action":"T064","status":"done","files":["interface_no_code/templates/interface_no_code/designer/tool_rest_form.html","tool_rest_lista.html"]}
+{"ts":"2026-08-21T13:30:00Z","action":"T066","status":"done","files":["interface_no_code/views_tools.py"]}
+{"ts":"2026-08-21T13:30:00Z","action":"T067","status":"done","files":["ferramentas/tests/test_rest_tools.py"]}
+{"ts":"2026-08-21T14:00:00Z","action":"T068","status":"done","files":["interface_no_code/views.py","interface_no_code/urls.py"]}
+{"ts":"2026-08-21T14:00:00Z","action":"T069","status":"done","files":["interface_no_code/templates/interface_no_code/designer/wizard_novo_agente.html"]}
+{"ts":"2026-08-21T14:00:00Z","action":"T073","status":"done","files":["interface_no_code/tests/test_wizard.py"]}
+{"ts":"2026-08-21T14:30:00Z","action":"T074","status":"done","files":["skills/views.py"]}
+{"ts":"2026-08-21T14:30:00Z","action":"T075","status":"done","files":["skills/templates/skills/skill_wizard.html"]}
+{"ts":"2026-08-21T14:30:00Z","action":"T079","status":"done","files":["skills/tests/test_skill_wizard.py"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T071","status":"done","files":["interface_no_code/views_chat_teste.py"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T072","status":"done","files":[]}
+{"ts":"2026-08-21T15:00:00Z","action":"T076","status":"done","files":["skills/views.py"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T077","status":"done","files":["skills/models.py"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T078","status":"done","files":["skills/migrations/0003_add_skill_bundle.py"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T080","status":"done","files":["interface_no_code/views_config.py"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T081","status":"done","files":["interface_no_code/templates/interface_no_code/configuracoes.html"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T083","status":"done","files":["interface_no_code/urls.py"]}
+{"ts":"2026-08-21T15:00:00Z","action":"T084","status":"done","files":["interface_no_code/tests/test_configuracoes.py"]}
+{"ts":"2026-08-21T15:30:00Z","action":"PHASE7_COMPLETE","status":"done","files":["AGENTS.md","_reversa_sdd/sdd/ui-no-code.md","_reversa_sdd/sdd/tools-mcp.md","_reversa_sdd/sdd/multi-tenant-auth.md","_reversa_sdd/sdd/billing-byok.md"]}

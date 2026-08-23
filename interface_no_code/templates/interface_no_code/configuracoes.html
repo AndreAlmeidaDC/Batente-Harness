@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block titulo %}Configuracoes{% endblock %}
+{% block header_titulo %}Configuracoes{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Configuracoes</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie chaves LLM (BYOK), modelo padrao, estrutura e integracoes.</p>
+    </div>
+</div>
+
+<div class="space-y-6">
+    <!-- Modelo Padrao do Harness -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">smart_toy</span> Modelo Padrao do Harness
+            </h3>
+        </div>
+        <p class="text-xs text-on-surface-variant mb-4">
+            Modelo usado quando o agente ou tenant nao tem configuracao propria. Utilizado pelo Skill Creator e ferramentas internas.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-border-muted">
+            <div>
+                <span class="text-xs text-on-surface-variant block uppercase font-semibold mb-1">Provedor:</span>
+                <code class="text-xs bg-surface-container-high px-2 py-1 rounded font-mono">{{ provider|default:"openai" }}</code>
+            </div>
+            <div>
+                <span class="text-xs text-on-surface-variant block uppercase font-semibold mb-1">Modelo:</span>
+                <code class="text-xs bg-surface-container-high px-2 py-1 rounded font-mono">{{ modelo|default:"gpt-4o-mini" }}</code>
+            </div>
+        </div>
+        <p class="text-[11px] text-on-surface-variant mt-3">
+            Configure via variavel de ambiente: <code>HARNESS_DEFAULT_PROVIDER</code> e <code>HARNESS_DEFAULT_MODEL</code>
+        </p>
+    </div>
+
+    <!-- BYOK -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">key</span> Configuracao LLM (BYOK)
+            </h3>
+            <a href="{% url 'interface_no_code:configuracoes_byok' %}" class="px-4 py-2 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors">Editar Chaves</a>
+        </div>
+        {% if byok %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-border-muted text-sm">
+            <div>
+                <span class="text-xs text-on-surface-variant block uppercase font-semibold">Chave de API:</span>
+                <span class="font-bold text-on-surface">{% if byok.byok_api_key_vault_ref %}Configurada no Vault{% else %}Nao configurada{% endif %}</span>
+            </div>
+            <div>
+                <span class="text-xs text-on-surface-variant block uppercase font-semibold">Modelo:</span>
+                <code class="text-xs bg-surface-container-high px-2 py-1 rounded font-mono">{{ byok.byok_model_name|default:"Nenhum" }}</code>
+            </div>
+        </div>
+        {% else %}
+        <p class="text-sm text-on-surface-variant">Nenhuma configuracao BYOK vinculada.</p>
+        {% endif %}
+    </div>
+
+    <!-- Departamentos -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">corporate_fare</span> Departamentos
+            </h3>
+            <a href="{% url 'interface_no_code:configuracoes_departamento_novo' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">+ Novo</a>
+        </div>
+        <div class="space-y-2">
+            {% for dept in departamentos %}
+            <div class="flex justify-between items-center p-3 rounded-lg bg-surface border border-border-muted text-sm">
+                <span class="font-semibold text-on-surface">{{ dept.name }}</span>
+                <a href="{% url 'interface_no_code:configuracoes_departamento' dept.id %}" class="text-xs text-primary font-semibold hover:underline">Editar</a>
+            </div>
+            {% empty %}
+            <p class="text-sm text-on-surface-variant">Nenhum departamento registrado.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Tools REST -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">build</span> Tools REST
+            </h3>
+            <a href="{% url 'interface_no_code:tool_rest_lista' %}" class="text-xs text-primary font-semibold hover:underline">Gerenciar</a>
+        </div>
+        <div class="space-y-2">
+            {% for tool in rest_tools %}
+            <div class="flex justify-between items-center p-3 rounded-lg bg-surface border border-border-muted text-sm">
+                <div>
+                    <span class="font-semibold text-on-surface">{{ tool.nome }}</span>
+                    <span class="text-xs text-on-surface-variant ml-2">{{ tool.method }}</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if tool.is_active %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                    {% if tool.is_active %}Ativa{% else %}Inativa{% endif %}
+                </span>
+            </div>
+            {% empty %}
+            <p class="text-sm text-on-surface-variant">Nenhuma tool REST configurada.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- MCP -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">extension</span> Ferramentas MCP
+            </h3>
+            <a href="{% url 'mcp_hub:mcp_lista' %}" class="text-xs text-primary font-semibold hover:underline">Gerenciar</a>
+        </div>
+        <div class="space-y-2">
+            {% for f in ferramentas %}
+            <div class="flex justify-between items-center p-3 rounded-lg bg-surface border border-border-muted text-sm">
+                <div>
+                    <span class="font-semibold text-on-surface">{{ f.name }}</span>
+                    <span class="text-xs text-on-surface-variant ml-2">({{ f.get_transport_type_display }})</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-success-vibrant/10 text-success-vibrant">Ativo</span>
+            </div>
+            {% empty %}
+            <p class="text-sm text-on-surface-variant">Nenhuma ferramenta MCP.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
