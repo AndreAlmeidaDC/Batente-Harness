@@ -14,7 +14,6 @@ class McpPreset(models.Model):
         ("email", "Email e Calendar"),
         ("docs", "Planilhas e Documentos"),
         ("messaging", "Mensageria"),
-        ("ads", "Publicidade"),
         ("gestao", "Gestao de Projetos"),
         ("code", "Controle de Versao"),
         ("financeiro", "Financeiro"),
@@ -23,16 +22,23 @@ class McpPreset(models.Model):
         ("dados", "Banco de Dados"),
         ("infra", "Infraestrutura"),
         ("monitor", "Monitoramento"),
+        ("fiscal", "Fiscal e Tributario (BR)"),
+        ("juridico", "Juridico (BR)"),
+        ("agro", "Agronegocio (BR)"),
         ("outros", "Outros"),
     )
 
-    TRANSPORTE = (("STDIO", "STDIO (processo local)"), ("SSE", "SSE (HTTP remoto)"))
+    TRANSPORTE = (
+        ("STDIO", "STDIO (processo local)"),
+        ("SSE", "SSE (HTTP remoto)"),
+        ("STREAMABLE_HTTP", "Streamable HTTP (OAuth)"),
+    )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nome = models.CharField("Nome", max_length=200)
     descricao = models.CharField("Descricao", max_length=500, blank=True)
     categoria = models.CharField("Categoria", max_length=20, choices=CATEGORIAS)
-    transport_type = models.CharField("Transporte", max_length=10, choices=TRANSPORTE)
+    transport_type = models.CharField("Transporte", max_length=20, choices=TRANSPORTE)
     command = models.CharField("Comando (STDIO)", max_length=255, blank=True)
     args = models.JSONField("Argumentos", default=list, blank=True)
     endpoint_url = models.URLField("URL do endpoint (SSE)", blank=True)
@@ -62,7 +68,11 @@ class McpPreset(models.Model):
 class McpServerConnector(models.Model):
     """Conexao a um servidor MCP externo configurada pelo supervisor."""
 
-    TRANSPORTE = (("STDIO", "STDIO (processo local)"), ("SSE", "SSE (HTTP remoto)"))
+    TRANSPORTE = (
+        ("STDIO", "STDIO (processo local)"),
+        ("SSE", "SSE (HTTP remoto)"),
+        ("STREAMABLE_HTTP", "Streamable HTTP (OAuth)"),
+    )
 
     HEALTH_STATUS = (
         ("unknown", "Nao testado"),
@@ -83,7 +93,7 @@ class McpServerConnector(models.Model):
         Department, on_delete=models.PROTECT, related_name="mcp_connectors", verbose_name="Departamento"
     )
     name = models.CharField("Nome do servidor", max_length=200)
-    transport_type = models.CharField("Transporte", max_length=10, choices=TRANSPORTE)
+    transport_type = models.CharField("Transporte", max_length=20, choices=TRANSPORTE)
     command = models.CharField("Comando (STDIO)", max_length=255, blank=True)
     args = models.JSONField("Argumentos", default=list, blank=True)
     endpoint_url = models.URLField("URL do endpoint (SSE)", blank=True)

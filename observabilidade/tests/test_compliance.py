@@ -1,0 +1,94 @@
+from __future__ import annotations
+import uuid
+from datetime import timedelta
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.utils import timezone
+from observabilidade.compliance import anonymizar_logs, exportar_dados, gerar_dpia, limpar_retidos
+
+
+def _criar_tenant_dept():
+    from multi_tenant.models import Department, Tenant
+    t = Tenant.objects.create(name="Tenant Teste")
+    d = Department.objects.create(name="Dept Teste", tenant=t)
+    return t, d
+
+
+def _criar_session(tenant, department):
+    from agente_runtime.models import AgentSession, AgentTemplate, Employee
+    user = User.objects.create_user(username=f"u-{uuid.uuid4().hex[:6]}", password="test")
+    emp = Employee.objects.create(user=user, department=department)
+    tpl = AgentTemplate.objects.create(name="Ag", department=department, persona_prompt="P")
+    ses = AgentSession.objects.create(agent_template=tpl, employee=emp, state_data={})
+    return ses, emp
+
+
+class TesteAnonymizarLogs(TestCase):
+
+    def setUp(self):
+        self.tenant, self.department = _criar_tenant_dept()
+
+    def testa_anonimiza(self):
+        from agente_runtime.models import AgentTraceEvent
+        ses, emp = _criar_session(self.tenant, self.department)
+        evt = AgentTraceEvent.objects.create(
+            session=ses, turn=1, tipo="llm",
+            detalhe={"employee_id": str(emp.id), "prompt": "oi"}, custo=0,
+        )
+        evt.created_at = timezone.now() - timedelta(days=100)
+        evt.save(update_fields=["created_at"])
+        count = anonymizar_logs(str(self.tenant.id))
+        evt.refresh_from_db()
+        self.assertEqual(count, 1)
+        self.assertNotIn("employee_id", evt.detalhe)
+        self.assertIn("employee_id_hash", evt.detalhe)
+        self.assertEqual(evt.detalhe["prompt"], "[DADOS PESSOAIS REMOVIDOS]")
+
+    def testa_nao_anonimiza_recente(self):
+        from agente_runtime.models import AgentTraceEvent
+        ses, emp = _criar_session(self.tenant, self.department)
+        AgentTraceEvent.objects.create(
+            session=ses, turn=1, tipo="llm",
+            detalhe={"employee_id": "x"}, custo=0,
+        )
+        count = anonymizar_logs(str(self.tenant.id))
+        self.assertEqual(count, 0)
+
+
+class TesteExportarDados(TestCase):
+
+    def testa_vazio(self):
+        tid = str(uuid.uuid4())
+        d = exportar_dados(tid)
+        self.assertEqual(d["tenant_id"], tid)
+        self.assertEqual(len(d["trace_events"]), 0)
+
+
+class TesteLimparRetidos(TestCase):
+
+    def setUp(self):
+        self.tenant, self.department = _criar_tenant_dept()
+
+    def testa_limpa_antigo(self):
+        from agente_runtime.models import AgentTraceEvent
+        ses, emp = _criar_session(self.tenant, self.department)
+        evt = AgentTraceEvent.objects.create(session=ses, turn=1, tipo="llm", custo=0)
+        evt.created_at = timezone.now() - timedelta(days=100)
+        evt.save(update_fields=["created_at"])
+        count = limpar_retidos(dias=90)
+        self.assertGreaterEqual(count, 1)
+
+    def testa_nao_limpa_recente(self):
+        from agente_runtime.models import AgentTraceEvent
+        ses, emp = _criar_session(self.tenant, self.department)
+        AgentTraceEvent.objects.create(session=ses, turn=1, tipo="llm", custo=0)
+        count = limpar_retidos(dias=90)
+        self.assertEqual(count, 0)
+
+
+class TesteGerarDpia(TestCase):
+
+    def testa_gera(self):
+        d = gerar_dpia(str(uuid.uuid4()))
+        self.assertIn("dados_coletados", d)
+        self.assertEqual(d["risco_geral"], "BAIXO")

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}Super Admin — Harness Base{% endblock %}
+{% block header_titulo %}Super Admin Portal{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Super Admin Portal</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie todos os tenants da plataforma.</p>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Tenants</p>
+        <span class="text-lg font-bold text-on-surface">{{ total_tenants }}</span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Departamentos</p>
+        <span class="text-lg font-bold text-on-surface">{{ total_departments }}</span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Usuarios</p>
+        <span class="text-lg font-bold text-on-surface">{{ total_users }}</span>
+    </div>
+</div>
+
+<!-- Lista de Tenants -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
+    <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Tenants Cadastrados</h3>
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                    <th class="p-2 text-left">Nome</th>
+                    <th class="p-2 text-left">Status</th>
+                    <th class="p-2 text-right">Depts</th>
+                    <th class="p-2 text-right">Usuarios</th>
+                    <th class="p-2 text-right">Agentes</th>
+                    <th class="p-2 text-right">Sessoes</th>
+                    <th class="p-2 text-left">Criado em</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for item in tenants_com_stats %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-2 font-semibold text-on-surface">{{ item.tenant.name }}</td>
+                    <td class="p-2">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if item.tenant.active_plan_status == 'ACTIVE' %}bg-success-vibrant/10 text-success-vibrant{% elif item.tenant.active_plan_status == 'SUSPENDED' %}bg-danger-bold/10 text-danger-bold{% else %}bg-warning-amber/10 text-warning-amber{% endif %}">
+                            {{ item.tenant.get_active_plan_status_display }}
+                        </span>
+                    </td>
+                    <td class="p-2 text-right text-on-surface-variant">{{ item.dept_count }}</td>
+                    <td class="p-2 text-right text-on-surface-variant">{{ item.user_count }}</td>
+                    <td class="p-2 text-right text-on-surface-variant">{{ item.agent_count }}</td>
+                    <td class="p-2 text-right text-on-surface-variant">{{ item.session_count }}</td>
+                    <td class="p-2 text-on-surface-variant">{{ item.tenant.created_at|date:"d/m/Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="p-4 text-center text-on-surface-variant">Nenhum tenant cadastrado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

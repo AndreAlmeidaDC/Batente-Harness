@@ -1,54 +1,311 @@
 {% extends "base.html" %}
-{% block titulo %}Base de Conhecimento RAG — Sovereign AI{% endblock %}
+{% block titulo %}Base de Conhecimento — Sovereign AI{% endblock %}
 {% block header_titulo %}Base de Conhecimento{% endblock %}
 {% block conteudo %}
+
+<!-- Header Section -->
 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Documentos e Conhecimento (RAG)</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie a base de arquivos vetorizados consultados pelos agentes.</p>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Base de conhecimento por camadas</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie os documentos que alimentam as respostas da Inteligencia Artificial em diferentes contextos operacionais.</p>
     </div>
-    <a href="{% url 'interface_no_code:conhecimento_enviar' %}" class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text hover:bg-surface-deep transition-colors flex items-center gap-2 shadow-sm">
-        <span class="material-symbols-outlined">upload_file</span>
-        Enviar Documento
+    <a href="{% url 'interface_no_code:conhecimento_enviar' %}" class="bg-primary text-on-primary font-button-text text-button-text px-6 py-3 rounded-lg flex items-center gap-2 hover:bg-surface-deep transition-colors shadow-sm active:scale-95">
+        <span class="material-symbols-outlined text-sm">add</span>
+        + Enviar documento
     </a>
 </div>
 
-<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+<!-- Image Reference Banner -->
+<div class="w-full h-48 rounded-xl overflow-hidden shadow-sm border border-border-muted relative mb-6">
+    <div class="absolute inset-0 bg-gradient-to-br from-primary-container via-surface-container-high to-surface-variant"></div>
+    <div class="absolute inset-0 flex items-center justify-center">
+        <div class="text-center">
+            <span class="material-symbols-outlined text-6xl text-on-primary-container/30 mb-2">database</span>
+            <p class="font-headline-md text-on-primary-container/50 text-sm">Arquitetura de Dados de Referencia</p>
+        </div>
+    </div>
+    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-4">
+        <span class="text-white font-label-sm text-label-sm uppercase tracking-wider bg-black/40 px-2 py-1 rounded backdrop-blur-sm">Arquitetura de Dados de Referencia</span>
+    </div>
+</div>
+
+<!-- Layer 1: Camada Empresa -->
+<section class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined">domain</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Camada Empresa</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">Conhecimento global (Politicas, Cultura, Manuais Gerais). Acessivel por todos os agentes.</p>
+        </div>
+    </div>
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-left border-collapse">
             <thead>
-                <tr class="border-b border-border-muted text-xs font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
-                    <th class="p-3">Título do Documento</th>
-                    <th class="p-3">Camada</th>
-                    <th class="p-3">Status RAG</th>
-                    <th class="p-3">Chunks</th>
-                    <th class="p-3 text-right">Ação</th>
+                <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                    <th class="p-4 font-medium">Nome do Documento</th>
+                    <th class="p-4 font-medium">Status</th>
+                    <th class="p-4 font-medium text-right">Chunks</th>
+                    <th class="p-4 font-medium">Data de Envio</th>
+                    <th class="p-4 font-medium text-center">Acoes</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-border-muted">
-                {% for doc in documentos %}
-                <tr class="hover:bg-surface transition-colors">
-                    <td class="p-3 font-semibold text-on-surface">📄 {{ doc.titulo }}</td>
-                    <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-high text-on-surface">{{ doc.get_camada_display }}</span></td>
-                    <td class="p-3">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if doc.status == 'INDEXED' %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-warning-amber/10 text-warning-amber{% endif %}">
-                            {{ doc.get_status_display }}
-                        </span>
+                {% for doc in docs_empresa %}
+                <tr class="hover:bg-surface-bright transition-colors group">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-on-surface-variant">description</span>
+                            <span class="font-medium text-on-surface">{{ doc.document_name }}</span>
+                        </div>
                     </td>
-                    <td class="p-3 font-mono text-xs">{{ doc.total_chunks }}</td>
-                    <td class="p-3 text-right">
-                        <a href="{% url 'interface_no_code:conhecimento_detalhe' doc.id %}" class="text-xs font-semibold text-primary hover:underline">Ver Chunks</a>
+                    <td class="p-4">
+                        {% if doc.status == 'INDEXED' %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-vibrant/10 text-success-vibrant font-label-sm text-label-sm font-semibold border border-success-vibrant/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-success-vibrant"></span>
+                            Indexado
+                        </span>
+                        {% elif doc.status == 'FAILED' %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-danger-bold/10 text-danger-bold font-label-sm text-label-sm font-semibold border border-danger-bold/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-danger-bold"></span>
+                            Falha
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold border border-secondary-container">
+                            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                            Processando
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">{{ doc.chunk_total }}</td>
+                    <td class="p-4 text-sm text-on-surface-variant">{{ doc.created_at|date:"d M Y, H:i" }}</td>
+                    <td class="p-4 text-center">
+                        <a href="{% url 'interface_no_code:conhecimento_detalhe' doc.id %}" class="text-secondary hover:text-primary transition-colors p-1 rounded hover:bg-surface-variant opacity-0 group-hover:opacity-100">
+                            <span class="material-symbols-outlined text-[20px]">visibility</span>
+                        </a>
                     </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="p-8 text-center text-on-surface-variant text-xs">
-                        Nenhum documento indexado nesta base de conhecimento.
+                    <td colspan="5" class="p-8 text-center text-on-surface-variant text-sm">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2 block">folder_open</span>
+                        Nenhum documento na camada Empresa.
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+</section>
+
+<!-- Layer 2: Camada Departamento -->
+<section class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center">
+                <span class="material-symbols-outlined">lan</span>
+            </div>
+            <div>
+                <h3 class="font-headline-md text-lg font-semibold text-on-surface">Camada Departamento</h3>
+                <p class="font-label-sm text-label-sm text-on-surface-variant">Conhecimento setorial (Financeiro, Vendas, RH). Restrito por unidade de negocio.</p>
+            </div>
+        </div>
+        <select id="select-dept" onchange="filtrarDept()" class="bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-sm text-on-surface py-2 pl-3 pr-8 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
+            <option value="todos">Todos</option>
+            {% for dept in departamentos %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                    <th class="p-4 font-medium">Nome do Documento</th>
+                    <th class="p-4 font-medium">Departamento</th>
+                    <th class="p-4 font-medium">Status</th>
+                    <th class="p-4 font-medium text-right">Chunks</th>
+                    <th class="p-4 font-medium">Data de Envio</th>
+                    <th class="p-4 font-medium text-center">Acoes</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for doc in docs_departamento %}
+                <tr class="hover:bg-surface-bright transition-colors group dept-row" data-dept="{{ doc.department.id }}">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-on-surface-variant">description</span>
+                            <span class="font-medium text-on-surface">{{ doc.document_name }}</span>
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+                            {{ doc.department.name }}
+                        </span>
+                    </td>
+                    <td class="p-4">
+                        {% if doc.status == 'INDEXED' %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-vibrant/10 text-success-vibrant font-label-sm text-label-sm font-semibold border border-success-vibrant/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-success-vibrant"></span>
+                            Indexado
+                        </span>
+                        {% elif doc.status == 'FAILED' %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-danger-bold/10 text-danger-bold font-label-sm text-label-sm font-semibold border border-danger-bold/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-danger-bold"></span>
+                            Falha
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold border border-secondary-container">
+                            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                            Processando
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">{{ doc.chunk_total }}</td>
+                    <td class="p-4 text-sm text-on-surface-variant">{{ doc.created_at|date:"d M Y, H:i" }}</td>
+                    <td class="p-4 text-center">
+                        <a href="{% url 'interface_no_code:conhecimento_detalhe' doc.id %}" class="text-secondary hover:text-primary transition-colors p-1 rounded hover:bg-surface-variant opacity-0 group-hover:opacity-100">
+                            <span class="material-symbols-outlined text-[20px]">visibility</span>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="p-8 text-center text-on-surface-variant text-sm">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2 block">folder_open</span>
+                        Nenhum documento na camada Departamento.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Layer 3: Camada Agente -->
+<section class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center">
+                <span class="material-symbols-outlined">smart_toy</span>
+            </div>
+            <div>
+                <h3 class="font-headline-md text-lg font-semibold text-on-surface">Camada Agente</h3>
+                <p class="font-label-sm text-label-sm text-on-surface-variant">Conhecimento hiper-especifico para um assistente individual.</p>
+            </div>
+        </div>
+        <select id="select-agent" onchange="filtrarAgent()" class="bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-sm text-on-surface py-2 pl-3 pr-8 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
+            <option value="todos">Todos</option>
+            {% for agente in agentes %}
+            <option value="{{ agente.id }}">{{ agente.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div id="agent-docs">
+        {% if docs_agente %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                        <th class="p-4 font-medium">Nome do Documento</th>
+                        <th class="p-4 font-medium">Agente</th>
+                        <th class="p-4 font-medium">Status</th>
+                        <th class="p-4 font-medium text-right">Chunks</th>
+                        <th class="p-4 font-medium">Data de Envio</th>
+                        <th class="p-4 font-medium text-center">Acoes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border-muted">
+                    {% for doc in docs_agente %}
+                    <tr class="hover:bg-surface-bright transition-colors group agent-row" data-agent="{{ doc.agent_template.id }}">
+                        <td class="p-4">
+                            <div class="flex items-center gap-3">
+                                <span class="material-symbols-outlined text-on-surface-variant">description</span>
+                                <span class="font-medium text-on-surface">{{ doc.document_name }}</span>
+                            </div>
+                        </td>
+                        <td class="p-4">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+                                {{ doc.agent_template.name }}
+                            </span>
+                        </td>
+                        <td class="p-4">
+                            {% if doc.status == 'INDEXED' %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-vibrant/10 text-success-vibrant font-label-sm text-label-sm font-semibold border border-success-vibrant/20">
+                                <span class="w-1.5 h-1.5 rounded-full bg-success-vibrant"></span>
+                                Indexado
+                            </span>
+                            {% elif doc.status == 'FAILED' %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-danger-bold/10 text-danger-bold font-label-sm text-label-sm font-semibold border border-danger-bold/20">
+                                <span class="w-1.5 h-1.5 rounded-full bg-danger-bold"></span>
+                                Falha
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold border border-secondary-container">
+                                <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                                Processando
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">{{ doc.chunk_total }}</td>
+                        <td class="p-4 text-sm text-on-surface-variant">{{ doc.created_at|date:"d M Y, H:i" }}</td>
+                        <td class="p-4 text-center">
+                            <a href="{% url 'interface_no_code:conhecimento_detalhe' doc.id %}" class="text-secondary hover:text-primary transition-colors p-1 rounded hover:bg-surface-variant opacity-0 group-hover:opacity-100">
+                                <span class="material-symbols-outlined text-[20px]">visibility</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-8 flex flex-col items-center justify-center text-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-4xl mb-3 text-outline">note_add</span>
+            <p class="font-medium text-on-surface">Nenhum documento especifico para este agente.</p>
+            <p class="text-sm mt-1 mb-4 max-w-md">Os agentes herdarao o conhecimento da Camada Departamento e Empresa. Adicione documentos aqui apenas para conhecimento exclusivo.</p>
+            <a href="{% url 'interface_no_code:conhecimento_enviar' %}" class="bg-surface-container-lowest border border-border-muted text-on-surface font-button-text text-sm px-4 py-2 rounded-lg hover:bg-surface transition-colors shadow-sm">
+                Adicionar Documento Especifico
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- X-RAY OVERLAY (RAG Logic) -->
+<div class="fixed bottom-0 left-0 md:left-0 right-0 bg-surface-deep text-surface-container-lowest border-t border-surface-container-high p-4 z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] flex items-center gap-4">
+    <div class="w-12 h-12 rounded bg-inverse-surface flex items-center justify-center text-success-vibrant border border-surface-container-high">
+        <span class="material-symbols-outlined text-2xl">memory</span>
+    </div>
+    <div class="flex-1">
+        <h4 class="font-headline-md text-sm font-bold text-white uppercase tracking-wider mb-1 flex items-center gap-2">
+            X-RAY: Logica de Recuperacao RAG
+            <span class="inline-block w-2 h-2 rounded-full bg-success-vibrant animate-pulse"></span>
+        </h4>
+        <p class="font-label-sm text-label-sm text-surface-container-high leading-relaxed">
+            A recuperacao vetorial obedece a hierarquia restrita: 1. Busca Local (Camada Agente) &rarr; 2. Busca Setorial (Camada Departamento, isolada por RBAC) &rarr; 3. Busca Global (Camada Empresa). O limite de contexto e particionado dinamicamente para priorizar a especificidade.
+        </p>
+    </div>
+    <button onclick="this.parentElement.style.display='none'" class="text-surface-container-high hover:text-white p-2 rounded hover:bg-inverse-surface transition-colors">
+        <span class="material-symbols-outlined">close</span>
+    </button>
 </div>
+
+<script>
+function filtrarDept() {
+    var val = document.getElementById('select-dept').value;
+    var rows = document.querySelectorAll('.dept-row');
+    rows.forEach(function(r) {
+        r.style.display = (val === 'todos' || r.dataset.dept === val) ? '' : 'none';
+    });
+}
+function filtrarAgent() {
+    var val = document.getElementById('select-agent').value;
+    var rows = document.querySelectorAll('.agent-row');
+    rows.forEach(function(r) {
+        r.style.display = (val === 'todos' || r.dataset.agent === val) ? '' : 'none';
+    });
+}
+</script>
 {% endblock %}

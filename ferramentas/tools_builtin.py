@@ -215,3 +215,7 @@ def supervisao_departamento(metrica: str, ctx: dict | None = None):
 def _preview_builtin() -> None:
     """Gatilho de importação para garantir registro das ferramentas."""
     return None
+
+
+# Auto-registra ferramentas determinísticas
+import ferramentas.tools_deterministicas  # noqa: F401, E402

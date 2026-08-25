@@ -32,6 +32,13 @@ def documentos(request):
         .select_related("agent_template")
         .order_by("-created_at")
     )
+
+    from multi_tenant.models import Department
+    from agente_runtime.models import AgentTemplate
+
+    departamentos = Department.objects.filter(tenant=tenant).order_by("name")
+    agentes = AgentTemplate.objects.filter(department__tenant=tenant).order_by("name")
+
     return render(
         request,
         "interface_no_code/conhecimento/documentos.html",
@@ -39,6 +46,8 @@ def documentos(request):
             "docs_empresa": docs_empresa,
             "docs_departamento": docs_departamento,
             "docs_agente": docs_agente,
+            "departamentos": departamentos,
+            "agentes": agentes,
             "departamento": depto,
             "tenant": tenant,
         },

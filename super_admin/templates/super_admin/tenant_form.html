@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} — Super Admin{% endblock %}
+{% block header_titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">{{ titulo }}</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">{% if tenant %}Editar informacoes do tenant.{% else %}Criar um novo tenant na plataforma.{% endif %}</p>
+    </div>
+    <a href="{% url 'super_admin:portal' %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
+        <span class="material-symbols-outlined text-sm">arrow_back</span>
+        Voltar
+    </a>
+</div>
+
+<!-- Form Card -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] max-w-2xl">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined">{% if tenant %}edit{% else %}add_business{% endif %}</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">{% if tenant %}Editar Tenant{% else %}Novo Tenant{% endif %}</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">{% if tenant %}Atualize os dados do tenant.{% endif %}</p>
+        </div>
+    </div>
+
+    <form method="post" class="p-6 space-y-6">
+        {% csrf_token %}
+
+        <!-- Nome -->
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Nome do Tenant</label>
+            <input type="text" name="name" value="{{ tenant.name|default:'' }}" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Ex: Empresa Demo" />
+        </div>
+
+        <!-- Status (apenas para edicao) -->
+        {% if tenant %}
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Status do Plano</label>
+            <select name="active_plan_status" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all">
+                <option value="ACTIVE" {% if tenant.active_plan_status == 'ACTIVE' %}selected{% endif %}>Ativo</option>
+                <option value="TRIAL" {% if tenant.active_plan_status == 'TRIAL' %}selected{% endif %}>Trial</option>
+                <option value="SUSPENDED" {% if tenant.active_plan_status == 'SUSPENDED' %}selected{% endif %}>Suspenso</option>
+                <option value="CANCELLED" {% if tenant.active_plan_status == 'CANCELLED' %}selected{% endif %}>Cancelado</option>
+            </select>
+        </div>
+        {% endif %}
+
+        <!-- Submit -->
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="bg-primary text-on-primary font-button-text text-button-text px-6 py-3 rounded-lg hover:bg-surface-deep transition-colors shadow-sm active:scale-95 flex items-center gap-2">
+                <span class="material-symbols-outlined text-sm">{% if tenant %}save{% else %}add{% endif %}</span>
+                {% if tenant %}Salvar Alteracoes{% else %}Criar Tenant{% endif %}
+            </button>
+            <a href="{% url 'super_admin:portal' %}" class="bg-surface-container-high text-on-surface font-button-text text-sm px-5 py-3 rounded-lg hover:bg-surface-variant transition-colors">
+                Cancelar
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -30,6 +30,10 @@ urlpatterns = [
     path("designer/<uuid:template_id>/agendamentos/<uuid:agendamento_id>/status/", views_designer.agendamento_status, name="agendamento_status"),
     path("designer/<uuid:template_id>/agendamentos/<uuid:agendamento_id>/executar/", views_designer.agendamento_executar, name="agendamento_executar"),
     path("designer/<uuid:template_id>/<str:acao>/", views_designer.status_agente, name="status_agente"),
+    # LLM helpers
+    path("api/melhorar-texto/", views.melhorar_texto, name="melhorar_texto"),
+    path("api/listar-conhecimento/", views.listar_conhecimento, name="listar_conhecimento"),
+    path("api/upload-conhecimento/", views.upload_conhecimento, name="upload_conhecimento"),
     # Chat teste
     path("designer/<uuid:template_id>/chat-teste/", views_chat_teste.chat_teste, name="chat_teste"),
     path("designer/<uuid:template_id>/chat-teste-logs/", views_chat_teste.chat_teste_logs, name="chat_teste_logs"),
@@ -78,4 +82,6 @@ urlpatterns = [
     # Painel / Seguranca
     path("painel/", views_painel.painel_custos, name="painel_custos"),
     path("painel/seguranca/", views_painel.painel_seguranca, name="painel_seguranca"),
+    # Orquestracao
+    path("orquestracao/", views.painel_orquestracao, name="painel_orquestracao"),
 ]

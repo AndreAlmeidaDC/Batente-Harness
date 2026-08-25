@@ -154,6 +154,10 @@
             <span class="material-symbols-outlined">smart_toy</span>
             A2A Hub
         </a>
+        <a class="{% if 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_list' %}">
+            <span class="material-symbols-outlined">extensions</span>
+            Plugins
+        </a>
         <a class="{% if 'ferramenta' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'ferramentas:lista' %}">
             <span class="material-symbols-outlined">build</span>
             Ferramentas
@@ -175,11 +179,27 @@
         </a>
         <a class="{% if 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
             <span class="material-symbols-outlined">security</span>
-            Governança
+            Governanca
+        </a>
+        <a class="{% if request.resolver_match.url_name == 'painel_orquestracao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_orquestracao' %}">
+            <span class="material-symbols-outlined">account_tree</span>
+            Orquestracao
+        </a>
+        <a class="{% if 'auditoria' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'auditoria:dashboard' %}">
+            <span class="material-symbols-outlined">analytics</span>
+            Auditoria
         </a>
         <a class="{% if request.resolver_match.url_name == 'configuracoes' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:configuracoes' %}">
             <span class="material-symbols-outlined">settings</span>
-            Configurações
+            Configuracoes
+        </a>
+        {% endif %}
+
+        {% if request.user.is_superuser %}
+        <div class="mx-2 mt-2 mb-1 px-3 py-1 text-[10px] font-semibold text-on-primary-container/50 uppercase tracking-widest">Super Admin</div>
+        <a class="{% if 'super-admin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'super_admin:portal' %}">
+            <span class="material-symbols-outlined">admin_panel_settings</span>
+            Super Admin
         </a>
         {% endif %}
     </div>

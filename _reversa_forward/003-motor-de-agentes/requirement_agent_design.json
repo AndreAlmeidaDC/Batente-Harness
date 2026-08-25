@@ -1,0 +1,151 @@
+{
+  "chosen_schema": {
+    "description": "Rules live inside existing gates_config as a new gate type. Each rule is a flat dict with 'tipo': 'requirement' and a rule-specific payload. No new model fields.",
+    "example": {
+      "gates_config": [
+        {"nome": "aprovacao_humana", "tipo": "aprovacao"},
+        {
+          "nome": "always_think_first",
+          "tipo": "requirement",
+          "rule_type": "force_at_step",
+          "tool": "ThinkTool",
+          "step": 1
+        },
+        {
+          "nome": "search_before_write",
+          "tipo": "requirement",
+          "rule_type": "only_after",
+          "tool": "WriteFileTool",
+          "after": ["SearchTool", "ReadFileTool"]
+        },
+        {
+          "nome": "must_search_once",
+          "tipo": "requirement",
+          "rule_type": "min_invocations",
+          "tool": "SearchTool",
+          "min": 1
+        },
+        {
+          "nome": "no_consecutive_search",
+          "tipo": "requirement",
+          "rule_type": "consecutive_allowed",
+          "tool": "SearchTool",
+          "allowed": false
+        }
+      ]
+    },
+    "rule_types": {
+      "force_at_step": "Force a specific tool to be called at a specific turn number. Payload: {tool: str, step: int}.",
+      "only_after": "Tool X can only be called after tool Y has been invoked at least once in the session. Payload: {tool: str, after: list[str]}.",
+      "min_invocations": "Tool must be invoked at least N times before the session can end. Payload: {tool: str, min: int}.",
+      "consecutive_allowed": "Whether a tool can be called on consecutive turns. Payload: {tool: str, allowed: bool}."
+    },
+    "compilation": "At skill compile time (skills/business.py), rules are validated: tool names must exist in ToolBus, after-list tools must exist, step>=1, min>=1. Compiled output is a flat list in gates_config — no further interpretation needed at runtime."
+  },
+
+  "ui_approach": {
+    "description": "No-code wizard exposes rules as visual cards grouped by tool. Each card maps to one rule type with a single control.",
+    "wizard_step": "Step 3 of the agent wizard (after tools selection, before review).",
+    "cards": [
+      {
+        "rule_type": "force_at_step",
+        "label": "Pensar antes de agir",
+        "description": "Force o agente a usar uma ferramenta no início",
+        "control": "toggle + dropdown (tool selector)",
+        "icon": "brain"
+      },
+      {
+        "rule_type": "only_after",
+        "label": "Usar X só depois de Y",
+        "description": "Restringe quando uma ferramenta pode ser usada",
+        "control": "two-dropdown chain (tool → prerequisite tools)",
+        "icon": "chain"
+      },
+      {
+        "rule_type": "min_invocations",
+        "label": "Usar pelo menos N vezes",
+        "description": "Exige uso mínimo de uma ferramenta",
+        "control": "dropdown (tool) + number input (min)",
+        "icon": "counter"
+      },
+      {
+        "rule_type": "consecutive_allowed",
+        "label": "Permitir uso repetido",
+        "description": "Controla se a ferramenta pode ser chamada duas vezes seguidas",
+        "control": "toggle per tool",
+        "icon": "repeat"
+      }
+    ],
+    "max_rules_per_agent": 10,
+    "validation_ui": "Real-time: red border on card if rule references a tool not in allowlist. Yellow if rule conflicts with another rule (e.g., force_at_step + consecutive_allowed=false on same tool).",
+    "natural_language_summary": "After adding rules, show a plain-PT summary: 'O agente sempre vai pensar antes de agir. Só pode escrever depois de buscar. Precisa buscar pelo menos 1 vez. Não pode buscar duas vezes seguidas.'"
+  },
+
+  "runtime_enforcement": {
+    "description": "Enforced inside the existing _gate() node in react_loop.py. No new graph nodes. Rules are checked against ToolCallLog history from state_data.",
+    "integration_point": "agente_runtime/grafo/react_loop.py → _gate() function, before interrupt() check",
+    "enforcement_logic": {
+      "force_at_step": "If estado['current_turn'] == rule.step and last AI message has no tool_calls calling rule.tool, inject a system message forcing the tool. Logged as AgentTraceEvent tipo='gate', rule_type='force_at_step'.",
+      "only_after": "If tool_calls includes rule.tool and rule.after tools have never been invoked (check ToolCallLog or state_data history), block the tool call. Return ToolMessage with error. Log as AgentTraceEvent tipo='gate', rule_type='only_after'.",
+      "min_invocations": "Before returning END, check if all min_invocations rules are satisfied. If not, return 'gate' to force another turn. Log as AgentTraceEvent tipo='gate', rule_type='min_invocations'.",
+      "consecutive_allowed": "If tool_calls includes rule.tool and the previous turn also invoked rule.tool (check ToolCallLog), block. Log as AgentTraceEvent tipo='gate', rule_type='consecutive_allowed'."
+    },
+    "state_requirements": "state_data must include 'tool_history': list of {tool_name, turn} for each invocation. This is already available from ToolCallLog but should be cached in state_data for O(1) checks.",
+    "error_handling": "Violated rules produce ToolMessage with Portuguese explanation: 'Regra de uso: {tool} só pode ser usado depois de {after}'. The LLM sees this and self-corrects on next turn."
+  },
+
+  "audit_integration": {
+    "description": "Every rule enforcement action produces an AgentTraceEvent with tipo='gate' and a detalhe block identifying the rule. Reuses existing infrastructure.",
+    "event_template": {
+      "session": "<current session>",
+      "turn": "<current_turn>",
+      "tipo": "gate",
+      "no": "requirement_rule",
+      "detalhe": {
+        "rule_type": "only_after",
+        "rule_nome": "search_before_write",
+        "tool_blocked": "WriteFileTool",
+        "reason": "SearchTool not yet invoked",
+        "action": "blocked"
+      },
+      "custo": 0,
+      "duracao_ms": 0
+    },
+    "integration_with_existing": "AgentTraceEvent already supports tipo='gate'. No schema changes. The 'no' field distinguishes requirement gates ('requirement_rule') from approval gates ('aprovacao_humana'). SecurityEvent correlation is automatic because session_id links everything.",
+    "reporting": "Dashboard can filter AgentTraceEvent by no='requirement_rule' to show rule enforcement stats per session/agent/tenant."
+  },
+
+  "score": {
+    "simplicity_for_user": 9,
+    "security": 9,
+    "auditability": 9,
+    "extensibility": 9,
+    "total": 36,
+    "verdict": "ACCEPTED — meets 9+ threshold on all criteria"
+  },
+
+  "rationale": "This design extends the existing gates_config pattern with zero new infrastructure. Rules are flat JSON dicts alongside approval gates, enforced inside the existing _gate() node. The Rule Registry pattern (mirroring registrar_tool from toolbus.py) makes new rule types pluggable. The wizard exposes 4 rule types as visual cards with natural-language labels — a bakery owner sees 'Pensar antes de agir' not 'force_at_step=1'. Every enforcement event produces an AgentTraceEvent with tipo='gate', maintaining the existing audit trail. The compile-time validation in skills/business.py ensures bad rules never reach production. The key insight: requirement rules are just a new gate type, not a new system.",
+
+  "implementation_outline": [
+    {
+      "file": "ferramentas/rules.py",
+      "action": "NEW — Rule Registry with registrar_rule decorator, base class RuleType with validate/compile/enforce, 4 built-in rule types"
+    },
+    {
+      "file": "agente_runtime/grafo/react_loop.py",
+      "action": "MODIFY — _gate() checks requirement rules before interrupt(), injects tool_history into state_data, blocks/enforces per rule"
+    },
+    {
+      "file": "skills/business.py",
+      "action": "MODIFY — compile_spec() validates requirement rules against ToolBus registry, compiles to flat list"
+    },
+    {
+      "file": "interface_no_code/wizard_rules.py",
+      "action": "NEW — Rule cards rendering, NL summary generator, real-time validation"
+    },
+    {
+      "file": "agente_runtime/models.py",
+      "action": "NO CHANGE — gates_config JSONField already supports the shape"
+    }
+  ]
+}

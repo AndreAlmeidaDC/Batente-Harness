@@ -1,7 +1,8 @@
 """Conector MCP: integra o barramento de ferramentas a servidores MCP.
 
-Suporta transporte STDIO (processo local) e SSE (HTTP remoto). O gating
-por plano e feito antes de conectar: tenants sem permissao de MCP externo
+Suporta transporte STDIO (processo local), SSE (HTTP remoto) e
+Streamable HTTP (HTTP remoto com OAuth 2.0). O gating por plano
+e feito antes de conectar: tenants sem permissao de MCP externo
 sao bloqueados.
 """
 
@@ -11,6 +12,7 @@ import logging
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.client.sse import sse_client
+from mcp.client.streamable_http import streamablehttp_client
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +45,31 @@ class ConectorMcp:
             )
         return None
 
+    def _auth_headers(self):
+        """Monta headers OAuth para Streamable HTTP."""
+        from mcp_hub.services.credentials import credential_service
+
+        if self.connector.transport_type != "STREAMABLE_HTTP":
+            return {}
+        return credential_service.obter_auth_headers(self.connector)
+
     async def _listar_async(self, tenant_id):
         self._checar_gate(tenant_id)
         if self.connector.transport_type == "SSE":
             async with sse_client(self.connector.endpoint_url) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    return await session.list_tools()
+        if self.connector.transport_type == "STREAMABLE_HTTP":
+            from mcp_hub.services.credentials import credential_service
+
+            url = credential_service.resolver_endpoint_url(self.connector)
+            headers = self._auth_headers()
+            async with streamablehttp_client(url, headers=headers) as (
+                read,
+                write,
+                _,
+            ):
                 async with ClientSession(read, write) as session:
                     await session.initialize()
                     return await session.list_tools()

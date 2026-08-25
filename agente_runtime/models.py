@@ -28,6 +28,11 @@ class AgentTemplate(models.Model):
     )
     name = models.CharField("Nome do agente", max_length=200)
     role = models.CharField("Cargo", max_length=200, blank=True)
+    objetivos = models.TextField(
+        "Objetivos do agente",
+        blank=True,
+        help_text="Descricao do que o agente deve fazer, suas metas e responsabilidades.",
+    )
     employee = models.ForeignKey(
         Employee,
         on_delete=models.SET_NULL,
@@ -52,6 +57,13 @@ class AgentTemplate(models.Model):
         related_name="agents",
         verbose_name="Servidores MCP",
     )
+    plugins = models.ManyToManyField(
+        "plugin.Plugin",
+        blank=True,
+        related_name="agents",
+        verbose_name="Plugins",
+        help_text="Plugins Claude Code vinculados a este agente (opcional)",
+    )
     persona_prompt = models.TextField("Prompt de persona", blank=True)
     skill_markdown_file = models.CharField("Arquivo SKILL.md", max_length=255, blank=True)
     blueprint = models.CharField(
@@ -66,6 +78,24 @@ class AgentTemplate(models.Model):
     )
     output_schema = models.JSONField("Schema de saída", default=dict, blank=True)
     gates_config = models.JSONField("Gates determinísticos", default=dict, blank=True)
+    nivel_risco = models.CharField(
+        "Nível de risco (PL 2338/2023)",
+        max_length=10,
+        choices=(
+            ("baixo", "Baixo"),
+            ("medio", "Médio"),
+            ("alto", "Alto"),
+            ("critico", "Crítico"),
+        ),
+        blank=True,
+        help_text="Classificação de risco do agente, registrada e auditável.",
+    )
+    classificado_em = models.DateTimeField(
+        "Classificado em",
+        null=True,
+        blank=True,
+        help_text="Data/hora da última classificação de risco.",
+    )
     spec_json = models.JSONField("AgentSpec serializado", default=dict, blank=True)
     model_config = models.ForeignKey(
         "billing_byok.TenantModelConfig",
@@ -143,6 +173,8 @@ class AgentTemplate(models.Model):
         faltando = []
         if not (self.persona_prompt or self.role):
             faltando.append("definir persona/cargo (persona_prompt)")
+        if not self.objetivos:
+            faltando.append("definir objetivos do agente")
         if not self.spec_json:
             faltando.append("compilar o SKILL no designer")
         if not self.model_config_id:
@@ -198,6 +230,23 @@ class AgentSession(models.Model):
     state_data = models.JSONField("Estado do grafo", default=dict, blank=True)
     created_at = models.DateTimeField("Criada em", auto_now_add=True)
     finished_at = models.DateTimeField("Concluída em", null=True, blank=True)
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="sub_sessions",
+        verbose_name="Sessão pai",
+        help_text="Sessão pai quando esta é uma sub-sessão de workflow",
+    )
+    requirement_violations = models.PositiveIntegerField(
+        "Violações de requisitos", default=0,
+        help_text="Número de vezes que requisitos foram violados"
+    )
+    usou_cache = models.BooleanField(
+        "Usou cache", default=False,
+        help_text="Se a sessão usou cache de LLM"
+    )
 
     class Meta:
         verbose_name = "Sessão de agente"
@@ -326,6 +375,14 @@ class CustoRecurso(models.Model):
     )
     unidade = models.CharField("Unidade", max_length=20, blank=True)
     custo = models.DecimalField("Custo (USD)", max_digits=12, decimal_places=6, default=0)
+    cache_hit = models.BooleanField(
+        "Cache hit", default=False,
+        help_text="Se a resposta veio do cache de LLM"
+    )
+    tokens_economizados = models.IntegerField(
+        "Tokens economizados", default=0,
+        help_text="Número de tokens economizados via cache"
+    )
     evento = models.ForeignKey(
         AgentTraceEvent,
         on_delete=models.SET_NULL,
@@ -473,3 +530,88 @@ class AgendamentoExecucao(models.Model):
 
     def __str__(self):
         return f"{self.agendamento.nome} / {self.status}"
+
+
+class AgentWorkflow(models.Model):
+    """Workflow de execução multi-agente.
+
+    Define uma sequência de agentes que trabalham juntos
+    em ordem definida, com estado compartilhado.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField("Nome", max_length=200)
+    descricao = models.TextField("Descrição", blank=True)
+    is_active = models.BooleanField("Ativo", default=True)
+    created_by = models.ForeignKey(
+        Employee,
+        on_delete=models.PROTECT,
+        related_name="workflows_criados",
+        verbose_name="Criado por",
+    )
+    versao = models.PositiveIntegerField("Versão", default=1)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+    tenant = models.ForeignKey(
+        "multi_tenant.Tenant",
+        on_delete=models.CASCADE,
+        related_name="workflows",
+        verbose_name="Tenant",
+    )
+
+    class Meta:
+        verbose_name = "Workflow de agente"
+        verbose_name_plural = "Workflows de agentes"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.nome} v{self.versao}"
+
+
+class WorkflowAgent(models.Model):
+    """Agente dentro de um workflow.
+
+    Define a ordem, papel e configuração de cada agente
+    na sequência de execução do workflow.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    workflow = models.ForeignKey(
+        AgentWorkflow,
+        on_delete=models.CASCADE,
+        related_name="agents",
+        verbose_name="Workflow",
+    )
+    template = models.ForeignKey(
+        AgentTemplate,
+        on_delete=models.CASCADE,
+        related_name="workflow_agents",
+        verbose_name="Template do agente",
+    )
+    ordem = models.PositiveIntegerField("Ordem de execução")
+    papel = models.CharField(
+        "Papel",
+        max_length=100,
+        help_text="Função do agente (ex: pesquisador, redator, revisor)",
+    )
+    config = models.JSONField(
+        "Configuração",
+        default=dict,
+        blank=True,
+        help_text="Parâmetros específicos deste step",
+    )
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    tenant = models.ForeignKey(
+        "multi_tenant.Tenant",
+        on_delete=models.CASCADE,
+        related_name="workflow_agents",
+        verbose_name="Tenant",
+    )
+
+    class Meta:
+        verbose_name = "Agente do workflow"
+        verbose_name_plural = "Agentes do workflow"
+        ordering = ["ordem"]
+
+    def __str__(self):
+        return f"{self.workflow.nome} / {self.papel} (ordem {self.ordem})"

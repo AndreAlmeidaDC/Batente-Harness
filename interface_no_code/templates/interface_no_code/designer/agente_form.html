@@ -90,6 +90,17 @@
                     </div>
                 </div>
                 <div>
+                    <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">extensions</span> Plugins Claude Code</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {% for plugin in plugins %}
+                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border-muted bg-surface cursor-pointer hover:border-primary transition-all">
+                            <input type="checkbox" name="plugins" value="{{ plugin.id }}" class="rounded text-primary focus:ring-primary" {% if plugin.id in plugin_ids_selecionados %}checked{% endif %}>
+                            <div><span class="text-sm font-bold text-on-surface block">{{ plugin.display_name|default:plugin.name }}</span><span class="text-[11px] text-on-surface-variant">v{{ plugin.version }} · {{ plugin.author|default:"-" }}</span></div>
+                        </label>
+                        {% empty %}<p class="text-xs text-on-surface-variant col-span-full">Nenhum plugin ativo. Instale plugins em <a href="{% url 'plugin:plugin_list' %}" class="text-primary hover:underline">Plugins</a>.</p>{% endfor %}
+                    </div>
+                </div>
+                <div>
                     <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">build</span> Tools REST</h4>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                         {% for tool in rest_tools %}

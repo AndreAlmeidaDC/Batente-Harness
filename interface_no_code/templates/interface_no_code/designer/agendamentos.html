@@ -1,166 +1,291 @@
 {% extends "base.html" %}
-{% block titulo %}Tarefas Rotineiras — {{ template.name }}{% endblock %}
-{% block header_titulo %}Designer · Tarefas rotineiras do agente{% endblock %}
+{% load static %}
+
+{% block titulo %}Harness Base — Tarefas Rotineiras{% endblock %}
+{% block header_titulo %}Tarefas Rotineiras{% endblock %}
+
 {% block conteudo %}
-<div class="card__titulo" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-5);">
-    <h1 style="margin:0;">Tarefas Rotineiras: {{ template.name }}</h1>
-    <div style="display:flex; gap: var(--space-3);">
-        <a class="botao botao--claro" href="{% url 'interface_no_code:auditoria_agente' template.id %}">Auditoria</a>
-        <a class="botao botao--claro" href="{% url 'interface_no_code:designer' %}">← Designer</a>
+<style>
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; }
+    .badge-green { background: #D1FAE5; color: #065F46; }
+    .badge-amber { background: #FEF3C7; color: #92400E; }
+    .badge-red { background: #FEE2E2; color: #991B1B; }
+    .badge-blue { background: #DBEAFE; color: #1E40AF; }
+    .badge-gray { background: #F3F4F6; color: #374151; }
+    .trigger-card input:checked + div { border-color: #000000; background: rgba(213,227,253,0.2); }
+    .trigger-card input:checked + div .trigger-icon { color: #000000; }
+    .day-chip input:checked + span { background: #000000; color: #ffffff; border-color: #000000; }
+</style>
+
+<!-- Header -->
+<div class="mb-stack-lg">
+    <div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm mb-2">
+        <span class="material-symbols-outlined text-[16px]">smart_toy</span>
+        Agente: {{ template.name }}
+    </div>
+    <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Tarefas Rotineiras</h2>
+    <p class="font-body-lg text-body-lg text-on-surface-variant">Configure fluxos automatizados e defina os gatilhos que acionam a execucao do agente.</p>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-stack-lg">
+    <!-- Left Column: Form Nova Tarefa -->
+    <div class="xl:col-span-7">
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">add_task</span>
+                Nova tarefa rotineira
+            </h3>
+
+            <form method="post" action="{% url 'interface_no_code:agendamento_novo' template_id=template.id %}" class="flex flex-col gap-6">
+                {% csrf_token %}
+
+                <!-- Nome da tarefa -->
+                <div>
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Nome da tarefa</label>
+                    <input name="nome" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all" placeholder="Ex: Resumo diario de vendas" type="text" />
+                </div>
+
+                <!-- Gatilho -->
+                <div>
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Quando essa tarefa e disparada?</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="trigger-card cursor-pointer">
+                            <input checked class="peer sr-only" name="gatilho_tipo" type="radio" value="CRON" />
+                            <div class="flex items-start gap-3 p-4 rounded-lg border-2 border-border-muted peer-checked:border-primary peer-checked:bg-secondary-container/20 hover:bg-surface-variant/10 transition-all">
+                                <span class="material-symbols-outlined text-secondary mt-0.5 trigger-icon">schedule</span>
+                                <div>
+                                    <span class="block font-button-text text-button-text text-on-background">Temporizador</span>
+                                    <span class="block font-label-sm text-label-sm text-on-surface-variant mt-1">Em dias e horarios definidos</span>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="trigger-card cursor-pointer">
+                            <input class="peer sr-only" name="gatilho_tipo" type="radio" value="EMAIL" />
+                            <div class="flex items-start gap-3 p-4 rounded-lg border-2 border-border-muted peer-checked:border-primary peer-checked:bg-secondary-container/20 hover:bg-surface-variant/10 transition-all">
+                                <span class="material-symbols-outlined text-secondary mt-0.5 trigger-icon">mail</span>
+                                <div>
+                                    <span class="block font-button-text text-button-text text-on-background">Novo e-mail recebido</span>
+                                    <span class="block font-label-sm text-label-sm text-on-surface-variant mt-1">Dispara quando chega um e-mail</span>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="trigger-card cursor-pointer">
+                            <input class="peer sr-only" name="gatilho_tipo" type="radio" value="WEBHOOK" />
+                            <div class="flex items-start gap-3 p-4 rounded-lg border-2 border-border-muted peer-checked:border-primary peer-checked:bg-secondary-container/20 hover:bg-surface-variant/10 transition-all">
+                                <span class="material-symbols-outlined text-secondary mt-0.5 trigger-icon">webhook</span>
+                                <div>
+                                    <span class="block font-button-text text-button-text text-on-background">Chamada HTTP</span>
+                                    <span class="block font-label-sm text-label-sm text-on-surface-variant mt-1">Dispara por webhook externo</span>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="trigger-card cursor-pointer">
+                            <input class="peer sr-only" name="gatilho_tipo" type="radio" value="MANUAL" />
+                            <div class="flex items-start gap-3 p-4 rounded-lg border-2 border-border-muted peer-checked:border-primary peer-checked:bg-secondary-container/20 hover:bg-surface-variant/10 transition-all">
+                                <span class="material-symbols-outlined text-secondary mt-0.5 trigger-icon">pan_tool</span>
+                                <div>
+                                    <span class="block font-button-text text-button-text text-on-background">Apenas manual</span>
+                                    <span class="block font-label-sm text-label-sm text-on-surface-variant mt-1">Executa ao clicar no painel</span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Config CRON (dias + horario) -->
+                <div id="cron-config" class="bg-surface-container-low p-4 rounded-lg border border-border-muted flex flex-col gap-4 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-primary"></div>
+                    <div>
+                        <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Dias da semana</label>
+                        <div class="flex flex-wrap gap-2">
+                            <label class="day-chip cursor-pointer"><input class="peer sr-only" name="dias_semana" type="checkbox" value="1" checked /><span class="inline-block px-3 py-1.5 rounded border border-border-muted font-body-md text-sm text-on-background peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary transition-all">Seg</span></label>
+                            <label class="day-chip cursor-pointer"><input class="peer sr-only" name="dias_semana" type="checkbox" value="2" checked /><span class="inline-block px-3 py-1.5 rounded border border-border-muted font-body-md text-sm text-on-background peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary transition-all">Ter</span></label>
+                            <label class="day-chip cursor-pointer"><input class="peer sr-only" name="dias_semana" type="checkbox" value="3" checked /><span class="inline-block px-3 py-1.5 rounded border border-border-muted font-body-md text-sm text-on-background peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary transition-all">Qua</span></label>
+                            <label class="day-chip cursor-pointer"><input class="peer sr-only" name="dias_semana" type="checkbox" value="4" checked /><span class="inline-block px-3 py-1.5 rounded border border-border-muted font-body-md text-sm text-on-background peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary transition-all">Qui</span></label>
+                            <label class="day-chip cursor-pointer"><input class="peer sr-only" name="dias_semana" type="checkbox" value="5" checked /><span class="inline-block px-3 py-1.5 rounded border border-border-muted font-body-md text-sm text-on-background peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary transition-all">Sex</span></label>
+                            <label class="day-chip cursor-pointer"><input class="peer sr-only" name="dias_semana" type="checkbox" value="6" /><span class="inline-block px-3 py-1.5 rounded border border-border-muted font-body-md text-sm text-on-background peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary transition-all">Sab</span></label>
+                            <label class="day-chip cursor-pointer"><input class="peer sr-only" name="dias_semana" type="checkbox" value="7" /><span class="inline-block px-3 py-1.5 rounded border border-border-muted font-body-md text-sm text-on-background peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary transition-all">Dom</span></label>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-2">
+                            <label class="font-label-sm text-label-sm text-on-surface-variant">Hora</label>
+                            <select name="hora" class="bg-surface-container-lowest border border-border-muted rounded px-3 py-1.5 font-body-md focus:border-outline focus:ring-1 focus:ring-outline outline-none">
+                                {% for h in horas %}
+                                <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ h|upper }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <span class="text-outline-variant">:</span>
+                        <div class="flex items-center gap-2">
+                            <label class="font-label-sm text-label-sm text-on-surface-variant">Minuto</label>
+                            <select name="minuto" class="bg-surface-container-lowest border border-border-muted rounded px-3 py-1.5 font-body-md focus:border-outline focus:ring-1 focus:ring-outline outline-none">
+                                {% for m in minutos %}
+                                {% if m == 0 or m == 15 or m == 30 or m == 45 %}
+                                <option value="{{ m }}" {% if m == 0 %}selected{% endif %}>{{ m|upper }}</option>
+                                {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Config EMAIL -->
+                <div id="email-config" class="hidden bg-surface-container-low p-4 rounded-lg border border-border-muted relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-secondary"></div>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Remetente contem</label>
+                            <input name="remetente_contem" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all" placeholder="Ex: vendas@empresa.com" type="text" />
+                        </div>
+                        <div>
+                            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Assunto contem</label>
+                            <input name="assunto_contem" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all" placeholder="Ex: relatorio diario" type="text" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Config WEBHOOK -->
+                <div id="webhook-config" class="hidden bg-surface-container-low p-4 rounded-lg border border-border-muted relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-warning-amber"></div>
+                    <div>
+                        <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">URL do Webhook</label>
+                        <input name="url_webhook" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all font-mono text-sm" placeholder="https://sua-api.com/webhook" type="url" />
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Envie um POST para esta URL para disparar a tarefa.</p>
+                    </div>
+                </div>
+
+                <!-- Instrucao / Prompt -->
+                <div>
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Tarefa (instrucao para a sessao)</label>
+                    <textarea name="prompt" rows="4" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all resize-none" placeholder="Ex: Reuna as vendas de ontem do sistema ERP, formate em uma tabela simplificada e envie para a diretoria."></textarea>
+                </div>
+
+                <!-- Submit -->
+                <div class="flex justify-end">
+                    <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm flex items-center gap-2">
+                        <span class="material-symbols-outlined text-sm">save</span>
+                        Criar tarefa
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <!-- Right Column: Listas -->
+    <div class="xl:col-span-5 flex flex-col gap-stack-lg">
+        <!-- Lista de Tarefas -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-border-muted bg-surface-container-low flex items-center justify-between">
+                <h3 class="font-headline-md text-headline-md text-on-background flex items-center gap-2">
+                    <span class="material-symbols-outlined text-secondary">format_list_bulleted</span>
+                    Tarefas criadas
+                </h3>
+                <span class="badge badge-blue">{{ agendamentos.count }} total</span>
+            </div>
+            <div class="overflow-auto max-h-[400px]">
+                {% for ag in agendamentos %}
+                <div class="flex items-center gap-3 p-4 border-b border-border-muted hover:bg-surface-variant/10 transition-colors">
+                    <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+                        {% if ag.gatilho_tipo == 'CRON' %}<span class="material-symbols-outlined text-secondary">schedule</span>
+                        {% elif ag.gatilho_tipo == 'EMAIL' %}<span class="material-symbols-outlined text-secondary">mail</span>
+                        {% elif ag.gatilho_tipo == 'WEBHOOK' %}<span class="material-symbols-outlined text-secondary">webhook</span>
+                        {% else %}<span class="material-symbols-outlined text-secondary">pan_tool</span>{% endif %}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-body-md text-body-md font-semibold text-on-background truncate">{{ ag.nome }}</span>
+                            {% if ag.is_active %}<span class="badge badge-green">Ativa</span>{% else %}<span class="badge badge-gray">Pausada</span>{% endif %}
+                        </div>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5 truncate">{{ ag.descricao_disparo }}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <form method="post" action="{% url 'interface_no_code:agendamento_status' template_id=template.id agendamento_id=ag.id %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="p-1.5 rounded hover:bg-surface-variant/30 transition-colors" title="{% if ag.is_active %}Pausar{% else %}Ativar{% endif %}">
+                                <span class="material-symbols-outlined text-sm">{% if ag.is_active %}pause{% else %}play_arrow{% endif %}</span>
+                            </button>
+                        </form>
+                        <form method="post" action="{% url 'interface_no_code:agendamento_executar' template_id=template.id agendamento_id=ag.id %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="p-1.5 rounded hover:bg-surface-variant/30 transition-colors" title="Executar agora">
+                                <span class="material-symbols-outlined text-sm">play_circle</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="p-8 flex flex-col items-center justify-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-4 text-outline">
+                        <span class="material-symbols-outlined text-3xl">inbox</span>
+                    </div>
+                    <p class="font-body-md text-on-surface-variant">Nenhuma tarefa criada ainda.</p>
+                    <p class="font-label-sm text-on-surface-variant mt-1">Configure a primeira tarefa ao lado.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Historico de Execucoes -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-border-muted bg-surface-container-low flex items-center justify-between">
+                <h3 class="font-headline-md text-headline-md text-on-background flex items-center gap-2">
+                    <span class="material-symbols-outlined text-secondary">history</span>
+                    Historico de execucoes
+                </h3>
+            </div>
+            <div class="overflow-auto max-h-[300px]">
+                {% for ag in agendamentos %}
+                {% for ex in ag.execucoes.all|slice:":5" %}
+                <div class="flex items-center gap-3 p-3 border-b border-border-muted">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 {% if ex.status == 'COMPLETED' %}bg-green-100{% elif ex.status == 'FAILED' %}bg-red-100{% elif ex.status == 'RUNNING' %}bg-blue-100{% else %}bg-gray-100{% endif %}">
+                        {% if ex.status == 'COMPLETED' %}<span class="material-symbols-outlined text-sm text-green-700">check</span>
+                        {% elif ex.status == 'FAILED' %}<span class="material-symbols-outlined text-sm text-red-700">error</span>
+                        {% elif ex.status == 'RUNNING' %}<span class="material-symbols-outlined text-sm text-blue-700">sync</span>
+                        {% else %}<span class="material-symbols-outlined text-sm text-gray-500">hourglass_empty</span>{% endif %}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <span class="font-body-md text-sm text-on-background">{{ ag.nome }}</span>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant">{{ ex.iniciada_em|date:"d/m/Y H:i" }}</p>
+                    </div>
+                    <span class="badge {% if ex.status == 'COMPLETED' %}badge-green{% elif ex.status == 'FAILED' %}badge-red{% elif ex.status == 'RUNNING' %}badge-blue{% else %}badge-amber{% endif %}">
+                        {% if ex.status == 'COMPLETED' %}Concluida{% elif ex.status == 'FAILED' %}Falhou{% elif ex.status == 'RUNNING' %}Executando{% else %}Pendente{% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+                {% empty %}
+                <div class="p-8 flex flex-col items-center justify-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-4 text-outline">
+                        <span class="material-symbols-outlined text-3xl">receipt_long</span>
+                    </div>
+                    <p class="font-body-md text-on-surface-variant">Nenhuma execucao registrada.</p>
+                    <p class="font-label-sm text-on-surface-variant mt-1">O log aparecera apos o primeiro disparo.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
     </div>
 </div>
 
-<section class="card" style="margin-bottom: var(--space-5);">
-    <h2>➕ Nova tarefa rotineira</h2>
-    <form method="post" action="{% url 'interface_no_code:agendamento_novo' template.id %}">
-        {% csrf_token %}
-        <div class="campo">
-            <label for="nome">Nome da tarefa</label>
-            <input id="nome" name="nome" placeholder="Ex: Resumo diário de vendas" required>
-        </div>
-
-        <fieldset style="border:none; margin:0 0 var(--space-3); padding:0;">
-            <legend style="font-weight:600; margin-bottom: var(--space-2);">Quando essa tarefa é disparada?</legend>
-            <label style="display:block; margin-bottom: var(--space-2);">
-                <input type="radio" name="gatilho_tipo" value="CRON" checked onchange="alternarGatilho(this.value)">
-                ⏰ Temporizador — em dias e horários definidos
-            </label>
-            <label style="display:block; margin-bottom: var(--space-2);">
-                <input type="radio" name="gatilho_tipo" value="EMAIL" onchange="alternarGatilho(this.value)">
-                📧 Novo e-mail recebido — dispara quando chega um e-mail
-            </label>
-            <label style="display:block; margin-bottom: var(--space-2);">
-                <input type="radio" name="gatilho_tipo" value="WEBHOOK" onchange="alternarGatilho(this.value)">
-                🌐 Chamada HTTP (webhook) — dispara por uma chamada externa
-            </label>
-            <label style="display:block; margin-bottom: var(--space-2);">
-                <input type="radio" name="gatilho_tipo" value="MANUAL" onchange="alternarGatilho(this.value)">
-                🖐 Apenas manual — só executa quando você clicar em "Executar agora"
-            </label>
-        </fieldset>
-
-        <div id="bloco-temporizador">
-            <div class="campo">
-                <label>Dias da semana</label>
-                <div style="display:flex; gap: var(--space-2); flex-wrap: wrap;">
-                    {% for valor, nome in Agendamento.DIAS_SEMANA %}
-                    <label class="dia-semana">
-                        <input type="checkbox" name="dias_semana" value="{{ valor }}"
-                               {% if forloop.counter <= 5 %}checked{% endif %}> {{ nome }}
-                    </label>
-                    {% endfor %}
-                </div>
-            </div>
-            <div style="display:flex; gap: var(--space-3); align-items:end;">
-                <label>Hora
-                    <select name="hora">
-                        {% for h in horas %}
-                        <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ h|stringformat:"02d" }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
-                <label>Minuto
-                    <select name="minuto">
-                        {% for m in minutos %}
-                        <option value="{{ m }}" {% if m == 0 %}selected{% endif %}>{{ m|stringformat:"02d" }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
-            </div>
-        </div>
-
-        <div id="bloco-email" style="display:none;">
-            <div style="display:flex; gap: var(--space-3);">
-                <div class="campo" style="flex:1;">
-                    <label for="remetente_contem">Só disparar se o remetente contém (opcional)</label>
-                    <input id="remetente_contem" name="remetente_contem" placeholder="Ex: @fornecedor.com">
-                </div>
-                <div class="campo" style="flex:1;">
-                    <label for="assunto_contem">Só disparar se o assunto contém (opcional)</label>
-                    <input id="assunto_contem" name="assunto_contem" placeholder="Ex: Fatura">
-                </div>
-            </div>
-        </div>
-
-        <div id="bloco-webhook" style="display:none;">
-            <div class="campo">
-                <label for="url_webhook">URL do webhook (identificador da chamada)</label>
-                <input id="url_webhook" name="url_webhook" placeholder="Ex: /webhook/nova-pedido/">
-            </div>
-        </div>
-
-        <div class="campo">
-            <label for="prompt">Tarefa (instrução para a sessão)</label>
-            <input id="prompt" name="prompt" placeholder="Ex: Reúna as vendas de ontem e entregue um resumo.">
-        </div>
-        <button class="botao" type="submit">Criar tarefa</button>
-    </form>
-</section>
-
 <script>
-function alternarGatilho(valor) {
-    document.getElementById('bloco-temporizador').style.display = valor === 'CRON' ? '' : 'none';
-    document.getElementById('bloco-email').style.display = valor === 'EMAIL' ? '' : 'none';
-    document.getElementById('bloco-webhook').style.display = valor === 'WEBHOOK' ? '' : 'none';
-}
+document.addEventListener('DOMContentLoaded', function() {
+    var gatilhoRadios = document.querySelectorAll('input[name="gatilho_tipo"]');
+    var cronConfig = document.getElementById('cron-config');
+    var emailConfig = document.getElementById('email-config');
+    var webhookConfig = document.getElementById('webhook-config');
+
+    function updateGatilho() {
+        var val = document.querySelector('input[name="gatilho_tipo"]:checked').value;
+        cronConfig.classList.add('hidden');
+        emailConfig.classList.add('hidden');
+        webhookConfig.classList.add('hidden');
+        if (val === 'CRON') cronConfig.classList.remove('hidden');
+        else if (val === 'EMAIL') emailConfig.classList.remove('hidden');
+        else if (val === 'WEBHOOK') webhookConfig.classList.remove('hidden');
+    }
+
+    gatilhoRadios.forEach(function(r) { r.addEventListener('change', updateGatilho); });
+    updateGatilho();
+});
 </script>
-
-<section class="card">
-    <h2>🗓 Tarefas rotineiras</h2>
-    <div class="tabela-wrapper">
-        <table class="tabela">
-            <thead><tr><th>Tarefa</th><th>Disparo</th><th>Próxima execução</th><th>Última execução</th><th>Status</th><th>Ações</th></tr></thead>
-            <tbody>
-                {% for ag in agendamentos %}
-                <tr>
-                    <td>
-                        <strong>{{ ag.nome }}</strong>
-                        <br><span class="meta">{{ ag.get_gatilho_tipo_display }}</span>
-                    </td>
-                    <td>{{ ag.descricao_disparo }}{% if ag.gatilho_config and ag.gatilho_tipo == 'EMAIL' %}<br><span class="meta">{{ ag.gatilho_config.remetente_contem|default:"qualquer remetente" }} · {{ ag.gatilho_config.assunto_contem|default:"qualquer assunto" }}</span>{% endif %}</td>
-                    <td>{{ ag.next_run_at|default:"—" }}</td>
-                    <td>{{ ag.last_run_at|default:"—" }}</td>
-                    <td>{% if ag.is_active %}<span class="status status-OK">ativo</span>{% else %}<span class="status status-FAILED">pausado</span>{% endif %}</td>
-                    <td style="white-space: nowrap;">
-                        <a class="botao botao--claro botao--sm" href="{% url 'interface_no_code:agendamento_status' template.id ag.id %}">
-                            {{ ag.is_active|yesno:"Pausar,Ativar" }}
-                        </a>
-                        <a class="botao botao--azul botao--sm" href="{% url 'interface_no_code:agendamento_executar' template.id ag.id %}">Executar agora</a>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="6" class="meta" style="text-align:center;">Nenhuma tarefa rotineira criada ainda.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<section class="card" style="margin-top: var(--space-5);">
-    <h2>📜 Histórico de execuções</h2>
-    <div class="tabela-wrapper">
-        <table class="tabela">
-            <thead><tr><th>Iniciada em</th><th>Tarefa</th><th>Status</th><th>Sessão</th><th>Resultado</th></tr></thead>
-            <tbody>
-                {% for ag in agendamentos %}
-                    {% for ex in ag.execucoes.all %}
-                    <tr>
-                        <td class="meta">{{ ex.iniciada_em }}</td>
-                        <td><strong>{{ ex.agendamento.nome }}</strong></td>
-                        <td><span class="status status-{{ ex.status }}">{{ ex.status }}</span></td>
-                        <td class="meta">{{ ex.session_id|default:"—"|slice:":8" }}</td>
-                        <td class="meta">{{ ex.resultado|truncatechars:80 }}</td>
-                    </tr>
-                    {% empty %}
-                    {% if forloop.first %}
-                    <tr><td colspan="5" class="meta" style="text-align:center;">Nenhuma execução registrada.</td></tr>
-                    {% endif %}
-                    {% endfor %}
-                {% empty %}
-                <tr><td colspan="5" class="meta" style="text-align:center;">Nenhuma execução registrada.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
 {% endblock %}

@@ -1,8 +1,12 @@
-"""Testes dos servicos MCP Hub (credentials)."""
+"""Testes dos servicos MCP Hub (credentials + OAuth refresh)."""
 
 import pytest
 from unittest.mock import patch, MagicMock
-from mcp_hub.services.credentials import McpCredentialService
+from mcp_hub.services.credentials import (
+    McpCredentialService,
+    _parse_vault_refs,
+    _build_vault_refs,
+)
 
 
 class TestMcpCredentialService:
@@ -112,3 +116,175 @@ class TestMcpCredentialService:
         svc = McpCredentialService()
         envs = svc.injetar_env_vars(conn)
         assert envs == {}
+
+
+class TestVaultRefsParsing:
+    """Testes do parse/serialize de vault refs compostos."""
+
+    def test_parse_vazio(self):
+        assert _parse_vault_refs("") == {}
+
+    def test_parse_none(self):
+        assert _parse_vault_refs(None) == {}
+
+    def test_parse_json_valido(self):
+        refs = {"client_id": "vault:abc", "client_secret": "vault:def"}
+        assert _parse_vault_refs(_build_vault_refs(refs)) == refs
+
+    def test_parse_string_invalida(self):
+        assert _parse_vault_refs("not-json") == {}
+
+    def test_build_e_parse_roundtrip(self):
+        original = {
+            "client_id": "vault:t1:mcp_google_client_id:abc123",
+            "client_secret": "vault:t1:mcp_google_client_secret:def456",
+            "access_token": "vault:t1:mcp_google_access_token:ghi789",
+            "refresh_token": "vault:t1:mcp_google_refresh_token:jkl012",
+        }
+        serialized = _build_vault_refs(original)
+        parsed = _parse_vault_refs(serialized)
+        assert parsed == original
+
+
+class TestOAuthCredentials:
+    """Testes de salvamento e recuperacao de credenciais OAuth."""
+
+    @patch("mcp_hub.services.credentials.obter_adaptador_vault")
+    def test_salvar_oauth_credentials(self, mock_vault):
+        mock_v = MagicMock()
+        mock_vault.return_value = mock_v
+        mock_v.set_secret.side_effect = [
+            "vault:t1:client_id:abc",
+            "vault:t1:client_secret:def",
+            "vault:t1:access_token:ghi",
+            "vault:t1:refresh_token:jkl",
+            "vault:t1:token_expiry:mno",
+        ]
+
+        svc = McpCredentialService()
+        compound = svc.salvar_oauth_credentials(
+            tenant_id="t1",
+            preset_nome="Google Sheets",
+            client_id="my-client-id",
+            client_secret="my-secret",
+            access_token="ya29.token",
+            refresh_token="1//refresh",
+            token_expiry=1700000000.0,
+        )
+
+        assert "vault:t1:client_id:abc" in compound
+        assert "vault:t1:access_token:ghi" in compound
+        assert mock_v.set_secret.call_count == 5
+
+    @patch("mcp_hub.services.credentials.obter_adaptador_vault")
+    def test_obter_oauth_credentials(self, mock_vault):
+        mock_v = MagicMock()
+        mock_vault.return_value = mock_v
+        mock_v.get_secret.side_effect = [
+            "my-client-id",
+            "my-secret",
+            "ya29.token",
+        ]
+
+        compound = _build_vault_refs({
+            "client_id": "vault:ref1",
+            "client_secret": "vault:ref2",
+            "access_token": "vault:ref3",
+        })
+
+        svc = McpCredentialService()
+        creds = svc.obter_oauth_credentials(compound)
+        assert creds["client_id"] == "my-client-id"
+        assert creds["client_secret"] == "my-secret"
+        assert creds["access_token"] == "ya29.token"
+
+    @patch("mcp_hub.services.credentials.obter_adaptador_vault")
+    def test_obter_auth_headers_streamable_http(self, mock_vault, db):
+        from mcp_hub.models import McpServerConnector
+        from multi_tenant.models import Department, Tenant
+
+        mock_v = MagicMock()
+        mock_vault.return_value = mock_v
+        mock_v.get_secret.side_effect = [
+            "my-client-id",
+            "my-secret",
+            "ya29.valid-token",
+            "2099-01-01T00:00:00+00:00",
+        ]
+
+        tenant = Tenant.objects.create(name="T3")
+        dept = Department.objects.create(name="D3", tenant=tenant)
+        compound = _build_vault_refs({
+            "client_id": "vault:ref1",
+            "client_secret": "vault:ref2",
+            "access_token": "vault:ref3",
+            "token_expiry": "vault:ref4",
+        })
+        conn = McpServerConnector.objects.create(
+            tenant=tenant, department=dept, name="Google Sheets",
+            transport_type="STREAMABLE_HTTP",
+            endpoint_url="https://sheetsmcp.googleapis.com/mcp/v1",
+            api_key_vault_ref=compound,
+        )
+
+        svc = McpCredentialService()
+        headers = svc.obter_auth_headers(conn)
+        assert headers["Authorization"] == "Bearer ya29.valid-token"
+
+    @patch("mcp_hub.services.credentials.obter_adaptador_vault")
+    def test_obter_auth_headers_nao_streamable(self, mock_vault, db):
+        from mcp_hub.models import McpServerConnector
+        from multi_tenant.models import Department, Tenant
+
+        tenant = Tenant.objects.create(name="T4")
+        dept = Department.objects.create(name="D4", tenant=tenant)
+        conn = McpServerConnector.objects.create(
+            tenant=tenant, department=dept, name="GitHub",
+            transport_type="STDIO",
+            api_key_vault_ref="vault:ref",
+        )
+
+        svc = McpCredentialService()
+        headers = svc.obter_auth_headers(conn)
+        assert headers == {}
+
+
+class TestTokenRefresh:
+    """Testes do mecanismo de refresh de token OAuth."""
+
+    @patch("mcp_hub.services.credentials.httpx.post")
+    @patch("mcp_hub.services.credentials.obter_adaptador_vault")
+    def test_refresh_google_token(self, mock_vault, mock_post):
+        mock_v = MagicMock()
+        mock_vault.return_value = mock_v
+        mock_v.get_secret.side_effect = [
+            "my-client-id",
+            "my-secret",
+            "old-refresh-token",
+            "2020-01-01T00:00:00+00:00",
+        ]
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "access_token": "brand-new-token",
+            "expires_in": 3600,
+        }
+        mock_resp.raise_for_status = MagicMock()
+        mock_post.return_value = mock_resp
+
+        compound = _build_vault_refs({
+            "client_id": "vault:ref1",
+            "client_secret": "vault:ref2",
+            "refresh_token": "vault:ref3",
+            "token_expiry": "vault:ref4",
+        })
+
+        svc = McpCredentialService()
+        new_token = svc._refresh_google_token(compound)
+
+        assert new_token == "brand-new-token"
+        mock_post.assert_called_once()
+        call_data = mock_post.call_args[1]["data"]
+        assert call_data["grant_type"] == "refresh_token"
+        assert call_data["refresh_token"] == "old-refresh-token"

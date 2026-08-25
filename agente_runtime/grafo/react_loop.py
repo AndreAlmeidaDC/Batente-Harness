@@ -94,6 +94,12 @@ class RuntimeReact:
             ]
             if not exigidas:
                 return {"aprovacao": None}
+            _registrar_io_por_id(
+                estado,
+                "gate_input",
+                "Ações mutáveis solicitadas: " + ", ".join(c["name"] for c in exigidas),
+                metadata={"tools": [c["name"] for c in exigidas]},
+            )
             decisao = interrupt(
                 {
                     "tipo": "aprovacao",
@@ -104,6 +110,12 @@ class RuntimeReact:
                         + ", ".join(c["name"] for c in exigidas)
                     ),
                 }
+            )
+            _registrar_io_por_id(
+                estado,
+                "gate_output",
+                f"Decisão humana: {'aprovado' if decisao.get('aprovado') else 'rejeitado'}",
+                metadata={"decisao": decisao},
             )
             if not decisao.get("aprovado"):
                 negadas = {c["name"] for c in exigidas}
@@ -166,6 +178,7 @@ class RuntimeReact:
         contexto = self._contexto(sessao)
         tools = montar_tools(sessao.agent_template, contexto)
         estado = self._estado_inicial(sessao, mensagem_inicial)
+        _registrar_io(sessao, estado["current_turn"], "input", mensagem_inicial)
         grafo = self.construir_grafo(tools)
         config = configuracao_thread(str(sessao.id))
         resultado = grafo.invoke(estado, config=config)
@@ -245,6 +258,26 @@ class RuntimeReact:
         sessao.save(
             update_fields=["status", "current_turn", "accumulated_cost", "state_data", "finished_at"]
         )
+
+        # Registrar output final e verificar artifacto (explicabilidade + precisao)
+        if sessao.status in ("COMPLETED", "FAILED"):
+            ultima_ai = next(
+                (
+                    m for m in reversed(resultado.get("messages", []))
+                    if getattr(m, "type", "") == "ai" and getattr(m, "content", "")
+                ),
+                None,
+            )
+            if ultima_ai is not None:
+                _registrar_io(
+                    sessao,
+                    sessao.current_turn,
+                    "output",
+                    ultima_ai.content,
+                    metadata={"status": sessao.status},
+                )
+            _verificar_artifacto(sessao, ultima_ai)
+
         logger.info(
             "Sessão %s finalizada com status %s no turno %s (custo %.6f)",
             sessao.id, sessao.status, sessao.current_turn, sessao.accumulated_cost,
@@ -264,6 +297,42 @@ class RuntimeReact:
         uso = getattr(resposta, "usage_metadata", None) or {}
         provider, config = self.roteador.resolver_provedor(estado["tenant_id"])
         modelo = config.byok_model_name if config else (provider or "desconhecido")
+
+        # Extrair reasoning/thinking do LLM
+        raciocinio = _extrair_raciocinio(resposta)
+
+        # Extrair prompt e resposta para auditoria
+        prompt_texto = _extrair_prompt(estado)
+        resposta_texto = getattr(resposta, "content", "")
+        if isinstance(resposta_texto, list):
+            resposta_texto = " ".join(
+                str(b.get("text", "")) if isinstance(b, dict) else str(b)
+                for b in resposta_texto
+            )
+
+        # Explicabilidade (PL 2338): registra raciocinio ou resumo da decisao
+        try:
+            texto_intermediario = raciocinio or (
+                f"Modelo {modelo} respondeu no turno {estado['current_turn']}: "
+                f"{resposta_texto[:200]}"
+            )
+            _registrar_io(
+                sessao,
+                estado["current_turn"],
+                "intermediate",
+                texto_intermediario,
+                metadata={
+                    "modelo": modelo,
+                    "provedor": provider,
+                    "tokens_input": uso.get("input_tokens", 0),
+                    "tokens_output": uso.get("output_tokens", 0),
+                    "duracao_ms": duracao_ms,
+                    "tem_raciocinio": bool(raciocinio),
+                },
+            )
+        except Exception:  # noqa: BLE001
+            logger.debug("Falha ao registrar SessionIO intermediate", exc_info=True)
+
         registrar_uso_llm(
             session=sessao,
             turn=estado["current_turn"],
@@ -275,7 +344,12 @@ class RuntimeReact:
             prompt_tokens=uso.get("input_tokens", 0),
             completion_tokens=uso.get("output_tokens", 0),
             custo=_estimar_custo(uso),
-            detalhe={"duracao_ms": duracao_ms},
+            detalhe={
+                "duracao_ms": duracao_ms,
+                "prompt": prompt_texto,
+                "resposta": resposta_texto,
+                "raciocinio": raciocinio,
+            },
         )
         _debitar(sessao, _estimar_custo(uso))
 
@@ -327,3 +401,108 @@ def _serializar_estado(estado: dict) -> dict:
         for m in dados.get("messages", [])
     ]
     return dados
+
+
+def _extrair_raciocinio(resposta) -> str:
+    """Extrai reasoning/thinking da resposta do LLM.
+
+    Suporta:
+    - DeepSeek: resposta.reasoning_content
+    - Claude: resposta.thinking
+    - Anthropic format: content[0].thinking
+    """
+    # DeepSeek
+    rc = getattr(resposta, "reasoning_content", None)
+    if rc:
+        return str(rc)
+
+    # Claude thinking
+    thinking = getattr(resposta, "thinking", None)
+    if thinking:
+        return str(thinking)
+
+    # Anthropic content array
+    content = getattr(resposta, "content", None)
+    if isinstance(content, list):
+        for bloco in content:
+            if isinstance(bloco, dict) and bloco.get("type") == "thinking":
+                return str(bloco.get("thinking", ""))
+
+    return ""
+
+
+def _extrair_prompt(estado: dict) -> str:
+    """Extrai o texto do prompt do estado (ultimas mensagens do usuario)."""
+    messages = estado.get("messages", [])
+    textos = []
+    for msg in messages:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            if hasattr(msg, "type") and msg.type == "human":
+                textos.append(msg.content)
+        elif isinstance(msg, dict):
+            if msg.get("role") == "user":
+                textos.append(msg.get("content", ""))
+    return " | ".join(textos[-3:]) if textos else ""
+
+
+def _registrar_io(sessao, turno: int, papel: str, conteudo: str, metadata: dict | None = None) -> None:
+    """Grava um registro SessionIO (input/output/intermediate/gate).
+
+    Nunca interrompe o fluxo do agente em caso de falha de auditoria.
+    """
+    if not conteudo:
+        return
+    try:
+        from auditoria.models import SessionIO
+
+        SessionIO.objects.create(
+            session=sessao,
+            turno=turno,
+            papel=papel,
+            conteudo=str(conteudo)[:10000],
+            metadata=metadata or {},
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("Falha ao gravar SessionIO (%s)", papel, exc_info=True)
+
+
+def _registrar_io_por_id(estado: dict, papel: str, conteudo: str, metadata: dict | None = None) -> None:
+    """Igual a _registrar_io, mas resolve a sessao a partir do estado do grafo."""
+    try:
+        from agente_runtime.models import AgentSession
+
+        sessao = AgentSession.objects.get(pk=estado["session_id"])
+    except Exception:  # noqa: BLE001
+        return
+    _registrar_io(sessao, estado.get("current_turn", 0), papel, conteudo, metadata)
+
+
+def _verificar_artifacto(sessao, ultima_ai) -> None:
+    """Roda o verificador configurado no agente e grava VerificationResult.
+
+    Ativado por ``gates_config["verificacao"]["tipo"]`` (ex.: "lint_python").
+    Agentes sem verificacao configurada permanecem inalterados.
+    """
+    gates = getattr(sessao.agent_template, "gates_config", None) or {}
+    conf = gates.get("verificacao")
+    if not conf or ultima_ai is None:
+        return
+    tipo = conf.get("tipo", "")
+    try:
+        from verificacao.models import VerificationResult
+        from verificacao.verificadores import obter_verificador
+
+        verificador = obter_verificador(tipo)
+        if verificador is None:
+            return
+        status, detalhes = verificador.verificar(getattr(ultima_ai, "content", ""))
+        VerificationResult.objects.create(
+            session=sessao,
+            turn=sessao.current_turn,
+            artifact_type=tipo,
+            artifact_ref=conf.get("descricao", tipo),
+            status=status,
+            details=detalhes,
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("Falha ao verificar artifacto", exc_info=True)

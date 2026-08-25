@@ -42,6 +42,10 @@ INSTALLED_APPS = [
     "interface_no_code",
     "rag",
     "skills",
+    "observabilidade",
+    "auditoria",
+    "super_admin",
+    "plugin",
 ]
 
 MIDDLEWARE = [
@@ -151,4 +155,24 @@ COLECAO_VETORIAL = env("COLECAO_VETORIAL", default="rag_documentos")
 LANGGRAPH_CHECKPOINTER_SQLITE = env(
     "LANGGRAPH_CHECKPOINTER_SQLITE",
     default=str(BASE_DIR / "data" / "langgraph.sqlite3"),
+)
+
+# ── Observabilidade LLM ─────────────────────────────────────────────
+OTEL_HABILITADO = env.bool("OTEL_HABILITADO", default=False)
+OTEL_SERVICE_NAME = env("OTEL_SERVICE_NAME", default="harness-base-pme")
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = env(
+    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    default="http://localhost:4318/v1/traces",
+)
+
+PHOENIX_HABILITADO = env.bool("PHOENIX_HABILITADO", default=False)
+PHOENIX_HOST = env("PHOENIX_HOST", default="localhost")
+PHOENIX_PORT = env.int("PHOENIX_PORT", default=6006)
+
+# Retencao de dados de observabilidade (dias)
+OBSERVABILIDADE_RETENCAO_COMPLETA_DIAS = env.int(
+    "OBSERVABILIDADE_RETENCAO_COMPLETA_DIAS", default=90
+)
+OBSERVABILIDADE_RETENCAO_TOTAL_DIAS = env.int(
+    "OBSERVABILIDADE_RETENCAO_TOTAL_DIAS", default=180
 )

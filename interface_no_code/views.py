@@ -1,9 +1,11 @@
 """Views da interface no-code do Harness Base PME."""
 
+import json
 import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -33,6 +35,130 @@ def registro(request):
         return redirect("interface_no_code:home")
 
     return render(request, "interface_no_code/registro.html", {"form": form})
+
+
+@login_required
+@require_http_methods(["POST"])
+def melhorar_texto(request):
+    """Endpoint para melhorar texto usando o LLM do tenant."""
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return JsonResponse({"error": "Tenant nao resolvido"}, status=403)
+
+    texto = request.POST.get("texto", "").strip()
+    campo = request.POST.get("campo", "objetivos")
+
+    if not texto:
+        return JsonResponse({"error": "Texto vazio"}, status=400)
+
+    prompts = {
+        "objetivos": (
+            "Melhore o texto a seguir para ser uma descricao clara e objetiva "
+            "dos objetivos de um agente de IA. Mantenha o significado original, "
+            "mas melhore: gramatica, clareza, concisao. "
+            "Retorne APENAS o texto melhorado, sem explicacoes.\n\nTexto:"
+        ),
+        "amostra_voz": (
+            "Analise a amostra de tom de voz abaixo e sugira uma versao "
+            "melhorada, mais profissional e consistente. "
+            "Retorne APENAS o texto melhorado, sem explicacoes.\n\nTexto:"
+        ),
+        "cargo": (
+            "Melhore o titulo/cargo abaixo para ser mais profissional e descritivo. "
+            "Retorne APENAS o texto melhorado, sem explicacoes.\n\nTexto:"
+        ),
+    }
+
+    prompt_base = prompts.get(campo, prompts["objetivos"])
+
+    try:
+        from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
+
+        roteador = RoteadorLLM()
+        resultado = roteador.chamar(
+            tenant_id=str(tenant.id),
+            messages=[
+                {"role": "system", "content": prompt_base},
+                {"role": "user", "content": texto},
+            ],
+            max_tokens=2048,
+        )
+        return JsonResponse({
+            "texto_melhorado": resultado["content"],
+            "tokens": resultado.get("usage", {}),
+        })
+    except RoteamentoError as exc:
+        return JsonResponse({"error": str(exc)}, status=502)
+    except Exception as exc:
+        logger.exception("Erro ao melhorar texto via LLM")
+        return JsonResponse({"error": f"Erro interno: {exc}"}, status=500)
+
+
+@login_required
+@require_http_methods(["GET"])
+def listar_conhecimento(request):
+    """Lista documentos RAG disponiveis para o tenant/departamento/agente."""
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return JsonResponse({"error": "Tenant nao resolvido"}, status=403)
+
+    escopo = request.GET.get("escopo", "empresa")
+    department_id = request.GET.get("department_id")
+    agent_template_id = request.GET.get("agent_template_id")
+
+    from rag.models import RagDocumento
+
+    qs = RagDocumento.objects.filter(status="INDEXED")
+
+    if escopo == "empresa":
+        qs = qs.filter(tenant=tenant, escopo="empresa")
+    elif escopo == "departamento" and department_id:
+        qs = qs.filter(department_id=department_id, escopo="departamento")
+    elif escopo == "agente" and agent_template_id:
+        qs = qs.filter(agent_template_id=agent_template_id, escopo="agente")
+    else:
+        qs = qs.none()
+
+    docs = list(qs.values("id", "document_name", "mime_type", "chunk_total", "created_at")[:50])
+    return JsonResponse({"documentos": docs})
+
+
+@login_required
+@require_http_methods(["POST"])
+def upload_conhecimento(request):
+    """Upload de documento para o RAG."""
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return JsonResponse({"error": "Tenant nao resolvido"}, status=403)
+
+    arquivo = request.FILES.get("arquivo")
+    escopo = request.POST.get("escopo", "empresa")
+    department_id = request.POST.get("department_id")
+    agent_template_id = request.POST.get("agent_template_id")
+
+    if not arquivo:
+        return JsonResponse({"error": "Nenhum arquivo enviado"}, status=400)
+
+    from rag.models import RagDocumento
+
+    kwargs = {
+        "escopo": escopo,
+        "tenant": tenant,
+        "document_name": arquivo.name,
+        "mime_type": arquivo.content_type or "",
+    }
+    if escopo == "departamento" and department_id:
+        kwargs["department_id"] = department_id
+    elif escopo == "agente" and agent_template_id:
+        kwargs["agent_template_id"] = agent_template_id
+
+    doc = RagDocumento.objects.create(**kwargs)
+
+    return JsonResponse({
+        "id": str(doc.id),
+        "document_name": doc.document_name,
+        "status": doc.status,
+    })
 
 
 @login_required
@@ -181,7 +307,7 @@ def designer(request):
 
 @login_required
 def criar_agente_wizard(request):
-    """Wizard de 4 etapas para criar um agente."""
+    """Wizard para criar um agente humanizado."""
     tenant = getattr(request, "tenant", None)
     if tenant is None:
         return render(request, "interface_no_code/erro_tenant.html", status=403)
@@ -196,6 +322,8 @@ def criar_agente_wizard(request):
     from skills.models import Skill
     from skills.views import scoped_skills
     skills = scoped_skills(request).order_by("categoria", "nome")
+    from billing_byok.models import TenantModelConfig
+    llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
 
     if request.method == "POST":
         nome = request.POST.get("nome", "").strip()
@@ -204,7 +332,7 @@ def criar_agente_wizard(request):
             return redirect("interface_no_code:criar_agente_wizard")
 
         cargo = request.POST.get("cargo", "").strip()
-        persona = request.POST.get("persona_prompt", "")
+        objetivos = request.POST.get("objetivos", "").strip()
         department_id = request.POST.get("department_id", "")
         dono_id = request.POST.get("employee_id", "")
 
@@ -223,12 +351,75 @@ def criar_agente_wizard(request):
         frequency_penalty = float(request.POST.get("frequency_penalty", 0.0))
         presence_penalty = float(request.POST.get("presence_penalty", 0.0))
 
+        # DNA da personalidade + amostra de voz -> persona_prompt
+        dna_formal = request.POST.get("dna_formal", "70")
+        dna_analitico = request.POST.get("dna_analitico", "40")
+        dna_direto = request.POST.get("dna_direto", "85")
+        amostra_voz = request.POST.get("amostra_voz", "").strip()
+
+        persona_parts = []
+        # Estilo baseado no DNA
+        formal = int(dna_formal) if dna_formal.isdigit() else 70
+        analitico = int(dna_analitico) if dna_analitico.isdigit() else 40
+        direto = int(dna_direto) if dna_direto.isdigit() else 85
+
+        if formal >= 70:
+            persona_parts.append("Voce usa linguagem formal e profissional.")
+        elif formal <= 30:
+            persona_parts.append("Voce usa linguagem casual e amigavel.")
+        else:
+            persona_parts.append("Voce usa linguagem semi-formal, acessivel mas profissional.")
+
+        if analitico >= 70:
+            persona_parts.append("Voce e analitico, orientado a dados e fatos.")
+        elif analitico <= 30:
+            persona_parts.append("Voce e criativo, imaginativo e inovador.")
+        else:
+            persona_parts.append("Voce equilibra analise e criatividade.")
+
+        if direto >= 70:
+            persona_parts.append("Voce e direto e objetivo nas respostas.")
+        elif direto <= 30:
+            persona_parts.append("Voce e empatico e atencioso nas interacoes.")
+        else:
+            persona_parts.append("Voce e equilibrado entre direto e empatico.")
+
+        if amostra_voz:
+            persona_parts.append(f"\nExemplos do seu estilo de comunicacao:\n{amostra_voz}")
+
+        # Campo manual de persona (se preenchido, adiciona)
+        persona_manual = request.POST.get("persona_prompt", "").strip()
+        if persona_manual:
+            persona_parts.append(persona_manual)
+
+        persona = "\n".join(persona_parts)
+
+        # Ferramentas permitidas (REST tool IDs como checkboxes)
+        tool_allowlist = request.POST.getlist("tool_allowlist")
+
+        # Conhecimento do agente
+        rag_camadas = request.POST.getlist("rag_camadas")
+        skill_markdown_file = request.POST.get("skill_markdown_file", "").strip()
+        blueprint = request.POST.get("blueprint", "react_loop")
+
+        # Modelo LLM
+        model_config_id = request.POST.get("model_config_id", "")
+        model_config = None
+        if model_config_id:
+            model_config = TenantModelConfig.objects.filter(tenant=tenant, pk=model_config_id).first()
+
         template = AgentTemplate.objects.create(
             department=departamento,
             name=nome,
             role=cargo,
+            objetivos=objetivos,
             employee=dono,
             persona_prompt=persona,
+            tool_allowlist=tool_allowlist,
+            rag_camadas=rag_camadas,
+            skill_markdown_file=skill_markdown_file,
+            blueprint=blueprint,
+            model_config=model_config,
             created_by=employee,
             life_status="RASCUNHO",
             temperature=temperature,
@@ -263,6 +454,7 @@ def criar_agente_wizard(request):
         "ferramentas": ferramentas,
         "skills": skills,
         "rest_tools": rest_tools,
+        "llm_configs": llm_configs,
     })
 
 
@@ -429,5 +621,79 @@ def billing_hub(request):
             "config": config,
             "modelos": TenantModelConfig.objects.filter(tenant=tenant),
             "faturas": Invoice.objects.filter(tenant=tenant).order_by("-billing_period_start")[:5],
+        },
+    )
+
+
+@login_required
+def super_admin_portal(request):
+    """Portal do Super Admin para gerenciar todos os tenants."""
+    if not request.user.is_superuser:
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("Acesso restrito a super administradores.")
+
+    from multi_tenant.models import Tenant, Department, Employee
+
+    tenants = Tenant.objects.all().order_by("-created_at")
+    total_tenants = tenants.count()
+    total_departments = Department.objects.count()
+    total_users = Employee.objects.count()
+
+    tenants_com_stats = []
+    for t in tenants:
+        dept_count = Department.objects.filter(tenant=t).count()
+        user_count = Employee.objects.filter(department__tenant=t).count()
+        from agente_runtime.models import AgentTemplate, AgentSession
+        agent_count = AgentTemplate.objects.filter(department__tenant=t).count()
+        session_count = AgentSession.objects.filter(employee__department__tenant=t).count()
+        tenants_com_stats.append({
+            "tenant": t,
+            "dept_count": dept_count,
+            "user_count": user_count,
+            "agent_count": agent_count,
+            "session_count": session_count,
+        })
+
+    return render(
+        request,
+        "interface_no_code/super_admin/portal.html",
+        {
+            "tenants_com_stats": tenants_com_stats,
+            "total_tenants": total_tenants,
+            "total_departments": total_departments,
+            "total_users": total_users,
+        },
+    )
+
+
+@login_required
+@require_http_methods(["GET"])
+def painel_orquestracao(request):
+    """Painel de orquestracao visual: workflows e status de execucao."""
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+    from agente_runtime.models import AgentWorkflow, WorkflowAgent, AgentSession
+
+    workflows = AgentWorkflow.objects.filter(tenant=tenant).prefetch_related("agents__template")
+
+    workflows_com_status = []
+    for wf in workflows:
+        agents = wf.agents.all().select_related("template")
+        sessoes = AgentSession.objects.filter(
+            agent_template__in=[a.template for a in agents]
+        ).order_by("-created_at")[:5]
+        workflows_com_status.append({
+            "workflow": wf,
+            "agents": agents,
+            "sessoes_recentes": sessoes,
+        })
+
+    return render(
+        request,
+        "interface_no_code/designer/orquestracao.html",
+        {
+            "workflows_com_status": workflows_com_status,
         },
     )

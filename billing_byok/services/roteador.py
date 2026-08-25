@@ -3,9 +3,13 @@
 Decide, por tenant e plano, se a chamada vai para o provedor da
 plataforma ou para o proprio (BYOK). A chave e injetada apenas
 na camada de transporte HTTP, nunca exposta ao agente.
+
+Suporta callbacks de observabilidade para capturar prompt, resposta,
+reasoning e metricas de cada chamada LLM.
 """
 
 import logging
+import time
 
 import httpx
 from django.conf import settings
@@ -140,7 +144,11 @@ class RoteadorLLM:
         return defaults.get(provider, settings.HARNESS_DEFAULT_MODEL)
 
     def chamar(self, tenant_id, messages, max_tokens=4096):
-        """Executa a chamada de chat no provedor ativo e devolve a resposta."""
+        """Executa a chamada de chat no provedor ativo e devolve a resposta.
+
+        Suporta callback de observabilidade para capturar prompt, resposta
+        e reasoning de cada chamada LLM.
+        """
         provider, config = self.resolver_provedor(tenant_id)
 
         if provider in PROVEDORES_BYOK:
@@ -161,6 +169,15 @@ class RoteadorLLM:
         headers = self._headers(provider, api_key, config.byok_api_base_url if config else None)
         body = self._tokens_body(provider, messages, max_tokens)
 
+        modelo = self.plan_model(provider, config)
+
+        # Callback de observabilidade
+        callback = _obter_callback()
+        metadados = None
+        if callback:
+            metadados = callback.antes_da_chamada(tenant_id, messages, max_tokens)
+
+        inicio = time.monotonic()
         try:
             resp = httpx.post(url, headers=headers, json=body, timeout=60)
             resp.raise_for_status()
@@ -173,9 +190,17 @@ class RoteadorLLM:
             raise RoteamentoError(f"Provedor {provider} respondeu {status}.") from exc
         except httpx.TimeoutException as exc:
             raise RoteamentoError(f"Timeout ao chamar {provider}.") from exc
+        finally:
+            duracao_ms = int((time.monotonic() - inicio) * 1000)
 
         dados = resp.json()
-        return self._extrair_resposta(provider, dados)
+        resultado = self._extrair_resposta(provider, dados)
+
+        # Registrar no callback de observabilidade
+        if callback and metadados:
+            callback.depois_da_chamada(metadados, resultado, provider, modelo)
+
+        return resultado
 
     def _extrair_resposta(self, provider, dados):
         if provider == "anthropic":
@@ -192,6 +217,16 @@ class RoteadorLLM:
                 "total_tokens": tokens.get("total_tokens", 0),
             },
         }
+
+
+def _obter_callback():
+    """Obtem callback de observabilidade se disponivel."""
+    try:
+        from observabilidade.callback_roteador import CallbackRoteador
+
+        return CallbackRoteador()
+    except ImportError:
+        return None
 
 
 class RoteamentoError(Exception):

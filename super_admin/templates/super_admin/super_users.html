@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block titulo %}Super Users — Super Admin{% endblock %}
+{% block header_titulo %}Gerenciamento de Super Users{% endblock %}
+{% block conteudo %}
+
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Super Users</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Usuarios com acesso total a plataforma (mestres).</p>
+    </div>
+    <div class="flex gap-2">
+        <a href="{% url 'super_admin:criar_super_user' %}" class="bg-primary text-on-primary font-button-text text-button-text px-5 py-2.5 rounded-lg hover:bg-surface-deep transition-colors shadow-sm active:scale-95 flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">person_add</span>
+            Novo Super User
+        </a>
+        <a href="{% url 'super_admin:portal' %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">arrow_back</span>
+            Voltar
+        </a>
+    </div>
+</div>
+
+<!-- Lista de Super Users -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+            <span class="material-symbols-outlined">shield_person</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Todos os Super Users</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">{{ super_users.count }} super user(s) cadastrado(s).</p>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                    <th class="p-4 font-medium">Usuario</th>
+                    <th class="p-4 font-medium">Email</th>
+                    <th class="p-4 font-medium">Staff</th>
+                    <th class="p-4 font-medium">Super Admin</th>
+                    <th class="p-4 font-medium">Status</th>
+                    <th class="p-4 font-medium text-center">Acoes</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for user in super_users %}
+                <tr class="hover:bg-surface-bright transition-colors group">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-on-surface-variant">person</span>
+                            <span class="font-medium text-on-surface">{{ user.username }}</span>
+                        </div>
+                    </td>
+                    <td class="p-4 text-sm text-on-surface-variant">{{ user.email|default:"-" }}</td>
+                    <td class="p-4">
+                        {% if user.is_staff %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-vibrant/10 text-success-vibrant font-label-sm text-label-sm font-semibold border border-success-vibrant/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-success-vibrant"></span>
+                            Sim
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm font-semibold border border-border-muted">
+                            Nao
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="p-4">
+                        {% if user.is_superuser %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm font-semibold border border-primary/20">
+                            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                            Sim
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm font-semibold border border-border-muted">
+                            Nao
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="p-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm font-semibold border {% if user.is_active %}bg-success-vibrant/10 text-success-vibrant border-success-vibrant/20{% else %}bg-danger-bold/10 text-danger-bold border-danger-bold/20{% endif %}">
+                            <span class="w-1.5 h-1.5 rounded-full {% if user.is_active %}bg-success-vibrant{% else %}bg-danger-bold{% endif %}"></span>
+                            {% if user.is_active %}Ativo{% else %}Inativo{% endif %}
+                        </span>
+                    </td>
+                    <td class="p-4 text-center">
+                        <a href="{% url 'super_admin:resetar_senha' user.id %}" class="text-secondary hover:text-primary transition-colors p-1 rounded hover:bg-surface-variant opacity-0 group-hover:opacity-100" title="Resetar senha">
+                            <span class="material-symbols-outlined text-[18px]">lock_reset</span>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="p-8 text-center text-on-surface-variant text-sm">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2 block">person_off</span>
+                        Nenhum super user cadastrado.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load plugin_tags %}
+{% block titulo %}{{ plugin.name }}{% endblock %}
+{% block header_titulo %}Plugin - {{ plugin.display_name|default:plugin.name }}{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-3xl mx-auto space-y-6">
+
+    <!-- Header do plugin -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <div class="flex justify-between items-start mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
+                    <span class="material-symbols-outlined text-2xl">extension</span>
+                </div>
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-on-surface m-0">{{ plugin.display_name|default:plugin.name }}</h2>
+                    <p class="text-xs text-on-surface-variant mt-0.5">{{ plugin.author|default:"Autor desconhecido" }} · v{{ plugin.version }}</p>
+                </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-full text-xs font-bold {% if plugin.status == 'ACTIVE' %}bg-success-vibrant/10 text-success-vibrant{% elif plugin.status == 'INSTALLED' %}bg-primary/10 text-primary{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                {% if plugin.status == 'ACTIVE' %}ATIVO{% elif plugin.status == 'INSTALLED' %}INSTALADO{% else %}INATIVO{% endif %}
+            </span>
+        </div>
+
+        <!-- Descricao -->
+        <p class="text-sm text-on-surface-variant mb-4">{{ plugin.description|default:"Sem descricao detalhada." }}</p>
+
+        <!-- Metadados -->
+        <div class="flex flex-wrap gap-4 text-[11px] font-semibold text-on-primary-container mb-4">
+            <span class="px-2 py-0.5 rounded bg-surface-container-high">v{{ plugin.version }}</span>
+            {% if plugin.license %}
+            <span class="px-2 py-0.5 rounded bg-surface-container-high">{{ plugin.license }}</span>
+            {% endif %}
+            {% if plugin.homepage %}
+            <a href="{{ plugin.homepage }}" target="_blank" class="px-2 py-0.5 rounded bg-surface-container-high hover:bg-primary/10 transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-[10px]">link</span> Homepage
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Acoes -->
+        <div class="flex gap-2">
+            {% if plugin.status == 'INSTALLED' %}
+            <form method="post" action="{% url 'plugin:plugin_activate' plugin.pk %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="tenant_id" value="1">
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-success-vibrant/10 text-success-vibrant hover:bg-success-vibrant/20 transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">check_circle</span> Ativar
+                </button>
+            </form>
+            {% elif plugin.status == 'ACTIVE' %}
+            <form method="post" action="{% url 'plugin:plugin_deactivate' plugin.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-warning-amber/10 text-warning-amber hover:bg-warning-amber/20 transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">pause_circle</span> Desativar
+                </button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'plugin:plugin_uninstall' plugin.pk %}" onsubmit="return confirm('Tem certeza que deseja desinstalar este plugin?')" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted text-danger-bold hover:bg-danger-soft/10 transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">delete</span> Desinstalar
+                </button>
+            </form>
+            <a href="{% url 'plugin:plugin_list' %}" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors ml-auto">
+                Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- Componentes do Plugin -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-primary">widgets</span>
+            Componentes
+        </h3>
+        {% if componentes %}
+        <div class="space-y-3">
+            {% for comp in componentes %}
+            <div class="flex justify-between items-center p-3 rounded-lg bg-surface-container-high border border-border-muted">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">{% if comp.component_type == 'SKILL' %}🧠{% elif comp.component_type == 'HOOK' %}🪝{% elif comp.component_type == 'MCP_SERVER' %}🔌{% else %}🛠️{% endif %}</span>
+                    <div>
+                        <p class="text-sm font-semibold text-on-surface">{{ comp.name }}</p>
+                        <p class="text-[11px] text-on-surface-variant">{{ comp.get_component_type_display }} · {% if comp.is_active %}Ativo{% else %}Inativo{% endif %}</p>
+                    </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if comp.is_active %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                    {% if comp.is_active %}ATIVO{% else %}INATIVO{% endif %}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-6">
+            <span class="material-symbols-outlined text-3xl text-on-surface-variant mb-2">inventory_2</span>
+            <p class="text-xs text-on-surface-variant">Nenhum componente encontrado neste plugin.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Configuracao do Modelo -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-on-surface-variant">smart_toy</span>
+            Configuracao do Modelo
+        </h3>
+        <div class="p-3 rounded-lg bg-surface-container-high border border-border-muted">
+            <p class="text-xs text-on-surface-variant">
+                O modelo conectado ao Harness Base PME e configurado em
+                <a href="{% url 'interface_no_code:configuracoes' %}" class="text-primary hover:underline">Configuracoes</a>.
+            </p>
+            <p class="text-[11px] text-on-surface-variant mt-1">
+                Plugins utilizam o modelo configurado no nivel do harness, nao de agentes individuais.
+            </p>
+        </div>
+    </div>
+
+    <!-- Ativacao por Tenant -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-primary">business</span>
+            Ativacao por Tenant
+        </h3>
+
+        <!-- Formulario de ativacao -->
+        <form method="post" action="{% url 'plugin:plugin_activate' plugin.pk %}" class="mb-4">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <select name="tenant_id" class="px-4 py-2.5 rounded-lg border border-border-muted bg-surface-container-high text-on-surface text-sm focus:outline-none focus:border-primary" required>
+                    <option value="">Selecione o Tenant</option>
+                    <!-- TODO: Popular com tenants disponiveis -->
+                </select>
+                <select name="department_id" class="px-4 py-2.5 rounded-lg border border-border-muted bg-surface-container-high text-on-surface text-sm focus:outline-none focus:border-primary">
+                    <option value="">Todos os departamentos</option>
+                    <!-- TODO: Popular com departamentos -->
+                </select>
+                <button type="submit" class="px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center justify-center gap-1">
+                    <span class="material-symbols-outlined text-sm">add</span> Ativar
+                </button>
+            </div>
+        </form>
+
+        <!-- Configuracoes existentes -->
+        {% if tenant_configs %}
+        <div class="space-y-2">
+            {% for config in tenant_configs %}
+            <div class="flex justify-between items-center p-3 rounded-lg bg-surface-container-high border border-border-muted">
+                <div>
+                    <p class="text-sm font-semibold text-on-surface">{{ config.tenant.name }}</p>
+                    <p class="text-[11px] text-on-surface-variant">{{ config.department.name|default:"Todos os departamentos" }} · Ativado em {{ config.activated_at|date:"d/m/Y H:i" }}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if config.is_active %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                        {% if config.is_active %}ATIVO{% else %}INATIVO{% endif %}
+                    </span>
+                    {% if config.is_active %}
+                    <form method="post" action="{% url 'plugin:plugin_deactivate' plugin.pk %}" class="inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="tenant_id" value="{{ config.tenant_id }}">
+                        {% if config.department_id %}<input type="hidden" name="department_id" value="{{ config.department_id }}">{% endif %}
+                        <button type="submit" class="text-xs font-semibold text-warning-amber hover:underline">Desativar</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <p class="text-xs text-on-surface-variant">Nenhuma configuracao de tenant encontrada.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Auditoria Recente -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-on-surface-variant">history</span>
+            Auditoria Recente
+        </h3>
+        {% if recent_audits %}
+        <div class="space-y-2">
+            {% for audit in recent_audits %}
+            <div class="flex justify-between items-start p-3 rounded-lg bg-surface-container-high border border-border-muted">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">{{ audit.get_action_display }}</span>
+                    <span class="text-xs text-on-surface-variant">{{ audit.timestamp|date:"d/m/Y H:i:s" }}</span>
+                </div>
+                {% if audit.details %}
+                <pre class="text-[10px] text-on-surface-variant bg-surface-container-lowest rounded p-2 mt-1 max-w-xs overflow-hidden">{{ audit.details|to_json }}</pre>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <p class="text-xs text-on-surface-variant">Nenhum registro de auditoria.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}

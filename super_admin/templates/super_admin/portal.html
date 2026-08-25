@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block titulo %}Super Admin — Harness Base{% endblock %}
+{% block header_titulo %}Super Admin Portal{% endblock %}
+{% block conteudo %}
+
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Super Admin Portal</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie todos os tenants e super users da plataforma.</p>
+    </div>
+    <div class="flex gap-2">
+        <a href="{% url 'super_admin:tenant_criar' %}" class="bg-primary text-on-primary font-button-text text-button-text px-5 py-2.5 rounded-lg hover:bg-surface-deep transition-colors shadow-sm active:scale-95 flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">add</span>
+            Novo Tenant
+        </a>
+        <a href="{% url 'super_admin:criar_super_user' %}" class="bg-secondary-container text-on-secondary-container font-button-text text-button-text px-5 py-2.5 rounded-lg hover:bg-secondary-container/80 transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">person_add</span>
+            Novo Super User
+        </a>
+        <a href="{% url 'super_admin:super_users' %}" class="bg-surface-container-high text-on-surface font-button-text text-button-text px-5 py-2.5 rounded-lg hover:bg-surface-variant transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">people</span>
+            Super Users
+        </a>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined">domain</span>
+            </div>
+        </div>
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Tenants</p>
+        <span class="text-2xl font-bold text-on-surface">{{ total_tenants }}</span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center">
+                <span class="material-symbols-outlined">lan</span>
+            </div>
+        </div>
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Departamentos</p>
+        <span class="text-2xl font-bold text-on-surface">{{ total_departments }}</span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center">
+                <span class="material-symbols-outlined">group</span>
+            </div>
+        </div>
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Usuarios</p>
+        <span class="text-2xl font-bold text-on-surface">{{ total_users }}</span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+                <span class="material-symbols-outlined">shield_person</span>
+            </div>
+        </div>
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Super Users</p>
+        <span class="text-2xl font-bold text-on-surface">{{ total_super_users }}</span>
+    </div>
+</div>
+
+<!-- Lista de Tenants -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined">domain</span>
+            </div>
+            <div>
+                <h3 class="font-headline-md text-lg font-semibold text-on-surface">Tenants Cadastrados</h3>
+                <p class="font-label-sm text-label-sm text-on-surface-variant">Todas as empresas da plataforma.</p>
+            </div>
+        </div>
+        <a href="{% url 'super_admin:tenant_criar' %}" class="text-secondary hover:text-primary transition-colors p-2 rounded hover:bg-surface-variant">
+            <span class="material-symbols-outlined">add_circle</span>
+        </a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                    <th class="p-4 font-medium">Nome</th>
+                    <th class="p-4 font-medium">Status</th>
+                    <th class="p-4 font-medium text-right">Depts</th>
+                    <th class="p-4 font-medium text-right">Usuarios</th>
+                    <th class="p-4 font-medium text-right">Agentes</th>
+                    <th class="p-4 font-medium text-right">Sessoes</th>
+                    <th class="p-4 font-medium">Criado em</th>
+                    <th class="p-4 font-medium text-center">Acoes</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for item in tenants_com_stats %}
+                <tr class="hover:bg-surface-bright transition-colors group">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-on-surface-variant">domain</span>
+                            <a href="{% url 'super_admin:tenant_detalhe' item.tenant.id %}" class="font-medium text-on-surface hover:text-primary transition-colors">{{ item.tenant.name }}</a>
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm font-semibold border {% if item.tenant.active_plan_status == 'ACTIVE' %}bg-success-vibrant/10 text-success-vibrant border-success-vibrant/20{% elif item.tenant.active_plan_status == 'SUSPENDED' %}bg-danger-bold/10 text-danger-bold border-danger-bold/20{% else %}bg-warning-amber/10 text-warning-amber border-warning-amber/20{% endif %}">
+                            <span class="w-1.5 h-1.5 rounded-full {% if item.tenant.active_plan_status == 'ACTIVE' %}bg-success-vibrant{% elif item.tenant.active_plan_status == 'SUSPENDED' %}bg-danger-bold{% else %}bg-warning-amber{% endif %}"></span>
+                            {{ item.tenant.get_active_plan_status_display }}
+                        </span>
+                    </td>
+                    <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">{{ item.dept_count }}</td>
+                    <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">{{ item.user_count }}</td>
+                    <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">{{ item.agent_count }}</td>
+                    <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">{{ item.session_count }}</td>
+                    <td class="p-4 text-sm text-on-surface-variant">{{ item.tenant.created_at|date:"d/m/Y" }}</td>
+                    <td class="p-4 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <a href="{% url 'super_admin:tenant_detalhe' item.tenant.id %}" class="text-secondary hover:text-primary transition-colors p-1 rounded hover:bg-surface-variant">
+                                <span class="material-symbols-outlined text-[18px]">visibility</span>
+                            </a>
+                            <a href="{% url 'super_admin:tenant_editar' item.tenant.id %}" class="text-secondary hover:text-primary transition-colors p-1 rounded hover:bg-surface-variant">
+                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="p-8 text-center text-on-surface-variant text-sm">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2 block">domain_disabled</span>
+                        Nenhum tenant cadastrado.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

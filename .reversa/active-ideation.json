@@ -1,9 +1,9 @@
 {
-  "session-dir": "_reversa_sdd/brainstorms/003-a2a-hub",
-  "session-id": "003",
-  "short-name": "a2a-hub",
-  "idea": "Criar app a2a_hub/ para protocolo Agent-to-Agent (A2A) — plug-and-play entre agentes tão fácil quanto os MCPs, com auditoria, telemetria, observabilidade e segurança completas",
+  "session-dir": "_reversa_sdd/brainstorms/004-plugin-system",
+  "session-id": "004",
+  "short-name": "plugin-system",
+  "idea": "Criar sistema de plugins para o Harness Base PME compatível com DeepSeek Harness (Cordis) e adapter para marketplace do Claude Code, com nosso padrão de auditoria, observabilidade, telemetria e conformidade LGPD/PL 2338",
   "context": "legado",
-  "started-at": "2026-08-22T19:20:00Z",
+  "started-at": "2026-08-25T17:22:00Z",
   "current-stage": "done"
 }

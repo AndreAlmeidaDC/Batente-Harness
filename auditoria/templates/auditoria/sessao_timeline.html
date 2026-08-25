@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulo %}Timeline da Sessao — Auditoria{% endblock %}
+{% block header_titulo %}Timeline · Sessao {{ sessao.id|truncatechars:8 }}{% endblock %}
+{% block conteudo %}
+
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Timeline da Sessao</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">
+            Agente: <strong>{{ sessao.agent_template.name|default:"-" }}</strong> ·
+            Status: <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold
+                {% if sessao.status == 'COMPLETED' %}bg-green-100 text-green-800
+                {% elif sessao.status == 'FAILED' %}bg-red-100 text-red-800
+                {% elif sessao.status == 'RUNNING' %}bg-blue-100 text-blue-800
+                {% elif sessao.status == 'WAITING_FOR_APPROVAL' %}bg-yellow-100 text-yellow-800
+                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                {{ sessao.get_status_display }}
+            </span> ·
+            Custo: <strong>R$ {{ custo_total|floatformat:4 }}</strong>
+        </p>
+    </div>
+    <div class="flex gap-2">
+        <a href="{% url 'auditoria:dashboard' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Voltar</a>
+        <a href="{% url 'auditoria:sessao_grafo' sessao.id %}" class="px-4 py-2 bg-secondary-container text-on-secondary-container text-xs font-semibold rounded-lg hover:bg-secondary-container/80 transition-colors">Ver Grafo</a>
+    </div>
+</div>
+
+<!-- Timeline Vertical -->
+<div class="relative pl-8">
+    <!-- Linha vertical -->
+    <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-border-muted"></div>
+
+    {% for evt in timeline %}
+    <div class="relative mb-6">
+        <!-- Bolinha -->
+        <div class="absolute -left-6 w-4 h-4 rounded-full border-2 border-white
+            {% if evt.cor == 'primary' %}bg-primary
+            {% elif evt.cor == 'success-vibrant' %}bg-success-vibrant
+            {% elif evt.cor == 'secondary' %}bg-secondary
+            {% elif evt.cor == 'warning-amber' %}bg-warning-amber
+            {% elif evt.cor == 'danger-bold' %}bg-danger-bold
+            {% else %}bg-outline{% endif %}"></div>
+
+        <!-- Card -->
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-sm">
+            <div class="flex justify-between items-start mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 16px;">{{ evt.icone }}</span>
+                    <h4 class="font-bold text-on-surface text-xs">{{ evt.titulo }}</h4>
+                </div>
+                <span class="text-[10px] text-on-surface-variant whitespace-nowrap">{{ evt.created_at|date:"d/m H:i:s" }}</span>
+            </div>
+
+            <div class="text-xs text-on-surface-variant bg-surface rounded-lg p-3 max-h-40 overflow-y-auto whitespace-pre-wrap">{{ evt.conteudo }}</div>
+
+            {% if evt.custo or evt.duracao_ms %}
+            <div class="flex gap-4 mt-2 text-[10px] text-on-surface-variant">
+                {% if evt.custo %}<span>Custo: R$ {{ evt.custo|floatformat:6 }}</span>{% endif %}
+                {% if evt.duracao_ms %}<span>Duracao: {{ evt.duracao_ms }}ms</span>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if evt.metadata %}
+            <details class="mt-2">
+                <summary class="text-[10px] text-on-surface-variant cursor-pointer hover:text-on-surface">Metadados</summary>
+                <pre class="text-[10px] text-on-surface-variant bg-surface rounded-lg p-2 mt-1 overflow-x-auto">{{ evt.metadata|pprint }}</pre>
+            </details>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center text-on-surface-variant py-8">Nenhum evento na timeline.</div>
+    {% endfor %}
+</div>
+
+{% endblock %}

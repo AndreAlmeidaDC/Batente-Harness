@@ -23,9 +23,9 @@
 
 ## Visao Geral
 
-O **Harness Base PME** e uma plataforma para empresas (PMEs) criarem **agentes de IA no-code** dentro de um ambiente **multi-tenant**, **seguro**, **auditavel** e com **cobranca recorrente**. O foco e o funcionario comum: ele nao precisa saber de engenharia de prompt nem de infraestrutura — descreve o agente num designer visual, define gates de aprovacao e o agente executa tarefas deterministicas sob governanca.
+O **Harness Base PME** e uma plataforma para empresas (PMEs) criarem **agentes de IA no-code** dentro de um ambiente **multi-tenant**, **seguro**, **auditavel** e com **cobranca recorrente**. O foco e o funcionario comum: ele não precisa saber de engenharia de prompt nem de infraestrutura — descreve o agente num designer visual, define gates de aprovacao e o agente executa tarefas deterministicas sob governanca.
 
-### Apps (12)
+### Apps (14)
 
 | App | Responsabilidade |
 |-----|------------------|
@@ -33,7 +33,7 @@ O **Harness Base PME** e uma plataforma para empresas (PMEs) criarem **agentes d
 | `billing_byok` | Planos, faturas, BYOK, 13 provedores LLM, roteador, Vault |
 | `agente_runtime` | Templates de agente, sessoes de execucao, grafo ReAct |
 | `skills` | Catalogo reutilizavel de skills, compilacao, wizard creator |
-| `ferramentas` | MCP (39 presets), ToolBus, REST tools, logs de chamada |
+| `ferramentas` | MCP (42 presets, incl. 3 verticais BR), ToolBus, REST tools, logs de chamada |
 | `contexto` | Pipeline de contexto em 5 camadas + compactacao |
 | `rag` | Motor GraphHibrido (ChromaDB + Neo4j + Geracao) |
 | `memoria` | Memoria episodica e RAG lexical escopado |
@@ -41,6 +41,8 @@ O **Harness Base PME** e uma plataforma para empresas (PMEs) criarem **agentes d
 | `verificacao` | Verificacao de artefatos (pass/fail + correcao) |
 | `a2a_hub` | Protocolo Agent-to-Agent, delegacao entre agentes |
 | `interface_no_code` | Designer no-code, chat, inbox de aprovacoes, billing hub |
+| `auditoria` | Dashboard de auditoria, timeline, grafo, score de conformidade |
+| `super_admin` | Gerenciamento de tenants e super users |
 
 ---
 
@@ -97,45 +99,30 @@ O **Harness Base PME** e uma plataforma para empresas (PMEs) criarem **agentes d
 
 ## Como Criar Agentes
 
-### Wizard de 4 Etapas
+### Wizard de Criacao (10 Secoes)
 
-Acesse o wizard em `http://127.0.0.1:8000/agentes/novo/` ou clique em "Novo Agente" no painel.
+Acesse o wizard em `/designer/novo/` ou clique em "Novo Agente" no painel.
 
-#### Etapa 1 — Identidade
+| Secao | Campos | Descricao |
+|-------|--------|-----------|
+| **1. Departamento** | `department_id`, `employee_id` | Define onde o agente vive e quem e o dono |
+| **2. Perfil** | `nome`, `cargo`, `objetivos` | Identidade e o que o agente faz (com botao "Melhorar com IA") |
+| **3. DNA** | `dna_formal`, `dna_analitico`, `dna_direto` | Sliders de personalidade |
+| **4. Tom de Voz** | `amostra_voz` | Exemplos reais de comunicacao |
+| **5. Modelo LLM** | `model_config_id` | Selecao de provedor (13 opcoes) |
+| **6. Skills** | `skills` (checkboxes) | Habilidades do catalogo |
+| **7. MCP** | `mcp_servers` (checkboxes) | Conectores externos com status |
+| **8. REST Tools** | `tool_allowlist` (checkboxes) | APIs REST com auth |
+| **9. Conhecimento** | `rag_camadas`, `blueprint` | RAG e modo de execucao |
+| **10. Hiperparametros** | `temperature`, `top_p`, etc. | Controle fino do LLM |
 
-| Campo | Descricao |
-|-------|-----------|
-| `nome` | Nome do agente (ex: "Assistente Comercial") |
-| `cargo` | Funcao/cargo (ex: "Consultor de Vendas") |
-| `persona_prompt` | Instrucao principal que define o comportamento |
-| `departamento` | Departamento ao qual pertence |
-| `responsavel` | Funcionario criador (owner) |
+### Campo "Objetivos" e "Melhorar com IA"
 
-#### Etapa 2 — Hiperparametros
+O wizard inclui um campo **"O que este agente faz"** onde voce descreve os objetivos do agente. O botao **"Melhorar com IA"** usa o LLM do tenant para reescrever o texto de forma mais clara e profissional.
 
-| Parametro | Faixa | Efeito |
-|-----------|-------|--------|
-| `temperature` | 0.0 - 2.0 | Controle de criatividade (0 = deterministico, 2 = criativo) |
-| `top_p` | 0.0 - 1.0 | Amostragem por nucleo de probabilidade |
-| `max_tokens` | 1 - 128000 | Limite de tokens na resposta |
-| `frequency_penalty` | 0.0 - 2.0 | Penalidade por repeticao |
-| `presence_penalty` | 0.0 - 2.0 | Penalidade por novelha |
-
-#### Etapa 3 — Ferramentas
-
-- **MCP Servers**: selecione servidores MCP pre-configurados (39 presets disponiveis) ou crie novos
-- **Skills**: vincule skills do catalogo (enterprise ou departamental)
-- **REST Tools**: integre APIs REST externas via configuracao visual
-
-#### Etapa 4 — Blueprint
-
-Escolha o modo de execucao:
-
-| Blueprint | Descricao |
-|-----------|-----------|
-| `react_loop` | **(Padrao)** Loop ReAct com LLM + ferramentas + gates de aprovacao |
-| `chat` | Modo conversacional, disparado por mensagens do funcionario |
-| `executor` | Automacao periodica, sem loop humano |
+```
+Campo objetivos → Botao "Melhorar com IA" → RoteadorLLM.chamar() → Texto melhorado
+```
 
 ### Ciclo de Vida do Agente
 
@@ -155,7 +142,39 @@ RASCUNHO → PRONTO → ATIVO ⇄ PAUSADO → DESATIVADO
 - Qualquer → `DESATIVADO`: desativa permanente
 
 **Diagnostico de prontidao** (`diagnostico_prontidao()`):
-Verifica se o agente tem: persona definida, spec compilada, modelo LLM configurado e skills atualizadas.
+Verifica se o agente tem: persona/cargo definidos, objetivos preenchidos, spec compilada, modelo LLM configurado e skills atualizadas.
+
+### Ordem de Criacao Recomendada
+
+```
+1. Tenant (empresa) → 2. Departamento → 3. Funcionarios
+    → 4. Conhecimento (RAG) → 5. Agentes → 6. Tools → 7. Tarefas
+```
+
+Para novos usuarios, o sistema deve guiar nessa ordem. Cada etapa depende da anterior.
+
+### O que Compoe Cada Novo Agente
+
+Ao criar um novo agente via Wizard (`+ Novo Agente`), o sistema cria automaticamente:
+
+| Componente | O que e | Onde esta |
+|------------|---------|-----------|
+| **AgentTemplate** | Template do agente (persona, ferramentas, hiperparametros) | `agente_runtime/models.py` |
+| **AgentSession** | Sessao de execucao com historico, custo e status | `agente_runtime/models.py` |
+| **SessionStep** | Cada passo individual da execucao (turno, acao, custo) | `agente_runtime/models.py` |
+| **AgentTraceEvent** | Trilha completa: nos, ferramentas, custos, duracao | `agente_runtime/models.py` |
+| **CustoRecurso** | Rastreamento de custo por recurso (LLM, tool, MCP) | `agente_runtime/models.py` |
+| **gates_config** | Configuracao de gates de aprovacao e requisitos | `AgentTemplate.gates_config` |
+| **tool_allowlist** | Lista de ferramentas permitidas | `AgentTemplate.tool_allowlist` |
+
+**Alem disso, o agente herda:**
+
+- **TenantScopedManager**: isolamento por tenant em todas as consultas
+- **Audit trail completo**: SecurityEvent + ToolCallLog + AgentTraceEvent
+- **Controle de custo**: budget_limit por sessao + alertas
+- **Cache LLM**: respostas cacheadas para economizar tokens (se habilitado)
+- **Regras de comportamento**: requirement agent que valida respostas
+- **Workflows**: pode participar de workflows multi-agente
 
 ---
 
@@ -338,26 +357,31 @@ skill_md = gerar_skill_markdown(
 
 MCP permite conectar o agente a servidores externos de ferramentas.
 
-#### 39 Presets Disponiveis
+#### 42 Presets Disponiveis
 
 | Categoria | Exemplos |
 |-----------|----------|
-| Email | Gmail, Outlook, SendGrid |
-| Docs | Google Docs, Notion, Confluence |
-| Messaging | Slack, Discord, Teams |
-| CRM | Salesforce, HubSpot |
-| Financeiro | Stripe, PayPal |
-| Busca | Google Search, Bing |
-| Codigo | GitHub, GitLab |
+| Email | Gmail, Outlook |
+| Docs | Google Docs, Google Sheets, Excel, Word, PowerPoint, Airtable, Box, Canva |
+| Messaging | Slack, Telegram, WhatsApp, Microsoft Teams, Discord |
+| CRM | Salesforce, HubSpot, Intercom |
+| Financeiro | Asaas, Stripe, PayPal, Square |
+| Busca | Brave Search, Tavily, Wikipedia |
+| Codigo | GitHub |
 | Dados | PostgreSQL, MySQL, DuckDB |
-| Infra | Docker, Kubernetes |
+| Infra | Docker, Kubernetes, Webflow |
 | Monitor | Sentry, Datadog |
+| **Fiscal (BR)** | **Fiscal Brasil** — CNPJ, NF-e, NFS-e, SPED, eSocial, Simples Nacional, Reforma Tributaria 2026 |
+| **Agro (BR)** | **Agro Brasil** — Cotacoes CEPEA/Scot (boi, soja, milho, leite), clima, cambio PTAX, safra CONAB |
+| **Juridico (BR)** | **Juridico Brasil** — DataJud CNJ (91 tribunais), prazos em dias uteis CPC, monitoramento |
 
 #### Instalacao de Preset
 
 ```
 Dashboard → MCP Hub → Presets → [Instalar] → Configurar API Key → Ativar
 ```
+
+**Verticais brasileiras** (Fiscal, Agro): instalacao em 1 clique, sem cadastro. Juridico pede apenas chave DataJud (obtida gratuitamente no CNJ). Para desinstalar, clique em "Desinstalar" no card do MCP instalado — ele volta para a biblioteca.
 
 #### Configuracao Manual (STDIO)
 
@@ -404,6 +428,26 @@ RestToolConfig.objects.create(
 ```
 
 **Suporta:** GET, POST, PUT, PATCH, DELETE | Auth: none, api_key, bearer, oauth2 | Response mapping via JSONPath.
+
+### Ferramentas Deterministicas (Kit do Agente)
+
+Tools de uso comum que nao dependem de APIs externas. Ja vem registradas no ToolBus e podem ser selecionadas no wizard.
+
+| Tool | Categoria | Descricao |
+|------|-----------|-----------|
+| `data_hora_atual` | builtin | Data/hora atual formatada (com fuso horario) |
+| `calcular` | builtin | Expressao matematica segura (eval restrito) |
+| `formatar_texto` | builtin | uppercase, lowercase, title, strip, capitalizar, reverso |
+| `contar_palavras` | builtin | Contagem de palavras, caracteres e linhas |
+| `extrair_regex` | builtin | Extrair padroes com expressao regular |
+| `truncar_texto` | builtin | Truncamento inteligente preservando palavras |
+
+**Exemplo de uso:**
+```python
+from ferramentas.toolbus import _REGISTRO
+# Todas as tools estao registradas automaticamente
+tools_disponiveis = [nome for nome in _REGISTRO.keys()]
+```
 
 ### Provedores LLM (BYOK)
 
@@ -490,6 +534,35 @@ Dashboard → Inbox → [Acao Pendente]
 - **AgentTraceEvent**: trilha completa do grafo (no, tipo, custo, duracao)
 - **CustoRecurso**: rastreamento de custo por recurso (LLM, tool, MCP, API)
 - **A2aDelegationLog**: auditoria de delegacoes entre agentes
+- **McpActivationLog**: auditoria de ativacoes de servidores MCP
+- **SkillAuditEvent**: lifecycle completo de skills (criar/editar/compilar/rollback)
+- **SessionIO**: input/output por turno com raciocinio do LLM (NOVO)
+
+### Score de Conformidade (LGPD + PL 2338/2023)
+
+O painel de auditoria calcula automaticamente um **score de conformidade** baseado em 6 criterios:
+
+| Criterio | Fonte | Peso | O que verifica |
+|----------|-------|------|----------------|
+| **LGPD** — Anonimizacao | `compliance.pct_logs_vencidos_anonimizados()` | 25% | % de logs vencidos (90d+) com dados pessoais ja anonimizados |
+| **LGPD** — Retencao | `compliance.pct_dentro_retencao()` | 15% | % de registros (traces + custos) dentro da politica de retencao |
+| **PL 2338** — Classificacao de risco | `AgentTemplate.nivel_risco` (persistido) | 20% | Agentes com nivel de risco registrado e auditavel |
+| **PL 2338** — Explicabilidade | `SessionIO` (intermediate/gate_output) | 15% | Sessoes com raciocinio/decisao do LLM registrados |
+| **PL 2338** — Supervisao humana | `ToolCallLog` x `ApprovalRequest` | 15% | Chamadas a ferramentas mutaveis cobertas por gate humano |
+| **Precisao** — Verificacao | `VerificationResult` | 10% | Sessoes com verificacao configurada e resultado pass |
+
+**Regra "nao se aplica = conforme":** criterios sem dados (sem logs vencidos, sem tools mutaveis, sem sessoes que exigem verificacao) pontuam 100% — ausencia de obrigacao nao e descumprimento.
+
+**Rotina periodica:** `python manage.py compliance_run` executa anonimizacao, limpeza de retencao e classificacao de risco de todos os tenants. Agendar diariamente.
+
+**Formula:** `score = sum(peso_i * valor_i) / sum(peso_i) * 100`
+
+| Faixa | Classificacao | Cor |
+|-------|---------------|-----|
+| 90-100 | CONFORME | Verde |
+| 70-89 | PARCIALMENTE CONFORME | Amarelo |
+| 50-69 | EM ADEQUACAO | Laranja |
+| 0-49 | NAO CONFORME | Vermelho |
 
 ### Niveis de Governanca
 
@@ -714,6 +787,7 @@ harness_base_pme/
 │   ├── especificacao/         #   spec parsing
 │   ├── seguranca/             #   anti_runaway, observador_custo
 │   └── auditoria/             #   registro de eventos
+├── auditoria/                 # dashboard de auditoria, timeline, grafo, score
 ├── billing_byok/              # planos, faturas, BYOK, roteador LLM
 │   └── services/              #   gatekeeper, roteador, vault
 ├── contexto/                  # pipeline de contexto e compactação
@@ -724,6 +798,7 @@ harness_base_pme/
 ├── permissoes/                # sandbox, RBAC, auditoria
 ├── rag/                       # motor GraphHíbrido (ChromaDB + Neo4j)
 ├── skills/                    # skills reutilizáveis, creator, analyzer
+├── super_admin/               # gerenciamento de tenants e super users
 ├── verificacao/               # verificação de artefatos
 ├── harness_base_pme/          # núcleo Django (settings, urls, celery)
 ├── docker-compose.yml
@@ -746,10 +821,162 @@ O projeto segue a metodologia **Reversa**: engenharia reversa e especificacao di
 
 ## Estado do Projeto
 
-- **12 apps Django** com migracoes aplicadas
-- **150+ testes verdes**
-- **13 provedores LLM**, **39 presets MCP**, **Tools REST** integradas
-- **Wizard de criacao** (4 etapas), edicao completa com hiperparametros
+- **14 apps Django** com migracoes aplicadas (+ auditoria/, super_admin/)
+- **254 testes verdes** (201 originais + 53 novos MCP/hub/governanca)
+- **13 provedores LLM**, **42 presets MCP** (incl. 3 verticais BR), **Tools REST** integradas
+- **Wizard de criacao** (10 secoes), edicao completa com objetivos, DNA, hiperparametros
+- **"Melhorar com IA"** — botao que usa LLM do tenant para aprimorar textos
+- **Tools deterministicas** — 6 tools built-in (data/hora, calculo, formatacao, etc.)
+- **Conhecimento RAG** no wizard — listar docs por escopo + upload de novos docs
+- **Metricas por agente** — KPI cards, custo por recurso/modelo, diagnostico
+- **Painel de Auditoria Completo** — dashboard, timeline, grafo, score de conformidade LGPD/PL2338
+- **Super Admin Portal** — gerenciar todos os tenants da plataforma
+- **Painel de Orquestracao** — workflows multi-agente com visualizacao visual
+- **Onboarding Checklist** — guia de primeiros passos na home
 - **A2A Hub** funcional com bridge e auditoria
 - **RAG GraphHibrido** (ChromaDB + Neo4j + Geracao)
+- **Sidebar unificada** — todos os templates extendem base.html
 - Feature forward ativa: `003-motor-de-agentes` — Fase 7 concluida
+- **Feature 007**: Orquestracao + Agentes (Regras, Multi-Agente, YAML, Streaming, Cache, Catalogo)
+
+---
+
+## Feature 007 — Orquestracao + Agentes
+
+Inspirado no BeeAI (Linux Foundation), implementa 6 modulos novos:
+
+### 1. RequirementAgent — Regras Declarativas
+
+Regras de comportamento que o agente deve seguir. Configuradas no Wizard e validadas automaticamente.
+
+```python
+from agente_runtime.requisitos import extrair_requisitos, validar_requisitos
+
+# Extrair regras de gates_config
+regras = extrair_requisitos(agent_template.gates_config)
+
+# Validar respostas
+resultado = validar_requisitos(mensagens, regras)
+if not resultado["aprovado"]:
+    print(f"Violacoes: {resultado['violacoes']}")
+```
+
+**Templates padrao (PT-BR):**
+- Comunicacao Profissional
+- Confirmar Acoes
+- Respostas Objetivas
+- Seguranca e Privacidade
+
+### 2. AgentWorkflow — Multi-Agente
+
+Workflows com multiplos agentes trabalhando em sequencia.
+
+```python
+from agente_runtime.models import AgentWorkflow, WorkflowAgent
+
+# Criar workflow
+workflow = AgentWorkflow.objects.create(
+    nome="Pipeline de Conteudo",
+    created_by=employee,
+    tenant=tenant,
+)
+
+# Adicionar agentes
+WorkflowAgent.objects.create(
+    workflow=workflow,
+    template=pesquisador,
+    ordem=1,
+    papel="pesquisador",
+    tenant=tenant,
+)
+
+# Executar
+from agente_runtime.runtime_multi_agente import RuntimeMultiAgente
+runtime = RuntimeMultiAgente()
+resultado = runtime.executar(
+    workflow_id=str(workflow.id),
+    mensagem_inicial="Pesquise sobre IA",
+    tenant_id=str(tenant.id),
+    employee_id=str(employee.id),
+)
+```
+
+### 3. Ferramenta de Transferencia (HandoffTool)
+
+Transferencia entre agentes do mesmo tenant.
+
+```python
+from ferramentas.transferencia import executar_transferencia
+
+resultado = executar_transferencia(
+    destino="Agente Destino",
+    mensagem="Analise estes dados",
+    contexto={"dados": [...]},
+    tenant_id=str(tenant.id),
+    department_id=str(dept.id),
+    employee_id=str(employee.id),
+)
+```
+
+### 4. Workflows YAML
+
+Workflows declarativos em YAML com builder visual.
+
+```yaml
+versao: 1
+nome: "Pipeline de Analise"
+entrypoint: passo_1
+passos:
+  passo_1:
+    tipo: llm
+    agente: pesquisador
+    prompt: "Pesquise sobre {{tema}}"
+    proximo: passo_2
+  passo_2:
+    tipo: tool
+    ferramenta: web_search
+    args:
+      query: "{{passo_1.resultado}}"
+    proximo: fim
+  fim:
+    tipo: end
+```
+
+**Tipos de step:** llm, tool, condition, approval, gate, end
+
+### 5. Cache LLM
+
+Cache transparente de respostas LLM com Redis.
+
+```python
+from billing_byok.services.cache import LLMCache, calcular_chave
+
+cache = LLMCache()
+chave = calcular_chave("gpt-4o-mini", "system", "mensagem")
+
+# Buscar
+resultado = cache.buscar(tenant_id, chave)
+if resultado is None:
+    resultado = chamar_api(...)
+    cache.salvar(tenant_id, chave, resultado)
+
+# Estatisticas
+stats = cache.estatisticas(tenant_id)
+```
+
+### 6. Catálogo de Agentes
+
+Marketplace de templates de agentes compartilhaveis.
+
+```python
+from skills.catalogo import listar_catalogo, buscar_catalogo, exportar_catalogo
+
+# Listar
+entries = listar_catalogo(tenant_id=str(tenant.id), nivel="enterprise")
+
+# Buscar
+resultados = buscar_catalogo("vendas", tenant_id=str(tenant.id))
+
+# Exportar
+dados = exportar_catalogo(str(entry.id))
+```

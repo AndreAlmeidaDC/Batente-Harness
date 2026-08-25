@@ -24,17 +24,187 @@ def _api_key_field(label, help_text, obtention_url, env_var):
     ]
 
 
+def _google_oauth_fields():
+    """Campos OAuth 2.0 padrao para servidores MCP oficiais do Google Workspace.
+
+    Cada preset Google usa 3 campos: client_id, client_secret e access_token.
+    O refresh_token e opcional (usado para auto-refresh do access_token).
+    """
+    return [
+        {
+            "name": "client_id",
+            "label": "OAuth Client ID",
+            "type": "text",
+            "required": True,
+            "placeholder": "xxxx.apps.googleusercontent.com",
+            "help_text": (
+                "ID do cliente OAuth 2.0. Obtenha no Console do Google Cloud > "
+                "Google Auth Platform > Clientes > Criar cliente."
+            ),
+            "obtention_url": "https://console.cloud.google.com/auth/clients/create",
+            "obtention_label": "Criar cliente OAuth",
+        },
+        {
+            "name": "client_secret",
+            "label": "OAuth Client Secret",
+            "type": "password",
+            "required": True,
+            "placeholder": "GOCSPX-...",
+            "help_text": "Segredo do cliente OAuth. Exibido apenas uma vez ao criar o cliente.",
+        },
+        {
+            "name": "access_token",
+            "label": "Access Token",
+            "type": "password",
+            "required": True,
+            "placeholder": "ya29.a0AfH6SMB...",
+            "help_text": (
+                "Token de acesso OAuth. Obtenha via fluxo OAuth ou execute: "
+                "gcloud auth print-access-token"
+            ),
+            "obtention_url": "https://console.cloud.google.com/auth/overview",
+            "obtention_label": " Como obter o token",
+        },
+        {
+            "name": "refresh_token",
+            "label": "Refresh Token (opcional)",
+            "type": "password",
+            "required": False,
+            "placeholder": "1//0g...",
+            "help_text": (
+                "Token de refresh para renovacao automatica do access_token. "
+                "Se nao informado, o token expira em ~1h e precisa ser reconfigurado."
+            ),
+        },
+    ]
+
+
+def _m365_oauth_fields():
+    """Campos OAuth 2.0 padrao para servidores MCP Microsoft 365.
+
+    Os M365 MCPs remotos usam Microsoft Entra ID (Azure AD) para auth.
+    URL base: https://agent365.svc.cloud.microsoft/agents/tenants/{tenant_id}/servers/{server}
+    """
+    return [
+        {
+            "name": "tenant_id",
+            "label": "Microsoft Entra Tenant ID",
+            "type": "text",
+            "required": True,
+            "placeholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+            "help_text": (
+                "ID do tenant Microsoft Entra (Azure AD). "
+                "Obtenha no Portal Azure > Microsoft Entra ID > Propriedades."
+            ),
+            "obtention_url": "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ActiveDirectoryMenuBlade/~/Properties",
+            "obtention_label": "Copiar Tenant ID",
+        },
+        {
+            "name": "client_id",
+            "label": "App Client ID",
+            "type": "text",
+            "required": True,
+            "placeholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+            "help_text": (
+                "ID do aplicativo registrado no Microsoft Entra ID. "
+                "Crie um app registration em Entra ID > Aplicativos registrados."
+            ),
+            "obtention_url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+            "obtention_label": "Criar app registration",
+        },
+        {
+            "name": "client_secret",
+            "label": "App Client Secret",
+            "type": "password",
+            "required": True,
+            "placeholder": "abc123...",
+            "help_text": "Segredo do aplicativo. Criado em Entra ID > App > Certificados e segredos.",
+        },
+        {
+            "name": "access_token",
+            "label": "Access Token",
+            "type": "password",
+            "required": True,
+            "placeholder": "eyJ0eXAi...",
+            "help_text": (
+                "Token de acesso Microsoft Graph. Obtenha via fluxo OAuth com "
+                "scopes Mail.ReadWrite, Calendars.ReadWrite, User.Read, etc."
+            ),
+            "obtention_url": "https://learn.microsoft.com/azure/active-directory/develop/v2-oauth2-client-creds-grant-flow",
+            "obtention_label": "Como obter o token",
+        },
+        {
+            "name": "refresh_token",
+            "label": "Refresh Token (opcional)",
+            "type": "password",
+            "required": False,
+            "placeholder": "0.AXYA...",
+            "help_text": (
+                "Token de refresh para renovacao automatica do access_token. "
+                "Se nao informado, o token expira e precisa ser reconfigurado."
+            ),
+        },
+    ]
+
+
+def _azure_oauth_fields():
+    """Campos para Azure MCP (local via STDIO, auth via Azure CLI ou service principal)."""
+    return [
+        {
+            "name": "api_key",
+            "label": "Azure Subscription ID ou Service Principal",
+            "type": "password",
+            "required": True,
+            "placeholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+            "help_text": (
+                "ID da assinatura Azure ou credenciais de Service Principal. "
+                "Para auth via Azure CLI, execute 'az login' antes de usar."
+            ),
+            "obtention_url": "https://portal.azure.com/#blade/Microsoft_Azure_Billing/SubscriptionsBlade",
+            "obtention_label": "Ver assinaturas",
+        }
+    ]
+
+
 PRESETS = [
-    # === Email e Calendar ===
-    {"nome": "Gmail", "descricao": "Email, calendario e contatos Google", "categoria": "email", "icon": "📧",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-gmail"],
-     "requires_api_key": True, "api_key_env_var": "GMAIL_API_KEY",
-     "config_fields": _api_key_field(
-         "Chave da API Gmail",
-         "Acesse o Console do Google Cloud, crie um projeto, habilite a Gmail API e gere uma chave de servico.",
-         "https://console.cloud.google.com/apis/credentials",
-         "GMAIL_API_KEY",
-     )},
+    # === Google Workspace (Oficiais — Streamable HTTP + OAuth 2.0) ===
+    # Servidores MCP oficiais do Google. Cada produto tem um endpoint proprio.
+    # Auth: OAuth 2.0 (client_id + client_secret + access_token).
+    # Refresh: access_token renovado automaticamente se refresh_token fornecido.
+    {"nome": "Google Gmail (Oficial)", "descricao": "Email: pesquisar, ler, criar rascunhos, gerenciar labels e threads via MCP oficial do Google.", "categoria": "email", "icon": "📧",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://gmailmcp.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+    {"nome": "Google Drive (Oficial)", "descricao": "Arquivos: buscar, ler, copiar, criar e gerenciar permissoes de arquivos no Google Drive.", "categoria": "docs", "icon": "📁",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://drivemcp.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+    {"nome": "Google Docs (Oficial)", "descricao": "Documentos: ler e atualizar documentos Google Docs com formatacao completa.", "categoria": "docs", "icon": "📄",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://docsmcp.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+    {"nome": "Google Sheets (Oficial)", "descricao": "Planilhas: ler, escrever, formatar e manipular planilhas Google Sheets.", "categoria": "docs", "icon": "📊",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://sheetsmcp.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+    {"nome": "Google Slides (Oficial)", "descricao": "Apresentacoes: ler e atualizar apresentacoes Google Slides.", "categoria": "docs", "icon": "📑",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://slidesmcp.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+    {"nome": "Google Calendar (Oficial)", "descricao": "Agenda: listar, criar, editar e responder a eventos do Google Calendar.", "categoria": "email", "icon": "📅",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://calendarmcp.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+    {"nome": "Google Chat (Oficial)", "descricao": "Chat: buscar conversas, listar mensagens e enviar mensagens no Google Chat.", "categoria": "messaging", "icon": "💬",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://chatmcp.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+    {"nome": "Google People (Oficial)", "descricao": "Contatos: buscar perfil, contatos e diretorio via API People do Google.", "categoria": "crm", "icon": "👤",
+     "transport_type": "STREAMABLE_HTTP", "endpoint_url": "https://people.googleapis.com/mcp/v1",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _google_oauth_fields()},
+
+    # === Email e Calendar (Community) ===
     {"nome": "Outlook", "descricao": "Email, calendario e contatos Microsoft", "categoria": "email", "icon": "📨",
      "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-outlook"],
      "requires_api_key": True, "api_key_env_var": "OUTLOOK_API_KEY",
@@ -45,25 +215,79 @@ PRESETS = [
          "OUTLOOK_API_KEY",
      )},
 
-    # === Planilhas e Documentos ===
-    {"nome": "Google Sheets", "descricao": "Leitura e escrita em planilhas Google", "categoria": "docs", "icon": "📊",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-google-sheets"],
-     "requires_api_key": True, "api_key_env_var": "GOOGLE_SHEETS_API_KEY",
+    # === Microsoft 365 (Oficiais — Streamable HTTP + Entra ID OAuth) ===
+    # MCPs remotos oficiais da Microsoft para M365.
+    # Auth: Microsoft Entra ID OAuth 2.0 (client_credentials ou authorization_code).
+    # URL base: https://agent365.svc.cloud.microsoft/agents/tenants/{tenant_id}/servers/{server}
+    # Refresh: access_token renovado automaticamente se refresh_token fornecido.
+    {"nome": "Microsoft 365 Mail (Oficial)", "descricao": "Email: criar, enviar, responder, pesquisar e gerenciar mensagens Outlook via MCP oficial da Microsoft.",
+     "categoria": "email", "icon": "📧",
+     "transport_type": "STREAMABLE_HTTP",
+     "endpoint_url": "https://agent365.svc.cloud.microsoft/agents/tenants/{tenant_id}/servers/mcp_MailTools",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _m365_oauth_fields()},
+    {"nome": "Microsoft 365 Calendar (Oficial)", "descricao": "Agenda: criar, editar, excluir eventos, gerenciar convites e verificar disponibilidade no Outlook Calendar.",
+     "categoria": "email", "icon": "📅",
+     "transport_type": "STREAMABLE_HTTP",
+     "endpoint_url": "https://agent365.svc.cloud.microsoft/agents/tenants/{tenant_id}/servers/mcp_CalendarTools",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _m365_oauth_fields()},
+    {"nome": "Microsoft 365 User (Oficial)", "descricao": "Perfil: obter detalhes do usuario, gerente, equipe e reportados diretos via Microsoft Graph.",
+     "categoria": "crm", "icon": "👤",
+     "transport_type": "STREAMABLE_HTTP",
+     "endpoint_url": "https://agent365.svc.cloud.microsoft/agents/tenants/{tenant_id}/servers/mcp_MeServer",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _m365_oauth_fields()},
+    {"nome": "Microsoft 365 Copilot Chat (Oficial)", "descricao": "Chat: pesquisar em conteudo M365 (documentos, emails, sites, arquivos, chats) e manter conversas.",
+     "categoria": "messaging", "icon": "💬",
+     "transport_type": "STREAMABLE_HTTP",
+     "endpoint_url": "https://agent365.svc.cloud.microsoft/agents/tenants/{tenant_id}/servers/mcp_M365Copilot",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _m365_oauth_fields()},
+    {"nome": "Microsoft Admin Center (Oficial)", "descricao": "Admin: gerenciar usuarios, licencas, dominios e configuracoes do Microsoft 365 Admin Center.",
+     "categoria": "infra", "icon": "⚙️",
+     "transport_type": "STREAMABLE_HTTP",
+     "endpoint_url": "https://agent365.svc.cloud.microsoft/agents/tenants/{tenant_id}/servers/mcp_AdminTools",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": _m365_oauth_fields()},
+
+    # === Azure (Locais — STDIO) ===
+    {"nome": "Azure MCP (Oficial)", "descricao": "All-in-one: todas as ferramentas Azure (Blob, SQL, Key Vault, Cosmos, Functions, etc.) em um unico servidor.",
+     "categoria": "infra", "icon": "☁️",
+     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@azure/azure-mcp@latest"],
+     "requires_api_key": False, "config_fields": []},
+    {"nome": "Azure DevOps (Oficial)", "descricao": "DevOps: repos, work items, pipelines, build/release no Azure DevOps.",
+     "categoria": "code", "icon": "🔀",
+     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@azure-devops/mcp"],
+     "requires_api_key": True, "api_key_env_var": "AZURE_DEVOPS_PAT",
      "config_fields": _api_key_field(
-         "Chave da API Google Sheets",
-         "Acesse o Console do Google Cloud, habilite a Google Sheets API e gere uma chave de servico.",
-         "https://console.cloud.google.com/apis/credentials",
-         "GOOGLE_SHEETS_API_KEY",
+         "Personal Access Token Azure DevOps",
+         "Crie um PAT no Azure DevOps com permissoes de leitura/escrita.",
+         "https://dev.azure.com/_usersSettings/tokens",
+         "AZURE_DEVOPS_PAT",
      )},
-    {"nome": "Google Docs", "descricao": "Criacao e edicao de documentos Google", "categoria": "docs", "icon": "📄",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-google-docs"],
-     "requires_api_key": True, "api_key_env_var": "GOOGLE_DOCS_API_KEY",
+
+    # === Microsoft Ferramentas (Locais — STDIO) ===
+    {"nome": "Markitdown (Microsoft)", "descricao": "Conversor: transforma PDF, Word, Excel, PowerPoint, HTML e imagens em Markdown.",
+     "categoria": "docs", "icon": "📝",
+     "transport_type": "STDIO", "command": "uvx", "args": ["markitdown-mcp"],
+     "requires_api_key": False, "config_fields": []},
+    {"nome": "Microsoft Dev Box (Oficial)", "descricao": "Dev Box: gerenciar pools, configurar ambientes e interagir com Dev Boxes via linguagem natural.",
+     "categoria": "infra", "icon": "💻",
+     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@microsoft/devbox-mcp@latest"],
+     "requires_api_key": False, "config_fields": []},
+    {"nome": "Microsoft Clarity (Oficial)", "descricao": "Analytics: buscar dados de heatmaps, sessoes e metricas de usabilidade do Microsoft Clarity.",
+     "categoria": "monitor", "icon": "📊",
+     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@microsoft/clarity-mcp-server"],
+     "requires_api_key": True, "api_key_env_var": "CLARITY_API_KEY",
      "config_fields": _api_key_field(
-         "Chave da API Google Docs",
-         "Acesse o Console do Google Cloud, habilite a Google Docs API e gere uma chave de servico.",
-         "https://console.cloud.google.com/apis/credentials",
-         "GOOGLE_DOCS_API_KEY",
+         "Chave da API Microsoft Clarity",
+         "Acesse https://clarity.microsoft.com, selecione seu projeto e copie a chave de API.",
+         "https://clarity.microsoft.com",
+         "CLARITY_API_KEY",
      )},
+
+    # === Planilhas e Documentos (Community) ===
     {"nome": "Excel (CSV)", "descricao": "Leitura e escrita de planilhas Excel/CSV", "categoria": "docs", "icon": "📗",
      "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-excel"]},
     {"nome": "Word", "descricao": "Criacao e edicao de documentos Word", "categoria": "docs", "icon": "📘",
@@ -90,45 +314,6 @@ PRESETS = [
          "https://doc.evolution-api.com/",
          "EVOLUTION_API_KEY",
      )},
-    {"nome": "Instagram", "descricao": "Publicacao e gestao de conteudo Instagram", "categoria": "messaging", "icon": "📷",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-instagram"],
-     "requires_api_key": True, "api_key_env_var": "INSTAGRAM_API_KEY",
-     "config_fields": _api_key_field(
-         "Chave da API Instagram",
-         "Acesse o Facebook for Developers, crie um app e gere um token de acesso longo.",
-         "https://developers.facebook.com/",
-         "INSTAGRAM_API_KEY",
-     )},
-    {"nome": "Facebook", "descricao": "Gestao de paginas e anuncios Facebook", "categoria": "messaging", "icon": "👥",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-facebook"],
-     "requires_api_key": True, "api_key_env_var": "FACEBOOK_API_KEY",
-     "config_fields": _api_key_field(
-         "Chave da API Facebook",
-         "Acesse o Facebook for Developers, crie um app e gere um token de acesso.",
-         "https://developers.facebook.com/",
-         "FACEBOOK_API_KEY",
-     )},
-
-    # === Publicidade ===
-    {"nome": "Google Ads", "descricao": "Gestao de campanhas Google Ads", "categoria": "ads", "icon": "📢",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-google-ads"],
-     "requires_api_key": True, "api_key_env_var": "GOOGLE_ADS_API_KEY",
-     "config_fields": _api_key_field(
-         "Chave da API Google Ads",
-         "Acesse o Google Ads API Center, crie um cliente de desenvolvedor e gere as credenciais.",
-         "https://ads.google.com/",
-         "GOOGLE_ADS_API_KEY",
-     )},
-    {"nome": "Facebook Ads", "descricao": "Gestao de campanhas Meta Ads", "categoria": "ads", "icon": "📣",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-meta-ads"],
-     "requires_api_key": True, "api_key_env_var": "META_ADS_API_KEY",
-     "config_fields": _api_key_field(
-         "Chave da API Meta Ads",
-         "Acesse o Facebook for Developers, crie um app com permissao de ads e gere um token.",
-         "https://developers.facebook.com/",
-         "META_ADS_API_KEY",
-     )},
-
     # === Gestao de Projetos ===
     {"nome": "Notion", "descricao": "Notas, wikis e databases Notion", "categoria": "gestao", "icon": "📝",
      "transport_type": "SSE", "endpoint_url": "https://mcp.notion.com/sse",
@@ -186,15 +371,6 @@ PRESETS = [
          "https://github.com/settings/tokens/new?scopes=repo,read:org",
          "GITHUB_TOKEN",
      )},
-    {"nome": "GitLab", "descricao": "Repos, issues, MRs e CI/CD GitLab", "categoria": "code", "icon": "🦊",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-gitlab"],
-     "requires_api_key": True, "api_key_env_var": "GITLAB_TOKEN",
-     "config_fields": _api_key_field(
-         "Personal Access Token GitLab",
-         "Acesse https://gitlab.com/-/user_settings/personal_access_tokens, gere um PAT com escopo api.",
-         "https://gitlab.com/-/user_settings/personal_access_tokens",
-         "GITLAB_TOKEN",
-     )},
 
     # === Financeiro ===
     {"nome": "Asaas", "descricao": "Cobrancas, PIX, boletos, assinaturas e NF-e", "categoria": "financeiro", "icon": "💰",
@@ -224,15 +400,6 @@ PRESETS = [
          "https://developer.paypal.com/dashboard/applications",
          "PAYPAL_API_KEY",
      )},
-    {"nome": "Shopify", "descricao": "Gestao de loja Shopify", "categoria": "financeiro", "icon": "🛒",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-shopify"],
-     "requires_api_key": True, "api_key_env_var": "SHOPIFY_API_KEY",
-     "config_fields": _api_key_field(
-         "Chave de Acesso Shopify",
-         "No admin da loja, crie um app de desenvolvimento e gere um token de acesso.",
-         "https://shopify.dev/docs/apps/build/cli-for-apps",
-         "SHOPIFY_API_KEY",
-     )},
 
     # === CRM ===
     {"nome": "HubSpot", "descricao": "CRM, marketing e vendas HubSpot", "categoria": "crm", "icon": "🟠",
@@ -252,15 +419,6 @@ PRESETS = [
          "Acesse https://app.rdstation.com.br/configuracoes/integracoes, copie o token da API.",
          "https://app.rdstation.com.br/configuracoes/integracoes",
          "RD_STATION_API_KEY",
-     )},
-    {"nome": "Pipedrive", "descricao": "CRM e pipeline de vendas Pipedrive", "categoria": "crm", "icon": "🔵",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-pipedrive"],
-     "requires_api_key": True, "api_key_env_var": "PIPEDRIVE_API_TOKEN",
-     "config_fields": _api_key_field(
-         "Token da API Pipedrive",
-         "Acesse https://app.pipedrive.com/settings/api, copie seu token de API pessoal.",
-         "https://app.pipedrive.com/settings/api",
-         "PIPEDRIVE_API_TOKEN",
      )},
 
     # === MCPs Remotos (SSE) ===
@@ -307,15 +465,6 @@ PRESETS = [
          "Acesse https://console.neon.tech, crie um projeto e gere uma chave de API.",
          "https://console.neon.tech",
          "NEON_API_KEY",
-     )},
-    {"nome": "PlanetScale", "descricao": "Banco de dados MySQL serverless", "categoria": "dados", "icon": "🌐",
-     "transport_type": "STDIO", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-planetscale"],
-     "requires_api_key": True, "api_key_env_var": "PLANETSCALE_API_KEY",
-     "config_fields": _api_key_field(
-         "Chave da API PlanetScale",
-         "Acesse https://app.planetscale.com, selecione seu projeto e gere uma Service Token.",
-         "https://app.planetscale.com",
-         "PLANETSCALE_API_KEY",
      )},
 
     # Infraestrutura
@@ -378,7 +527,7 @@ PRESETS = [
          "DATADOG_API_KEY",
      )},
 
-    # === Novos MCPs Remotos Oficiais ===
+    # === Novos MCPs Remotos ===
     {"nome": "Linear", "descricao": "Gestao de projetos e issues Linear", "categoria": "gestao", "icon": "📐",
      "transport_type": "SSE", "endpoint_url": "https://mcp.linear.app/sse",
      "requires_api_key": True, "api_key_env_var": "LINEAR_API_KEY",
@@ -451,11 +600,32 @@ PRESETS = [
          "https://developer.squareup.com/apps",
          "SQUARE_ACCESS_TOKEN",
      )},
+
+    # === Verticais Brasil (DeHor Labs) ===
+    # Todos rodam via uvx (Python) — sem cadastro, sem chave para fiscal/agro.
+    {"nome": "Fiscal Brasil", "descricao": "CNPJ, NF-e, NFS-e, SPED, eSocial, Simples Nacional e Reforma Tributaria 2026. 44 tools, zero-cadastro, tabelas offline.",
+     "categoria": "fiscal", "icon": "🏛️",
+     "transport_type": "STDIO", "command": "uvx", "args": ["mcp-fiscal-brasil@latest"],
+     "requires_api_key": False, "config_fields": []},
+    {"nome": "Agro Brasil", "descricao": "Cotacoes de boi gordo, soja, milho e leite (CEPEA/Scot), clima, cambio PTAX, exportacoes e calendario de safra CONAB.",
+     "categoria": "agro", "icon": "🌱",
+     "transport_type": "STDIO", "command": "uvx", "args": ["mcp-agro-brasil@latest"],
+     "requires_api_key": False, "config_fields": []},
+    {"nome": "Juridico Brasil", "descricao": "Acompanhamento processual no DataJud (CNJ) com 91 tribunais, calculo de prazos em dias uteis (CPC) e monitoramento de processos.",
+     "categoria": "juridico", "icon": "⚖️",
+     "transport_type": "STDIO", "command": "uvx", "args": ["mcp-juridico-brasil@latest"],
+     "requires_api_key": True, "api_key_env_var": "DATAJUD_API_KEY",
+     "config_fields": _api_key_field(
+         "Chave da API DataJud (CNJ)",
+         "Necessaria para consultar processos. Solicite gratuitamente no portal oficial do CNJ. As tools offline (prazos, tribunais) funcionam sem chave.",
+         "https://datajud-wiki.cnj.jus.br/api-publica/acesso/",
+         "DATAJUD_API_KEY",
+     )},
 ]
 
 
 class Command(BaseCommand):
-    help = "Cria presets MCP para PMEs (Gmail, Outlook, Asaas, RD Station, etc.)"
+    help = "Cria presets MCP para PMEs (Google Workspace Oficiais, Outlook, Asaas, RD Station, etc.)"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -467,6 +637,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         criados = 0
         atualizados = 0
+        nomes_validos = {p["nome"] for p in PRESETS}
         for preset_data in PRESETS:
             obj, created = McpPreset.objects.update_or_create(
                 nome=preset_data["nome"],
@@ -479,9 +650,15 @@ class Command(BaseCommand):
                 atualizados += 1
                 self.stdout.write(f"  [~] Atualizado: {obj}")
 
+        desativados = McpPreset.objects.filter(is_active=True).exclude(
+            nome__in=nomes_validos
+        ).update(is_active=False)
+        if desativados:
+            self.stdout.write(f"  [-] Desativados {desativados} presets obsoletos")
+
         self.stdout.write(self.style.SUCCESS(
-            f"\nPresets MCP: {criados} criados, {atualizados} atualizados "
-            f"(total: {McpPreset.objects.count()})"
+            f"\nPresets MCP: {criados} criados, {atualizados} atualizados, "
+            f"{desativados} desativados (total ativo: {McpPreset.objects.filter(is_active=True).count()})"
         ))
 
         if options["preinstall"]:

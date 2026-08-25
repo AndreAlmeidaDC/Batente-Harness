@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load onboarding_tags %}
 {% block titulo %}Dashboard — Sovereign AI{% endblock %}
 {% block header_titulo %}Dashboard{% endblock %}
 {% block conteudo %}
 <!-- Welcome Section -->
 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Visão Geral da Operação</h2>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Visao Geral da Operacao</h2>
         <p class="font-body-md text-body-md text-on-surface-variant mt-1">Acompanhe o desempenho dos seus agentes soberanos hoje.</p>
     </div>
     <a href="{% url 'interface_no_code:criar_agente_wizard' %}" class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text text-button-text hover:bg-surface-deep transition-colors flex items-center gap-2 shadow-sm">
@@ -13,6 +14,9 @@
         Novo Agente
     </a>
 </div>
+
+<!-- Onboarding Checklist -->
+{% onboarding_checklist user %}
 
 <!-- KPI Bento Grid -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">

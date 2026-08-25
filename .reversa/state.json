@@ -8,14 +8,12 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": null,
-  "completed": [],
+  "phase": "plugin-system-complete",
+  "completed": ["reconhecimento", "brainstorm", "requirements", "plan", "actions", "coding", "testing"],
   "pending": [
-    "reconhecimento",
-    "escavacao",
-    "interpretacao",
-    "geracao",
-    "revisao"
+    "deepseek-adapter",
+    "marketplace",
+    "hot-reload"
   ],
   "checkpoints": {},
   "newproject_progress": {

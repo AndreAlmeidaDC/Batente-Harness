@@ -1,40 +1,60 @@
 {% extends "base.html" %}
-{% block titulo %}Departamentos — Governança{% endblock %}
-{% block header_titulo %}Governança · Departamentos{% endblock %}
+{% block titulo %}Departamentos — Governanca{% endblock %}
+{% block header_titulo %}Governanca · Departamentos{% endblock %}
 {% block conteudo %}
-<div class="card__titulo" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-5);">
-    <h1 style="margin:0;">Departamentos</h1>
-    <div style="display:flex; gap: var(--space-3);">
-        <a class="botao botao--claro" href="{% url 'interface_no_code:presets' %}">⚡ Presets</a>
-        <a class="botao" href="{% url 'interface_no_code:departamento_novo' %}">+ Novo departamento</a>
+
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Departamentos</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Unidades organizacionais da empresa.</p>
+    </div>
+    <div class="flex gap-3">
+        <a href="{% url 'interface_no_code:presets' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">bolt</span> Presets
+        </a>
+        <a href="{% url 'interface_no_code:departamento_novo' %}" class="bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">add</span> Novo departamento
+        </a>
     </div>
 </div>
 
-<div class="tabela-wrapper">
-    <table class="tabela">
-        <thead>
-            <tr><th>Nome</th><th>Supervisor</th><th>Descrição</th><th>Funcionários</th><th>Agentes</th><th class="acoes">Ações</th></tr>
-        </thead>
-        <tbody>
-            {% for dep in departamentos %}
-            <tr>
-                <td><strong>{{ dep.name }}</strong></td>
-                <td>
-                    {% if dep.supervisor_agent %}
-                    <span class="status status-{{ dep.supervisor_agent.life_status }}">{{ dep.supervisor_agent.name }}</span>
-                    {% else %}<span class="meta">—</span>{% endif %}
-                </td>
-                <td class="meta">{{ dep.description|default:"—"|truncatechars:60 }}</td>
-                <td>{{ dep.employees.count }}</td>
-                <td>{{ dep.agent_templates.count }}</td>
-                <td class="acoes">
-                    <a class="botao botao--claro botao--sm" href="{% url 'interface_no_code:departamento_editar' dep.id %}">Editar</a>
-                </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="6" class="meta" style="text-align:center;">Nenhum departamento criado ainda.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div class="space-y-3">
+    {% for dep in departamentos %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center flex-shrink-0">
+                <span class="material-symbols-outlined">corporate_fare</span>
+            </div>
+            <div>
+                <h3 class="font-bold text-on-surface text-base m-0">{{ dep.name }}</h3>
+                <p class="text-xs text-on-surface-variant mt-0.5">{{ dep.description|default:"Sem descricao"|truncatechars:80 }}</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 flex-shrink-0">
+            <div class="flex items-center gap-4 text-xs text-on-surface-variant">
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">person</span> {{ dep.employees.count }}
+                </span>
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">smart_toy</span> {{ dep.agent_templates.count }}
+                </span>
+                {% if dep.supervisor_agent %}
+                <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">{{ dep.supervisor_agent.name }}</span>
+                {% endif %}
+            </div>
+            <a href="{% url 'interface_no_code:departamento_editar' dep.id %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Editar</a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
+        <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2">corporate_fare</span>
+        <h3 class="text-base font-bold text-on-surface mb-1">Nenhum departamento criado</h3>
+        <p class="text-xs text-on-surface-variant mb-4">Crie o primeiro departamento para organizar seus agentes.</p>
+        <a href="{% url 'interface_no_code:departamento_novo' %}" class="inline-flex items-center gap-1 bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors">
+            <span class="material-symbols-outlined text-base">add</span> Novo departamento
+        </a>
+    </div>
+    {% endfor %}
 </div>
+
 {% endblock %}

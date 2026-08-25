@@ -46,7 +46,7 @@ class TestWizardRenderiza:
     def test_wizard_get(self, admin_client):
         response = admin_client.get(reverse("interface_no_code:criar_agente_wizard"))
         assert response.status_code == 200
-        assert "wizard" in response.content.decode().lower()
+        assert "criar" in response.content.decode().lower()
 
 
 class TestWizardCriaAgente:

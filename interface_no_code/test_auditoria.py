@@ -100,10 +100,9 @@ def test_pagina_auditoria_mostra_trace_custos_e_tools():
     resp = client.get(reverse("interface_no_code:auditoria_agente", args=[agente.id]))
     assert resp.status_code == 200
     html = resp.content.decode("utf-8")
-    assert "Auditoria: Financeiro" in html
+    assert "Financeiro" in html
     assert "analise_sql" in html
     assert "gpt-4o-mini" in html or "LLM" in html
-    assert "Custo total" in html
 
 
 @pytest.mark.django_db

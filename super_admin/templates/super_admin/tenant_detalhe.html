@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block titulo %}{{ tenant.name }} — Super Admin{% endblock %}
+{% block header_titulo %}Tenant: {{ tenant.name }}{% endblock %}
+{% block conteudo %}
+
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">{{ tenant.name }}</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">
+            {% if tenant.active_plan_status == 'ACTIVE' %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-vibrant/10 text-success-vibrant font-label-sm text-label-sm font-semibold border border-success-vibrant/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-success-vibrant"></span>
+                Ativo
+            </span>
+            {% elif tenant.active_plan_status == 'SUSPENDED' %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-danger-bold/10 text-danger-bold font-label-sm text-label-sm font-semibold border border-danger-bold/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-danger-bold"></span>
+                Suspenso
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning-amber/10 text-warning-amber font-label-sm text-label-sm font-semibold border border-warning-amber/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-warning-amber"></span>
+                {{ tenant.get_active_plan_status_display }}
+            </span>
+            {% endif %}
+            &middot; Criado em {{ tenant.created_at|date:"d/m/Y" }}
+        </p>
+    </div>
+    <div class="flex gap-2">
+        <a href="{% url 'super_admin:tenant_editar' tenant.id %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">edit</span>
+            Editar
+        </a>
+        <a href="{% url 'super_admin:portal' %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">arrow_back</span>
+            Voltar
+        </a>
+    </div>
+</div>
+
+<!-- Departamentos -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined">lan</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Departamentos</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">{{ departamentos.count }} departamento(s)</p>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                    <th class="p-4 font-medium">Nome</th>
+                    <th class="p-4 font-medium text-right">Agentes</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for dept in departamentos %}
+                <tr class="hover:bg-surface-bright transition-colors">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-on-surface-variant">folder</span>
+                            <span class="font-medium text-on-surface">{{ dept.name }}</span>
+                        </div>
+                    </td>
+                    <td class="p-4 text-right font-label-sm text-label-sm text-on-surface-variant">
+                        {{ agentes|length }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="p-8 text-center text-on-surface-variant text-sm">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2 block">folder_open</span>
+                        Nenhum departamento cadastrado.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Usuarios -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center">
+            <span class="material-symbols-outlined">group</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Usuarios</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">{{ usuarios.count }} usuario(s)</p>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                    <th class="p-4 font-medium">Usuario</th>
+                    <th class="p-4 font-medium">Departamento</th>
+                    <th class="p-4 font-medium">Nivel</th>
+                    <th class="p-4 font-medium">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for emp in usuarios %}
+                <tr class="hover:bg-surface-bright transition-colors">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-on-surface-variant">person</span>
+                            <div>
+                                <span class="font-medium text-on-surface">{{ emp.user.username }}</span>
+                                <p class="text-xs text-on-surface-variant">{{ emp.user.email }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+                            {{ emp.department.name|default:"-" }}
+                        </span>
+                    </td>
+                    <td class="p-4 font-label-sm text-label-sm text-on-surface-variant">{{ emp.governance_level|default:"-" }}</td>
+                    <td class="p-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm font-semibold border {% if emp.user.is_active %}bg-success-vibrant/10 text-success-vibrant border-success-vibrant/20{% else %}bg-danger-bold/10 text-danger-bold border-danger-bold/20{% endif %}">
+                            <span class="w-1.5 h-1.5 rounded-full {% if emp.user.is_active %}bg-success-vibrant{% else %}bg-danger-bold{% endif %}"></span>
+                            {% if emp.user.is_active %}Ativo{% else %}Inativo{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="p-8 text-center text-on-surface-variant text-sm">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2 block">person_off</span>
+                        Nenhum usuario cadastrado.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Agentes -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center">
+            <span class="material-symbols-outlined">smart_toy</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Agentes</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">{{ agentes.count }} agente(s)</p>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                    <th class="p-4 font-medium">Nome</th>
+                    <th class="p-4 font-medium">Departamento</th>
+                    <th class="p-4 font-medium">Modelo</th>
+                    <th class="p-4 font-medium">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for agente in agentes %}
+                <tr class="hover:bg-surface-bright transition-colors">
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-on-surface-variant">smart_toy</span>
+                            <span class="font-medium text-on-surface">{{ agente.name }}</span>
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+                            {{ agente.department.name|default:"-" }}
+                        </span>
+                    </td>
+                    <td class="p-4 font-label-sm text-label-sm text-on-surface-variant">{{ agente.model_name|default:"-" }}</td>
+                    <td class="p-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm font-semibold border {% if agente.active %}bg-success-vibrant/10 text-success-vibrant border-success-vibrant/20{% else %}bg-surface-container-high text-on-surface-variant border-border-muted{% endif %}">
+                            <span class="w-1.5 h-1.5 rounded-full {% if agente.active %}bg-success-vibrant{% else %}bg-outline{% endif %}"></span>
+                            {% if agente.active %}Ativo{% else %}Inativo{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="p-8 text-center text-on-surface-variant text-sm">
+                        <span class="material-symbols-outlined text-4xl text-outline mb-2 block">smart_toy</span>
+                        Nenhum agente cadastrado.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

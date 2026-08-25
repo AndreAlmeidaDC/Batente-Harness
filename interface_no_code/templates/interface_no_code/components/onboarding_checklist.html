@@ -1,0 +1,27 @@
+{% if items %}
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm mb-6">
+    <div class="flex items-center justify-between mb-3">
+        <h3 class="font-headline-md text-sm font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-lg">rocket_launch</span>
+            {% if completou %}Setup Completo!{% else %}Primeiros Passos{% endif %}
+        </h3>
+        <span class="text-[10px] font-semibold {% if completou %}text-success-vibrant{% else %}text-on-surface-variant{% endif %}">
+            {% with ok_count=0 %}{% for item in items %}{% if item.ok %}{% endif %}{% endfor %}{% endwith %}
+        </span>
+    </div>
+    <div class="space-y-2">
+        {% for item in items %}
+        <a href="{{ item.url }}" class="flex items-center gap-3 p-2 rounded-lg hover:bg-surface transition-colors group">
+            {% if item.ok %}
+            <span class="material-symbols-outlined text-success-vibrant text-lg">check_circle</span>
+            <span class="text-xs text-on-surface-variant line-through">{{ item.label }}</span>
+            {% else %}
+            <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-lg">radio_button_unchecked</span>
+            <span class="text-xs text-on-surface font-semibold group-hover:text-primary">{{ item.label }}</span>
+            <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-sm ml-auto">arrow_forward</span>
+            {% endif %}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

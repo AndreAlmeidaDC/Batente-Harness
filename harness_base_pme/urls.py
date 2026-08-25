@@ -10,7 +10,10 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("mcp/", include("mcp_hub.urls")),
     path("a2a/", include("a2a_hub.urls")),
+    path("plugins/", include("plugin.urls")),
     path("ferramentas/", include("ferramentas.urls")),
+    path("auditoria/", include("auditoria.urls")),
+    path("super-admin/", include("super_admin.urls")),
     path("", include("interface_no_code.urls")),
     path("skills/", include("skills.urls", namespace="skills")),
 ]

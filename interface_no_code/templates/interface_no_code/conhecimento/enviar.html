@@ -1,43 +1,137 @@
 {% extends "base.html" %}
-{% block titulo %}Enviar documento — Conhecimento{% endblock %}
-{% block header_titulo %}Conhecimento · Enviar documento{% endblock %}
+{% block titulo %}Enviar Documento — Conhecimento{% endblock %}
+{% block header_titulo %}Conhecimento · Enviar Documento{% endblock %}
 {% block conteudo %}
-<div class="card" style="max-width: 640px;">
-    <h1>Enviar documento para indexação</h1>
-    <p class="meta">Formatos suportados: PDF, DOCX, XLSX/CSV, PPTX, TXT e Markdown.</p>
+
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Enviar documento para indexacao</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Formatos suportados: PDF, DOCX, XLSX/CSV, PPTX, TXT e Markdown.</p>
+    </div>
+    <a href="{% url 'interface_no_code:conhecimento' %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
+        <span class="material-symbols-outlined text-sm">arrow_back</span>
+        Voltar
+    </a>
+</div>
+
+<!-- Form Card -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] max-w-2xl">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined">upload_file</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Novo Documento</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">Selecione o arquivo e a camada de conhecimento.</p>
+        </div>
+    </div>
+
     {% if form.errors %}
-    <div class="erros-formulario">
-        <ul>{% for campo, erros in form.errors.items %}{% for erro in erros %}<li>{{ campo }}: {{ erro }}</li>{% endfor %}{% endfor %}</ul>
+    <div class="mx-4 mt-4 p-3 rounded-lg bg-danger-bold/10 border border-danger-bold/20 text-danger-bold text-sm">
+        <ul class="list-disc list-inside">
+            {% for campo, erros in form.errors.items %}
+            {% for erro in erros %}
+            <li>{{ erro }}</li>
+            {% endfor %}
+            {% endfor %}
+        </ul>
     </div>
     {% endif %}
-    <form method="post" enctype="multipart/form-data">
+
+    <form method="post" enctype="multipart/form-data" class="p-6 space-y-6">
         {% csrf_token %}
-        <div class="campo"><label for="id_arquivo">Arquivo</label>{{ form.arquivo }}</div>
-        <div class="campo"><label for="id_descricao">Descrição (opcional)</label>{{ form.descricao }}</div>
-        <div class="campo">
-            <label for="id_escopo">Camada de conhecimento</label>
-            {{ form.escopo }}
-            <p class="meta" style="margin-top: var(--space-2);">
-                Empresa: visível a todos os agentes do tenant · Departamento: visível aos agentes do departamento ·
-                Agente: visível só ao agente escolhido.
-            </p>
+
+        <!-- Arquivo -->
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Arquivo</label>
+            <div class="relative border-2 border-dashed border-border-muted rounded-xl p-6 text-center hover:border-primary/50 hover:bg-surface/50 transition-colors cursor-pointer" id="drop-zone">
+                <input type="file" name="arquivo" id="id_arquivo" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".pdf,.docx,.xlsx,.csv,.pptx,.txt,.md" />
+                <span class="material-symbols-outlined text-4xl text-outline mb-2 block">cloud_upload</span>
+                <p class="font-body-md text-body-md text-on-surface-variant" id="file-label">Arraste ou clique para selecionar</p>
+                <p class="font-label-sm text-label-sm text-on-surface-variant mt-1">PDF, DOCX, XLSX, CSV, PPTX, TXT, MD</p>
+            </div>
         </div>
-        <div class="campo" id="campo-agente" style="display:none;">
-            <label for="id_agent_template">Agente</label>{{ form.agent_template }}
+
+        <!-- Descricao -->
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Descricao (opcional)</label>
+            <textarea name="descricao" rows="3" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all resize-none" placeholder="Breve descricao do conteudo do documento..."></textarea>
         </div>
-        <button class="botao" type="submit">Enviar e indexar</button>
-        <a class="botao botao--claro" href="{% url 'interface_no_code:conhecimento' %}">Cancelar</a>
+
+        <!-- Camada de Conhecimento -->
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Camada de conhecimento</label>
+            <div class="grid grid-cols-3 gap-3">
+                <label class="relative cursor-pointer">
+                    <input type="radio" name="escopo" value="empresa" class="peer sr-only" checked />
+                    <div class="p-4 border border-border-muted rounded-xl text-center peer-checked:border-primary peer-checked:bg-primary/5 peer-checked:shadow-[0_0_0_1px_rgba(0,0,0,0.1)] transition-all hover:bg-surface">
+                        <span class="material-symbols-outlined text-2xl text-on-surface-variant peer-checked:text-primary mb-1 block">domain</span>
+                        <p class="font-semibold text-sm text-on-surface">Empresa</p>
+                        <p class="text-[10px] text-on-surface-variant mt-1">Todos os agentes</p>
+                    </div>
+                </label>
+                <label class="relative cursor-pointer">
+                    <input type="radio" name="escopo" value="departamento" class="peer sr-only" />
+                    <div class="p-4 border border-border-muted rounded-xl text-center peer-checked:border-primary peer-checked:bg-primary/5 peer-checked:shadow-[0_0_0_1px_rgba(0,0,0,0.1)] transition-all hover:bg-surface">
+                        <span class="material-symbols-outlined text-2xl text-on-surface-variant peer-checked:text-primary mb-1 block">lan</span>
+                        <p class="font-semibold text-sm text-on-surface">Departamento</p>
+                        <p class="text-[10px] text-on-surface-variant mt-1">Setor especifico</p>
+                    </div>
+                </label>
+                <label class="relative cursor-pointer">
+                    <input type="radio" name="escopo" value="agente" class="peer sr-only" />
+                    <div class="p-4 border border-border-muted rounded-xl text-center peer-checked:border-primary peer-checked:bg-primary/5 peer-checked:shadow-[0_0_0_1px_rgba(0,0,0,0.1)] transition-all hover:bg-surface">
+                        <span class="material-symbols-outlined text-2xl text-on-surface-variant peer-checked:text-primary mb-1 block">smart_toy</span>
+                        <p class="font-semibold text-sm text-on-surface">Agente</p>
+                        <p class="text-[10px] text-on-surface-variant mt-1">Conhecimento exclusivo</p>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Agente (condicional) -->
+        <div id="campo-agente" class="hidden">
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Agente</label>
+            {{ form.agent_template }}
+        </div>
+
+        <!-- Submit -->
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="bg-primary text-on-primary font-button-text text-button-text px-6 py-3 rounded-lg hover:bg-surface-deep transition-colors shadow-sm active:scale-95 flex items-center gap-2">
+                <span class="material-symbols-outlined text-sm">send</span>
+                Enviar e indexar
+            </button>
+            <a href="{% url 'interface_no_code:conhecimento' %}" class="bg-surface-container-high text-on-surface font-button-text text-sm px-5 py-3 rounded-lg hover:bg-surface-variant transition-colors">
+                Cancelar
+            </a>
+        </div>
     </form>
 </div>
+
 <script>
-    (function () {
-        var select = document.getElementById('id_escopo');
-        var campo = document.getElementById('campo-agente');
-        function alternar() {
-            campo.style.display = select.value === 'agente' ? '' : 'none';
+(function() {
+    var radios = document.querySelectorAll('input[name="escopo"]');
+    var campoAgente = document.getElementById('campo-agente');
+    var fileInput = document.getElementById('id_arquivo');
+    var fileLabel = document.getElementById('file-label');
+    var dropZone = document.getElementById('drop-zone');
+
+    function alternar() {
+        var selected = document.querySelector('input[name="escopo"]:checked').value;
+        campoAgente.classList.toggle('hidden', selected !== 'agente');
+    }
+
+    radios.forEach(function(r) { r.addEventListener('change', alternar); });
+    alternar();
+
+    fileInput.addEventListener('change', function() {
+        if (fileInput.files.length > 0) {
+            fileLabel.textContent = fileInput.files[0].name;
+            dropZone.classList.add('border-primary', 'bg-primary/5');
+            dropZone.classList.remove('border-border-muted');
         }
-        select.addEventListener('change', alternar);
-        alternar();
-    })();
+    });
+})();
 </script>
 {% endblock %}

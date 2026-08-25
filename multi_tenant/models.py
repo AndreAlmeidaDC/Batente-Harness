@@ -45,6 +45,10 @@ class Tenant(models.Model):
         "Status do plano", max_length=20, choices=PLAN_STATUS, default=ACTIVE
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    llm_cache_enabled = models.BooleanField(
+        "Cache LLM habilitado", default=True,
+        help_text="Habilita cache de respostas LLM para economizar tokens"
+    )
 
     objects = TenantScopedManager()
 

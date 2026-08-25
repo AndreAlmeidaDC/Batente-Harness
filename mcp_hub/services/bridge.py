@@ -1,7 +1,7 @@
 """Bridge MCP via langchain-mcp-adapters.
 
-Conecta a servidores MCP (STDIO local ou SSE remoto), lista as ferramentas
-expostas e as converte em tools LangChain vinculadas ao agente.
+Conecta a servidores MCP (STDIO local, SSE remoto ou Streamable HTTP com OAuth),
+lista as ferramentas expostas e as converte em tools LangChain vinculadas ao agente.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from langchain_core.tools import StructuredTool
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.sse import sse_client
 from mcp.client.stdio import stdio_client
+from mcp.client.streamable_http import streamablehttp_client
 
 logger = logging.getLogger(__name__)
 
@@ -62,11 +63,33 @@ def _parametros_stdio(connector) -> StdioServerParameters:
     return StdioServerParameters(command=connector.command, args=connector.args or [])
 
 
+def _montar_auth_headers(connector) -> dict[str, str]:
+    """Monta headers de autenticacao OAuth para Streamable HTTP."""
+    from mcp_hub.services.credentials import credential_service
+
+    if connector.transport_type != "STREAMABLE_HTTP":
+        return {}
+    return credential_service.obter_auth_headers(connector)
+
+
 @asynccontextmanager
 async def _com_sessao(connector):
-    """Abre uma sessao MCP inicializada (STDIO ou SSE) como context manager."""
+    """Abre uma sessao MCP inicializada (STDIO, SSE ou Streamable HTTP) como context manager."""
     if connector.transport_type == "SSE":
         async with sse_client(connector.endpoint_url) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                yield session
+    elif connector.transport_type == "STREAMABLE_HTTP":
+        from mcp_hub.services.credentials import credential_service
+
+        url = credential_service.resolver_endpoint_url(connector)
+        headers = _montar_auth_headers(connector)
+        async with streamablehttp_client(url, headers=headers) as (
+            read,
+            write,
+            _,
+        ):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 yield session

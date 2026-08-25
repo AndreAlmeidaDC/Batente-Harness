@@ -45,6 +45,11 @@ def painel_custos(request):
         .annotate(total=Sum("custo"))
         .order_by("-total")
     )
+    por_agente = list(
+        custos.values("agent_template__name")
+        .annotate(total=Sum("custo"), tokens=Sum("quantidade"))
+        .order_by("-total")
+    )
 
     por_dia = []
     for dia in range(6, -1, -1):
@@ -64,6 +69,7 @@ def painel_custos(request):
         "custo_mes": custo_mes,
         "por_recurso": por_recurso,
         "por_departamento": por_departamento,
+        "por_agente": por_agente,
         "por_dia": por_dia,
         "max_custo": max_custo,
     }

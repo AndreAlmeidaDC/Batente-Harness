@@ -35,6 +35,7 @@ dependencies = [
     "opentelemetry-instrumentation-django>=0.65b0",
     "opentelemetry-instrumentation-httpx>=0.65b0",
     "opentelemetry-exporter-otlp>=1.44.0",
+    "openinference-instrumentation-beeai>=0.1.0",
     "a2a-sdk>=1.1.2",
     "langgraph-checkpoint-sqlite>=3.1.1",
     "pymupdf>=1.28.2",

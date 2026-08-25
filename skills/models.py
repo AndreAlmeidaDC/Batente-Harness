@@ -217,3 +217,79 @@ class SkillBundle(models.Model):
 
     def __str__(self):
         return f"{self.skill.nome}/{self.caminho}"
+
+
+class CatalogCategory(models.Model):
+    """Categoria do catálogo de agentes."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField("Nome", max_length=100)
+    slug = models.SlugField("Slug", unique=True)
+    descricao = models.TextField("Descrição", blank=True)
+    icone = models.CharField("Ícone", max_length=50, help_text="Nome do ícone Lucide")
+    tenant = models.ForeignKey(
+        "multi_tenant.Tenant",
+        on_delete=models.CASCADE,
+        related_name="catalog_categories",
+        verbose_name="Tenant",
+    )
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Categoria do catálogo"
+        verbose_name_plural = "Categorias do catálogo"
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
+class AgentCatalogEntry(models.Model):
+    """Entrada no catálogo de agentes.
+
+    Representa um template de agente compartilhável
+    com controle de permissão por nível.
+    """
+
+    NIVEIS = (
+        ("public", "Público"),
+        ("enterprise", "Corporativo"),
+        ("department", "Departamento"),
+        ("private", "Privado"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField("Nome", max_length=200)
+    descricao = models.TextField("Descrição")
+    nivel = models.CharField("Nível", max_length=20, choices=NIVEIS, default="enterprise")
+    tags = models.JSONField("Tags", default=list, blank=True)
+    template = models.ForeignKey(
+        "agente_runtime.AgentTemplate",
+        on_delete=models.CASCADE,
+        related_name="catalog_entries",
+        verbose_name="Template",
+    )
+    autor = models.ForeignKey(
+        Employee,
+        on_delete=models.PROTECT,
+        related_name="catalog_entries",
+        verbose_name="Autor",
+    )
+    downloads = models.PositiveIntegerField("Downloads", default=0)
+    rating = models.FloatField("Avaliação", default=0)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+    tenant = models.ForeignKey(
+        "multi_tenant.Tenant",
+        on_delete=models.CASCADE,
+        related_name="catalog_entries",
+        verbose_name="Tenant",
+    )
+
+    class Meta:
+        verbose_name = "Entrada do catálogo"
+        verbose_name_plural = "Entradas do catálogo"
+        ordering = ["-downloads", "-rating"]
+
+    def __str__(self):
+        return f"{self.nome} ({self.get_nivel_display()})"

@@ -1,12 +1,23 @@
 {
   "schema-version": 1,
-  "feature-dir": "_reversa_forward/006-a2a-hub",
-  "feature-id": "006",
-  "short-name": "a2a-hub",
-  "started-at": "2026-08-22T20:00:00Z",
+  "feature-dir": "_reversa_forward/007-plugin-system",
+  "feature-id": "007",
+  "short-name": "plugin-system",
+  "started-at": "2026-08-25T18:00:00Z",
   "current-stage": "requirements",
   "stages-completed": [],
   "paused-features": [
+    {
+      "feature-dir": "_reversa_forward/006-a2a-hub",
+      "feature-id": "006",
+      "short-name": "a2a-hub",
+      "started-at": "2026-08-22T20:00:00Z",
+      "current-stage": "requirements",
+      "stages-completed": [],
+      "paused-at": "2026-08-25T18:00:00Z",
+      "paused-from-stage": "requirements",
+      "reason": "Plugin system é prioridade - A2A será concluído depois"
+    },
     {
       "feature-dir": "_reversa_forward/005-mcp-hub-leigo",
       "feature-id": "005",

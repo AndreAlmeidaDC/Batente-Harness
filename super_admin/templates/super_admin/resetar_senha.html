@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Resetar Senha — Super Admin{% endblock %}
+{% block header_titulo %}Resetar Senha de {{ target_user.username }}{% endblock %}
+{% block conteudo %}
+
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Resetar Senha</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Defina uma nova senha para o super user <strong>{{ target_user.username }}</strong>.</p>
+    </div>
+    <a href="{% url 'super_admin:super_users' %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
+        <span class="material-symbols-outlined text-sm">arrow_back</span>
+        Voltar
+    </a>
+</div>
+
+<!-- Form Card -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] max-w-2xl">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+            <span class="material-symbols-outlined">lock_reset</span>
+        </div>
+        <div>
+            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Nova Senha</h3>
+            <p class="font-label-sm text-label-sm text-on-surface-variant">A senha anterior sera invalidada.</p>
+        </div>
+    </div>
+
+    <form method="post" class="p-6 space-y-6">
+        {% csrf_token %}
+
+        <!-- Nova Senha -->
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Nova Senha</label>
+            <input type="password" name="password" required minlength="8" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Minimo 8 caracteres" />
+        </div>
+
+        <!-- Confirmar Senha -->
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Confirmar Senha</label>
+            <input type="password" name="password2" required minlength="8" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Repita a nova senha" />
+        </div>
+
+        <!-- Submit -->
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="bg-primary text-on-primary font-button-text text-button-text px-6 py-3 rounded-lg hover:bg-surface-deep transition-colors shadow-sm active:scale-95 flex items-center gap-2">
+                <span class="material-symbols-outlined text-sm">lock_reset</span>
+                Resetar Senha
+            </button>
+            <a href="{% url 'super_admin:super_users' %}" class="bg-surface-container-high text-on-surface font-button-text text-sm px-5 py-3 rounded-lg hover:bg-surface-variant transition-colors">
+                Cancelar
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

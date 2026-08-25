@@ -5,7 +5,7 @@
 ## Feature 003: Motor de Agentes
 
 **Status:** Fase 7 em progresso (T046-T090)
-**Testes:** 150/150 passando
+**Testes:** 254/254 passando
 **Migrations:** Todas aplicadas
 
 ### Apps
@@ -18,6 +18,8 @@
 - `skills/` — Skills reutilizaveis, analyzer, creator, bundles
 - `context_pipeline/` — RAG e contexto
 - `memory_rag/` — Memoria e vetores
+- `auditoria/` — Dashboard de auditoria, timeline, grafo, score de conformidade (LGPD + PL 2338)
+- `observabilidade/` — Metricas, compliance (anonimizacao/retencao), evals, classificacao de risco
 
 ### Fase 7 — Melhorias do Sistema
 
@@ -25,7 +27,7 @@
 |--------|-------|--------|
 | 7.1 LLM Providers | T046-T050 | ✅ 13 providers, 51 testes |
 | 7.2 GovernanceLevel | T051-T055 | ✅ FK Employee, 11 testes |
-| 7.3 MCP Presets | T056-T061 | ✅ 27 presets, 7 testes |
+| 7.3 MCP Presets | T056-T061 | ✅ 42 presets (incl. 3 verticais BR), 11 testes |
 | 7.4 Tools REST | T062-T067 | ✅ CRUD + teste, 7 testes |
 | 7.5 Wizard Agente | T068-T073 | ✅ 4 etapas, 6 testes |
 | 7.6 Skills Invisiveis | T074-T079 | ✅ Wizard creator, 6 testes |
@@ -46,6 +48,9 @@
 # Migrations
 & ".venv\Scripts\python.exe" manage.py makemigrations
 & ".venv\Scripts\python.exe" manage.py migrate
+
+# Conformidade LGPD + PL 2338 (agendar diariamente)
+& ".venv\Scripts\python.exe" manage.py compliance_run
 
 # Runserver
 & ".venv\Scripts\python.exe" manage.py runserver 127.0.0.1:8000

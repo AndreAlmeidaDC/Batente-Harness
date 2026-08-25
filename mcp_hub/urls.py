@@ -12,6 +12,7 @@ urlpatterns = [
     path("<uuid:mcp_id>/editar/", views.mcp_form, name="mcp_editar"),
     path("<uuid:connector_id>/", views.mcp_detalhe, name="mcp_detalhe"),
     path("<uuid:connector_id>/toggle/", views.mcp_toggle, name="mcp_toggle"),
+    path("<uuid:connector_id>/desinstalar/", views.mcp_desinstalar, name="mcp_desinstalar"),
     path("<uuid:connector_id>/testar/", views.mcp_testar_conexao, name="mcp_testar"),
     path("<uuid:connector_id>/rotacionar/", views.mcp_rotacionar_credencial, name="mcp_rotacionar"),
     path("presets/<uuid:preset_id>/instalar/", views.mcp_instalar_preset, name="mcp_instalar_preset"),

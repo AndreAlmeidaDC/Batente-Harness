@@ -19,12 +19,50 @@ from mcp_hub.services.credentials import credential_service
 logger = logging.getLogger(__name__)
 
 PRESETS_POPULARES = [
-    "Gmail", "Outlook", "Google Sheets", "Google Docs",
-    "Notion", "Slack", "Asaas", "HubSpot",
+    "Google Gmail (Oficial)", "Google Drive (Oficial)", "Google Docs (Oficial)",
+    "Google Sheets (Oficial)", "Google Slides (Oficial)", "Google Calendar (Oficial)",
+    "Google Chat (Oficial)", "Google People (Oficial)",
+    "Microsoft 365 Mail (Oficial)", "Microsoft 365 Calendar (Oficial)",
+    "Microsoft 365 User (Oficial)", "Microsoft 365 Copilot Chat (Oficial)",
+    "Microsoft Admin Center (Oficial)", "Azure MCP (Oficial)", "Azure DevOps (Oficial)",
+    "Outlook", "Notion", "Slack", "Asaas", "HubSpot",
     "Telegram", "WhatsApp (Evolution API)",
     "Brave Search", "Tavily",
     "GitHub", "Jira", "Stripe", "Linear",
 ]
+
+SEGMENTOS = {
+    "escritorio": "Escritorio",
+    "financeiro": "Financeiro",
+    "crm": "CRM",
+    "marketing": "Marketing",
+    "gestao": "Gestao",
+    "busca": "Busca",
+    "codigo": "Codigo",
+    "infra": "Infra",
+    "dados": "Dados",
+    "monitor": "Monitor",
+    "fiscal": "Fiscal",
+    "juridico": "Juridico",
+    "agro": "Agro",
+}
+
+_CATEGORIA_PARA_SEGMENTO = {
+    "email": "escritorio",
+    "docs": "escritorio",
+    "financeiro": "financeiro",
+    "crm": "crm",
+    "messaging": "marketing",
+    "gestao": "gestao",
+    "busca": "busca",
+    "code": "codigo",
+    "infra": "infra",
+    "dados": "dados",
+    "monitor": "monitor",
+    "fiscal": "fiscal",
+    "juridico": "juridico",
+    "agro": "agro",
+}
 
 
 def _identificar_preset_copilot(mensagem, presets_disponiveis):
@@ -61,11 +99,25 @@ def _identificar_preset_copilot(mensagem, presets_disponiveis):
     return None
 
 
+def _construir_q_busca(busca):
+    """Converte busca em texto livre em Q object OR por palavra."""
+    palavras = [w.strip() for w in busca.split() if len(w.strip()) >= 2]
+    if not palavras:
+        return Q(pk__in=[])
+    q = Q()
+    for palavra in palavras:
+        q |= Q(nome__icontains=palavra)
+        q |= Q(descricao__icontains=palavra)
+        q |= Q(categoria__icontains=palavra)
+    return q
+
+
 @requerir_supervisor
 def mcp_lista(request):
     """Lista de servidores MCP do departamento + presets disponiveis."""
     depto = departamento_do(request)
     busca = request.GET.get("q", "").strip()
+    segmento_filter = request.GET.get("segmento", "").strip()
     page_num = request.GET.get("page", 1)
 
     servidores = McpServerConnector.objects.filter(department=depto)
@@ -87,17 +139,16 @@ def mcp_lista(request):
                 )
             presets = presets.filter(id=copilot_result["preset_id"])
         else:
-            presets = presets.filter(
-                Q(nome__icontains=busca)
-                | Q(descricao__icontains=busca)
-                | Q(categoria__icontains=busca)
-            )
+            presets = presets.filter(_construir_q_busca(busca))
     elif busca:
-        presets = presets.filter(
-            Q(nome__icontains=busca)
-            | Q(descricao__icontains=busca)
-            | Q(categoria__icontains=busca)
-        )
+        presets = presets.filter(_construir_q_busca(busca))
+
+    if segmento_filter and segmento_filter in SEGMENTOS:
+        categorias_segmento = [
+            cat for cat, seg in _CATEGORIA_PARA_SEGMENTO.items()
+            if seg == segmento_filter
+        ]
+        presets = presets.filter(categoria__in=categorias_segmento)
 
     instalados = set(
         McpServerConnector.objects.filter(
@@ -105,36 +156,33 @@ def mcp_lista(request):
         ).values_list("name", flat=True)
     )
 
-    presets_populares = presets.filter(nome__in=PRESETS_POPULARES)
-    presets_resto = presets.exclude(nome__in=PRESETS_POPULARES)
+    presets_com_segmento = []
+    for preset in presets:
+        seg_key = _CATEGORIA_PARA_SEGMENTO.get(preset.categoria, "outros")
+        seg_label = SEGMENTOS.get(seg_key, seg_key.title())
+        presets_com_segmento.append({
+            "preset": preset,
+            "segmento_key": seg_key,
+            "segmento_label": seg_label,
+            "instalado": preset.nome in instalados,
+        })
 
-    cat_populares = {}
-    for preset in presets_populares:
-        cat = preset.get_categoria_display()
-        cat_populares.setdefault(cat, []).append(preset)
-
-    paginator = Paginator(list(presets_resto), 12)
+    paginator = Paginator(presets_com_segmento, 16)
     page_obj = paginator.get_page(page_num)
-
-    por_categoria_pag = {}
-    for preset in page_obj:
-        cat = preset.get_categoria_display()
-        por_categoria_pag.setdefault(cat, []).append(preset)
 
     return render(
         request,
         "mcp_hub/mcp_lista.html",
         {
             "servidores": servidores,
-            "cat_populares": cat_populares,
-            "por_categoria": por_categoria_pag,
+            "itens": page_obj,
             "instalados": instalados,
             "departamento": depto,
             "busca": busca,
-            "page_obj": page_obj,
-            "total_populares": presets_populares.count(),
-            "total_resto": presets_resto.count(),
+            "segmentos": SEGMENTOS,
+            "segmento_atual": segmento_filter,
             "copilot_result": copilot_result,
+            "total": presets.count(),
         },
     )
 
@@ -267,7 +315,22 @@ def mcp_ativar_preset(request, preset_id):
                 else:
                     user_config[campo["name"]] = valor
 
-        main_vault_ref = vault_refs.get("api_key", "")
+        # Para presets OAuth (STREAMABLE_HTTP), armazena vault ref composto JSON
+        # Para presets com API key simples, armazena um unico vault ref
+        if preset.transport_type == "STREAMABLE_HTTP" and vault_refs:
+            main_vault_ref = credential_service.salvar_oauth_credentials(
+                tenant_id=str(depto.tenant_id),
+                preset_nome=preset.nome,
+                client_id=form.cleaned_data.get("client_id", ""),
+                client_secret=form.cleaned_data.get("client_secret", ""),
+                access_token=form.cleaned_data.get("access_token", ""),
+                refresh_token=form.cleaned_data.get("refresh_token", ""),
+            )
+        elif preset.transport_type == "STREAMABLE_HTTP" and not vault_refs:
+            # M365: tenant_id e text field, salvar como user_config
+            main_vault_ref = ""
+        else:
+            main_vault_ref = vault_refs.get("api_key", "")
 
         connector = McpServerConnector.objects.create(
             tenant=depto.tenant,
@@ -318,9 +381,18 @@ def mcp_detalhe(request, connector_id):
 
     credenciais_mascaradas = {}
     if connector.api_key_vault_ref:
-        credenciais_mascaradas["api_key"] = credential_service.mascarar_credencial(
-            connector.api_key_vault_ref
-        )
+        if connector.transport_type == "STREAMABLE_HTTP":
+            # OAuth: mostrar campos individuais mascarados
+            oauth_creds = credential_service.obter_oauth_credentials(connector.api_key_vault_ref)
+            for campo_nome, valor in oauth_creds.items():
+                if valor:
+                    credenciais_mascaradas[campo_nome] = (
+                        f"{valor[:4]}...{valor[-4:]}" if len(valor) > 8 else "***"
+                    )
+        else:
+            credenciais_mascaradas["api_key"] = credential_service.mascarar_credencial(
+                connector.api_key_vault_ref
+            )
 
     return render(
         request,
@@ -348,6 +420,23 @@ def mcp_toggle(request, connector_id):
         metodo="toggle", message_text=estado,
     )
     messages.success(request, f"MCP '{connector.name}' {estado}.")
+    return redirect("mcp_hub:mcp_lista")
+
+
+@require_POST
+@requerir_supervisor
+def mcp_desinstalar(request, connector_id):
+    """Remove um MCP do departamento (volta para a biblioteca)."""
+    depto = departamento_do(request)
+    connector = get_object_or_404(McpServerConnector, pk=connector_id, department=depto)
+    nome = connector.name
+    emp = employee_atual(request)
+    McpActivationLog.objects.create(
+        employee=emp, preset=connector.preset_origin, connector_id=connector.id,
+        metodo="desinstalar", message_text=f"Desinstalado do departamento {depto.name}",
+    )
+    connector.delete()
+    messages.success(request, f"MCP '{nome}' removido do departamento.")
     return redirect("mcp_hub:mcp_lista")
 
 

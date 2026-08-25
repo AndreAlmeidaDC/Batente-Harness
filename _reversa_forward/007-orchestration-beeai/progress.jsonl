@@ -1,0 +1,25 @@
+{"action": "T027", "status": "DONE", "timestamp": "2026-08-24T15:00:00Z", "notes": "Fase 9: metricas_agente + metricas_modelo no view de auditoria, template KPI cards + breakdown"}
+{"action": "T028", "status": "DONE", "timestamp": "2026-08-24T15:30:00Z", "notes": "Fase 6: API listar_conhecimento + upload_conhecimento, wizard com escopo selector + upload modal"}
+{"action": "T029", "status": "DONE", "timestamp": "2026-08-24T16:00:00Z", "notes": "Fase 3: App auditoria/ criada — dashboard, relatorio_custos, exportar CSV/JSON, 4 testes"}
+{"action": "T030", "status": "DONE", "timestamp": "2026-08-24T16:30:00Z", "notes": "Fase 4: Super Admin portal — super_admin_portal view + template com stats de tenants"}
+{"action": "T031", "status": "DONE", "timestamp": "2026-08-24T17:00:00Z", "notes": "Fase 10: Painel de Orquestracao — painel_orquestracao view + template com workflow visual"}
+{"action": "T032", "status": "DONE", "timestamp": "2026-08-24T17:30:00Z", "notes": "Fase 11: Onboarding checklist — template tag onboarding_checklist + componente visual na home"}
+{"action": "T033", "status": "DONE", "timestamp": "2026-08-24T18:00:00Z", "notes": "Fase 12: Sidebar fix — Auditoria movida para is_tenant_admin, Orquestracao como menu independente, Painel com consumo por agente"}
+{"action": "T034", "status": "DONE", "timestamp": "2026-08-24T18:15:00Z", "notes": "Fase 12: App super_admin criada — portal, tenant CRUD, super user management, 7 testes, 189 total"}
+{"action": "T035", "status": "DONE", "timestamp": "2026-08-24T18:30:00Z", "notes": "Fase 12: Templates conocimento redesign — 3 layers Empresa/Departamento/Agente, X-RAY overlay, filtros JS"}
+{"action": "T036", "status": "IN_PROGRESS", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Model SessionIO — input/output por turno, metadata JSON, migration auditoria.0001"}
+{"action": "T037", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Popular SessionIO — integrar com graph_engine.py e roteador_llm.py"}
+{"action": "T038", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Dashboard auditoria reescrito — KPIs, ultimas sessoes com I/O, alertas seguranca, gates, consumo agente"}
+{"action": "T039", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Timeline vertical de sessao — linha do tempo por turno com tipo, raciocinio, resultado, custo"}
+{"action": "T040", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Visao em grafo — vis.js network com nos coloridos por tipo de evento"}
+{"action": "T041", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Filtros globais — agente, departamento, periodo, status"}
+{"action": "T042", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Score de conformidade — LGPD (anonimizacao+retencao) + PL2338 (risco+explicabilidade+supervisao) + precisao"}
+{"action": "T043", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Integrar tools/MCP/skills/A2A — ToolCallLog, McpActivationLog, A2aDelegationLog, SkillAuditEvent na timeline"}
+{"action": "T044", "status": "PENDING", "timestamp": "2026-08-24T19:00:00Z", "notes": "Fase 13: Testes — tests para dashboard, timeline, grafo, filtros, score"}
+{"action": "T042", "status": "DONE", "timestamp": "2026-08-25T12:00:00Z", "notes": "Fase 13: Score de conformidade reescrito com metricas corretas — bugs de assinatura corrigidos (anonymizar_logs dias, classificar_risco_tenant), regra nao-se-aplica=conforme"}
+{"action": "T043", "status": "DONE", "timestamp": "2026-08-25T12:00:00Z", "notes": "Fase 13: Integracao no dashboard — ToolCallLog, McpActivationLog, A2aDelegationLog, SkillAuditEvent + filtros globais"}
+{"action": "T044", "status": "DONE", "timestamp": "2026-08-25T12:00:00Z", "notes": "Fase 13: 18 testes auditoria (8 views + 10 conformidade) — cenario conforme atinge score 100"}
+{"action": "T045", "status": "DONE", "timestamp": "2026-08-25T12:00:00Z", "notes": "Fase 13: SessionIO populado em react_loop (input/intermediate/gate/output) — explicabilidade PL 2338 funcional"}
+{"action": "T046", "status": "DONE", "timestamp": "2026-08-25T12:00:00Z", "notes": "Fase 13: AgentTemplate.nivel_risco + classificado_em (migration 0014) — classificacao de risco persistida e auditavel"}
+{"action": "T047", "status": "DONE", "timestamp": "2026-08-25T12:00:00Z", "notes": "Fase 13: Verificacao no grafo via gates_config[verificacao] — VerificationResult gerado no _persistir"}
+{"action": "T048", "status": "DONE", "timestamp": "2026-08-25T12:00:00Z", "notes": "Fase 13: management command compliance_run (anonimizacao + retencao + classificacao) para agendamento diario"}

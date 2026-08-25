@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block titulo %}Plugins{% endblock %}
+{% block header_titulo %}Plugins{% endblock %}
+{% block conteudo %}
+
+<style>
+    .plugin-search:focus { box-shadow: 0 0 0 2px var(--color-primary); }
+    .plugin-card { transition: all 0.2s ease; }
+    .plugin-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(15,23,42,0.08); }
+    .plugin-chip { transition: all 0.15s ease; cursor: pointer; }
+    .plugin-chip:hover { background: var(--color-primary-container); }
+    .plugin-chip.active { background: var(--color-primary); color: var(--color-on-primary); }
+    .tag-skills { background: #dbeafe; color: #1e40af; }
+    .tag-hooks { background: #dcfce7; color: #166534; }
+    .tag-mcp { background: #f3e8ff; color: #7c3aed; }
+    .tag-tools { background: #ffedd5; color: #c2410c; }
+    .tag-all { background: #f1f5f9; color: #475569; }
+</style>
+
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Plugins</h2>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie plugins do Claude Code. {{ plugins.count }} plugin(s) instalado(s).</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="https://claude.com/plugins" target="_blank" class="border border-border-muted text-on-surface px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-variant/10 transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-base">store</span> Marketplace
+            </a>
+            <button onclick="document.getElementById('install-modal').classList.remove('hidden')" class="bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-base">add</span> Instalar Plugin
+            </button>
+        </div>
+    </div>
+
+    <!-- Barra de Busca -->
+    <form method="get" class="relative">
+        <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
+        <input type="text" name="q" value="{{ busca }}" placeholder="Buscar plugins por nome, autor ou descricao..."
+               class="plugin-search w-full pl-12 pr-4 py-3.5 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface text-sm focus:outline-none focus:border-primary transition-all">
+        {% if busca %}
+        <a href="{% url 'plugin:plugin_list' %}" class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-xl">close</span>
+        </a>
+        {% endif %}
+    </form>
+
+    <!-- Plugins Instalados -->
+    <div>
+        <div class="flex items-center gap-2 mb-4">
+            <span class="material-symbols-outlined text-base text-primary">check_circle</span>
+            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Instalados</h3>
+            <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">{{ plugins.count }}</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {% for plugin in plugins %}
+            <div class="plugin-card bg-surface-container-lowest border border-border-muted rounded-xl p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="w-10 h-10 rounded-lg bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
+                            <span class="material-symbols-outlined">extension</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if plugin.status == 'ACTIVE' %}bg-success-vibrant/10 text-success-vibrant{% elif plugin.status == 'INSTALLED' %}bg-primary/10 text-primary{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                            {% if plugin.status == 'ACTIVE' %}Ativo{% elif plugin.status == 'INSTALLED' %}Instalado{% else %}Inativo{% endif %}
+                        </span>
+                    </div>
+                    <h4 class="font-bold text-on-surface text-base mb-1">{{ plugin.display_name|default:plugin.name }}</h4>
+                    <p class="text-xs text-on-surface-variant mb-2">{{ plugin.author|default:"Autor desconhecido" }}</p>
+                    <p class="text-xs text-on-surface-variant line-clamp-2">{{ plugin.description|default:"Sem descricao" }}</p>
+                    <div class="flex items-center gap-2 mt-3 text-[11px] font-semibold text-on-primary-container">
+                        <span class="px-2 py-0.5 rounded bg-surface-container-high">v{{ plugin.version }}</span>
+                        {% if plugin.homepage %}
+                        <a href="{{ plugin.homepage }}" target="_blank" class="px-2 py-0.5 rounded bg-surface-container-high hover:bg-primary/10 transition-colors flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[10px]">link</span> Homepage
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-border-muted mt-3 flex justify-between items-center">
+                    <a href="{% url 'plugin:plugin_detail' plugin.pk %}" class="text-xs font-semibold text-primary hover:underline">Detalhes</a>
+                    <div class="flex items-center gap-2">
+                        {% if plugin.status == 'INSTALLED' %}
+                        <form method="post" action="{% url 'plugin:plugin_activate' plugin.pk %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="text-xs font-semibold text-success-vibrant hover:underline">Ativar</button>
+                        </form>
+                        {% elif plugin.status == 'ACTIVE' %}
+                        <form method="post" action="{% url 'plugin:plugin_deactivate' plugin.pk %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="text-xs font-semibold text-warning-amber hover:underline">Desativar</button>
+                        </form>
+                        {% endif %}
+                        <form method="post" action="{% url 'plugin:plugin_uninstall' plugin.pk %}" onsubmit="return confirm('Tem certeza que deseja desinstalar este plugin?')">
+                            {% csrf_token %}
+                            <button class="text-xs font-semibold text-danger-bold hover:underline" type="submit">Desinstalar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-full bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
+                <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2">inventory_2</span>
+                <h3 class="text-base font-bold text-on-surface mb-1">Nenhum plugin instalado</h3>
+                <p class="text-xs text-on-surface-variant">Instale um plugin do Claude Code Marketplace ou use o botao acima.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Filtros de Tipo -->
+    {% if not busca %}
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'plugin:plugin_list' %}" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted {% if not tipo_atual %}active{% else %}bg-surface-container-high text-on-surface{% endif %}">Todos</a>
+        <a href="{% url 'plugin:plugin_list' %}?tipo=skills" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-skills {% if tipo_atual == 'skills' %}ring-2 ring-primary{% endif %}">Skills</a>
+        <a href="{% url 'plugin:plugin_list' %}?tipo=hooks" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-hooks {% if tipo_atual == 'hooks' %}ring-2 ring-primary{% endif %}">Hooks</a>
+        <a href="{% url 'plugin:plugin_list' %}?tipo=mcp" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-mcp {% if tipo_atual == 'mcp' %}ring-2 ring-primary{% endif %}">MCP Servers</a>
+        <a href="{% url 'plugin:plugin_list' %}?tipo=tools" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-tools {% if tipo_atual == 'tools' %}ring-2 ring-primary{% endif %}">Tools</a>
+    </div>
+    {% endif %}
+
+    <!-- Componentes Descobertos -->
+    {% if componentes_descobertos %}
+    <div>
+        <div class="flex items-center gap-2 mb-4">
+            <span class="material-symbols-outlined text-base text-on-surface-variant">discover</span>
+            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Componentes Descobertos</h3>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {% for comp in componentes_descobertos %}
+            <div class="plugin-card bg-surface-container-lowest border border-border-muted rounded-xl p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-2xl">{% if comp.component_type == 'SKILL' %}🧠{% elif comp.component_type == 'HOOK' %}🪝{% elif comp.component_type == 'MCP_SERVER' %}🔌{% else %}🛠️{% endif %}</span>
+                        <span class="tag-{{ comp.component_type|lower }} px-2 py-0.5 rounded-full text-[10px] font-bold">{{ comp.get_component_type_display }}</span>
+                    </div>
+                    <h4 class="font-bold text-on-surface text-sm mb-1">{{ comp.name }}</h4>
+                    <p class="text-xs text-on-surface-variant mb-3 line-clamp-2">{{ comp.description|default:"Sem descricao" }}</p>
+                </div>
+                <div class="pt-3 mt-3 border-t border-border-muted">
+                    <span class="block w-full py-2 text-center text-xs font-bold text-on-surface-variant flex items-center justify-center gap-1">
+                        <span class="material-symbols-outlined text-sm">check_circle</span> Instalado com {{ comp.plugin.display_name|default:comp.plugin.name }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- Modal de Instalacao -->
+<div id="install-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 w-full max-w-lg mx-4">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-on-surface text-lg">Instalar Plugin</h3>
+            <button onclick="document.getElementById('install-modal').classList.add('hidden')" class="text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form method="post" action="{% url 'plugin:plugin_install' %}">
+            {% csrf_token %}
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant mb-1">Diretorio do Plugin</label>
+                    <input type="text" name="plugin_dir" class="w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface-container-high text-on-surface text-sm focus:outline-none focus:border-primary" placeholder="code-review@claude-plugins-official ou /caminho/para/o/plugin" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant mb-1">Fonte</label>
+                    <select name="source" class="w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface-container-high text-on-surface text-sm focus:outline-none focus:border-primary">
+                        <option value="claude_code">Claude Code</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button type="button" onclick="document.getElementById('install-modal').classList.add('hidden')" class="flex-1 px-4 py-2.5 rounded-lg border border-border-muted text-on-surface text-sm font-semibold hover:bg-surface-variant/10 transition-colors">
+                    Cancelar
+                </button>
+                <button type="submit" class="flex-1 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-surface-deep transition-colors">
+                    Instalar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

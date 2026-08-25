@@ -81,3 +81,50 @@ class TestMcpServerConnectorModel:
 
     def test_health_status_default(self, connector):
         assert connector.health_status == "unknown"
+
+
+class TestStreamableHttpTransport:
+    """Testes para o novo transport type STREAMABLE_HTTP."""
+
+    def test_preset_streamable_http(self, db):
+        preset = McpPreset.objects.create(
+            nome="Google Sheets (Oficial)",
+            descricao="Planilhas Google via MCP oficial",
+            categoria="docs",
+            transport_type="STREAMABLE_HTTP",
+            endpoint_url="https://sheetsmcp.googleapis.com/mcp/v1",
+            requires_api_key=False,
+            config_fields=[
+                {"name": "client_id", "label": "OAuth Client ID", "type": "text", "required": True},
+                {"name": "client_secret", "label": "OAuth Client Secret", "type": "password", "required": True},
+                {"name": "access_token", "label": "Access Token", "type": "password", "required": True},
+            ],
+        )
+        assert preset.transport_type == "STREAMABLE_HTTP"
+        assert preset.endpoint_url == "https://sheetsmcp.googleapis.com/mcp/v1"
+        assert preset.requires_api_key is False
+        assert len(preset.config_fields) == 3
+
+    def test_connector_streamable_http(self, tenant, department):
+        connector = McpServerConnector.objects.create(
+            tenant=tenant,
+            department=department,
+            name="Google Sheets (Oficial)",
+            transport_type="STREAMABLE_HTTP",
+            endpoint_url="https://sheetsmcp.googleapis.com/mcp/v1",
+            is_active=True,
+        )
+        assert connector.transport_type == "STREAMABLE_HTTP"
+        assert connector.endpoint_url == "https://sheetsmcp.googleapis.com/mcp/v1"
+
+    def test_streamable_http_max_length(self, db):
+        """STREAMABLE_HTTP (15 chars) deve caber no max_length=20."""
+        preset = McpPreset.objects.create(
+            nome="Test SH",
+            descricao="d",
+            categoria="outros",
+            transport_type="STREAMABLE_HTTP",
+        )
+        assert preset.transport_type == "STREAMABLE_HTTP"
+        preset.refresh_from_db()
+        assert preset.transport_type == "STREAMABLE_HTTP"

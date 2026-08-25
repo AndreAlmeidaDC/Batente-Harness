@@ -3,13 +3,46 @@
 Encapsula o Vault existente (billing_byok.services.vault) para gerenciar
 credenciais MCP de forma segura. Cada credencial e armazenada como um
 segredo no Vault, com referencia no campo api_key_vault_ref do connector.
+
+Suporta dois modos:
+- API key simples (STDIO/SSE): um unico vault ref
+- OAuth 2.0 (STREAMABLE_HTTP): vault ref composto com JSON dos campos OAuth
 """
 
-import logging
+from __future__ import annotations
 
-from billing_byok.services.vault import obter_adaptador_vault
+import json
+import logging
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+import httpx
+
+from billing_byok.services.vault import VaultRefInvalida, obter_adaptador_vault
 
 logger = logging.getLogger(__name__)
+
+GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
+MICROSOFT_TOKEN_ENDPOINT = "https://login.microsoftonline.com/{tenant_id}/oauth2/v2.0/token"
+
+
+def _parse_vault_refs(compound_ref: str) -> dict[str, str]:
+    """Parse vault ref composto JSON em dict de refs individuais."""
+    if not compound_ref:
+        return {}
+    try:
+        data = json.loads(compound_ref)
+        if isinstance(data, dict):
+            return data
+    except (json.JSONDecodeError, TypeError):
+        pass
+    return {}
+
+
+def _build_vault_refs(refs: dict[str, str]) -> str:
+    """Serializa dict de vault refs em JSON string."""
+    return json.dumps(refs)
 
 
 class McpCredentialService:
@@ -39,6 +72,264 @@ class McpCredentialService:
         vault.revoke_secret(vault_ref)
         logger.info("Credencial revogada: ref=%s", vault_ref)
 
+    # ── OAuth 2.0 helpers ──────────────────────────────────────────────
+
+    def salvar_oauth_credentials(
+        self,
+        tenant_id: str,
+        preset_nome: str,
+        client_id: str,
+        client_secret: str,
+        access_token: str,
+        refresh_token: str = "",
+        token_expiry: float = 0.0,
+    ) -> str:
+        """Salva 4-5 campos OAuth no Vault e retorna ref composta JSON.
+
+        O campo api_key_vault_ref do connector armazena:
+        {"client_id":"vault:ref", "client_secret":"vault:ref",
+         "access_token":"vault:ref", "refresh_token":"vault:ref",
+         "token_expiry":"vault:ref"}
+        """
+        refs: dict[str, str] = {}
+        fields = {
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+        }
+        for name, value in fields.items():
+            if value:
+                refs[name] = self.salvar_credencial(tenant_id, preset_nome, name, value)
+
+        # token_expiry como string ISO
+        if token_expiry > 0:
+            expiry_str = datetime.fromtimestamp(token_expiry, tz=timezone.utc).isoformat()
+            refs["token_expiry"] = self.salvar_credencial(tenant_id, preset_nome, "token_expiry", expiry_str)
+
+        compound = _build_vault_refs(refs)
+        logger.info(
+            "OAuth credentials salvas: tenant=%s preset=%s campos=%s",
+            tenant_id, preset_nome, list(refs.keys()),
+        )
+        return compound
+
+    def obter_oauth_credentials(self, compound_ref: str) -> dict[str, str]:
+        """Recupera campos OAuth do vault ref composto."""
+        refs = _parse_vault_refs(compound_ref)
+        if not refs:
+            return {}
+        result: dict[str, str] = {}
+        for name, vref in refs.items():
+            try:
+                result[name] = self.obter_credencial(vref)
+            except (VaultRefInvalida, Exception) as exc:
+                logger.warning("Falha ao obter campo OAuth %s: %s", name, exc)
+                result[name] = ""
+        return result
+
+    def _token_expiry_epoch(self, compound_ref: str) -> float:
+        """Retorna token_expiry como epoch float, ou 0 se ausente."""
+        creds = self.obter_oauth_credentials(compound_ref)
+        expiry_str = creds.get("token_expiry", "")
+        if not expiry_str:
+            return 0.0
+        try:
+            dt = datetime.fromisoformat(expiry_str)
+            return dt.timestamp()
+        except (ValueError, TypeError):
+            return 0.0
+
+    def _refresh_google_token(self, compound_ref: str) -> str | None:
+        """Usa refresh_token para obter novo access_token do Google.
+
+        Retorna novo access_token ou None se falhar.
+        """
+        creds = self.obter_oauth_credentials(compound_ref)
+        client_id = creds.get("client_id", "")
+        client_secret = creds.get("client_secret", "")
+        refresh_token = creds.get("refresh_token", "")
+
+        if not all([client_id, client_secret, refresh_token]):
+            logger.warning("Google refresh impossivel: campos incompletos")
+            return None
+
+        try:
+            resp = httpx.post(
+                GOOGLE_TOKEN_ENDPOINT,
+                data={
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "refresh_token": refresh_token,
+                    "grant_type": "refresh_token",
+                },
+                timeout=15.0,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            new_access_token = data.get("access_token", "")
+            expires_in = data.get("expires_in", 3600)
+
+            if not new_access_token:
+                logger.warning("Google refresh retornou access_token vazio")
+                return None
+
+            self._salvar_novo_token(compound_ref, new_access_token, expires_in)
+            logger.info("Google token refreshed: expira em %ds", expires_in)
+            return new_access_token
+
+        except httpx.HTTPStatusError as exc:
+            logger.error("Google refresh falhou HTTP %s: %s", exc.response.status_code, exc.response.text[:200])
+            return None
+        except Exception as exc:
+            logger.error("Google refresh falhou: %s", exc)
+            return None
+
+    def _refresh_microsoft_token(self, compound_ref: str) -> str | None:
+        """Usa refresh_token para obter novo access_token do Microsoft Entra ID.
+
+        Retorna novo access_token ou None se falhar.
+        """
+        creds = self.obter_oauth_credentials(compound_ref)
+        tenant_id = creds.get("tenant_id", "")
+        client_id = creds.get("client_id", "")
+        client_secret = creds.get("client_secret", "")
+        refresh_token = creds.get("refresh_token", "")
+
+        if not all([tenant_id, client_id, client_secret, refresh_token]):
+            logger.warning("Microsoft refresh impossivel: campos incompletos")
+            return None
+
+        token_url = MICROSOFT_TOKEN_ENDPOINT.format(tenant_id=tenant_id)
+
+        try:
+            resp = httpx.post(
+                token_url,
+                data={
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "refresh_token": refresh_token,
+                    "grant_type": "refresh_token",
+                    "scope": "https://graph.microsoft.com/.default",
+                },
+                timeout=15.0,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            new_access_token = data.get("access_token", "")
+            expires_in = data.get("expires_in", 3600)
+
+            if not new_access_token:
+                logger.warning("Microsoft refresh retornou access_token vazio")
+                return None
+
+            self._salvar_novo_token(compound_ref, new_access_token, expires_in)
+            logger.info("Microsoft token refreshed: expira em %ds", expires_in)
+            return new_access_token
+
+        except httpx.HTTPStatusError as exc:
+            logger.error("Microsoft refresh falhou HTTP %s: %s", exc.response.status_code, exc.response.text[:200])
+            return None
+        except Exception as exc:
+            logger.error("Microsoft refresh falhou: %s", exc)
+            return None
+
+    def _salvar_novo_token(self, compound_ref: str, new_access_token: str, expires_in: int) -> None:
+        """Salva novo access_token e atualiza expiry no Vault."""
+        refs = _parse_vault_refs(compound_ref)
+        vault = obter_adaptador_vault()
+
+        if "access_token" in refs:
+            vault.rotate_secret(refs["access_token"], new_access_token)
+        else:
+            refs["access_token"] = self.salvar_credencial(
+                _extract_tenant(compound_ref), "oauth", "access_token", new_access_token
+            )
+
+        new_expiry = time.time() + expires_in
+        expiry_str = datetime.fromtimestamp(new_expiry, tz=timezone.utc).isoformat()
+        if "token_expiry" in refs:
+            vault.rotate_secret(refs["token_expiry"], expiry_str)
+        else:
+            refs["token_expiry"] = self.salvar_credencial(
+                _extract_tenant(compound_ref), "oauth", "token_expiry", expiry_str
+            )
+
+    def _detect_provider(self, compound_ref: str) -> str:
+        """Detecta o provider OAuth (google, microsoft ou unknown)."""
+        creds = self.obter_oauth_credentials(compound_ref)
+        if "tenant_id" in creds:
+            return "microsoft"
+        if "client_id" in creds:
+            # Se client_id contém .apps.googleusercontent.com, e Google
+            client_id = creds.get("client_id", "")
+            if "googleusercontent.com" in client_id:
+                return "google"
+        # Se tem refresh_token e tenant_id, e Microsoft
+        if creds.get("tenant_id"):
+            return "microsoft"
+        return "google"
+
+    def obter_access_token(self, compound_ref: str) -> str:
+        """Retorna access_token valido, fazendo refresh se necessario.
+
+        Se o token esta expirado (ou expira em <60s), tenta refresh.
+        Detecta automaticamente o provider (Google ou Microsoft).
+        """
+        creds = self.obter_oauth_credentials(compound_ref)
+        access_token = creds.get("access_token", "")
+        if not access_token:
+            return ""
+
+        expiry = self._token_expiry_epoch(compound_ref)
+        agora = time.time()
+
+        # Refresh se expirado ou expira em menos de 60 segundos
+        if expiry > 0 and (expiry - agora) < 60:
+            provider = self._detect_provider(compound_ref)
+            logger.info("Token expirando, fazendo refresh (provider=%s)...", provider)
+            if provider == "microsoft":
+                refreshed = self._refresh_microsoft_token(compound_ref)
+            else:
+                refreshed = self._refresh_google_token(compound_ref)
+            if refreshed:
+                return refreshed
+            logger.warning("Refresh falhou, usando token existente")
+
+        return access_token
+
+    def obter_auth_headers(self, connector) -> dict[str, str]:
+        """Retorna headers de autenticacao para Streamable HTTP.
+
+        Para connectors STREAMABLE_HTTP, retorna {"Authorization": "Bearer <token>"}.
+        Para outros transportes, retorna dict vazio (auth via env var).
+        """
+        if connector.transport_type != "STREAMABLE_HTTP":
+            return {}
+        if not connector.api_key_vault_ref:
+            return {}
+
+        token = self.obter_access_token(connector.api_key_vault_ref)
+        if not token:
+            return {}
+        return {"Authorization": f"Bearer {token}"}
+
+    def resolver_endpoint_url(self, connector) -> str:
+        """Resolve placeholders na endpoint_url (ex: {tenant_id}).
+
+        Para M365, substitui {tenant_id} pelo valor real do vault.
+        """
+        url = connector.endpoint_url or ""
+        if "{tenant_id}" not in url:
+            return url
+        creds = self.obter_oauth_credentials(connector.api_key_vault_ref)
+        tenant_id = creds.get("tenant_id", "")
+        if tenant_id:
+            return url.replace("{tenant_id}", tenant_id)
+        return url
+
+    # ── Metodos existentes (STDIO/SSE) ────────────────────────────────
+
     def injetar_env_vars(self, connector) -> dict[str, str]:
         """Injeta variaveis de ambiente para a sessao MCP.
 
@@ -66,6 +357,15 @@ class McpCredentialService:
             return f"{valor[:4]}...{valor[-4:]}"
         except Exception:  # noqa: BLE001
             return "***"
+
+
+def _extract_tenant(compound_ref: str) -> str:
+    """Extrai tenant_id de um vault ref para uso interno."""
+    refs = _parse_vault_refs(compound_ref)
+    for vref in refs.values():
+        if vref and ":" in vref:
+            return vref.split(":")[0]
+    return "unknown"
 
 
 # Instancia singleton

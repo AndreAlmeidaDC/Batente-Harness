@@ -327,7 +327,7 @@ class AgenteForm(forms.ModelForm):
         model = AgentTemplate
         fields = [
             "name", "role", "employee", "persona_prompt", "model_config", "blueprint",
-            "temperature", "top_p", "max_tokens", "frequency_penalty", "presence_penalty",
+            "plugins", "temperature", "top_p", "max_tokens", "frequency_penalty", "presence_penalty",
         ]
         widgets = {"persona_prompt": forms.Textarea(attrs={"rows": 6})}
 
@@ -339,6 +339,13 @@ class AgenteForm(forms.ModelForm):
         self.fields["employee"].required = False
         self.fields["employee"].queryset = Employee.objects.filter(department__tenant=tenant)
         self.fields["role"].required = False
+
+        # Filtrar plugins ativos
+        from plugin.models import Plugin
+        self.fields["plugins"].label = "Plugins Claude Code"
+        self.fields["plugins"].help_text = "Selecione os plugins que este agente deve utilizar (opcional)."
+        self.fields["plugins"].queryset = Plugin.objects.filter(status="ACTIVE")
+
         if self.instance.pk and self.instance.tool_allowlist:
             self.fields["tool_allowlist_text"].initial = "\n".join(self.instance.tool_allowlist)
         if self.instance.pk and self.instance.rag_camadas:
@@ -351,4 +358,5 @@ class AgenteForm(forms.ModelForm):
         instancia.rag_camadas = self.cleaned_data.get("rag_camadas") or []
         if commit:
             instancia.save()
+            self.save_m2m()  # Salvar campos ManyToMany (plugins, mcp_servers)
         return instancia

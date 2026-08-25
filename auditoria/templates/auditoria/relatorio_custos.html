@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulo %}Relatorio de Custos — Auditoria{% endblock %}
+{% block header_titulo %}Relatorio de Custos{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Relatorio de Custos</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Custo detalhado por agente e modelo LLM (ultimos {{ dias }} dias).</p>
+    </div>
+    <div class="flex gap-2">
+        <a href="{% url 'auditoria:dashboard' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">&#8592; Voltar</a>
+        <a href="{% url 'auditoria:exportar_csv' %}?dias={{ dias }}" class="px-4 py-2 bg-secondary-container text-on-secondary-container text-xs font-semibold rounded-lg hover:bg-secondary-container/80 transition-colors">Exportar CSV</a>
+        <a href="{% url 'auditoria:exportar_json' %}?dias={{ dias }}" class="px-4 py-2 bg-secondary-container text-on-secondary-container text-xs font-semibold rounded-lg hover:bg-secondary-container/80 transition-colors">Exportar JSON</a>
+    </div>
+</div>
+
+<!-- Custo por Agente -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
+    <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Custo por Agente</h3>
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                    <th class="p-2 text-left">Agente</th>
+                    <th class="p-2 text-right">Chamadas</th>
+                    <th class="p-2 text-right">Tokens</th>
+                    <th class="p-2 text-right">Custo (USD)</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for item in por_agente %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-2 text-on-surface font-semibold">{{ item.agent_template__name|default:"Sem agente" }}</td>
+                    <td class="p-2 text-right text-on-surface-variant">{{ item.total_chamadas }}</td>
+                    <td class="p-2 text-right font-mono text-on-surface-variant">{{ item.total_tokens }}</td>
+                    <td class="p-2 text-right font-mono text-on-surface">R$ {{ item.total_custo|floatformat:4 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="p-4 text-center text-on-surface-variant">Nenhum custo registrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Custo por Modelo -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
+    <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Custo por Modelo LLM</h3>
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                    <th class="p-2 text-left">Proveedor</th>
+                    <th class="p-2 text-left">Modelo</th>
+                    <th class="p-2 text-right">Chamadas</th>
+                    <th class="p-2 text-right">Tokens</th>
+                    <th class="p-2 text-right">Custo (USD)</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for m in por_modelo %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-2 text-on-surface">{{ m.provedor }}</td>
+                    <td class="p-2 text-on-surface font-mono">{{ m.modelo }}</td>
+                    <td class="p-2 text-right text-on-surface-variant">{{ m.total_chamadas }}</td>
+                    <td class="p-2 text-right font-mono text-on-surface-variant">{{ m.total_tokens }}</td>
+                    <td class="p-2 text-right font-mono text-on-surface">R$ {{ m.total_custo|floatformat:4 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="p-4 text-center text-on-surface-variant">Nenhum modelo utilizado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

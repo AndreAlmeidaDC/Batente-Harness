@@ -1,291 +1,623 @@
 {% extends "base.html" %}
-{% block titulo %}Designer de Agente: Personificação — Sovereign AI{% endblock %}
-{% block header_titulo %}Designer de Agente: Personificação{% endblock %}
+{% load static %}
+
+{% block titulo %}Harness Base — Criar Agente{% endblock %}
+{% block header_titulo %}Criar Agente{% endblock %}
+
 {% block conteudo %}
-<div class="max-w-4xl mx-auto space-y-6">
-    <!-- Wizard Steps Header -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <div class="flex justify-between items-center relative">
-            <div class="flex flex-col items-center gap-1 z-10">
-                <span class="w-10 h-10 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center shadow-sm">1</span>
-                <span class="font-bold text-on-surface text-xs mt-1">Identificação</span>
+<style>
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.active { display: flex; }
+    .modal-content { background: white; border-radius: 12px; padding: 24px; max-width: 480px; width: 90%; max-height: 80vh; overflow-y: auto; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; }
+    .badge-green { background: #D1FAE5; color: #065F46; }
+    .badge-amber { background: #FEF3C7; color: #92400E; }
+    .badge-red { background: #FEE2E2; color: #991B1B; }
+    .badge-blue { background: #DBEAFE; color: #1E40AF; }
+    .badge-gray { background: #F3F4F6; color: #374151; }
+</style>
+
+<div class="mb-stack-lg">
+    <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Criar Agente Humanizado</h2>
+    <p class="font-body-lg text-body-lg text-on-surface-variant">Configure um agente de IA modelado a partir do perfil e comportamento de uma pessoa real da sua equipe.</p>
+</div>
+
+<form method="post" class="flex flex-col lg:flex-row gap-stack-lg">
+    {% csrf_token %}
+    <!-- Left Column: Configuration Forms -->
+    <div class="flex-1 flex flex-col gap-stack-lg">
+
+        <!-- 0. Departamento e Responsavel -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">business</span>
+                Departamento e Responsavel
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-stack-md">
+                <div>
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Departamento</label>
+                    <select name="department_id" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all">
+                        {% for dept in departamentos %}
+                        <option value="{{ dept.id }}">{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Funcionario Dono</label>
+                    <select name="employee_id" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all">
+                        <option value="">Nenhum</option>
+                        {% for emp in employees %}
+                        <option value="{{ emp.id }}">{{ emp.user.get_full_name|default:emp.user.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
-            <div class="flex-1 h-[2px] bg-border-muted mx-2"></div>
-            <div class="flex flex-col items-center gap-1 z-10">
-                <span class="w-10 h-10 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center shadow-sm">2</span>
-                <span class="font-bold text-on-surface text-xs mt-1">Personificação</span>
+        </section>
+
+        <!-- 1. Perfil de Referencia -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">person_add</span>
+                Perfil de Referencia (Personificacao)
+            </h3>
+            <div class="flex flex-col md:flex-row gap-stack-md items-start">
+                <div class="flex-shrink-0 w-32 h-32 rounded-full border-2 border-dashed border-outline-variant flex flex-col items-center justify-center bg-surface-container-low cursor-pointer hover:bg-surface-variant/30 transition-colors group">
+                    <span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors text-3xl mb-1">add_a_photo</span>
+                    <span class="font-label-sm text-label-sm text-outline group-hover:text-primary transition-colors text-center px-2">Upload Foto</span>
+                </div>
+                <div class="flex-1 w-full space-y-4">
+                    <div>
+                        <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Nome do Agente</label>
+                        <input name="nome" required class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all" placeholder="Ex: Mariana Silva" type="text" />
+                    </div>
+                    <div>
+                        <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Papel / Cargo</label>
+                        <input name="cargo" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all" placeholder="Ex: Especialista em Atendimento" type="text" />
+                    </div>
+                </div>
             </div>
-            <div class="flex-1 h-[2px] bg-border-muted mx-2"></div>
-            <div class="flex flex-col items-center gap-1 z-10">
-                <span class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface-variant font-bold text-sm flex items-center justify-center">3</span>
-                <span class="font-medium text-on-surface-variant text-xs mt-1">Recursos</span>
+        </section>
+
+        <!-- 1b. Objetivos do Agente -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">flag</span>
+                O que este agente faz
+            </h3>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-stack-sm">Descreva os objetivos, metas e responsabilidades do agente. O que ele deve fazer? Quais problemas ele resolve?</p>
+            <div class="relative">
+                <textarea name="objetivos" id="objetivos" rows="4" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all resize-none pr-24" placeholder="Ex: Atender clientes via WhatsApp, responder duvidas sobre produtos, encaminhar vendas para o time comercial..."></textarea>
+                <button type="button" onclick="melhorarTexto('objetivos')" class="absolute bottom-2 right-2 px-3 py-1.5 bg-secondary-container text-on-secondary-container rounded-lg font-label-sm text-label-sm hover:bg-secondary-container/80 transition-colors flex items-center gap-1 shadow-sm" title="Melhorar com IA">
+                    <span class="material-symbols-outlined text-sm">auto_awesome</span>
+                    Melhorar com IA
+                </button>
             </div>
-            <div class="flex-1 h-[2px] bg-border-muted mx-2"></div>
-            <div class="flex flex-col items-center gap-1 z-10">
-                <span class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface-variant font-bold text-sm flex items-center justify-center">4</span>
-                <span class="font-medium text-on-surface-variant text-xs mt-1">Confirmação</span>
+        </section>
+
+        <!-- 2. DNA da Personalidade -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">psychology</span>
+                DNA da Personalidade
+            </h3>
+            <div class="space-y-6">
+                <div>
+                    <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2">
+                        <span>Formal</span><span>Casual</span>
+                    </div>
+                    <input name="dna_formal" type="range" min="0" max="100" value="70" class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant ml-2">70</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2">
+                        <span>Analogico</span><span>Criativo</span>
+                    </div>
+                    <input name="dna_analitico" type="range" min="0" max="100" value="40" class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant ml-2">40</span>
+                </div>
+                <div>
+                    <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2">
+                        <span>Direto</span><span>Empatico</span>
+                    </div>
+                    <input name="dna_direto" type="range" min="0" max="100" value="85" class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant ml-2">85</span>
+                </div>
             </div>
+        </section>
+
+        <!-- 3. Amostra de Tom de Voz -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">record_voice_over</span>
+                Amostra de Tom de Voz
+            </h3>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-stack-sm">Cole abaixo exemplos de e-mails, mensagens ou textos reais para que a IA aprenda o estilo de comunicacao.</p>
+            <textarea name="amostra_voz" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all resize-none" placeholder="Cole exemplos de texto aqui..." rows="5"></textarea>
+        </section>
+
+        <!-- 4. Modelo LLM -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">smart_toy</span>
+                Modelo LLM
+            </h3>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Modelo de Linguagem</label>
+                <select name="model_config_id" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all">
+                    <option value="">Padrao do tenant</option>
+                    {% for mc in llm_configs %}
+                    <option value="{{ mc.id }}">{{ mc.byok_model_name|default:mc.byok_provider }} {% if mc.byok_provider %}({{ mc.byok_provider }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+                {% if not llm_configs %}
+                <p class="font-label-sm text-label-sm text-on-surface-variant mt-2 flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">info</span>
+                    Nenhum modelo configurado. Acesse <a href="{% url 'interface_no_code:llm_configs' %}" class="text-primary underline">Billing > LLM</a> para adicionar.
+                </p>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- 5. Skills do Catalogo -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">school</span>
+                Skills do Catalogo
+            </h3>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-stack-sm">Habilidades especializadas que o agente pode utilizar.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {% for skill in skills %}
+                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
+                    <input name="skills" type="checkbox" value="{{ skill.id }}" class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-body-md text-body-md font-semibold text-on-background">{{ skill.nome }}</span>
+                            <span class="badge badge-blue">{{ skill.get_categoria_display }}</span>
+                            {% if skill.is_system %}<span class="badge badge-gray">Sistema</span>{% endif %}
+                        </div>
+                        {% if skill.descricao %}
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 line-clamp-2">{{ skill.descricao }}</p>
+                        {% endif %}
+                    </div>
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('skill-{{ skill.id }}')" class="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-surface-variant/30" title="Ver detalhes">
+                        <span class="material-symbols-outlined text-sm text-outline">info</span>
+                    </button>
+                </label>
+                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhuma skill disponivel.</p>{% endfor %}
+            </div>
+        </section>
+
+        <!-- 6. Conectores MCP -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">extension</span>
+                Conectores MCP
+            </h3>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-stack-sm">Servidores Model Context Protocol para integracao com ferramentas externas.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {% for f in ferramentas %}
+                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
+                    <input name="mcp_servers" type="checkbox" value="{{ f.id }}" class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-body-md text-body-md font-semibold text-on-background">{{ f.name }}</span>
+                            <span class="badge {% if f.health_status == 'healthy' %}badge-green{% elif f.health_status == 'error' %}badge-red{% else %}badge-amber{% endif %}">
+                                {% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Nao verificado{% endif %}
+                            </span>
+                            <span class="badge badge-gray">{{ f.get_transport_type_display }}</span>
+                        </div>
+                        {% if f.endpoint_url %}
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 truncate">{{ f.endpoint_url }}</p>
+                        {% elif f.command %}
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 font-mono text-xs">{{ f.command }}</p>
+                        {% endif %}
+                    </div>
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('mcp-{{ f.id }}')" class="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-surface-variant/30" title="Configurar">
+                        <span class="material-symbols-outlined text-sm text-outline">settings</span>
+                    </button>
+                </label>
+                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhum conector MCP configurado.</p>{% endfor %}
+            </div>
+        </section>
+
+        <!-- 7. Ferramentas REST -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">http</span>
+                Ferramentas REST
+            </h3>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-stack-sm">Endpoints REST que o agente pode chamar diretamente.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {% for tool in rest_tools %}
+                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
+                    <input name="tool_allowlist" type="checkbox" value="{{ tool.id }}" class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-body-md text-body-md font-semibold text-on-background">{{ tool.nome }}</span>
+                            <span class="badge {% if tool.auth_type == 'none' %}badge-green{% else %}badge-amber{% endif %}">
+                                {% if tool.auth_type == 'none' %}Sem auth{% elif tool.auth_type == 'api_key' %}API Key{% elif tool.auth_type == 'bearer' %}Bearer{% else %}OAuth2{% endif %}
+                            </span>
+                            <span class="badge badge-gray">{{ tool.method }}</span>
+                            {% if tool.requer_aprovacao %}<span class="badge badge-amber">Requer aprovacao</span>{% endif %}
+                        </div>
+                        {% if tool.descricao %}
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 line-clamp-2">{{ tool.descricao }}</p>
+                        {% endif %}
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 truncate font-mono text-xs">{{ tool.url }}</p>
+                    </div>
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('tool-{{ tool.id }}')" class="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-surface-variant/30" title="Configurar">
+                        <span class="material-symbols-outlined text-sm text-outline">settings</span>
+                    </button>
+                </label>
+                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhuma ferramenta REST configurada.</p>{% endfor %}
+            </div>
+        </section>
+
+        <!-- 8. Conhecimento do Agente (RAG) -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">menu_book</span>
+                Conhecimento do Agente
+            </h3>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-stack-md">Defina de quais fontes de conhecimento o agente pode consultar para responder.</p>
+
+            <!-- Camadas RAG -->
+            <div class="mb-4">
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Camadas de Conhecimento (RAG)</label>
+                <div class="space-y-2">
+                    <label class="flex items-center gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
+                        <input name="rag_camadas" type="checkbox" value="agente" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <div>
+                            <span class="font-body-md text-body-md font-semibold text-on-background">Agente</span>
+                            <p class="font-label-sm text-label-sm text-on-surface-variant">Documentos e historico especificos deste agente</p>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
+                        <input name="rag_camadas" type="checkbox" value="departamento" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <div>
+                            <span class="font-body-md text-body-md font-semibold text-on-background">Departamento</span>
+                            <p class="font-label-sm text-label-sm text-on-surface-variant">Base de conhecimento compartilhada do departamento</p>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
+                        <input name="rag_camadas" type="checkbox" value="empresa" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <div>
+                            <span class="font-body-md text-body-md font-semibold text-on-background">Empresa</span>
+                            <p class="font-label-sm text-label-sm text-on-surface-variant">Conhecimento geral da organizacao (politicas, manuais, FAQ)</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Lista de Documentos Disponiveis -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant">Documentos Disponiveis</label>
+                    <button type="button" onclick="abrirModalUpload()" class="px-3 py-1.5 bg-secondary-container text-on-secondary-container rounded-lg font-label-sm text-label-sm hover:bg-secondary-container/80 transition-colors flex items-center gap-1">
+                        <span class="material-symbols-outlined text-sm">upload</span>
+                        Enviar Documento
+                    </button>
+                </div>
+                <div id="rag-escopo-selector" class="flex gap-2 mb-3">
+                    <button type="button" onclick="carregarDocumentos('empresa')" class="rag-escopo-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors" data-escopo="empresa">Empresa</button>
+                    <button type="button" onclick="carregarDocumentos('departamento')" class="rag-escopo-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors" data-escopo="departamento">Departamento</button>
+                    <button type="button" onclick="carregarDocumentos('agente')" class="rag-escopo-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-border-muted hover:bg-surface-variant/10 transition-colors" data-escopo="agente">Agente</button>
+                </div>
+                <div id="rag-docs-list" class="space-y-2 max-h-48 overflow-y-auto border border-border-muted rounded-lg p-2">
+                    <p class="text-xs text-on-surface-variant text-center py-4">Selecione um escopo para ver os documentos.</p>
+                </div>
+            </div>
+
+            <!-- Arquivo SKILL.md -->
+            <div class="mb-4">
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Arquivo de Instrucoes (SKILL.md)</label>
+                <input name="skill_markdown_file" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all" placeholder="Ex: /docs/agente_vendas.md" type="text" />
+                <p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Caminho para arquivo .md com instrucoes detalhadas do agente.</p>
+            </div>
+
+            <!-- Blueprint -->
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Blueprint de Execucao</label>
+                <select name="blueprint" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all">
+                    <option value="react_loop">React Loop (padrao)</option>
+                    <option value="simple_chain">Cadeia Simples</option>
+                    <option value="multi_agent">Multi-Agente</option>
+                </select>
+                <p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Define como o agente processa solicitacoes.</p>
+            </div>
+        </section>
+
+        <!-- 9. Hiperparametros -->
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">tune</span>
+                Hiperparametros
+            </h3>
+            <div class="space-y-4">
+                <div class="flex items-center gap-3">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant w-32 shrink-0">Temperature</label>
+                    <input name="temperature" type="range" min="0" max="1.5" step="0.1" value="0.7" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">0.7</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant w-32 shrink-0">Top P</label>
+                    <input name="top_p" type="range" min="0" max="1" step="0.05" value="1.0" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">1.0</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant w-32 shrink-0">Max Tokens</label>
+                    <input name="max_tokens" type="range" min="256" max="16384" step="256" value="4096" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">4096</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant w-32 shrink-0">Freq Penalty</label>
+                    <input name="frequency_penalty" type="range" min="0" max="2" step="0.1" value="0.0" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">0.0</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant w-32 shrink-0">Pres Penalty</label>
+                    <input name="presence_penalty" type="range" min="0" max="2" step="0.1" value="0.0" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                    <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">0.0</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="flex justify-end gap-4 mt-stack-md">
+            <a href="{% url 'interface_no_code:designer' %}" class="px-6 py-3 border border-border-muted text-on-surface-variant rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition-colors">Cancelar</a>
+            <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm">Salvar e Treinar Agente</button>
         </div>
     </div>
 
-    <!-- Main Card Form -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-8 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <form method="post" id="wizard-form">
-            {% csrf_token %}
-
-            <!-- Step 1: Identificação -->
-            <div class="wizard-step" id="step-1">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-border-muted">
-                    <div class="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-container">
-                        <span class="material-symbols-outlined">badge</span>
-                    </div>
-                    <div>
-                        <h3 class="font-headline-md text-xl font-bold text-on-surface m-0">1. Identificação Básica</h3>
-                        <p class="text-xs text-on-surface-variant m-0">Defina o nome e alocação do agente na estrutura da empresa.</p>
-                    </div>
-                </div>
-
-                <div class="space-y-5">
-                    <div>
-                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Nome do Agente *</label>
-                        <input name="nome" id="wiz-nome" required placeholder="Ex: Analista de Suporte Financeiro" class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-medium">
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Departamento *</label>
-                            <select name="department_id" class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm">
-                                {% for dept in departamentos %}
-                                <option value="{{ dept.id }}">{{ dept.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Dono / Supervisor (opcional)</label>
-                            <select name="employee_id" class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm">
-                                <option value="">- Nenhum -</option>
-                                {% for emp in employees %}
-                                <option value="{{ emp.id }}">{{ emp.user.get_full_name|default:emp.user.username }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                    </div>
+    <!-- Right Column: Real-time Preview -->
+    <div class="w-full lg:w-80 flex-shrink-0">
+        <div class="sticky top-24 bg-surface-container-low border border-border-muted rounded-xl p-container-padding shadow-sm flex flex-col items-center text-center">
+            <div class="w-full flex justify-between items-center mb-stack-md text-on-surface-variant border-b border-border-muted pb-2">
+                <span class="font-label-sm text-label-sm uppercase tracking-wider">Preview ao Vivo</span>
+                <span class="material-symbols-outlined text-sm">visibility</span>
+            </div>
+            <div class="w-24 h-24 rounded-full bg-surface-container-highest mb-4 flex items-center justify-center overflow-hidden border-2 border-surface-container-lowest shadow-sm">
+                <span class="material-symbols-outlined text-outline text-4xl">person</span>
+            </div>
+            <h4 class="font-headline-md text-headline-md text-on-background mb-1" id="preview-nome">Agente (IA)</h4>
+            <p class="font-label-sm text-label-sm text-on-surface-variant mb-stack-md" id="preview-cargo">Cargo</p>
+            <div class="w-full text-left bg-surface-container-lowest p-3 rounded-lg border border-border-muted mb-stack-md">
+                <p class="font-label-sm text-label-sm text-secondary mb-1">Status:</p>
+                <div class="flex flex-wrap gap-2" id="preview-tags">
+                    <span class="inline-flex items-center px-2 py-1 rounded bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">Rascunho</span>
                 </div>
             </div>
-
-            <!-- Step 2: Personificação (Tela 7aa7d81f70e54fe6bbf221c60a1245ac do Stitch) -->
-            <div class="wizard-step hidden" id="step-2">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-border-muted">
-                    <div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
-                        <span class="material-symbols-outlined">psychology</span>
-                    </div>
-                    <div>
-                        <h3 class="font-headline-md text-xl font-bold text-on-surface m-0">2. Personificação do Agente</h3>
-                        <p class="text-xs text-on-surface-variant m-0">Defina o tom de voz, estilo de resposta e comportamento esperado.</p>
-                    </div>
-                </div>
-
-                <div class="space-y-6">
-                    <div>
-                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Cargo ou Função Declarada</label>
-                        <input name="cargo" id="wiz-cargo" placeholder="Ex: Concierge de Atendimento PME" class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-3">Estilo de Atendimento & Tom de Voz</label>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <label class="border-2 border-primary bg-secondary-container/30 rounded-xl p-4 cursor-pointer flex items-start gap-3 hover:border-primary transition-all">
-                                <input type="radio" name="tom_preset" value="consultivo" checked class="mt-1 text-primary focus:ring-primary">
-                                <div>
-                                    <span class="font-bold text-sm text-on-surface block">🤝 Consultivo & Didático</span>
-                                    <span class="text-xs text-on-surface-variant mt-1 block">Explicativo, paciente e amigável. Ideal para atendimento ao cliente leigo.</span>
-                                </div>
-                            </label>
-
-                            <label class="border-2 border-border-muted bg-surface rounded-xl p-4 cursor-pointer flex items-start gap-3 hover:border-primary transition-all">
-                                <input type="radio" name="tom_preset" value="corporativo" class="mt-1 text-primary focus:ring-primary">
-                                <div>
-                                    <span class="font-bold text-sm text-on-surface block">👔 Corporativo & Formal</span>
-                                    <span class="text-xs text-on-surface-variant mt-1 block">Direto ao ponto, com foco em precisão técnica e termos formais.</span>
-                                </div>
-                            </label>
-
-                            <label class="border-2 border-border-muted bg-surface rounded-xl p-4 cursor-pointer flex items-start gap-3 hover:border-primary transition-all">
-                                <input type="radio" name="tom_preset" value="empatico" class="mt-1 text-primary focus:ring-primary">
-                                <div>
-                                    <span class="font-bold text-sm text-on-surface block">🌱 Empático & Acolhedor</span>
-                                    <span class="text-xs text-on-surface-variant mt-1 block">Focado em resolução de problemas com escuta ativa e tom caloroso.</span>
-                                </div>
-                            </label>
-
-                            <label class="border-2 border-border-muted bg-surface rounded-xl p-4 cursor-pointer flex items-start gap-3 hover:border-primary transition-all">
-                                <input type="radio" name="tom_preset" value="executivo" class="mt-1 text-primary focus:ring-primary">
-                                <div>
-                                    <span class="font-bold text-sm text-on-surface block">⚡ Agilista Executivo</span>
-                                    <span class="text-xs text-on-surface-variant mt-1 block">Resumos objetivos, bullet points e priorização de respostas rápidas.</span>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Instruções de Persona (System Prompt)</label>
-                        <textarea name="persona_prompt" id="wiz-persona-prompt" rows="6" class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary text-sm font-mono leading-relaxed">Você é um assistente especializado que ajuda a empresa com tarefas do dia a dia.
-
-Suas responsabilidades incluem:
-- Responder dúvidas dos colaboradores com clareza e precisão
-- Ajudar no acompanhamento de tarefas operacionais
-- Manter comunicação sempre respeitosa e alinhada ao tom da empresa
-
-Sempre responda em português brasileiro com foco em clareza para leigos.</textarea>
-                    </div>
+            <div class="w-full text-left">
+                <p class="font-label-sm text-label-sm text-secondary mb-2">Tom de Voz:</p>
+                <div class="bg-surface-container-lowest p-3 rounded-lg border border-border-muted font-body-md text-body-md text-on-surface-variant italic relative" id="preview-voz">
+                    <span class="material-symbols-outlined absolute top-2 right-2 text-outline-variant text-sm">format_quote</span>
+                    O tom de voz aparecera aqui...
                 </div>
             </div>
+        </div>
+    </div>
+</form>
 
-            <!-- Step 3: Recursos (MCP & Skills) -->
-            <div class="wizard-step hidden" id="step-3">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-border-muted">
-                    <div class="w-10 h-10 rounded-lg bg-tertiary-container flex items-center justify-center text-on-tertiary-container">
-                        <span class="material-symbols-outlined">extension</span>
-                    </div>
-                    <div>
-                        <h3 class="font-headline-md text-xl font-bold text-on-surface m-0">3. Conectores & Skills Habilitadas</h3>
-                        <p class="text-xs text-on-surface-variant m-0">Conecte ferramentas externas MCP e habilidades reutilizáveis.</p>
-                    </div>
+<!-- Modais de Configuracao -->
+{% for f in ferramentas %}
+<div id="modal-mcp-{{ f.id }}" class="modal-overlay" onclick="if(event.target===this) closeModal('mcp-{{ f.id }}')">
+    <div class="modal-content">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-headline-md text-headline-md text-on-background">Configurar: {{ f.name }}</h3>
+            <button type="button" onclick="closeModal('mcp-{{ f.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="space-y-3">
+            <div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Transporte:</span><span class="badge badge-gray">{{ f.get_transport_type_display }}</span></div>
+            <div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Status:</span><span class="badge {% if f.health_status == 'healthy' %}badge-green{% elif f.health_status == 'error' %}badge-red{% else %}badge-amber{% endif %}">{% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Nao verificado{% endif %}</span></div>
+            {% if f.endpoint_url %}<p class="font-body-md text-body-md text-on-surface-variant"><strong>URL:</strong> {{ f.endpoint_url }}</p>{% endif %}
+            {% if f.command %}<p class="font-body-md text-body-md text-on-surface-variant"><strong>Comando:</strong> <code class="bg-surface-container-low px-1 rounded">{{ f.command }}</code></p>{% endif %}
+            {% if f.user_config %}<p class="font-body-md text-body-md text-on-surface-variant"><strong>Config:</strong> <code class="bg-surface-container-low px-1 rounded text-xs">{{ f.user_config }}</code></p>{% endif %}
+            {% if f.api_key_vault_ref %}<p class="font-body-md text-body-md text-on-surface-variant"><strong>API Key:</strong> <span class="badge badge-amber">Referencia Vault</span></p>{% endif %}
+            <p class="font-label-sm text-label-sm text-on-surface-variant mt-2">Para alterar a configuracao deste MCP, acesse a pagina de Conectores MCP.</p>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% for tool in rest_tools %}
+<div id="modal-tool-{{ tool.id }}" class="modal-overlay" onclick="if(event.target===this) closeModal('tool-{{ tool.id }}')">
+    <div class="modal-content">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-headline-md text-headline-md text-on-background">Configurar: {{ tool.nome }}</h3>
+            <button type="button" onclick="closeModal('tool-{{ tool.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="space-y-3">
+            <div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Metodo:</span><span class="badge badge-gray">{{ tool.method }}</span></div>
+            <div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Auth:</span><span class="badge {% if tool.auth_type == 'none' %}badge-green{% else %}badge-amber{% endif %}">{% if tool.auth_type == 'none' %}Nenhuma{% elif tool.auth_type == 'api_key' %}API Key{% elif tool.auth_type == 'bearer' %}Bearer Token{% else %}OAuth2{% endif %}</span></div>
+            <p class="font-body-md text-body-md text-on-surface-variant"><strong>URL:</strong> <code class="bg-surface-container-low px-1 rounded text-xs">{{ tool.url }}</code></p>
+            {% if tool.descricao %}<p class="font-body-md text-body-md text-on-surface-variant"><strong>Descricao:</strong> {{ tool.descricao }}</p>{% endif %}
+            {% if tool.requer_aprovacao %}<p class="font-body-md text-body-md text-on-surface-variant"><span class="badge badge-amber">Requer aprovacao humana</span></p>{% endif %}
+            <p class="font-label-sm text-label-sm text-on-surface-variant mt-2">Para alterar a configuracao desta ferramenta, acesse a pagina de Ferramentas REST.</p>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% for skill in skills %}
+<div id="modal-skill-{{ skill.id }}" class="modal-overlay" onclick="if(event.target===this) closeModal('skill-{{ skill.id }}')">
+    <div class="modal-content">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-headline-md text-headline-md text-on-background">{{ skill.nome }}</h3>
+            <button type="button" onclick="closeModal('skill-{{ skill.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="space-y-3">
+            <div class="flex items-center gap-2"><span class="badge badge-blue">{{ skill.get_categoria_display }}</span>{% if skill.is_system %}<span class="badge badge-gray">Sistema</span>{% endif %}</div>
+            {% if skill.descricao %}<p class="font-body-md text-body-md text-on-surface-variant">{{ skill.descricao }}</p>{% endif %}
+            {% if skill.tags %}<div class="flex flex-wrap gap-1">{% for tag in skill.tags %}<span class="badge badge-gray">{{ tag }}</span>{% endfor %}</div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Modal Upload RAG -->
+<div id="modal-upload-rag" class="modal-overlay" onclick="if(event.target===this) closeModal('upload-rag')">
+    <div class="modal-content">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-headline-md text-headline-md text-on-background">Enviar Documento</h3>
+            <button type="button" onclick="closeModal('upload-rag')" class="p-1 rounded hover:bg-surface-variant/30"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <form id="form-upload-rag">
+            <div class="space-y-3">
+                <div>
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Arquivo</label>
+                    <input name="arquivo" type="file" required class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg text-xs" />
                 </div>
-
-                <div class="space-y-6">
-                    <div>
-                        <h4 class="text-sm font-bold text-on-surface mb-3 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-base">extension</span> Conectores MCP Permitidos
-                        </h4>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {% for f in ferramentas %}
-                            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-border-muted bg-surface cursor-pointer hover:border-primary transition-all">
-                                <input type="checkbox" name="mcp_servers" value="{{ f.id }}" class="rounded text-primary focus:ring-primary">
-                                <div>
-                                    <span class="text-sm font-bold text-on-surface block">{{ f.name }}</span>
-                                    <span class="text-xs text-on-surface-variant">Protocolo: {{ f.get_transport_type_display }}</span>
-                                </div>
-                            </label>
-                            {% empty %}
-                            <p class="text-xs text-on-surface-variant col-span-full">Nenhum conector MCP cadastrado.</p>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <div>
-                        <h4 class="text-sm font-bold text-on-surface mb-3 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-base">school</span> Skills do Catalogo
-                        </h4>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {% for skill in skills %}
-                            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-border-muted bg-surface cursor-pointer hover:border-primary transition-all">
-                                <input type="checkbox" name="skills" value="{{ skill.id }}" class="rounded text-primary focus:ring-primary">
-                                <div>
-                                    <span class="text-sm font-bold text-on-surface block">{{ skill.nome }}</span>
-                                    <span class="text-xs text-on-surface-variant">Categoria: {{ skill.get_categoria_display }}</span>
-                                </div>
-                            </label>
-                            {% empty %}
-                            <p class="text-xs text-on-surface-variant col-span-full">Nenhuma skill disponivel.</p>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <div>
-                        <h4 class="text-sm font-bold text-on-surface mb-3 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-base">build</span> Tools REST Disponiveis
-                        </h4>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {% for tool in rest_tools %}
-                            <label class="flex items-center gap-3 p-3.5 rounded-xl border border-border-muted bg-surface cursor-pointer hover:border-primary transition-all">
-                                <input type="checkbox" name="rest_tools" value="{{ tool.id }}" class="rounded text-primary focus:ring-primary">
-                                <div>
-                                    <span class="text-sm font-bold text-on-surface block">{{ tool.nome }}</span>
-                                    <span class="text-xs text-on-surface-variant">{{ tool.method }} - {{ tool.descricao|truncatechars:40 }}</span>
-                                </div>
-                            </label>
-                            {% empty %}
-                            <p class="text-xs text-on-surface-variant col-span-full">Nenhuma tool REST configurada.</p>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Step 4: Parâmetros & Confirmação -->
-            <div class="wizard-step hidden" id="step-4">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-border-muted">
-                    <div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface">
-                        <span class="material-symbols-outlined">tune</span>
-                    </div>
-                    <div>
-                        <h3 class="font-headline-md text-xl font-bold text-on-surface m-0">4. Ajustes & Confirmação</h3>
-                        <p class="text-xs text-on-surface-variant m-0">Confira o resumo antes de criar o agente.</p>
-                    </div>
-                </div>
-
-                <div class="space-y-6">
-                    <div>
-                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Nível de Criatividade (Temperature)</label>
-                        <input type="range" name="temperature" min="0" max="1.5" step="0.1" value="0.7" class="w-full accent-primary" oninput="document.getElementById('temp-display').textContent = this.value">
-                        <div class="flex justify-between text-xs text-on-surface-variant mt-1">
-                            <span>🎯 Rigoroso (0.0)</span>
-                            <span class="font-bold text-primary" id="temp-display">0.7</span>
-                            <span>🎨 Criativo (1.5)</span>
-                        </div>
-                    </div>
-
-                    <input type="hidden" name="top_p" value="1.0">
-                    <input type="hidden" name="max_tokens" value="4096">
-                    <input type="hidden" name="frequency_penalty" value="0.0">
-                    <input type="hidden" name="presence_penalty" value="0.0">
-
-                    <div id="resumo-wizard" class="p-5 rounded-xl bg-surface border border-border-muted text-sm space-y-2"></div>
+                <div>
+                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Escopo</label>
+                    <select name="escopo" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg text-xs">
+                        <option value="empresa">Empresa</option>
+                        <option value="departamento">Departamento</option>
+                        <option value="agente">Agente</option>
+                    </select>
                 </div>
             </div>
-
-            <!-- Buttons bar -->
-            <div class="flex justify-between items-center pt-8 mt-8 border-t border-border-muted">
-                <button type="button" id="btn-prev" onclick="mover(-1)" class="px-5 py-2.5 rounded-lg border border-border-muted text-on-surface hover:bg-surface-variant/10 text-sm font-semibold hidden">← Voltar</button>
-                <div class="ml-auto flex gap-3">
-                    <button type="button" id="btn-next" onclick="mover(1)" class="px-6 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-surface-deep text-sm font-semibold flex items-center gap-2">
-                        Próximo Passo <span class="material-symbols-outlined text-sm">arrow_forward</span>
-                    </button>
-                    <button type="submit" id="btn-submit" class="px-6 py-2.5 rounded-lg bg-success-vibrant text-on-primary hover:opacity-90 text-sm font-semibold hidden flex items-center gap-2">
-                        <span class="material-symbols-outlined text-sm">check_circle</span> ✨ Criar e Ativar Agente
-                    </button>
-                </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button type="button" onclick="closeModal('upload-rag')" class="px-4 py-2 bg-surface-container-high text-on-surface text-xs font-semibold rounded-lg">Cancelar</button>
+                <button type="button" onclick="enviarDocumento()" class="px-4 py-2 bg-primary text-on-primary text-xs font-semibold rounded-lg">Enviar</button>
             </div>
         </form>
     </div>
 </div>
 
 <script>
-let current = 1;
-const total = 4;
+function openModal(id) { document.getElementById('modal-' + id).classList.add('active'); }
+function closeModal(id) { document.getElementById('modal-' + id).classList.remove('active'); }
 
-function mover(dir) {
-    document.getElementById('step-' + current).classList.add('hidden');
-    current += dir;
-    document.getElementById('step-' + current).classList.remove('hidden');
+function melhorarTexto(fieldId) {
+    var textarea = document.getElementById(fieldId);
+    var texto = textarea.value.trim();
+    if (!texto) { textarea.focus(); return; }
 
-    document.getElementById('btn-prev').classList.toggle('hidden', current === 1);
-    document.getElementById('btn-next').classList.toggle('hidden', current === total);
-    document.getElementById('btn-submit').classList.toggle('hidden', current !== total);
+    var btn = textarea.parentElement.querySelector('button');
+    var originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">sync</span> Melhorando...';
+    btn.disabled = true;
 
-    if (current === 4) {
-        const nome = document.getElementById('wiz-nome').value || '(não informado)';
-        const cargo = document.getElementById('wiz-cargo').value || 'Assistente Geral';
-        const mcps = document.querySelectorAll('input[name="mcp_servers"]:checked').length;
-        const skills = document.querySelectorAll('input[name="skills"]:checked').length;
-        document.getElementById('resumo-wizard').innerHTML = `
-            <h4 class="font-bold text-on-surface text-base mb-2">Resumo da Personificação</h4>
-            <p><strong>Nome:</strong> ${nome}</p>
-            <p><strong>Cargo:</strong> ${cargo}</p>
-            <p><strong>Recursos Atribuidos:</strong> ${mcps} conectores MCP | ${skills} skills vinculadas</p>
-        `;
+    fetch('{% url "interface_no_code:melhorar_texto" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: 'texto=' + encodeURIComponent(texto) + '&campo=' + fieldId
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.texto_melhorado) {
+            textarea.value = data.texto_melhorado;
+            textarea.dispatchEvent(new Event('input'));
+        } else if (data.error) {
+            alert('Erro: ' + data.error);
+        }
+    })
+    .catch(function(e) { alert('Erro de conexao: ' + e.message); })
+    .finally(function() {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var nomeInput = document.querySelector('input[name="nome"]');
+    var cargoInput = document.querySelector('input[name="cargo"]');
+    var vozTextarea = document.querySelector('textarea[name="amostra_voz"]');
+    var previewNome = document.getElementById('preview-nome');
+    var previewCargo = document.getElementById('preview-cargo');
+    var previewVoz = document.getElementById('preview-voz');
+
+    if (nomeInput) nomeInput.addEventListener('input', function() {
+        previewNome.textContent = this.value || 'Agente (IA)';
+    });
+    if (cargoInput) cargoInput.addEventListener('input', function() {
+        previewCargo.textContent = this.value || 'Cargo';
+    });
+    if (vozTextarea) vozTextarea.addEventListener('input', function() {
+        previewVoz.textContent = this.value || 'O tom de voz aparecera aqui...';
+    });
+});
+
+function carregarDocumentos(escopo) {
+    var container = document.getElementById('rag-docs-list');
+    var btns = document.querySelectorAll('.rag-escopo-btn');
+    btns.forEach(function(b) {
+        b.classList.remove('bg-primary', 'text-on-primary');
+        b.classList.add('border-border-muted');
+    });
+    var activeBtn = document.querySelector('[data-escopo="' + escopo + '"]');
+    if (activeBtn) {
+        activeBtn.classList.add('bg-primary', 'text-on-primary');
+        activeBtn.classList.remove('border-border-muted');
     }
+
+    container.innerHTML = '<p class="text-xs text-on-surface-variant text-center py-4">Carregando...</p>';
+
+    var deptId = document.querySelector('select[name="department_id"]');
+    var params = '?escopo=' + escopo;
+    if (escopo === 'departamento' && deptId) params += '&department_id=' + deptId.value;
+
+    fetch('{% url "interface_no_code:listar_conhecimento" %}' + params)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (!data.documentos || data.documentos.length === 0) {
+            container.innerHTML = '<p class="text-xs text-on-surface-variant text-center py-4">Nenhum documento encontrado. Envie um documento novo.</p>';
+            return;
+        }
+        var html = '';
+        data.documentos.forEach(function(doc) {
+            html += '<label class="flex items-center gap-3 p-2 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">';
+            html += '<input name="rag_docs" type="checkbox" value="' + doc.id + '" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />';
+            html += '<div class="flex-1 min-w-0">';
+            html += '<span class="font-body-md text-body-md font-semibold text-on-background text-xs">' + doc.document_name + '</span>';
+            html += '<span class="ml-2 text-[10px] text-on-surface-variant">' + (doc.chunk_total || 0) + ' chunks</span>';
+            html += '</div></label>';
+        });
+        container.innerHTML = html;
+    })
+    .catch(function(e) {
+        container.innerHTML = '<p class="text-xs text-danger-bold text-center py-4">Erro ao carregar documentos.</p>';
+    });
+}
+
+function abrirModalUpload() {
+    document.getElementById('modal-upload-rag').classList.add('active');
+}
+
+function enviarDocumento() {
+    var form = document.getElementById('form-upload-rag');
+    var formData = new FormData(form);
+    var deptId = document.querySelector('select[name="department_id"]');
+    if (deptId) formData.append('department_id', deptId.value);
+
+    var btn = form.querySelector('button[type="button"]');
+    var originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">sync</span> Enviando...';
+    btn.disabled = true;
+
+    fetch('{% url "interface_no_code:upload_conhecimento" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+        body: formData
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.id) {
+            closeModal('upload-rag');
+            form.reset();
+            var escopoBtn = document.querySelector('.rag-escopo-btn.bg-primary');
+            if (escopoBtn) carregarDocumentos(escopoBtn.dataset.escopo);
+        } else if (data.error) {
+            alert('Erro: ' + data.error);
+        }
+    })
+    .catch(function(e) { alert('Erro de conexao: ' + e.message); })
+    .finally(function() {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
 }
 </script>
 {% endblock %}
