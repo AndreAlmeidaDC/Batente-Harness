@@ -48,13 +48,15 @@ def _por_provedor(provider, config, api_key):
 
         return ChatAnthropic(model="claude-3-5-haiku-latest", api_key=api_key)
 
+    if provider == "bedrock":
+        from langchain_aws import ChatBedrock
+
+        model = config.byok_model_name if config else "anthropic.claude-3-5-haiku-20241022-v1:0"
+        return ChatBedrock(model=model, credentials_token=api_key)
+
     from langchain_openai import ChatOpenAI
 
-    modelo = config.byok_model_name or (
-        "gpt-4o-mini" if provider == "openai"
-        else "deepseek-chat" if provider == "deepseek"
-        else None
-    )
+    modelo = config.byok_model_name if config else None
     base_url = None
     if provider == "deepseek":
         base_url = config.byok_api_base_url or "https://api.deepseek.com"
@@ -80,6 +82,12 @@ def _por_provedor(provider, config, api_key):
         base_url = config.byok_api_base_url or "https://api.perplexity.ai"
     elif provider == "deepinfra":
         base_url = config.byok_api_base_url or "https://api.deepinfra.com/v1/openai"
+    elif provider == "google":
+        base_url = config.byok_api_base_url or "https://generativelanguage.googleapis.com/v1beta"
+    elif provider == "alibaba":
+        base_url = config.byok_api_base_url or "https://dashscope-intl.aliyuncs.com/compatible-mode"
+    elif provider == "maritaca":
+        base_url = config.byok_api_base_url or "https://chat.maritaca.ai/api"
     return ChatOpenAI(
         model=modelo,
         api_key=api_key,

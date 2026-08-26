@@ -73,7 +73,13 @@ class TenantByokConfig(models.Model):
     )
     byok_enabled = models.BooleanField("BYOK habilitado", default=False)
     byok_provider = models.CharField("Provedor BYOK", max_length=50, blank=True)
-    byok_model_name = models.CharField("Modelo BYOK", max_length=100, blank=True)
+    byok_model_name = models.CharField(
+        "Modelo BYOK",
+        max_length=100,
+        blank=True,
+        help_text="ID do modelo no provedor (ex: gpt-4o, claude-sonnet-4-20250514, gemini-2.5-flash). "
+                  "Deixe vazio para usar o modelo padrão do provedor.",
+    )
     byok_api_key_vault_ref = models.CharField("Referência Vault da chave BYOK", max_length=255, blank=True)
     byok_api_base_url = models.URLField("URL base da API BYOK", blank=True)
     platform_api_key_vault_ref = models.CharField(
@@ -124,6 +130,10 @@ class TenantModelConfig(models.Model):
         ("fireworks", "Fireworks AI"),
         ("perplexity", "Perplexity"),
         ("deepinfra", "DeepInfra"),
+        ("google", "Google Gemini"),
+        ("bedrock", "Amazon Bedrock"),
+        ("alibaba", "Alibaba (Qwen/DashScope)"),
+        ("maritaca", "Maritaca AI"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -133,7 +143,12 @@ class TenantModelConfig(models.Model):
     provider = models.CharField(
         "Provedor", max_length=30, choices=PROVIDER_CHOICES
     )
-    model_name = models.CharField("Modelo", max_length=200)
+    model_name = models.CharField(
+        "Modelo",
+        max_length=200,
+        help_text="ID do modelo no provedor (ex: gpt-4o, claude-sonnet-4-20250514, gemini-2.5-flash, qwen-plus, sabia-4-thinking). "
+                  "Consulte a documentação do provedor para IDs válidos.",
+    )
     api_key_vault_ref = models.CharField(
         "Referência Vault da chave", max_length=255, blank=True
     )

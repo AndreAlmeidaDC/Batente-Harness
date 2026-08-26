@@ -61,7 +61,14 @@ class ServicoDeModelos:
                 max_tokens=max_tokens,
                 timeout=timeout_s,
             )
-        # openai, deepseek e ollama são compatíveis com a API da OpenAI
+        if provider == "bedrock":
+            from langchain_aws import ChatBedrock
+
+            return ChatBedrock(
+                model=model_name,
+                credentials_token=api_key,
+            )
+        # openai, deepseek, ollama, google, alibaba, maritaca são compatíveis com a API da OpenAI
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI(

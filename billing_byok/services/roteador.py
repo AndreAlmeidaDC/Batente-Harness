@@ -32,6 +32,10 @@ PROVEDORES_BYOK = {
     "fireworks": "fireworks",
     "perplexity": "perplexity",
     "deepinfra": "deepinfra",
+    "google": "google",
+    "bedrock": "bedrock",
+    "alibaba": "alibaba",
+    "maritaca": "maritaca",
 }
 PROVEDORES_PLATAFORMA = {
     "openai": "openai",
@@ -71,6 +75,10 @@ class RoteadorLLM:
             return {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
         if provider == "azure":
             return {"api-key": api_key}
+        if provider == "google":
+            return {"x-goog-api-key": api_key}
+        if provider == "bedrock":
+            return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
         return {"Authorization": f"Bearer {api_key}"}
 
     def _chat_path(self, provider, config):
@@ -81,6 +89,11 @@ class RoteadorLLM:
             return f"{base}/openai/deployments/{config.byok_model_name}/chat/completions?api-version=2024-02-01"
         if provider == "ollama":
             return "api/chat"
+        if provider == "google":
+            model = (config.byok_model_name or "gemini-2.5-flash") if config else "gemini-2.5-flash"
+            return f"models/{model}:generateContent"
+        if provider == "bedrock":
+            return "converse"
         return "v1/chat/completions"
 
     def _base_url(self, provider, config):
@@ -108,6 +121,14 @@ class RoteadorLLM:
             return config.byok_api_base_url or "https://api.perplexity.ai"
         if provider == "deepinfra":
             return config.byok_api_base_url or "https://api.deepinfra.com/v1/openai"
+        if provider == "google":
+            return config.byok_api_base_url or "https://generativelanguage.googleapis.com/v1beta"
+        if provider == "bedrock":
+            return config.byok_api_base_url or "https://bedrock-runtime.us-east-1.amazonaws.com"
+        if provider == "alibaba":
+            return config.byok_api_base_url or "https://dashscope-intl.aliyuncs.com/compatible-mode"
+        if provider == "maritaca":
+            return config.byok_api_base_url or "https://chat.maritaca.ai/api"
         return "https://api.openai.com"
 
     def _tokens_body(self, provider, messages, max_tokens):
@@ -117,6 +138,23 @@ class RoteadorLLM:
                 "max_tokens": max_tokens,
                 "messages": messages,
             }
+        if provider == "google":
+            contents = []
+            for msg in messages:
+                role = "user" if msg.get("role") in ("user", "system") else "model"
+                contents.append({"role": role, "parts": [{"text": msg.get("content", "")}]})
+            return {"contents": contents}
+        if provider == "bedrock":
+            system_msgs = [m for m in messages if m.get("role") == "system"]
+            non_system = [m for m in messages if m.get("role") != "system"]
+            body = {
+                "modelId": self.plan_model(provider, None),
+                "messages": [{"role": m.get("role", "user"), "content": [{"text": m.get("content", "")}]} for m in non_system],
+                "inferenceConfig": {"maxTokens": max_tokens},
+            }
+            if system_msgs:
+                body["system"] = [{"text": m.get("content", "")} for m in system_msgs]
+            return body
         return {"model": self.plan_model(provider, None), "messages": messages, "max_tokens": max_tokens}
 
     def plan_model(self, provider, config):
@@ -124,9 +162,10 @@ class RoteadorLLM:
 
         Hierarquia:
         1. Config do tenant (se disponivel)
-        2. Defaults do harness (settings)
-        3. Fallback por provedor
+        2. Sem fallback — obrigatório configurar o modelo
         """
+        if config and config.byok_model_name:
+            return config.byok_model_name
         defaults = {
             "openai": "gpt-4o-mini",
             "anthropic": "claude-3-5-haiku-latest",
@@ -140,6 +179,10 @@ class RoteadorLLM:
             "perplexity": "llama-3.1-sonar-small-128k-online",
             "deepinfra": "meta-llama/Meta-Llama-3.1-70B-Instruct",
             "ollama": "llama3.1",
+            "google": "gemini-2.5-flash",
+            "bedrock": "anthropic.claude-3-5-haiku-20241022-v1:0",
+            "alibaba": "qwen-plus",
+            "maritaca": "sabia-4-thinking",
         }
         return defaults.get(provider, settings.HARNESS_DEFAULT_MODEL)
 
@@ -206,6 +249,25 @@ class RoteadorLLM:
         if provider == "anthropic":
             content = "".join(b.get("text", "") for b in dados.get("content", []))
             tokens = dados.get("usage", {})
+        elif provider == "google":
+            candidates = dados.get("candidates", [])
+            content = candidates[0]["content"]["parts"][0]["text"] if candidates else ""
+            usage = dados.get("usageMetadata", {})
+            tokens = {
+                "prompt_tokens": usage.get("promptTokenCount", 0),
+                "completion_tokens": usage.get("candidatesTokenCount", 0),
+                "total_tokens": usage.get("totalTokenCount", 0),
+            }
+        elif provider == "bedrock":
+            output = dados.get("output", {})
+            content_parts = output.get("message", {}).get("content", [])
+            content = "".join(p.get("text", "") for p in content_parts)
+            usage = dados.get("usage", {})
+            tokens = {
+                "prompt_tokens": usage.get("inputTokens", 0),
+                "completion_tokens": usage.get("outputTokens", 0),
+                "total_tokens": usage.get("totalTokens", 0),
+            }
         else:
             content = dados["choices"][0]["message"]["content"]
             tokens = dados.get("usage", {})
