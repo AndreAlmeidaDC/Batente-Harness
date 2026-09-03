@@ -1,0 +1,77 @@
+"""Testes para o serviço de montagem do organograma PME."""
+
+import pytest
+from django.contrib.auth.models import User
+
+from agente_runtime.models import AgentTemplate
+from interface_no_code.services.organograma_service import gerar_arvore_equipe
+from multi_tenant.models import Department, Employee, Tenant
+
+
+@pytest.mark.django_db
+class TestOrganogramaService:
+    @pytest.fixture
+    def tenant(self):
+        return Tenant.objects.create(name="Tenant Teste")
+
+    @pytest.fixture
+    def tenant_vizinho(self):
+        return Tenant.objects.create(name="Outro Tenant")
+
+    @pytest.fixture
+    def employee(self, tenant):
+        dept = Department.objects.create(tenant=tenant, name="Dept Padrao")
+        user = User.objects.create_user(username="func1")
+        return Employee.objects.create(user=user, department=dept)
+
+    def test_gerar_arvore_vazia(self, tenant):
+        """Deve retornar arvore base mesmo sem departamentos."""
+        arvore = gerar_arvore_equipe(str(tenant.id))
+        assert arvore["tenant"] == "Tenant Teste"
+        assert arvore["departamentos"] == []
+
+    def test_gerar_arvore_hierarquia_correta(self, tenant, employee):
+        """O supervisor agent deve ir pro no gestor, os demais pra operadores."""
+        dept = employee.department
+
+        gestor = AgentTemplate.objects.create(
+            department=dept, name="Gestor RH", created_by=employee, life_status="ATIVO"
+        )
+        operador1 = AgentTemplate.objects.create(
+            department=dept, name="Recrutador", created_by=employee, life_status="ATIVO"
+        )
+        operador2 = AgentTemplate.objects.create(
+            department=dept, name="Analista Ponto", created_by=employee, life_status="RASCUNHO"
+        )
+
+        dept.supervisor_agent = gestor
+        dept.save()
+
+        arvore = gerar_arvore_equipe(str(tenant.id))
+        assert len(arvore["departamentos"]) == 1
+        d = arvore["departamentos"][0]
+        
+        assert d["id"] == str(dept.id)
+        assert d["nome"] == "Dept Padrao"
+        assert d["gestor"]["id"] == str(gestor.id)
+        assert d["gestor"]["nome"] == "Gestor RH"
+        
+        operadores_ids = [op["id"] for op in d["operadores"]]
+        assert str(operador1.id) in operadores_ids
+        assert str(operador2.id) in operadores_ids
+        assert str(gestor.id) not in operadores_ids
+
+    def test_gerar_arvore_isolamento_tenant(self, tenant, tenant_vizinho, employee):
+        """Garante que tenant nao ve a estrutura do outro."""
+        # Cria estrutura no tenant vizinho
+        dept_vizinho = Department.objects.create(tenant=tenant_vizinho, name="Vendas Vizinho")
+        AgentTemplate.objects.create(
+            department=dept_vizinho, name="Espiao", created_by=employee
+        )
+
+        # Arvore do tenant teste deve ser vazia de agentes e ter so o Dept Padrao
+        arvore = gerar_arvore_equipe(str(tenant.id))
+        assert len(arvore["departamentos"]) == 1
+        assert arvore["departamentos"][0]["nome"] == "Dept Padrao"
+        assert arvore["departamentos"][0]["gestor"] is None
+        assert len(arvore["departamentos"][0]["operadores"]) == 0

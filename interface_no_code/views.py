@@ -429,6 +429,12 @@ def criar_agente_wizard(request):
             presence_penalty=presence_penalty,
         )
 
+        # Se marcado como Gestor, definir como supervisor do departamento
+        is_gestor = request.POST.get("is_gestor") == "true"
+        if is_gestor and departamento:
+            departamento.supervisor_agent = template
+            departamento.save(update_fields=["supervisor_agent"])
+
         # Vincular MCP servers selecionados
         mcp_ids = request.POST.getlist("mcp_servers")
         if mcp_ids:
@@ -445,8 +451,11 @@ def criar_agente_wizard(request):
                     ativa=True,
                 )
 
-        messages.success(request, f"Agente '{nome}' criado como rascunho.")
-        return redirect("interface_no_code:designer")
+        if is_gestor:
+            messages.success(request, f"Agente '{nome}' criado como Gestor de Setor.")
+        else:
+            messages.success(request, f"Agente '{nome}' criado como rascunho.")
+        return redirect("interface_no_code:equipe_organograma")
 
     return render(request, "interface_no_code/designer/wizard_novo_agente.html", {
         "departamentos": departamentos,

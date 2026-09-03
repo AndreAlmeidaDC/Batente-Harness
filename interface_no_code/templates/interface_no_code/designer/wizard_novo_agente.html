@@ -18,8 +18,15 @@
 </style>
 
 <div class="mb-stack-lg">
-    <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Criar Agente Humanizado</h2>
-    <p class="font-body-lg text-body-lg text-on-surface-variant">Configure um agente de IA modelado a partir do perfil e comportamento de uma pessoa real da sua equipe.</p>
+    <div class="flex items-center gap-3 mb-2">
+        <a href="{% url 'interface_no_code:equipe_organograma' %}" class="text-on-surface-variant hover:text-primary transition">
+            <span class="material-symbols-outlined">arrow_back</span>
+        </a>
+        <div>
+            <h2 class="font-headline-lg text-headline-lg text-on-background m-0">Criar Agente Humanizado</h2>
+            <p class="font-body-lg text-body-lg text-on-surface-variant">Configure um agente de IA modelado a partir do perfil e comportamento de uma pessoa real da sua equipe.</p>
+        </div>
+    </div>
 </div>
 
 <form method="post" class="flex flex-col lg:flex-row gap-stack-lg">
@@ -51,6 +58,15 @@
                         {% endfor %}
                     </select>
                 </div>
+            </div>
+            <div class="mt-4 p-3 bg-primary/10 border border-primary/30 rounded-lg">
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" name="is_gestor" value="true" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant">
+                    <div>
+                        <span class="font-body-md text-body-md font-semibold text-on-surface">Este agente e um Gestor de Setor</span>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant">Gestores coordenam os operadores do departamento e sao responsaveis pelas metricas e aprovacoes.</p>
+                    </div>
+                </label>
             </div>
         </section>
 
@@ -363,7 +379,7 @@
         </section>
 
         <div class="flex justify-end gap-4 mt-stack-md">
-            <a href="{% url 'interface_no_code:designer' %}" class="px-6 py-3 border border-border-muted text-on-surface-variant rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition-colors">Cancelar</a>
+            <a href="{% url 'interface_no_code:equipe_organograma' %}" class="px-6 py-3 border border-border-muted text-on-surface-variant rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition-colors">Cancelar</a>
             <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm">Salvar e Treinar Agente</button>
         </div>
     </div>

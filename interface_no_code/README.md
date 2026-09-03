@@ -18,11 +18,50 @@
 │  └──────────┘ └──────────┘ └──────────┘ └──────────┘       │
 │                                                              │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       │
-│  │Auditoria │ │Orquestra-│ │Governanca│ │Conhecim. │       │
-│  │          │ │  cacao   │ │          │ │  (RAG)   │       │
+│  │Auditoria │ │Equipe    │ │Governanca│ │Conhecim. │       │
+│  │          │ │ Digital  │ │          │ │  (RAG)   │       │
 │  └──────────┘ └──────────┘ └──────────┘ └──────────┘       │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## Equipe Digital (Gemeo Digital)
+
+A **Equipe Digital** e a interface visual para gerenciar seu time de agentes de IA como se fosse uma empresa real.
+
+### Navegacao
+- **Sidebar** → **Equipe** → **Organograma**
+- URL: `/equipe/`
+
+### Funcionalidades
+
+| Funcionalidade | Descricao |
+|----------------|-----------|
+| **Organograma Visual** | Arvore hierarquica da equipe (Empresa → Departamentos → Gestor → Operadores) |
+| **Criacao de Colaborador** | Wizard guiado em 4 etapas (identificacao, ferramentas, conhecimento, modelo) |
+| **Edicao de Colaborador** | Configuracoes completas (persona, tools, RAG, gates, modelo) |
+| **Migracao** | Mover colaboradores entre departamentos |
+| **Indicador de Execucao** | Cards pulsantes quando o colaborador esta ativo |
+
+### Hierarquia
+
+```
+Empresa (Tenant)
+  └── Departamento
+        ├── Gestor (1 por dept)
+        └── Operadores (N)
+```
+
+### Kit Harness
+
+Todo colaborador criado via wizard nasce com o **Kit Harness** ativo:
+- LLM-as-Judge (validacao de respostas)
+- Correction Loop (correcao automatica)
+- Compliance LGPD (rastreabilidade)
+- Observabilidade (metricas)
+
+**Manual completo:** [EQUIPE_DIGITAL.md](EQUIPE_DIGITAL.md)
 
 ---
 

@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block titulo %}Minha Equipe — Harness Base{% endblock %}
+{% block header_titulo %}Gêmeo Digital{% endblock %}
+
+{% block conteudo %}
+<style>
+  /* ── Árvore do Organograma ── */
+  .org-raiz { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .org-departamentos { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; }
+  .org-dept-coluna { display: flex; flex-direction: column; align-items: center; min-width: 220px; }
+  .org-conector-v { width: 2px; height: 24px; background: #CBD5E1; }
+  .org-conector-h-linha { height: 2px; background: #CBD5E1; flex: 1; }
+  .org-operadores { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0; }
+
+  /* Card do agente */
+  .card-agente { position: relative; border-radius: 0.75rem; padding: 0.75rem 1rem; width: 210px; transition: all 0.2s; cursor: pointer; }
+  .card-agente:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+
+  /* Pulsação de execução ativa */
+  .executando { animation: pulso 1.5s ease-in-out infinite; }
+  @keyframes pulso {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129, 0.4); border-color: #10B981; }
+    50%       { box-shadow: 0 0 0 8px rgba(16,185,129, 0); border-color: #10B981; }
+  }
+  .badge-executando {
+    position: absolute; top: -6px; right: -6px;
+    background: #10B981; color: white; border-radius: 9999px;
+    font-size: 9px; font-weight: 700; padding: 2px 6px;
+    animation: fade 1.5s ease-in-out infinite;
+  }
+  @keyframes fade { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+</style>
+
+<div id="org-status-holder"
+     hx-get="{% url 'interface_no_code:equipe_status_execucao' %}"
+     hx-trigger="every 5s"
+     hx-swap="none"
+     hx-on::after-request="atualizarStatus(event)">
+</div>
+
+<script>
+  function atualizarStatus(event) {
+    try {
+      const novosAtivos = new Set(JSON.parse(event.detail.xhr.responseText));
+      document.querySelectorAll('.card-agente').forEach(card => {
+        const id = card.dataset.id;
+        if (novosAtivos.has(id)) {
+          card.classList.add('executando');
+          let badge = card.querySelector('.badge-executando');
+          if (!badge) { badge = document.createElement('span'); badge.className = 'badge-executando'; badge.textContent = '● Em ação'; card.appendChild(badge); }
+        } else {
+          card.classList.remove('executando');
+          card.querySelector('.badge-executando')?.remove();
+        }
+      });
+    } catch(e) {}
+  }
+</script>
+
+<!-- ── Cabeçalho ── -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+  <div>
+    <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">{{ arvore.tenant }}</h2>
+    <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gêmeo Digital — Organograma da Equipe</p>
+  </div>
+  <a href="{% url 'interface_no_code:criar_agente_wizard' %}"
+     class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text text-button-text hover:opacity-90 transition flex items-center gap-2 shadow-sm">
+    <span class="material-symbols-outlined">person_add</span>
+    Contratar Colaborador
+  </a>
+</div>
+
+<!-- ── Árvore do Organograma ── -->
+{% if arvore.departamentos %}
+<div class="org-raiz">
+  <!-- Raiz: Empresa -->
+  <div class="bg-primary text-on-primary rounded-xl px-6 py-3 flex items-center gap-2 shadow-md text-sm font-bold">
+    <span class="material-symbols-outlined">corporate_fare</span>
+    {{ arvore.tenant }}
+  </div>
+  <div class="org-conector-v"></div>
+
+  <!-- Linha horizontal ligando departamentos -->
+  <div class="flex items-start justify-center gap-0 w-full">
+    {% for dept in arvore.departamentos %}
+    <div class="org-dept-coluna">
+      <!-- Conector vertical até o card do departamento -->
+      <div class="org-conector-v"></div>
+
+      <!-- Card do Departamento -->
+      <div class="bg-surface-container-low border border-border-muted rounded-xl px-4 py-2 text-center mb-0 shadow-sm">
+        <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Departamento</p>
+        <p class="text-sm font-bold text-on-surface">{{ dept.nome }}</p>
+      </div>
+
+      <div class="org-conector-v"></div>
+
+      <!-- Card do Gestor -->
+      {% if dept.gestor %}
+      <div class="card-agente bg-gradient-to-br from-primary to-primary/80 border-2 border-primary/40 shadow-lg
+                  {% if dept.gestor.id in agentes_ativos_ids %}executando{% endif %}"
+           data-id="{{ dept.gestor.id }}"
+           onclick="window.location='{% url 'interface_no_code:editar_agente' dept.gestor.id %}'">
+        {% if dept.gestor.id in agentes_ativos_ids %}<span class="badge-executando">● Em ação</span>{% endif %}
+        <div class="flex items-center gap-2 mb-1">
+          <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+            <span class="material-symbols-outlined text-white text-base">manage_accounts</span>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-white/90 uppercase tracking-wider">Gestor de Setor</p>
+            <p class="text-sm font-bold text-white leading-tight">{{ dept.gestor.nome }}</p>
+          </div>
+        </div>
+        <p class="text-xs text-white/70">{{ dept.gestor.cargo|default:"Gestor" }}</p>
+        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold
+          {% if dept.gestor.status == 'ATIVO' %}bg-success-vibrant/20 text-white
+          {% elif dept.gestor.status == 'RASCUNHO' %}bg-warning-amber/20 text-white
+          {% else %}bg-white/20 text-white/70{% endif %}">
+          {{ dept.gestor.status_display }}
+        </span>
+      </div>
+      {% else %}
+      <div class="card-agente bg-surface-container border-2 border-dashed border-border-muted text-center">
+        <span class="material-symbols-outlined text-on-surface-variant text-2xl">person_add</span>
+        <p class="text-xs text-on-surface-variant mt-1">Sem Gestor definido</p>
+      </div>
+      {% endif %}
+
+      <!-- Conector + Operadores -->
+      {% if dept.operadores %}
+      <div class="org-conector-v"></div>
+      <div class="org-operadores">
+        {% for op in dept.operadores %}
+        <div class="card-agente bg-surface-container-lowest border border-border-muted shadow-sm
+                    {% if op.id in agentes_ativos_ids %}executando{% endif %}"
+             data-id="{{ op.id }}">
+          {% if op.id in agentes_ativos_ids %}<span class="badge-executando">● Em ação</span>{% endif %}
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-7 h-7 rounded-full bg-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-secondary text-sm">smart_toy</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">Operador</p>
+              <p class="text-sm font-bold text-on-surface leading-tight truncate">{{ op.nome }}</p>
+            </div>
+          </div>
+          <p class="text-xs text-on-surface-variant">{{ op.cargo|default:"Colaborador Digital" }}</p>
+          <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold
+            {% if op.status == 'ATIVO' %}bg-success-vibrant/10 text-success-vibrant
+            {% elif op.status == 'RASCUNHO' %}bg-warning-amber/10 text-warning-amber
+            {% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+            {{ op.status_display }}
+          </span>
+          <div class="mt-2 pt-2 border-t border-border-muted flex gap-2">
+            <a href="{% url 'interface_no_code:editar_agente' op.id %}" class="flex-1 text-center text-[10px] bg-surface-container-high hover:bg-surface-variant text-on-surface py-1 rounded font-semibold transition">Editar</a>
+            <button type="button" onclick="abrirModalMover('{{ op.id }}', '{{ op.nome }}')" class="flex-1 text-[10px] bg-primary/10 hover:bg-primary/20 text-primary py-1 rounded font-semibold transition">Mover</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% else %}
+<!-- Estado vazio -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-16 text-center">
+  <span class="material-symbols-outlined text-5xl text-on-surface-variant mb-3 block">corporate_fare</span>
+  <h3 class="text-lg font-bold text-on-surface mb-1">Nenhum departamento cadastrado</h3>
+  <p class="text-sm text-on-surface-variant mb-4">Crie um departamento em Governança e contrate o primeiro Colaborador Digital.</p>
+  <a href="{% url 'interface_no_code:criar_agente_wizard' %}"
+     class="inline-flex items-center gap-2 bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text hover:opacity-90 transition">
+    <span class="material-symbols-outlined">add</span> Contratar Colaborador
+  </a>
+</div>
+{% endif %}
+
+<!-- ── Biblioteca da Empresa (agentes disponíveis) ── -->
+{% if biblioteca %}
+<div class="mt-10">
+  <h3 class="font-headline-md text-headline-md text-on-surface mb-4 flex items-center gap-2">
+    <span class="material-symbols-outlined">library_books</span>
+    Biblioteca da Empresa
+    <span class="text-xs bg-surface-container px-2 py-0.5 rounded-full text-on-surface-variant font-normal">{{ biblioteca|length }} disponível(eis)</span>
+  </h3>
+  <p class="text-sm text-on-surface-variant mb-4">Colaboradores em rascunho ou inativos. Clique em "Alocar" para integrá-los à equipe ativa.</p>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for agente in biblioteca %}
+    <div class="bg-surface-container-lowest border border-dashed border-border-muted rounded-xl p-4 flex items-center justify-between">
+      <div>
+        <p class="text-sm font-bold text-on-surface">{{ agente.name }}</p>
+        <p class="text-xs text-on-surface-variant">{{ agente.role|default:"Colaborador" }} · {{ agente.department.name }}</p>
+      </div>
+      <form method="post" action="{% url 'interface_no_code:equipe_contratar' %}">
+        {% csrf_token %}
+        <input type="hidden" name="acao" value="importar_biblioteca">
+        <input type="hidden" name="agent_template_id" value="{{ agente.id }}">
+        <button type="submit"
+                class="text-xs bg-primary text-on-primary px-3 py-1.5 rounded-lg font-semibold hover:opacity-90 transition">
+          Alocar
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Modal Mover Agente -->
+<div id="modal-mover" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center">
+  <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 shadow-xl">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold text-on-surface">Mover Agente</h3>
+      <button onclick="fecharModalMover()" class="p-1 hover:bg-surface-variant rounded-lg transition">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <form id="form-mover" method="post" action="{% url 'interface_no_code:mover_agente' %}">
+      {% csrf_token %}
+      <input type="hidden" name="agente_id" id="mover-agente-id">
+      <p class="text-sm text-on-surface-variant mb-4">Mover <strong id="mover-agente-nome"></strong> para qual departamento?</p>
+      
+      <!-- Aviso sobre RAG -->
+      <div class="bg-warning-amber/10 border border-warning-amber/30 rounded-lg p-3 mb-4">
+        <div class="flex items-start gap-2">
+          <span class="material-symbols-outlined text-warning-amber text-lg mt-0.5">warning</span>
+          <div>
+            <p class="text-xs font-semibold text-on-surface">Atencao: Revisao de Conhecimento</p>
+            <p class="text-xs text-on-surface-variant mt-1">Se este agente possui documentos RAG vinculados ao departamento atual, eles podem ficar inacessíveis apos a mudanca. Verifique as configuracoes de Conhecimento apos mover.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2 mb-4">
+        {% for dept in departamentos %}
+        <label class="flex items-center gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
+          <input type="radio" name="department_id" value="{{ dept.id }}" class="accent-primary">
+          <div>
+            <p class="text-sm font-semibold text-on-surface">{{ dept.name }}</p>
+            {% if dept.supervisor_agent %}
+            <p class="text-xs text-on-surface-variant">Gestor: {{ dept.supervisor_agent.name }}</p>
+            {% else %}
+            <p class="text-xs text-warning-amber">Sem gestor</p>
+            {% endif %}
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="flex gap-3 justify-end">
+        <button type="button" onclick="fecharModalMover()" class="px-4 py-2 bg-surface-container-high text-on-surface rounded-lg font-semibold text-sm hover:bg-surface-variant transition">Cancelar</button>
+        <button type="submit" class="px-4 py-2 bg-primary text-on-primary rounded-lg font-semibold text-sm hover:opacity-90 transition">Mover</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function abrirModalMover(agenteId, agenteNome) {
+  document.getElementById('mover-agente-id').value = agenteId;
+  document.getElementById('mover-agente-nome').textContent = agenteNome;
+  document.getElementById('modal-mover').classList.remove('hidden');
+  document.getElementById('modal-mover').classList.add('flex');
+}
+
+function fecharModalMover() {
+  document.getElementById('modal-mover').classList.add('hidden');
+  document.getElementById('modal-mover').classList.remove('flex');
+}
+</script>
+{% endblock %}

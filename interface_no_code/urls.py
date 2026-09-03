@@ -3,7 +3,7 @@
 from django.urls import path, include
 
 from . import views
-from . import views_billing, views_chat_teste, views_config, views_conhecimento, views_designer, views_governanca, views_painel, views_tools
+from . import views_billing, views_chat_teste, views_config, views_conhecimento, views_designer, views_equipe, views_governanca, views_painel, views_tools
 
 app_name = "interface_no_code"
 
@@ -82,6 +82,11 @@ urlpatterns = [
     # Painel / Seguranca
     path("painel/", views_painel.painel_custos, name="painel_custos"),
     path("painel/seguranca/", views_painel.painel_seguranca, name="painel_seguranca"),
-    # Orquestracao
+    # Orquestracao Original (Legado)
     path("orquestracao/", views.painel_orquestracao, name="painel_orquestracao"),
+    # Equipe Digital (PME)
+    path("equipe/", views_equipe.equipe_organograma, name="equipe_organograma"),
+    path("equipe/contratar/", views_equipe.equipe_contratar, name="equipe_contratar"),
+    path("equipe/status/", views_equipe.equipe_status_execucao, name="equipe_status_execucao"),
+    path("equipe/mover/", views_equipe.mover_agente, name="mover_agente"),
 ]
