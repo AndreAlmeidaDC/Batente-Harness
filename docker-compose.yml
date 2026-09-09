@@ -6,6 +6,9 @@ services:
   neo4j:
     image: neo4j:5.26.9-enterprise
     container_name: harness_neo4j
+    restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "7474:7474"
       - "7687:7687"
@@ -28,6 +31,9 @@ services:
   phoenix:
     image: arizephoenix/phoenix:latest
     container_name: harness_phoenix
+    restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "6006:6006"
     environment:

@@ -31,6 +31,9 @@ data/sandbox/
 .reversa/config.user.toml
 _reversa_sdd/
 
+# Junk package artifacts / stray files
+=*
+
 # OS
 .DS_Store
 Thumbs.db
