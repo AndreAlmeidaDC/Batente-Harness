@@ -44,6 +44,29 @@ class TesteAnonymizarLogs(TestCase):
         self.assertIn("employee_id_hash", evt.detalhe)
         self.assertEqual(evt.detalhe["prompt"], "[DADOS PESSOAIS REMOVIDOS]")
 
+    def testa_anonimiza_cpf_em_prompt_e_metadata(self):
+        from agente_runtime.models import AgentTraceEvent
+        ses, emp = _criar_session(self.tenant, self.department)
+        evt = AgentTraceEvent.objects.create(
+            session=ses, turn=2, tipo="llm",
+            detalhe={
+                "employee_id": str(emp.id),
+                "prompt": "CPF do cliente: 12345678909 e nome: Joao",
+                "metadata": {"cpf": "12345678909", "status": "ok"},
+            },
+            custo=0,
+        )
+        evt.created_at = timezone.now() - timedelta(days=120)
+        evt.save(update_fields=["created_at"])
+
+        count = anonymizar_logs(str(self.tenant.id))
+        evt.refresh_from_db()
+
+        self.assertEqual(count, 1)
+        self.assertIn("***.***.***-09", evt.detalhe["prompt"])
+        self.assertIn("***.***.***-09", str(evt.detalhe["metadata"]))
+        self.assertNotIn("12345678909", str(evt.detalhe))
+
     def testa_nao_anonimiza_recente(self):
         from agente_runtime.models import AgentTraceEvent
         ses, emp = _criar_session(self.tenant, self.department)
@@ -62,6 +85,16 @@ class TesteExportarDados(TestCase):
         d = exportar_dados(tid)
         self.assertEqual(d["tenant_id"], tid)
         self.assertEqual(len(d["trace_events"]), 0)
+
+
+class TesteLoggingJson(TestCase):
+
+    def testa_log_json_ativo_em_dev(self):
+        from harness_base_pme.settings.dev import LOGGING
+
+        self.assertIn("json", LOGGING["formatters"])
+        self.assertEqual(LOGGING["handlers"]["console"]["formatter"], "json")
+        self.assertIn("JSONFormatter", str(LOGGING["formatters"]["json"]["()" ] if isinstance(LOGGING["formatters"]["json"], dict) and "()" in LOGGING["formatters"]["json"] else ""))
 
 
 class TesteLimparRetidos(TestCase):

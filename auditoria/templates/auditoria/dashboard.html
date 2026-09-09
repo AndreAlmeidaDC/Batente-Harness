@@ -258,6 +258,44 @@
     </div>
 </div>
 
+<!-- Pedidos de execução pendentes -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
+    <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Pedidos de execução pendentes</h3>
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+            <thead>
+                <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                    <th class="p-2 text-left">Data</th>
+                    <th class="p-2 text-left">Departamento</th>
+                    <th class="p-2 text-left">Recurso</th>
+                    <th class="p-2 text-left">Ação</th>
+                    <th class="p-2 text-left">Risco</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for pedido in pending_execution_requests %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-2 text-on-surface-variant whitespace-nowrap">{{ pedido.created_at|date:"d/m H:i" }}</td>
+                    <td class="p-2 text-on-surface">{{ pedido.department_name }}</td>
+                    <td class="p-2 text-on-surface max-w-[180px] truncate">{{ pedido.resource_name }}</td>
+                    <td class="p-2 text-on-surface max-w-[180px] truncate">{{ pedido.action_description }}</td>
+                    <td class="p-2">
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold
+                            {% if pedido.risk_level == 'critical' %}bg-red-100 text-red-800
+                            {% elif pedido.risk_level == 'high' %}bg-orange-100 text-orange-800
+                            {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                            {{ pedido.risk_level }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="p-4 text-center text-on-surface-variant">Nenhum pedido de execução pendente no periodo.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
 <!-- Gate Decisions -->
 <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
     <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Gate Decisions</h3>
@@ -285,7 +323,7 @@
                             {{ g.get_status_display }}
                         </span>
                     </td>
-                    <td class="p-2 text-on-surface-variant">{{ g.session.id|truncatechars:8 }}</td>
+                    <td class="p-2 text-on-surface-variant">{% if g.session %}{{ g.session.id|truncatechars:8 }}{% else %}n/a{% endif %}</td>
                 </tr>
                 {% empty %}
                 <tr><td colspan="4" class="p-4 text-center text-on-surface-variant">Nenhum gate decision no periodo.</td></tr>

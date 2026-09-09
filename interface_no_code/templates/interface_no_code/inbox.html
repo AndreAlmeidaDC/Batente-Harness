@@ -21,13 +21,35 @@
             </div>
             <div class="flex-1">
                 <h3 class="font-headline-md text-base font-bold text-on-surface m-0">{{ pedido.action_description }}</h3>
-                <p class="text-xs text-on-surface-variant mt-0.5">Solicitado por Agente em execução</p>
+                <p class="text-xs text-on-surface-variant mt-0.5">
+                    {% if pedido.source == 'execution_request' %}
+                        Solicitação de execução segura · risco {{ pedido.risk_level }}
+                    {% else %}
+                        Solicitado por Agente em execução
+                    {% endif %}
+                </p>
             </div>
         </div>
 
-        <div class="p-4 rounded-lg bg-surface border border-border-muted font-mono text-xs text-on-surface mb-4 overflow-x-auto">
-            {{ pedido.proposed_payload }}
+        {% if pedido.source == 'execution_request' %}
+        <div class="mb-3 flex flex-wrap gap-2 text-[11px] text-on-surface-variant">
+            <span class="px-2 py-1 rounded-full bg-tertiary-container text-on-tertiary-container">Ação: {{ pedido.action }}</span>
+            <span class="px-2 py-1 rounded-full bg-secondary-container text-on-secondary-container">Recurso: {{ pedido.resource_scope.name }}</span>
         </div>
+        {% endif %}
+
+        <div class="p-4 rounded-lg bg-surface border border-border-muted font-mono text-xs text-on-surface mb-4 overflow-x-auto">
+            {{ pedido.proposed_payload|default:pedido.payload }}
+        </div>
+
+        <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'editar' %}" class="mb-4 space-y-3">
+            {% csrf_token %}
+            <label class="block text-xs font-semibold uppercase tracking-wide text-on-surface-variant">Editar payload</label>
+            <textarea name="novo_payload" rows="4" class="w-full px-3 py-2 rounded-lg border border-border-muted bg-surface text-xs text-on-surface focus:outline-none focus:border-primary" placeholder="{"arquivo": "novo_valor"}">{{ pedido.payload|default:'{}' }}</textarea>
+            <button type="submit" class="px-5 py-2.5 rounded-lg bg-secondary-container text-on-secondary-container font-semibold text-xs hover:opacity-90 transition-opacity flex items-center gap-1">
+                <span class="material-symbols-outlined text-sm">edit_note</span> Editar payload
+            </button>
+        </form>
 
         <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-border-muted">
             <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'aprovar' %}">

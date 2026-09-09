@@ -237,6 +237,7 @@ def dashboard_auditoria(request):
 
     from agente_runtime.models import AgentSession, CustoRecurso
     from interface_no_code.models import ApprovalRequest
+    from multi_tenant.models import ExecutionRequest
     from permissoes.models import SecurityEvent
     from ferramentas.models import ToolCallLog
     from mcp_hub.models import McpActivationLog
@@ -268,7 +269,14 @@ def dashboard_auditoria(request):
     sessoes_concluidas = sessoes.filter(status="COMPLETED").count()
     sessoes_falha = sessoes.filter(status="FAILED").count()
     sessoes_ativas = sessoes.filter(status="RUNNING").count()
-    aprovacoes_pendentes = sessoes.filter(status="WAITING_FOR_APPROVAL").count()
+    aprovacoes_pendentes = (
+        sessoes.filter(status="WAITING_FOR_APPROVAL").count()
+        + ExecutionRequest.objects.filter(
+            tenant=tenant,
+            status="pending_policy",
+            approval_required=True,
+        ).count()
+    )
 
     custo_total = sessoes.aggregate(total=Sum("accumulated_cost"))["total"] or 0
 
@@ -294,10 +302,47 @@ def dashboard_auditoria(request):
     ).order_by("-created_at")[:20]
 
     # Gate decisions
-    gates = ApprovalRequest.objects.filter(
-        session__agent_template__department__tenant=tenant,
-        decided_at__gte=inicio,
-    ).order_by("-decided_at")[:20]
+    gates = list(
+        ApprovalRequest.objects.filter(
+            session__agent_template__department__tenant=tenant,
+            decided_at__gte=inicio,
+        ).order_by("-decided_at")[:20]
+    )
+    pending_execution_requests = []
+    for pedido in ExecutionRequest.objects.filter(
+        tenant=tenant,
+        status="pending_policy",
+        approval_required=True,
+    ).order_by("-created_at")[:20]:
+        pending_execution_requests.append({
+            "id": pedido.id,
+            "action_description": f"{pedido.action} em {pedido.resource_scope.name}",
+            "status": "PENDING",
+            "get_status_display": "Pendente",
+            "created_at": pedido.created_at,
+            "session": type("ExecutionSessionProxy", (), {"id": "exec-pending"})(),
+            "department_name": pedido.department.name,
+            "resource_name": pedido.resource_scope.name,
+            "risk_level": pedido.risk_level,
+            "payload": pedido.payload,
+        })
+        gates.append(
+            type(
+                "GateExecutionProxy",
+                (),
+                {
+                    "action_description": f"{pedido.action} em {pedido.resource_scope.name}",
+                    "status": "PENDING",
+                    "get_status_display": lambda self, value="PENDING": {
+                        "PENDING": "Pendente"
+                    }.get(value, value),
+                    "created_at": pedido.created_at,
+                    "session": type("ExecutionSessionProxy", (), {"id": "exec-pending"})(),
+                    "proposed_payload": pedido.payload,
+                },
+            )()
+        )
+    gates = sorted(gates, key=lambda item: (item.created_at or timezone.now()), reverse=True)[:20]
 
     # Consumo por agente
     custos = CustoRecurso.objects.filter(
@@ -351,6 +396,7 @@ def dashboard_auditoria(request):
         "sessoes_com_io": sessoes_com_io,
         "alertas": alertas,
         "gates": gates,
+        "pending_execution_requests": pending_execution_requests,
         "por_agente": por_agente,
         "total_tool_calls": total_tool_calls,
         "total_mcp_ativacoes": total_mcp_ativacoes,

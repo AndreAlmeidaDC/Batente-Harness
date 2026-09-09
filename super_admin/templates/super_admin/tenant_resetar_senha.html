@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Senha do Administrador — Super Admin{% endblock %}
+{% block header_titulo %}Redefinir senha do administrador{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-2xl">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+        <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+                <span class="material-symbols-outlined">lock_reset</span>
+            </div>
+            <div>
+                <h3 class="font-headline-md text-lg font-semibold text-on-surface">{{ target_user.username }}</h3>
+                <p class="font-label-sm text-label-sm text-on-surface-variant">Tenant: {{ tenant.name }}</p>
+            </div>
+        </div>
+
+        <form method="post" class="p-6 space-y-6">
+            {% csrf_token %}
+
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Nova senha</label>
+                <input type="password" name="password" required minlength="8" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Mínimo 8 caracteres" />
+            </div>
+
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Confirmar nova senha</label>
+                <input type="password" name="password2" required minlength="8" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Repita a nova senha" />
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="rounded-lg border border-danger-bold/30 bg-danger-bold/5 px-3 py-2 text-sm text-danger-bold">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit" class="bg-primary text-on-primary font-button-text text-button-text px-6 py-3 rounded-lg hover:bg-surface-deep transition-colors shadow-sm active:scale-95 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">save</span>
+                    Salvar senha
+                </button>
+                <a href="{% url 'super_admin:tenant_detalhe' tenant.id %}" class="bg-surface-container-high text-on-surface font-button-text text-sm px-5 py-3 rounded-lg hover:bg-surface-variant transition-colors">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

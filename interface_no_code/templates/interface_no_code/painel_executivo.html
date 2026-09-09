@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="bg-surface-container-lowest rounded-lg p-6">
+    <h3 class="font-headline-md text-headline-md font-bold mb-4">Painel Executivo — Departamentos e Recursos</h3>
+
+    <h4 class="font-medium mb-2">Backlog por Departamento</h4>
+    <div class="overflow-x-auto mb-6">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-on-surface-variant text-xs uppercase font-bold">
+                    <th class="p-2 text-left">Departamento</th>
+                    <th class="p-2 text-left">Total</th>
+                    <th class="p-2 text-left">Pendentes</th>
+                    <th class="p-2 text-left">Alto Risco</th>
+                    <th class="p-2 text-left">Crítico</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in departamentos %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-2">{{ d.department__name }}</td>
+                    <td class="p-2">{{ d.total }}</td>
+                    <td class="p-2">{{ d.pending }}</td>
+                    <td class="p-2">{{ d.high_risk }}</td>
+                    <td class="p-2">{{ d.critical_risk }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="p-4 text-center text-on-surface-variant">Nenhum dado encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="font-medium mb-2">Top Recursos Pendentes</h4>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-on-surface-variant text-xs uppercase font-bold">
+                    <th class="p-2 text-left">Recurso</th>
+                    <th class="p-2 text-left">Pedidos Pendentes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recursos %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-2">{{ r.resource_scope__name }}</td>
+                    <td class="p-2">{{ r.pending }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="2" class="p-4 text-center text-on-surface-variant">Nenhum pedido pendente.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

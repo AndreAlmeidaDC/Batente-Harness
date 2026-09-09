@@ -19,7 +19,8 @@ O motor responsavel por transformar dados relacionais planos em uma estrutura de
 Ao alocar ou criar um agente via novo `wizard_contratacao`, a camada estrutural da plataforma nao pode ser ignorada. O "Kit Harness" assegura que todo agente criado atraves da abstracao do Gemeo Digital atenda integralmente a todos os modulos core do sistema:
 - **Verificacao e Validacao (Fases 7.10 e 7.11):** Injecao automatica das ferramentas de *Correction Loop* e *LLM-as-Judge* para garantir saidas seguras antes de responder ao usuario ou tomar acoes.
 - **Compliance e LGPD (Modulo Auditoria):** As sessoes dos agentes recem-criados sao automaticamente atreladas ao `AgentTraceEvent` e enviadas ao dashboard de auditoria, garantindo conformidade com a LGPD e o PL 2338 (rastreabilidade de decisoes automatizadas).
-- **Observabilidade:** Metricas de tokens, risco de resposta e performance sao injetadas nativamente (`observabilidade/metrics.py`), permitindo a visao analitica de consumo no Billing sem esforco adicional do usuario.
+- **Observabilidade:** Metricas de tokens, risco de resposta e performance sao injetadas nativamente (`observabilidade/metrics.py`), permitindo a visao analitica de consumo no Billing sem esforco adicional do usuario. Os logs de runtime agora usam formato JSON padronizado com tenant, dept, session, tool, model, status, latencia e custo.
+- **Anonimizacao de Dados Sensíveis:** Prompts e metadados contendo CPF passam por mascaramento automatizado antes de persistirem em traces antigos, evitando exposicao indevida em logs e exportacoes.
 - **Selecao da Biblioteca da Empresa:** O Wizard permite criar um Agente do Zero OU selecionar um Agente ja existente da biblioteca da empresa (importando templates inativos/rascunhos para o organograma ativo).
 - **Memoria e Contexto (RAG):** O Wizard inclui a selecao simplificada de camadas de conhecimento (bases da empresa), mapeadas internamente para a configuracao de RAG da plataforma.
 - **Padrao de Conexao Automatica:** A comunicacao inter-departamental ("Passar a bola") sera estabelecida por padrao usando injecao no System Prompt via ToolBus. Se Vendas escala para o Financeiro, o sistema injeta nativamente a rota do supervisor financeiro como endpoint autorizado.
@@ -108,3 +109,38 @@ O manual completo esta disponivel em: **`interface_no_code/EQUIPE_DIGITAL.md`**
 | 2025 | Selecao de modelo LLM no wizard | ✅ |
 | 2025 | Ferramentas REST no wizard | ✅ |
 | 2025 | Back arrow para voltar ao organograma | ✅ |
+| 2026-09-08 | Logs JSON padronizados para auditoria e observabilidade | ✅ |
+| 2026-09-08 | Mascaramento de CPF e dados sensíveis em traces e exportações | ✅ |
+| 2026-09-08 | Validação do runtime ReAct, gates de aprovação e ToolBus | ✅ |
+| 2026-09-08 | Ajuste de empacotamento do projeto para instalação editável local | ✅ |
+| 2026-09-09 | Sidebar mobile e navegação base da interface autenticada | ✅ |
+| 2026-09-09 | Inbox de aprovação com edição do payload antes da execução | ✅ |
+| 2026-09-09 | Governança de risco por nível de aprovador e escalonamento de aprovação | ✅ |
+| 2026-09-09 | Painel executivo por departamento/recurso e fila operacional | ✅ |
+
+---
+
+## 6. Estado Atual e Backlog Revisado
+
+### 6.1. Entregues na fase atual
+
+- Organização visual da interface e sidebar funcional em mobile/desktop
+- Fluxo sequencial de melhorias com rastreio de passos
+- Dashboard executivo agregando pedidos por departamento e recurso
+- Engine de aprovação com exigência por nível de governança
+- Edição de payload antes da aprovação, mantendo trilha de auditoria
+- Cobertura de regressão para os cenários críticos de acesso e operação
+
+### 6.2. Backlog aberto
+
+| Item | Impacto | Prioridade | Status |
+|------|---------|------------|--------|
+| MCP validation + teste de conexão real | Integração externa | Alta | Em aberto |
+| Configurações consolidadas e links de navegação | Operação/UX | Alta | Parcial |
+| DeepSeek plugin bridge | Expansão de ecossistema | Média | Em aberto |
+| Observabilidade self-hosted | Monitoramento e compliance | Média | Em aberto |
+| Blueprints e kits avançados | Inovação de runtime | Baixa | Em aberto |
+
+### 6.3. Conclusão de checkpoint
+
+A plataforma já alcançou a maturidade necessária para operação governada em ambiente PME: isolamento multi-tenant, aprovação humana sensível ao risco, visibilidade executiva e testes de regressão verdes. O backlog restante é de expansão funcional e integração com ecossistemas externos, não de correção crítica de infraestrutura ou modelo de aprovação.

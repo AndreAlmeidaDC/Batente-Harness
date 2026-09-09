@@ -123,6 +123,9 @@
                             <a href="{% url 'super_admin:tenant_editar' item.tenant.id %}" class="text-secondary hover:text-primary transition-colors p-1 rounded hover:bg-surface-variant">
                                 <span class="material-symbols-outlined text-[18px]">edit</span>
                             </a>
+                            <a href="{% url 'super_admin:tenant_excluir' item.tenant.id %}" class="text-danger-bold hover:text-danger-bold/80 transition-colors p-1 rounded hover:bg-surface-variant" title="Excluir tenant">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </a>
                         </div>
                     </td>
                 </tr>

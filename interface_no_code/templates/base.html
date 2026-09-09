@@ -107,6 +107,8 @@
         body { background-color: theme('colors.background'); color: theme('colors.on-background'); font-family: 'Inter', sans-serif; }
         .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
         .icon-fill { font-variation-settings: 'FILL' 1; }
+        .sidebar-item { letter-spacing: 0.01em; transition: all 0.2s ease; }
+        .sidebar-item:hover { transform: translateX(1px); }
     </style>
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
 </head>
@@ -124,66 +126,66 @@
         </div>
     </div>
     <div class="flex-1 overflow-y-auto px-2">
-        <a class="{% if request.resolver_match.url_name == 'home' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:home' %}">
+        <a class="sidebar-item {% if request.resolver_match.url_name == 'home' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:home' %}">
             <span class="material-symbols-outlined">dashboard</span>
             Dashboard
         </a>
-        <a class="{% if request.resolver_match.url_name == 'chat_agente' or request.resolver_match.url_name == 'chat_agente_sessao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:chat_agente' %}">
+        <a class="sidebar-item {% if request.resolver_match.url_name == 'chat_agente' or request.resolver_match.url_name == 'chat_agente_sessao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:chat_agente' %}">
             <span class="material-symbols-outlined">chat</span>
             Chat
         </a>
-        <a class="{% if request.resolver_match.url_name == 'inbox_aprovacao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:inbox_aprovacao' %}">
+        <a class="sidebar-item {% if request.resolver_match.url_name == 'inbox_aprovacao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:inbox_aprovacao' %}">
             <span class="material-symbols-outlined">inbox</span>
             Inbox
         </a>
 
         {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin %}
-        <a class="{% if request.resolver_match.url_name == 'designer' or 'criar' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:designer' %}">
+        <a class="sidebar-item {% if request.resolver_match.url_name == 'equipe_organograma' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:equipe_organograma' %}">
+            <span class="material-symbols-outlined">account_tree</span>
+            Orquestracao
+        </a>
+        <a class="sidebar-item {% if request.resolver_match.url_name == 'designer' or 'criar' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:designer' %}">
             <span class="material-symbols-outlined">auto_fix</span>
             Agentes
         </a>
-        <a class="{% if 'conhecimento' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:conhecimento' %}">
+        <a class="sidebar-item {% if 'conhecimento' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:conhecimento' %}">
             <span class="material-symbols-outlined">database</span>
             Conhecimento
         </a>
-        <a class="{% if 'mcp' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'mcp_hub:mcp_lista' %}">
-            <span class="material-symbols-outlined">extension</span>
+        <a class="sidebar-item {% if 'mcp' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'mcp_hub:mcp_lista' %}">
+            <span class="material-symbols-outlined">hub</span>
             MCP Hub
         </a>
-        <a class="{% if 'a2a' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'a2a_hub:a2a_lista' %}">
+        <a class="sidebar-item {% if 'a2a' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'a2a_hub:a2a_lista' %}">
             <span class="material-symbols-outlined">smart_toy</span>
             A2A Hub
         </a>
-        <a class="{% if 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_list' %}">
-            <span class="material-symbols-outlined">extensions</span>
+        <a class="sidebar-item {% if 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_list' %}">
+            <span class="material-symbols-outlined">extension</span>
             Plugins
         </a>
-        <a class="{% if 'ferramenta' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'ferramentas:lista' %}">
+        <a class="sidebar-item {% if 'ferramenta' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'ferramentas:lista' %}">
             <span class="material-symbols-outlined">build</span>
             Ferramentas
         </a>
-        <a class="{% if 'skill' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'skills:skill_lista' %}">
+        <a class="sidebar-item {% if 'skill' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'skills:skill_lista' %}">
             <span class="material-symbols-outlined">school</span>
             Skills
         </a>
-        <a class="{% if 'painel' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_custos' %}">
+        <a class="sidebar-item {% if 'painel' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_custos' %}">
             <span class="material-symbols-outlined">monitoring</span>
             Painel
         </a>
         {% endif %}
 
         {% if request.user.employee.is_tenant_admin %}
-        <a class="{% if request.resolver_match.url_name == 'billing_hub' or 'llm' in request.resolver_match.url_name or request.resolver_match.url_name == 'byok' or request.resolver_match.url_name == 'planos' or request.resolver_match.url_name == 'faturas' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:billing_hub' %}">
+        <a class="sidebar-item {% if request.resolver_match.url_name == 'billing_hub' or 'llm' in request.resolver_match.url_name or request.resolver_match.url_name == 'byok' or request.resolver_match.url_name == 'planos' or request.resolver_match.url_name == 'faturas' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:billing_hub' %}">
             <span class="material-symbols-outlined">receipt_long</span>
-            Billing
+            Financeiro
         </a>
         <a class="{% if 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
             <span class="material-symbols-outlined">security</span>
             Governanca
-        </a>
-        <a class="{% if request.resolver_match.url_name == 'painel_orquestracao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_orquestracao' %}">
-            <span class="material-symbols-outlined">account_tree</span>
-            Orquestracao
         </a>
         <a class="{% if 'auditoria' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'auditoria:dashboard' %}">
             <span class="material-symbols-outlined">analytics</span>
@@ -210,7 +212,10 @@
     <!-- TopNavBar -->
     <header class="docked full-width top-0 sticky bg-surface dark:bg-surface border-b border-border-muted flex justify-between items-center h-16 px-gutter w-full z-40">
         <div class="flex items-center gap-6">
-            <h2 class="font-headline-md text-headline-md font-bold text-on-surface hidden sm:block">{% block header_titulo %}Dashboard{% endblock %}</h2>
+                <button id="mobile-sidebar-toggle" aria-label="Abrir menu" class="md:hidden p-2 rounded-lg bg-surface-container text-on-surface-variant">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+                <h2 class="font-headline-md text-headline-md font-bold text-on-surface hidden sm:block">{% block header_titulo %}Dashboard{% endblock %}</h2>
             <nav class="hidden md:flex gap-4">
                 <span class="text-on-surface-variant font-medium text-sm">Workspace: {% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa Demo{% endif %}</span>
             </nav>
@@ -247,5 +252,68 @@
 {% else %}
     {% block conteudo_publico %}{% endblock %}
 {% endif %}
+</main>
+</div>
+
+<!-- Mobile Sidebar Drawer -->
+<div id="mobile-sidebar" class="fixed inset-0 z-60 bg-primary-container p-4 md:hidden hidden">
+    <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-primary-fixed rounded-lg flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-primary-fixed icon-fill text-2xl">shield_person</span>
+            </div>
+            <div>
+                <h1 class="font-headline-md text-headline-md font-bold text-on-primary m-0">Harness Base</h1>
+                <p class="font-label-sm text-label-sm text-on-primary-container">Sovereign AI</p>
+            </div>
+        </div>
+        <button id="mobile-sidebar-close" aria-label="Fechar menu" class="p-2 rounded-lg bg-surface-container text-on-surface-variant">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+    </div>
+    <div class="overflow-y-auto">
+        <!-- Reuse primary links (keeps parity with desktop sidebar) -->
+        <a href="{% url 'interface_no_code:home' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Dashboard</a>
+        <a href="{% url 'interface_no_code:chat_agente' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Chat</a>
+        <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Inbox</a>
+        {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin %}
+        <a href="{% url 'interface_no_code:equipe_organograma' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Orquestracao</a>
+        <a href="{% url 'interface_no_code:designer' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Agentes</a>
+        <a href="{% url 'interface_no_code:conhecimento' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Conhecimento</a>
+        <a href="{% url 'mcp_hub:mcp_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">MCP Hub</a>
+        <a href="{% url 'a2a_hub:a2a_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">A2A Hub</a>
+        <a href="{% url 'plugin:plugin_list' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Plugins</a>
+        <a href="{% url 'ferramentas:lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Ferramentas</a>
+        <a href="{% url 'skills:skill_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Skills</a>
+        <a href="{% url 'interface_no_code:painel_custos' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Painel</a>
+        {% endif %}
+
+        {% if request.user.employee.is_tenant_admin %}
+        <a href="{% url 'interface_no_code:billing_hub' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Financeiro</a>
+        <a href="{% url 'interface_no_code:governanca' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Governanca</a>
+        <a href="{% url 'auditoria:dashboard' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Auditoria</a>
+        <a href="{% url 'interface_no_code:configuracoes' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Configuracoes</a>
+        {% endif %}
+
+        {% if request.user.is_superuser %}
+        <div class="mt-4 pt-2 border-t border-border-muted text-[10px] font-semibold text-on-primary-container/50 uppercase tracking-widest">Super Admin</div>
+        <a href="{% url 'super_admin:portal' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Super Admin</a>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    (function(){
+        var openBtn = document.getElementById('mobile-sidebar-toggle');
+        var closeBtn = document.getElementById('mobile-sidebar-close');
+        var drawer = document.getElementById('mobile-sidebar');
+        if(openBtn && drawer){
+            openBtn.addEventListener('click', function(e){ drawer.classList.remove('hidden'); });
+        }
+        if(closeBtn && drawer){
+            closeBtn.addEventListener('click', function(e){ drawer.classList.add('hidden'); });
+        }
+    })();
+</script>
 </body>
 </html>

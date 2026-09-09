@@ -4,9 +4,45 @@ Este módulo é importado pelos ambientes (dev/prod) e centraliza a
 configuração compartilhada, incluindo apps, middlewares e integrações.
 """
 
+import json
+import logging
 from pathlib import Path
 
 import environ
+
+
+class JSONFormatter(logging.Formatter):
+    """Formatter com payload JSON padronizado para auditoria e observabilidade."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "timestamp": self.formatTime(record, self.datefmt),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "module": record.module,
+            "func": record.funcName,
+            "line": record.lineno,
+        }
+        for key in (
+            "tenant_id",
+            "department_id",
+            "session_id",
+            "agent_id",
+            "trace_id",
+            "tool_name",
+            "model",
+            "status",
+            "duration_ms",
+            "cost",
+            "event_type",
+            "request_id",
+        ):
+            if hasattr(record, key):
+                payload[key] = getattr(record, key)
+        if record.exc_info:
+            payload["exception"] = self.formatException(record.exc_info)
+        return json.dumps(payload, ensure_ascii=False, default=str)
 
 # Caminhos base do projeto
 BASE_DIR = Path(__file__).resolve().parent.parent.parent

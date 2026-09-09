@@ -15,6 +15,16 @@ urlpatterns = [
         views.tenant_form,
         name="tenant_editar",
     ),
+    path(
+        "tenants/<uuid:tenant_id>/resetar-senha/",
+        views.tenant_resetar_senha,
+        name="tenant_resetar_senha",
+    ),
+    path(
+        "tenants/<uuid:tenant_id>/excluir/",
+        views.tenant_excluir,
+        name="tenant_excluir",
+    ),
     path("super-users/", views.super_users, name="super_users"),
     path("super-users/criar/", views.criar_super_user, name="criar_super_user"),
     path(

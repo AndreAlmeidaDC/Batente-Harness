@@ -32,12 +32,43 @@
             <span class="material-symbols-outlined text-sm">edit</span>
             Editar
         </a>
+        <a href="{% url 'super_admin:tenant_resetar_senha' tenant.id %}" class="bg-secondary-container text-on-secondary-container px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-secondary-container/80 transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">lock_reset</span>
+            Senha do Admin
+        </a>
+        <a href="{% url 'super_admin:tenant_excluir' tenant.id %}" class="bg-danger-bold text-on-primary px-5 py-2.5 rounded-lg font-button-text text-sm hover:opacity-90 transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">delete</span>
+            Excluir
+        </a>
         <a href="{% url 'super_admin:portal' %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
             <span class="material-symbols-outlined text-sm">arrow_back</span>
             Voltar
         </a>
     </div>
 </div>
+
+<!-- Administrador principal -->
+{% with admin_employee=usuarios|first %}
+{% if admin_employee %}
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
+    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+                <span class="material-symbols-outlined">person</span>
+            </div>
+            <div>
+                <h3 class="font-headline-md text-lg font-semibold text-on-surface">Administrador principal</h3>
+                <p class="font-label-sm text-label-sm text-on-surface-variant">{{ admin_employee.user.username }} · {{ admin_employee.user.email }}</p>
+            </div>
+        </div>
+        <a href="{% url 'super_admin:tenant_resetar_senha' tenant.id %}" class="bg-secondary-container text-on-secondary-container px-4 py-2.5 rounded-lg font-button-text text-sm hover:bg-secondary-container/80 transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-sm">lock_reset</span>
+            Redefinir senha
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endwith %}
 
 <!-- Departamentos -->
 <div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">

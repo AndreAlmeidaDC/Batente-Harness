@@ -71,6 +71,15 @@ ReAct Loop: LLM → Gate → Tool → Verificacao → Resposta
 Sessao registrada + custo rastreado + auditoria
 ```
 
+### Observabilidade e Compliance
+
+O runtime e a camada de auditoria foram reforçados para atender a um padrão maior de rastreabilidade operacional:
+
+- Logs estruturados em JSON com campos padronizados de tenant, departamento, sessão, agente, tool, custo e status
+- Validação e mascaramento de CPF e outros dados sensíveis em prompts, metadados e traces antigos
+- Retenção e anonimização automatizadas para LGPD / PL 2338, com exportação auditável e rastreio por sessão
+- Testes de regressão cobrindo o comportamento crítico de logs e privacidade
+
 ---
 
 ## Apps do Harness
@@ -209,8 +218,48 @@ Copie `.env.example` para `.env` e ajuste:
 | **Fila** | Redis + Celery |
 | **LLM** | 17 provedores (OpenAI, Anthropic, Google, etc.) |
 | **Ferramentas** | MCP (42 presets) + REST tools |
-| **Observabilidade** | OpenTelemetry + Arize Phoenix |
-| **Compliance** | LGPD + PL 2338/2023 |
+| **Observabilidade** | OpenTelemetry + Arize Phoenix + logs JSON |
+| **Compliance** | LGPD + PL 2338/2023 + anonimização automatizada |
+
+---
+
+## Melhorias Recentes de Operacao
+
+- Logs estruturados em JSON para auditoria de sessão e ferramentas
+- Protecao de CPF / PII em prompts e metadados de rastreio
+- Runtime de agente validado para gates de aprovacao, tool calls e auditoria
+- Ambiente local ajustado para instalação editável via setuptools explícito
+- Sidebar mobile e navegação base funcional em toda a interface autenticada
+- Inbox de aprovacoes com edição do payload antes da execucao
+- Escalonamento de aprovacao por risco e nivel de governanca do aprovador
+- Painel executivo por departamento/recurso com agregacao de risco e fila
+
+---
+
+## Revisao Consolidada do Backlog
+
+### Concluido nesta fase
+
+| Bloco | Status | Evidencia |
+|--------|--------|-----------|
+| Sidebar e layout base | ✅ | Mobile drawer, navegação consistente, telas base renderizando |
+| UX sequencial da evolução | ✅ | Fluxo visual de melhorias e marcos de progresso |
+| Painel executivo | ✅ | Agregação por departamento e recurso com pendências e risco |
+| Governança de aprovação | ✅ | Regras por risco e nível de governança do aprovador |
+| Payload editável antes da aprovação | ✅ | Formulário no inbox com preview e ajuste do JSON |
+| Testes de regressão | ✅ | Suites de multi_tenant, auditoria e interface verdes |
+
+### Backlog restante e prioridade
+
+| Prioridade | Item | Status |
+|------------|------|--------|
+| Alta | Validação MCP + conexão real | Em aberto |
+| Alta | Configuração consolidada e links de sidebar (se ainda não houver nav funcional) | Em aberto |
+| Média | DeepSeek plugin bridge e compatibilidade de plugins | Em aberto |
+| Média | Endpoints de observabilidade self-hosted e dashboards de métricas | Em aberto |
+| Baixa | Expansão de blueprints e kits especiais | Em aberto |
+
+> O sistema está funcional para a fase operacional atual: governança, fila de aprovação, visibilidade executiva e regressão validada. As pendências restantes continuam focadas em expansão de capacidades e conexões externas, não em correções de base.
 
 ---
 

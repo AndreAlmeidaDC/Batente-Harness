@@ -89,4 +89,8 @@ urlpatterns = [
     path("equipe/contratar/", views_equipe.equipe_contratar, name="equipe_contratar"),
     path("equipe/status/", views_equipe.equipe_status_execucao, name="equipe_status_execucao"),
     path("equipe/mover/", views_equipe.mover_agente, name="mover_agente"),
+    # Sequential UX helper
+    path("sequence/", views.sequence, name="sequence"),
+    # Painel executivo por departamento/recurso
+    path("painel/executivo/", views.painel_executivo, name="painel_executivo"),
 ]

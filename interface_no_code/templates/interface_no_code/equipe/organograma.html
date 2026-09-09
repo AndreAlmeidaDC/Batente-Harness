@@ -15,6 +15,11 @@
   /* Card do agente */
   .card-agente { position: relative; border-radius: 0.75rem; padding: 0.75rem 1rem; width: 210px; transition: all 0.2s; cursor: pointer; }
   .card-agente:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .card-agente.dragging { opacity: 0.5; }
+  .drag-zone { border: 1px dashed rgba(148, 163, 184, 0.8); transition: all 0.2s ease; }
+  .drag-zone.drag-over { border-color: #111827; background: rgba(17,24,39,0.04); }
+  .quick-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+  .quick-list-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 0.75rem; background: rgba(255,255,255,0.6); }
 
   /* Pulsação de execução ativa */
   .executando { animation: pulso 1.5s ease-in-out infinite; }
@@ -63,11 +68,45 @@
     <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">{{ arvore.tenant }}</h2>
     <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gêmeo Digital — Organograma da Equipe</p>
   </div>
-  <a href="{% url 'interface_no_code:criar_agente_wizard' %}"
-     class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text text-button-text hover:opacity-90 transition flex items-center gap-2 shadow-sm">
-    <span class="material-symbols-outlined">person_add</span>
-    Contratar Colaborador
-  </a>
+  <div class="flex items-center gap-3">
+    <a href="{% url 'interface_no_code:departamentos' %}"
+       class="border border-border-muted bg-surface-container-low text-on-surface px-4 py-2.5 rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition flex items-center gap-2">
+      <span class="material-symbols-outlined">account_tree</span>
+      Departamentos
+    </a>
+    <a href="{% url 'interface_no_code:criar_agente_wizard' %}"
+       class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text text-button-text hover:opacity-90 transition flex items-center gap-2 shadow-sm">
+      <span class="material-symbols-outlined">person_add</span>
+      Contratar Colaborador
+    </a>
+  </div>
+</div>
+
+<div class="mb-8 rounded-2xl border border-border-muted bg-surface-container-low p-4">
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
+    <div>
+      <p class="text-sm font-semibold text-on-surface">Lista rápida da empresa</p>
+      <p class="text-xs text-on-surface-variant">Clique em qualquer agente para abrir a edição; arraste para outro departamento quando precisar reorganizar a equipe.</p>
+    </div>
+    <div class="text-xs text-on-surface-variant bg-surface px-2 py-1 rounded-full border border-border-muted">
+      {{ agentes_empresa|length }} agente(s) vinculados
+    </div>
+  </div>
+  <div class="quick-list">
+    {% for agente in agentes_empresa %}
+    <div class="quick-list-item">
+      <div class="min-w-0">
+        <p class="text-sm font-semibold text-on-surface truncate">{{ agente.name }}</p>
+        <p class="text-[11px] text-on-surface-variant truncate">{{ agente.department.name }} · {{ agente.role|default:"Colaborador Digital" }}</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="{% url 'interface_no_code:editar_agente' agente.id %}" class="text-[10px] px-2 py-1 rounded bg-surface-container-high text-on-surface hover:bg-surface-variant transition">Editar</a>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-sm text-on-surface-variant">Ainda não há agentes na empresa.</div>
+    {% endfor %}
+  </div>
 </div>
 
 <!-- ── Árvore do Organograma ── -->
@@ -129,11 +168,15 @@
       <!-- Conector + Operadores -->
       {% if dept.operadores %}
       <div class="org-conector-v"></div>
-      <div class="org-operadores">
+      <div class="org-operadores drag-zone" data-department-id="{{ dept.id }}">
         {% for op in dept.operadores %}
         <div class="card-agente bg-surface-container-lowest border border-border-muted shadow-sm
                     {% if op.id in agentes_ativos_ids %}executando{% endif %}"
-             data-id="{{ op.id }}">
+             data-id="{{ op.id }}"
+             draggable="true"
+             ondragstart="dragStartAgent('{{ op.id }}', '{{ op.nome|escapejs }}')"
+             ondragend="dragEndAgent()"
+             onclick="window.location='{% url 'interface_no_code:editar_agente' op.id %}'">
           {% if op.id in agentes_ativos_ids %}<span class="badge-executando">● Em ação</span>{% endif %}
           <div class="flex items-center gap-2 mb-1">
             <div class="w-7 h-7 rounded-full bg-secondary-container flex items-center justify-center">
@@ -268,5 +311,49 @@ function fecharModalMover() {
   document.getElementById('modal-mover').classList.add('hidden');
   document.getElementById('modal-mover').classList.remove('flex');
 }
+
+let dragAgentId = null;
+
+function dragStartAgent(agenteId, agenteNome) {
+  dragAgentId = agenteId;
+  const card = event?.target;
+  if (card) card.classList.add('dragging');
+  document.querySelectorAll('.drag-zone').forEach(zone => zone.classList.remove('drag-over'));
+}
+
+function dragEndAgent() {
+  const card = event?.target;
+  if (card) card.classList.remove('dragging');
+  document.querySelectorAll('.drag-zone').forEach(zone => zone.classList.remove('drag-over'));
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.drag-zone').forEach(zone => {
+    zone.addEventListener('dragover', function(event) {
+      event.preventDefault();
+      zone.classList.add('drag-over');
+    });
+
+    zone.addEventListener('dragleave', function() {
+      zone.classList.remove('drag-over');
+    });
+
+    zone.addEventListener('drop', function(event) {
+      event.preventDefault();
+      zone.classList.remove('drag-over');
+      if (!dragAgentId) return;
+      const deptId = zone.dataset.departmentId;
+      if (!deptId) return;
+
+      const form = document.getElementById('form-mover');
+      if (!form) return;
+      document.getElementById('mover-agente-id').value = dragAgentId;
+      form.querySelectorAll('input[name="department_id"]').forEach(input => {
+        input.checked = input.value === deptId;
+      });
+      abrirModalMover(dragAgentId, 'Agente selecionado');
+    });
+  });
+});
 </script>
 {% endblock %}

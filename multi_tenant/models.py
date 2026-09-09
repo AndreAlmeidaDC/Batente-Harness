@@ -199,3 +199,289 @@ class GovernanceLevel(models.Model):
             for campo, label, desc in self.PERMISSOES
             if getattr(self, campo)
         ]
+
+    def can_approve_risk(self, risk_level):
+        """Valida se o nível de governança do aprovador cobre o risco da operação."""
+        risk = (risk_level or "low").lower()
+        required_permission = {
+            "low": None,
+            "medium": "pode_executar_rotinas",
+            "high": "pode_executar_rotinas",
+            "critical": "pode_gerenciar_usuarios",
+        }.get(risk)
+
+        if required_permission is None:
+            return True
+        return bool(getattr(self, required_permission, False))
+
+
+class MachineInstance(models.Model):
+    """Instância local autorizada para execução de ações do usuário.
+
+    Cada máquina cliente recebe um identificador próprio, garantindo que a
+    execução siga o contexto da instância correta e não do host global.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.PROTECT,
+        related_name="machine_instances",
+        verbose_name="Tenant",
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="machine_instances",
+        verbose_name="Usuário",
+    )
+    instance_key = models.CharField("Chave da instância", max_length=200, unique=True)
+    name = models.CharField("Nome da máquina", max_length=200, blank=True)
+    is_active = models.BooleanField("Ativa", default=True)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    objects = TenantScopedManager()
+
+    class Meta:
+        verbose_name = "Instância local"
+        verbose_name_plural = "Instâncias locais"
+
+    def __str__(self):
+        return f"{self.name or self.instance_key} ({self.user_id})"
+
+
+class ResourceScope(models.Model):
+    """Escopo de um recurso autorizado, como rede compartilhada ou nuvem."""
+
+    SCOPE_TYPES = (
+        ("local", "Local"),
+        ("network_share", "Compartilhamento de rede"),
+        ("cloud", "Nuvem"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="resource_scopes",
+        verbose_name="Tenant",
+    )
+    name = models.CharField("Nome do escopo", max_length=200)
+    scope_type = models.CharField(
+        "Tipo de escopo",
+        max_length=20,
+        choices=SCOPE_TYPES,
+        default="local",
+    )
+    resource_id = models.CharField("Identificador do recurso", max_length=255, unique=True)
+    path = models.CharField("Caminho ou recurso mapeado", max_length=500, blank=True)
+    allowed_departments = models.JSONField(
+        "Departamentos autorizados",
+        default=list,
+        blank=True,
+        help_text="Lista de departamentos que podem acessar este recurso.",
+    )
+    allowed_actions = models.JSONField(
+        "Ações permitidas",
+        default=list,
+        blank=True,
+        help_text="Ações permitidas para este recurso, como read, write, list.",
+    )
+    allow_read = models.BooleanField("Permite leitura", default=True)
+    allow_write = models.BooleanField("Permite escrita", default=False)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    objects = TenantScopedManager()
+
+    class Meta:
+        verbose_name = "Escopo de recurso"
+        verbose_name_plural = "Escopos de recurso"
+
+    def __str__(self):
+        return f"{self.name} ({self.resource_id})"
+
+
+class PolicyRule(models.Model):
+    """Regra de política que decide permitir, negar ou aprovar uma ação."""
+
+    DECISIONS = (
+        ("allow", "Permitir"),
+        ("deny", "Negar"),
+        ("require_approval", "Exigir aprovação"),
+    )
+
+    RISK_LEVELS = (
+        ("low", "Baixo"),
+        ("medium", "Médio"),
+        ("high", "Alto"),
+        ("critical", "Crítico"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="policy_rules",
+        verbose_name="Tenant",
+    )
+    resource_scope = models.ForeignKey(
+        ResourceScope,
+        on_delete=models.CASCADE,
+        related_name="policy_rules",
+        verbose_name="Escopo do recurso",
+    )
+    department = models.ForeignKey(
+        Department,
+        on_delete=models.PROTECT,
+        related_name="policy_rules",
+        verbose_name="Departamento",
+    )
+    machine = models.ForeignKey(
+        MachineInstance,
+        on_delete=models.PROTECT,
+        related_name="policy_rules",
+        verbose_name="Instância",
+    )
+    action = models.CharField("Ação", max_length=50)
+    decision = models.CharField(
+        "Decisão",
+        max_length=20,
+        choices=DECISIONS,
+        default="allow",
+    )
+    risk_level = models.CharField(
+        "Nível de risco",
+        max_length=20,
+        choices=RISK_LEVELS,
+        default="low",
+    )
+    reason = models.TextField("Motivo", blank=True)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    objects = TenantScopedManager()
+
+    class Meta:
+        verbose_name = "Regra de política"
+        verbose_name_plural = "Regras de política"
+
+    def __str__(self):
+        return f"{self.department.name} / {self.action} -> {self.decision}"
+
+
+class ExecutionRequest(models.Model):
+    """Pedido de execução enviado para a instância local autorizada."""
+
+    STATUS = (
+        ("pending_policy", "Aguardando política"),
+        ("approved", "Aprovada"),
+        ("denied", "Negada"),
+        ("completed", "Concluída"),
+        ("failed", "Falhou"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="execution_requests",
+        verbose_name="Tenant",
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="execution_requests",
+        verbose_name="Usuário",
+    )
+    department = models.ForeignKey(
+        Department,
+        on_delete=models.PROTECT,
+        related_name="execution_requests",
+        verbose_name="Departamento",
+    )
+    machine = models.ForeignKey(
+        MachineInstance,
+        on_delete=models.PROTECT,
+        related_name="execution_requests",
+        verbose_name="Instância",
+    )
+    resource_scope = models.ForeignKey(
+        ResourceScope,
+        on_delete=models.PROTECT,
+        related_name="execution_requests",
+        verbose_name="Escopo do recurso",
+    )
+    action = models.CharField("Ação", max_length=50)
+    payload = models.JSONField("Payload", default=dict, blank=True)
+    status = models.CharField(
+        "Status",
+        max_length=20,
+        choices=STATUS,
+        default="pending_policy",
+    )
+    risk_level = models.CharField(
+        "Nível de risco",
+        max_length=20,
+        default="low",
+    )
+    approval_required = models.BooleanField("Exige aprovação", default=False)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    objects = TenantScopedManager()
+
+    class Meta:
+        verbose_name = "Pedido de execução"
+        verbose_name_plural = "Pedidos de execução"
+
+    def __str__(self):
+        return f"{self.action} / {self.status}"
+
+
+class ApprovalRecord(models.Model):
+    """Registro de aprovação humana para ações sensíveis."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    execution_request = models.ForeignKey(
+        ExecutionRequest,
+        on_delete=models.CASCADE,
+        related_name="approvals",
+        verbose_name="Pedido de execução",
+    )
+    approver = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="approvals_given",
+        verbose_name="Aprovador",
+    )
+    approved = models.BooleanField("Aprovado", default=False)
+    reason = models.TextField("Motivo", blank=True)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Registro de aprovação"
+        verbose_name_plural = "Registros de aprovação"
+
+    def __str__(self):
+        return f"{self.execution_request_id} / {self.approved}"
+
+
+class ExecutionAuditRecord(models.Model):
+    """Evidência final de execução para auditoria e compliance."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    execution_request = models.ForeignKey(
+        ExecutionRequest,
+        on_delete=models.CASCADE,
+        related_name="audit_records",
+        verbose_name="Pedido de execução",
+    )
+    outcome = models.CharField("Resultado", max_length=30, default="completed")
+    details = models.JSONField("Detalhes", default=dict, blank=True)
+    masked_data = models.JSONField("Dados mascarados", default=dict, blank=True)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Registro de auditoria"
+        verbose_name_plural = "Registros de auditoria"
+
+    def __str__(self):
+        return f"{self.execution_request_id} / {self.outcome}"

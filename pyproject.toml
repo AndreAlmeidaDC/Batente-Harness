@@ -51,6 +51,28 @@ dev = [
 [tool.uv]
 package = false
 
+[tool.setuptools]
+packages = [
+    "a2a_hub",
+    "agente_runtime",
+    "auditoria",
+    "billing_byok",
+    "contexto",
+    "ferramentas",
+    "harness_base_pme",
+    "interface_no_code",
+    "mcp_hub",
+    "memoria",
+    "multi_tenant",
+    "observabilidade",
+    "permissoes",
+    "plugin",
+    "rag",
+    "skills",
+    "super_admin",
+    "verificacao",
+]
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "harness_base_pme.settings.dev"
 python_files = ["test_*.py", "tests.py"]

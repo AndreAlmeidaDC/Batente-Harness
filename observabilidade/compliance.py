@@ -17,11 +17,43 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 from datetime import timedelta
 
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
+
+_CPF_RE = re.compile(r"(?<!\d)(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)")
+
+
+def _mascarar_cpf(valor: str) -> str:
+    """Mascara CPF em texto preservando apenas os dois últimos dígitos."""
+    if not isinstance(valor, str):
+        return valor
+    return _CPF_RE.sub(lambda m: f"***.***.***-{re.sub(r"\D", '', m.group(0))[-2:]}", valor)
+
+
+def _contém_cpf_em_claro(valor):
+    if isinstance(valor, str):
+        return bool(_CPF_RE.search(valor))
+    if isinstance(valor, dict):
+        return any(_contém_cpf_em_claro(v) for v in valor.values())
+    if isinstance(valor, (list, tuple, set)):
+        return any(_contém_cpf_em_claro(v) for v in valor)
+    return False
+
+
+def _sanitizar_item(valor):
+    if isinstance(valor, str):
+        return _mascarar_cpf(valor)
+    if isinstance(valor, dict):
+        return {k: _sanitizar_item(v) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_sanitizar_item(v) for v in valor]
+    if isinstance(valor, tuple):
+        return tuple(_sanitizar_item(v) for v in valor)
+    return valor
 
 
 def anonymizar_logs(tenant_id: str, dias: int = 90) -> int:
@@ -56,10 +88,21 @@ def anonymizar_logs(tenant_id: str, dias: int = 90) -> int:
             ).hexdigest()[:16]
             alterado = True
 
-        # Anonimizar prompt
+        # Anonimizar prompt e metadados sensíveis em qualquer profundidade
         if "prompt" in detalhe:
-            detalhe["prompt"] = "[DADOS PESSOAIS REMOVIDOS]"
-            alterado = True
+            prompt = detalhe["prompt"]
+            if isinstance(prompt, str):
+                if _contém_cpf_em_claro(prompt):
+                    detalhe["prompt"] = _mascarar_cpf(prompt)
+                else:
+                    detalhe["prompt"] = "[DADOS PESSOAIS REMOVIDOS]"
+                alterado = True
+
+        if isinstance(detalhe, dict):
+            detalhe_sanitizado = _sanitizar_item(detalhe)
+            if detalhe_sanitizado != detalhe:
+                detalhe = detalhe_sanitizado
+                alterado = True
 
         if alterado:
             evento.detalhe = detalhe
@@ -199,6 +242,8 @@ def _detalhe_anonimizado(detalhe: dict) -> bool:
     if not isinstance(detalhe, dict):
         return True
     if "employee_id" in detalhe:
+        return False
+    if _contém_cpf_em_claro(detalhe):
         return False
     prompt = detalhe.get("prompt")
     if prompt and prompt != "[DADOS PESSOAIS REMOVIDOS]":

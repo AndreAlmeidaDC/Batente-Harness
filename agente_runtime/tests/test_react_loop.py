@@ -12,7 +12,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from agente_runtime.grafo.react_loop import RuntimeReact
 from agente_runtime.models import AgentSession, AgentTemplate, AgentTraceEvent
 from ferramentas.models import ToolCallLog
-from multi_tenant.models import Department, Employee, Tenant
+from multi_tenant.models import Department, Employee, ExecutionRequest, ResourceScope, Tenant
 
 
 class ModeloFake(BaseChatModel):
@@ -131,6 +131,43 @@ def test_react_loop_gate_rejeitado_nao_executa_tool(ambiente):
     runtime.retomar(sessao, {"aprovado": False, "motivo": "não autorizado"})
     assert sessao.status == "COMPLETED"
     assert ToolCallLog.objects.filter(session=sessao, tool_name="comm_skill").count() == 0
+
+
+def test_react_loop_cria_execucao_tenant_ao_entrar_em_gate(ambiente):
+    runtime = _runtime()
+    sessao = _sessao(ambiente, ["comm_skill"])
+    tenant, dept, emp = ambiente
+    ResourceScope.objects.get_or_create(
+        tenant=tenant,
+        resource_id="builtin-comm-skill",
+        defaults={
+            "name": "Comunicados internos",
+            "scope_type": "local",
+            "path": "/srv/empresa/comunicados",
+            "allowed_departments": [dept.name],
+            "allowed_actions": ["comm_skill", "write", "read"],
+            "allow_read": True,
+            "allow_write": True,
+        },
+    )
+
+    runtime.rodar(sessao, "envie comunicado")
+
+    pending = ExecutionRequest.objects.filter(
+        tenant=tenant,
+        department=dept,
+        user=emp.user,
+        action="comm_skill",
+    ).order_by("-created_at").first()
+
+    assert pending is not None
+    assert pending.status == "pending_policy"
+    assert pending.approval_required is True
+
+    runtime.retomar(sessao, {"aprovado": True, "motivo": "Autorizado", "execution_request_id": str(pending.id)})
+    pending.refresh_from_db()
+    assert pending.status == "approved"
+    assert ToolCallLog.objects.filter(session=sessao, tool_name="comm_skill").exists()
 
 
 def test_react_loop_sem_tools_responde_direto(ambiente):

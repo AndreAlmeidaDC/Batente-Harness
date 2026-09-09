@@ -3,6 +3,8 @@
 import json
 import logging
 
+from types import SimpleNamespace
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -13,7 +15,9 @@ from agente_runtime.models import AgentSession, AgentTemplate
 from billing_byok.models import Invoice, TenantByokConfig, TenantModelConfig
 from interface_no_code.inbox import InboxDeAprovacao, PedidoNaoPendente
 from interface_no_code.models import ApprovalRequest
-from multi_tenant.models import Department, Employee
+from multi_tenant.models import Department, Employee, ExecutionRequest
+from multi_tenant.services import ExecutionBroker
+from django.db.models import Count, Q
 
 logger = logging.getLogger(__name__)
 
@@ -261,21 +265,76 @@ def home(request):
     atividades_recentes.sort(key=lambda x: x["criado_em"], reverse=True)
     atividades_recentes = atividades_recentes[:5]
 
+    pendentes_execucao = ExecutionRequest.objects.filter(
+        tenant=tenant,
+        department=request.user.employee.department,
+        status="pending_policy",
+        approval_required=True,
+    ).count()
+
     context = {
         "tenant": tenant,
         "agentes": AgentTemplate.objects.filter(department__tenant=tenant).count(),
         "sessoes": AgentSession.objects.filter(
             employee__department__tenant=tenant, employee=request.user.employee
         ).count(),
-        "pendentes": ApprovalRequest.objects.filter(
-            employee=request.user.employee, status="PENDING"
-        ).count(),
+        "pendentes": (
+            ApprovalRequest.objects.filter(
+                employee=request.user.employee, status="PENDING"
+            ).count()
+            + pendentes_execucao
+        ),
         "dias_dados": dias_dados,
         "max_tokens_label": f"{int(max_tokens_dia):,}" if max_tokens_dia > 1 else "100",
         "meio_tokens_label": f"{int(max_tokens_dia / 2):,}" if max_tokens_dia > 1 else "50",
         "atividades_recentes": atividades_recentes,
     }
     return render(request, "interface_no_code/home.html", context)
+
+
+@login_required
+def sequence(request):
+    """Minimal sequential UX page to guide upgrades and approvals in steps."""
+    steps = [
+        {"id": "validar_sidebar", "title": "Validar sidebar e links", "status": "done"},
+        {"id": "ux_sequencial", "title": "Implementar UX sequencial", "status": "pending"},
+        {"id": "testes_regressao", "title": "Executar testes de regressão", "status": "pending"},
+    ]
+    return render(request, "interface_no_code/sequence.html", {"steps": steps})
+
+
+@login_required
+def painel_executivo(request):
+    """Painel executivo por departamento e recurso com agregações de risco e fila."""
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+    # Agregacao por departamento
+    departamentos = (
+        ExecutionRequest.objects.filter(tenant=tenant)
+        .values("department__id", "department__name")
+        .annotate(
+            total=Count("id"),
+            pending=Count("id", filter=Q(status="pending_policy")),
+            high_risk=Count("id", filter=Q(risk_level="high")),
+            critical_risk=Count("id", filter=Q(risk_level="critical")),
+        )
+        .order_by("-pending")
+    )
+
+    # Top recursos com pedidos pendentes
+    recursos = (
+        ExecutionRequest.objects.filter(tenant=tenant)
+        .values("resource_scope__id", "resource_scope__name")
+        .annotate(pending=Count("id", filter=Q(status="pending_policy")))
+        .order_by("-pending")[:10]
+    )
+
+    return render(request, "interface_no_code/painel_executivo.html", {
+        "departamentos": list(departamentos),
+        "recursos": list(recursos),
+    })
 
 
 @login_required
@@ -575,7 +634,36 @@ def nova_sessao(request):
 @login_required
 def inbox_aprovacao(request):
     """Inbox de pedidos de aprovação pendentes do funcionário."""
-    pendentes = InboxDeAprovacao.pendentes_do_funcionario(request.user.employee.id)
+    employee = getattr(request.user, "employee", None)
+    if employee is None:
+        return render(request, "interface_no_code/inbox.html", {"pendentes": []})
+
+    tenant = employee.get_tenant()
+    pedidos_execucao = ExecutionRequest.objects.filter(
+        tenant=tenant,
+        department=employee.department,
+        status="pending_policy",
+        approval_required=True,
+    ).order_by("-created_at")
+
+    pendentes = []
+    for pedido in pedidos_execucao:
+        pendentes.append(
+            SimpleNamespace(
+                id=pedido.id,
+                action_description=f"{pedido.action} em {pedido.resource_scope.name}",
+                proposed_payload=pedido.payload,
+                status=pedido.status,
+                risk_level=pedido.risk_level,
+                created_at=pedido.created_at,
+                action=pedido.action,
+                resource_scope=pedido.resource_scope,
+                payload=pedido.payload,
+                source="execution_request",
+            )
+        )
+
+    pendentes.extend(InboxDeAprovacao.pendentes_do_funcionario(employee.id))
     return render(request, "interface_no_code/inbox.html", {"pendentes": pendentes})
 
 
@@ -583,6 +671,40 @@ def inbox_aprovacao(request):
 @require_http_methods(["POST"])
 def decidir_aprovacao(request, request_id, acao):
     """Executa Aprovar/Editar/Rejeitar no pedido."""
+    execution_request = ExecutionRequest.objects.filter(pk=request_id).first()
+    if execution_request is not None:
+        feedback = request.POST.get("feedback", "")
+        if acao == "aprovar":
+            ExecutionBroker().approve_request(
+                execution_request_id=str(execution_request.id),
+                approver=request.user,
+                approved=True,
+                reason=feedback or "Aprovado pelo supervisor no inbox.",
+            )
+        elif acao == "rejeitar":
+            ExecutionBroker().approve_request(
+                execution_request_id=str(execution_request.id),
+                approver=request.user,
+                approved=False,
+                reason=feedback or "Rejeitado pelo supervisor no inbox.",
+            )
+        elif acao == "editar":
+            novo_payload = request.POST.get("novo_payload")
+            if novo_payload:
+                try:
+                    payload = json.loads(novo_payload)
+                except json.JSONDecodeError:
+                    payload = {"novo_payload": novo_payload}
+                execution_request.payload = payload
+                execution_request.save(update_fields=["payload"])
+            ExecutionBroker().approve_request(
+                execution_request_id=str(execution_request.id),
+                approver=request.user,
+                approved=True,
+                reason=(request.POST.get("feedback", "") or "Payload ajustado e aprovado pelo supervisor."),
+            )
+        return redirect("interface_no_code:inbox_aprovacao")
+
     inbox = InboxDeAprovacao()
     try:
         if acao == "aprovar":

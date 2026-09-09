@@ -14,6 +14,7 @@ from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
 from interface_no_code.services.equipe_kit import aplicar_kit_harness
 from interface_no_code.services.organograma_service import gerar_arvore_equipe
 from multi_tenant.models import Department
+from rag.models import RagChunk, RagDocumento
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +54,12 @@ def equipe_organograma(request):
         .order_by("name")
     )
 
+    todos_agentes = (
+        AgentTemplate.objects.filter(department__tenant=tenant)
+        .select_related("department")
+        .order_by("department__name", "name")
+    )
+
     return render(
         request,
         "interface_no_code/equipe/organograma.html",
@@ -62,6 +69,7 @@ def equipe_organograma(request):
             "agentes_ativos_json": agentes_ativos_json,
             "biblioteca": biblioteca,
             "departamentos": Department.objects.filter(tenant=tenant).order_by("name"),
+            "agentes_empresa": todos_agentes,
         },
     )
 
@@ -230,7 +238,7 @@ def equipe_contratar(request):
 @requerir_supervisor
 @require_http_methods(["POST"])
 def mover_agente(request):
-    """Move um agente para outro departamento."""
+    """Move um agente para outro departamento e ajusta o RAG do departamento/agente."""
     tenant = tenant_do(request)
     if tenant is None:
         return render(request, "interface_no_code/erro_tenant.html", status=403)
@@ -255,9 +263,37 @@ def mover_agente(request):
     )
 
     departamento_antigo = agente.department
+    if departamento_antigo == novo_departamento:
+        messages.info(request, f"'{agente.name}' já está no departamento '{novo_departamento.name}'.")
+        return redirect("interface_no_code:equipe_organograma")
+
+    # Mover documentos de conhecimento vinculados ao departamento antigo para o novo departamento.
+    RagDocumento.objects.filter(
+        tenant=tenant,
+        department=departamento_antigo,
+        escopo="departamento",
+    ).update(department=novo_departamento)
+
+    RagChunk.objects.filter(
+        tenant=tenant,
+        department=departamento_antigo,
+        escopo="departamento",
+    ).update(department=novo_departamento)
+
+    # Remover contextos específicos do agente para evitar mistura de memória entre departamentos.
+    RagDocumento.objects.filter(
+        tenant=tenant,
+        agent_template=agente,
+        escopo="agente",
+    ).delete()
+
     agente.department = novo_departamento
     agente.save(update_fields=["department"])
 
+    messages.warning(
+        request,
+        "Acesso de conhecimento ajustado: documentos do departamento foram movidos para o novo setor e os documentos específicos do agente foram removidos para evitar mistura de contexto."
+    )
     messages.success(
         request,
         f"'{agente.name}' movido de '{departamento_antigo.name}' para '{novo_departamento.name}'."

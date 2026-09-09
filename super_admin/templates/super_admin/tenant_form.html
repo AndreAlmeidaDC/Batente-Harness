@@ -36,6 +36,32 @@
             <input type="text" name="name" value="{{ tenant.name|default:'' }}" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Ex: Empresa Demo" />
         </div>
 
+        {% if not tenant %}
+        <div class="grid md:grid-cols-2 gap-4 pt-2 border-t border-border-muted">
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Usuário principal</label>
+                <input type="text" name="username" value="{{ dados.username|default:'' }}" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="ex: dono_empresa" />
+            </div>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Nome completo</label>
+                <input type="text" name="nome_completo" value="{{ dados.nome_completo|default:'' }}" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Nome do administrador" />
+            </div>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">E-mail</label>
+                <input type="email" name="email" value="{{ dados.email|default:'' }}" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="admin@empresa.com" />
+            </div>
+            <div></div>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Senha</label>
+                <input type="password" name="password" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Mínimo 8 caracteres" />
+            </div>
+            <div>
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">Confirmar senha</label>
+                <input type="password" name="password2" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Repita a senha" />
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Status (apenas para edicao) -->
         {% if tenant %}
         <div>

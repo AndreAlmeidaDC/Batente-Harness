@@ -4,6 +4,9 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from multi_tenant.models import Department, MachineInstance, PolicyRule, ResourceScope, Tenant
+from multi_tenant.services import ExecutionBroker
+
 
 @pytest.mark.django_db
 def test_dashboard_auditoria_renders():
@@ -156,3 +159,108 @@ def test_dashboard_filtros():
     assert resp.status_code == 200
     html = resp.content.decode("utf-8")
     assert "Dashboard de Auditoria" in html
+
+
+@pytest.mark.django_db
+def test_dashboard_auditoria_mostra_execucoes_pendentes_de_aprovacao():
+    """O painel executivo deve mostrar aprovações pendentes do broker de execução local."""
+    from interface_no_code.test_gestao import criar_empresa, criar_usuario
+
+    tenant, dept = criar_empresa()
+    user = criar_usuario("supervisor", dept, username="sup")
+    machine = MachineInstance.objects.create(
+        tenant=tenant,
+        user=user,
+        instance_key="pc-auditoria-01",
+        name="PC Auditoria",
+    )
+    scope = ResourceScope.objects.create(
+        tenant=tenant,
+        name="Arquivo crítico",
+        scope_type="local",
+        resource_id="local-auditoria-01",
+        path="/srv/empresa/financeiro/critico",
+        allowed_departments=[dept.name],
+        allowed_actions=["write"],
+        allow_read=True,
+        allow_write=True,
+    )
+    PolicyRule.objects.create(
+        tenant=tenant,
+        resource_scope=scope,
+        department=dept,
+        machine=machine,
+        action="write",
+        decision="require_approval",
+        risk_level="high",
+    )
+    ExecutionBroker().dispatch(
+        tenant=tenant,
+        user=user,
+        department=dept,
+        machine=machine,
+        action="write",
+        resource_scope=scope,
+        payload={"arquivo": "balanco.xlsx"},
+    )
+
+    client = Client()
+    assert client.login(username="sup", password="admin123")
+    resp = client.get(reverse("auditoria:dashboard"))
+    assert resp.status_code == 200
+    html = resp.content.decode("utf-8")
+    assert "Aprovacoes Pendentes" in html
+    assert "write" in html
+
+
+@pytest.mark.django_db
+def test_dashboard_auditoria_exibe_pedidos_execucao_pendentes_por_departamento():
+    """A auditoria deve mostrar a fila por departamento e recurso em andamento."""
+    from interface_no_code.test_gestao import criar_empresa, criar_usuario
+
+    tenant, dept = criar_empresa()
+    user = criar_usuario("supervisor", dept, username="sup")
+    machine = MachineInstance.objects.create(
+        tenant=tenant,
+        user=user,
+        instance_key="pc-auditoria-02",
+        name="PC Auditoria 2",
+    )
+    scope = ResourceScope.objects.create(
+        tenant=tenant,
+        name="Compartilhamento financeiro",
+        scope_type="network_share",
+        resource_id="share-fin-02",
+        path="\\\\servidor\\financeiro",
+        allowed_departments=[dept.name],
+        allowed_actions=["write"],
+        allow_read=True,
+        allow_write=True,
+    )
+    PolicyRule.objects.create(
+        tenant=tenant,
+        resource_scope=scope,
+        department=dept,
+        machine=machine,
+        action="write",
+        decision="require_approval",
+        risk_level="critical",
+    )
+    ExecutionBroker().dispatch(
+        tenant=tenant,
+        user=user,
+        department=dept,
+        machine=machine,
+        action="write",
+        resource_scope=scope,
+        payload={"arquivo": "faturamento.xlsx"},
+    )
+
+    client = Client()
+    assert client.login(username="sup", password="admin123")
+    resp = client.get(reverse("auditoria:dashboard"))
+    assert resp.status_code == 200
+    html = resp.content.decode("utf-8")
+    assert "Pedidos de execução pendentes" in html
+    assert "Compartilhamento financeiro" in html
+    assert "critical" in html.lower()
