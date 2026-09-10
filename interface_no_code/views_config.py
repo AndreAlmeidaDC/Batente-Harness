@@ -17,13 +17,23 @@ def configuracoes(request):
     tenant = tenant_do(request)
 
     byok = TenantByokConfig.objects.filter(tenant=tenant).first()
-    llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
+    llm_configs = TenantModelConfig.objects.filter(tenant=tenant).order_by("-is_active", "-created_at")
     departamentos = Department.objects.filter(tenant=tenant)
     ferramentas = McpServerConnector.objects.filter(tenant=tenant)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant)
 
-    provider = getattr(settings, "HARNESS_DEFAULT_PROVIDER", "openai")
-    modelo = getattr(settings, "HARNESS_DEFAULT_MODEL", "gpt-4o-mini")
+    tenant_default_model = llm_configs.filter(is_active=True).first()
+
+    provider = (
+        tenant_default_model.provider
+        if tenant_default_model
+        else getattr(settings, "HARNESS_DEFAULT_PROVIDER", "openai")
+    )
+    modelo = (
+        tenant_default_model.model_name
+        if tenant_default_model
+        else getattr(settings, "HARNESS_DEFAULT_MODEL", "gpt-4o-mini")
+    )
 
     return render(request, "interface_no_code/configuracoes.html", {
         "tenant": tenant,
@@ -34,6 +44,7 @@ def configuracoes(request):
         "rest_tools": rest_tools,
         "provider": provider,
         "modelo": modelo,
+        "tenant_default_model": tenant_default_model,
     })
 
 

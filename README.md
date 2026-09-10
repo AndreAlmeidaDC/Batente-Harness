@@ -2,260 +2,255 @@
 
 > Plataforma multi-tenant de agentes de IA no-code para PMEs brasileiras.
 
-**v0.2.0** | Python 3.13+ | Django 5.x | LangGraph | ChromaDB + Neo4j
-
----
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│                    INTERFACE NO-CODE                          │
-│        Designer · Chat · Aprovacoes · Billing · Auditoria    │
-└──────────────────────────┬───────────────────────────────────┘
-                           │
-┌──────────────────────────▼───────────────────────────────────┐
-│                     AGENTE RUNTIME                            │
-│      Templates · Sessoes · ReAct Loop · Workflows · Gates   │
-└───┬──────────┬───────────┬───────────┬──────────┬────────────┘
-    │          │           │           │          │
-┌───▼───┐ ┌───▼─────┐ ┌───▼────┐ ┌───▼────┐ ┌───▼──────────┐
-│contexto│ │ skills  │ │ferram. │ │verif.  │ │ permissoes   │
-│5 camadas│ │compilad.│ │MCP+REST│ │artefato│ │ sandbox+RBAC │
-└───┬───┘ └───┬─────┘ └───┬────┘ └───┬────┘ └──────────────┘
-    │         │            │          │
-┌───▼─────────▼────────────▼──────────▼──────────────────────┐
-│                   CONHECIMENTO & LLM                         │
-│    rag (ChromaDB+Neo4j)  │  billing_byok (17 providers)    │
-│    memoria (episodica)   │  a2a_hub (agent-to-agent)       │
-└──────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Sumario
-
-- [Visao Geral](#visao-geral)
-- [Apps do Harness](#apps-do-harness)
-- [Instalacao Rapida](#instalacao-rapida)
-- [Variaveis de Ambiente](#variaveis-de-ambiente)
-- [Primeiros Passos](#primeiros-passos)
-- [Stack Tecnico](#stack-tecnico)
-- [Comandos Uteis](#comandos-uteis)
+**v0.2.0** | Python 3.13+ | Django 5.x | LangGraph | PostgreSQL + pgvector + Neo4j + DuckDB
 
 ---
 
 ## Visao Geral
 
-O **Harness Base PME** permite que funcionarios comuns criem e operem agentes de IA sem saber de engenharia de prompt ou infraestrutura. O sistema e:
+O Harness Base PME é uma plataforma para empresas de pequeno e médio porte criar, operar e governar agentes de IA sem depender de conhecimento técnico profundo em infraestrutura, prompts ou automação.
 
-- **Multi-tenant** — cada empresa tem seu espaco isolado
-- **No-code** — wizard visual de 10 secoes para criar agentes
-- **Seguro** — chaves nunca em claro, sandbox, RBAC, auditavel
-- **Auditavel** — trilha completa de decisoes, custos e conformidade LGPD
-- **Recorrente** — billing por uso, BYOK (Bring Your Own Key)
+Ele combina:
 
-### Como Funciona
+- multi-tenancy e organização por empresa/departamento
+- orquestração de agentes com workflows e gates
+- RAG híbrido com memória e contexto
+- ferramentas MCP, REST e integrações
+- billing e BYOK para provedores de LLM
+- observabilidade, auditoria e compliance
+- interface no-code para operação humana
 
+### Como funciona
+
+```text
+Supervisor cria agente
+      ↓
+Define persona, objetivos e ferramentas
+      ↓
+Funcionário usa o chat ou wizard
+      ↓
+Agente executa: LLM → Gate → Tool → Verificação → Resposta
+      ↓
+Sessão, custo e auditoria ficam registrados
 ```
-Supervisor cria agente no Wizard
-        │
-        ▼
-Define persona, objetivos, tools, gates
-        │
-        ▼
-Funcionario interage via Chat
-        │
-        ▼
-ReAct Loop: LLM → Gate → Tool → Verificacao → Resposta
-        │
-        ▼
-Sessao registrada + custo rastreado + auditoria
-```
 
-### Observabilidade e Compliance
+### Diferenciais principais
 
-O runtime e a camada de auditoria foram reforçados para atender a um padrão maior de rastreabilidade operacional:
-
-- Logs estruturados em JSON com campos padronizados de tenant, departamento, sessão, agente, tool, custo e status
-- Validação e mascaramento de CPF e outros dados sensíveis em prompts, metadados e traces antigos
-- Retenção e anonimização automatizadas para LGPD / PL 2338, com exportação auditável e rastreio por sessão
-- Testes de regressão cobrindo o comportamento crítico de logs e privacidade
+- Multi-tenant e isolamento por empresa
+- Interface no-code com criação guiada
+- Segurança com sandbox, RBAC e governança
+- Rastreamento de uso, custo e decisão
+- Integração com MCP, plugins e agentes A2A
+- Observabilidade e conformidade LGPD/PL 2338
 
 ---
 
-## Apps do Harness
+## Sumario
 
-| App | Descricao | Docs |
-|-----|-----------|------|
-| **multi_tenant** | Tenants, departamentos, funcionarios, governanca | [multi_tenant/README.md](multi_tenant/README.md) |
-| **billing_byok** | Planos, faturas, BYOK, 17 provedores LLM, Vault | [billing_byok/README.md](billing_byok/README.md) |
-| **agente_runtime** | Templates, sessoes, ReAct loop, workflows, agendamento | [agente_runtime/README.md](agente_runtime/README.md) |
-| **skills** | Catalogo reutilizavel, compilacao, versionamento, bundles | [skills/README.md](skills/README.md) |
-| **ferramentas** | MCP connectors, REST tools, ToolBus, logs de chamada | [ferramentas/README.md](ferramentas/README.md) |
-| **mcp_hub** | Marketplace MCP com 42 presets (incl. 3 verticais BR) | [mcp_hub/README.md](mcp_hub/README.md) |
-| **rag** | Motor GraphHibrido (ChromaDB + Neo4j + Geracao) | [rag/README.md](rag/README.md) |
-| **memoria** | Memoria episodica e RAG lexical escopado | [memoria/README.md](memoria/README.md) |
-| **contexto** | Pipeline de contexto em 5 camadas + compactacao | [contexto/README.md](contexto/README.md) |
-| **a2a_hub** | Protocolo Agent-to-Agent, delegacao entre agentes | [a2a_hub/README.md](a2a_hub/README.md) |
-| **interface_no_code** | Designer, chat, inbox, billing hub, orquestracao | [interface_no_code/README.md](interface_no_code/README.md) |
-| **auditoria** | Dashboard, timeline, grafo, score de conformidade | [auditoria/README.md](auditoria/README.md) |
-| **permissoes** | Sandbox, eventos de seguranca, RBAC | [permissoes/README.md](permissoes/README.md) |
-| **verificacao** | Verificacao de artefatos (pass/fail + correcao) | [verificacao/README.md](verificacao/README.md) |
-| **plugin** | Sistema de plugins compativel Claude Code | [plugin/README.md](plugin/README.md) |
-| **observabilidade** | OTEL, compliance, evals, metrics, dashboard | [observabilidade/README.md](observabilidade/README.md) |
-| **super_admin** | Gerenciamento de tenants e super users | [super_admin/README.md](super_admin/README.md) |
+- [Arquitetura do projeto](#arquitetura-do-projeto)
+- [Documentacao por modulo](#documentacao-por-modulo)
+- [Licenciamento](#licenciamento)
+- [Setup rapido](#setup-rapido)
+- [Primeiros passos](#primeiros-passos)
+- [Stack tecnica](#stack-tecnica)
+- [Comandos uteis](#comandos-uteis)
 
 ---
 
-## Instalacao Rapida
+## Arquitetura do projeto
 
-### Pre-requisitos
+```text
+┌──────────────────────────────────────────────────────────────┐
+│                    INTERFACE NO-CODE                          │
+│     Designer · Chat · Aprovação · Billing · Auditoria        │
+└──────────────────────────────┬───────────────────────────────┘
+                               │
+┌──────────────────────────────▼───────────────────────────────┐
+│                     AGENTE RUNTIME                           │
+│  Templates · Sessões · ReAct Loop · Workflows · Gates       │
+└──────┬───────────┬───────────┬──────────┬────────────────────┘
+       │           │           │        │
+       │           │           │        └──────────────┐
+       │           │           │                           │
+┌──────▼─────┐ ┌────▼──────┐ ┌────▼─────┐    ┌─────▼──────────┐
+│ contexto   │ │ skills    │ │ ferramentas│   │ verificacao    │
+│ 5 camadas  │ │ catalogo │ │ MCP/REST   │   │ artefatos      │
+└──────┬─────┘ └────┬──────┘ └────┬─────┘    └─────┬──────────┘
+       │           │           │                     │
+       └───────────┴───────────┴─────────────────────┘
+                               │
+┌──────────────────────────────▼───────────────────────────────┐
+│                  CONHECIMENTO E INTEGRAÇÕES                  │
+│ rag · memoria · billing_byok · mcp_hub · a2a_hub            │
+└──────────────────────────────────────────────────────────────┘
+```
 
-- Python **3.13+**
-- [uv](https://docs.astral.sh/uv/) (gerenciador de pacotes)
-- Docker (opcional — para PostgreSQL, Neo4j, Redis)
+---
 
-### Passo a passo
+## Documentacao por modulo
 
-```powershell
-# 1. Clonar o repositorio
-git clone https://github.com/nex2u-iagen/harness-pme.git
-cd harness-pme
+### 1. Interface, UX e operação
 
-# 2. Instalar dependencias
-uv sync
+- [interface_no_code/README.md](interface_no_code/README.md) — designer, chat, inbox e experiência no-code
+- [auditoria/README.md](auditoria/README.md) — dashboard, timeline, score de conformidade
+- [super_admin/README.md](super_admin/README.md) — gestão do ambiente e tenants
 
-# 3. Criar arquivo de ambiente
-Copy-Item .env.example .env
+### 2. Agentes, runtime e governança
 
-# 4. Aplicar migrations
-uv run python manage.py migrate
+- [agente_runtime/README.md](agente_runtime/README.md) — runtime, sessões e workflows
+- [permissoes/README.md](permissoes/README.md) — RBAC, sandbox e segurança
+- [verificacao/README.md](verificacao/README.md) — validação e correção de artefatos
+- [skills/README.md](skills/README.md) — skills reutilizáveis e catálogo
 
-# 5. Criar usuario administrador
-uv run python manage.py createsuperuser
+### 3. RAG, memória e contexto
 
-# 6. (Opcional) Dados demo
-uv run python manage.py seed_demo
-uv run python manage.py seed_mcp_presets
-uv run python manage.py seed_system_skills
+- [contexto/README.md](contexto/README.md) — pipeline de contexto e compactação
+- [memoria/README.md](memoria/README.md) — memória episódica e recuperação
+- [rag/README.md](rag/README.md) — arquitetura híbrida com vetores e grafos
 
-# 7. Iniciar servidor
+### 4. Ferramentas e integrações
+
+- [ferramentas/README.md](ferramentas/README.md) — ToolBus, MCP e integrações REST
+- [mcp_hub/README.md](mcp_hub/README.md) — marketplace de presets e gestão de conectores
+- [a2a_hub/README.md](a2a_hub/README.md) — delegação e comunicação entre agentes
+- [plugin/README.md](plugin/README.md) — plugins e adaptação de ecossistemas externos
+- [billing_byok/README.md](billing_byok/README.md) — faturamento, provedores e BYOK
+
+### 5. Operação, audit e compliance
+
+- [observabilidade/README.md](observabilidade/README.md) — métricas, traces e monitoramento
+- [multi_tenant/README.md](multi_tenant/README.md) — tenancies e governança corporativa
+
+### 6. Setup e onboarding
+
+- [docs/setup-leigo/README.md](docs/setup-leigo/README.md) — onboarding guiado para instalação
+- [docs/setup-leigo/04-sistemas-operacionais.md](docs/setup-leigo/04-sistemas-operacionais.md) — Windows, macOS e Linux
+
+---
+
+## Licenciamento
+
+Este projeto é distribuído sob a GNU General Public License v3.0 (GPLv3).
+
+### O que isso significa
+
+- o código é open source
+- a comunidade pode estudar, usar e adaptar o projeto
+- derivações devem manter a mesma licença GPL
+- o projeto não é distribuído como software proprietário fechado
+
+A intenção aqui é manter o projeto em um modelo colaborativo e transparente, sem trilha comercial de software fechado.
+
+- [LICENSE](LICENSE)
+- [docs/licenca.md](docs/licenca.md)
+
+---
+
+## Setup rapido
+
+### Opção 1 — Modo dev (mais simples)
+
+```bash
+git clone <url-do-repositorio>
+cd <nome-do-repositorio>
+bash scripts/setup_leigo.sh 1
+```
+
+### Opção 2 — Modo full (stack completa)
+
+```bash
+git clone <url-do-repositorio>
+cd <nome-do-repositorio>
+bash scripts/setup_leigo.sh 2
+```
+
+### Iniciar a aplicação
+
+```bash
 uv run python manage.py runserver 127.0.0.1:8000
 ```
 
-### Acessar
+Acesse:
 
-| URL | Descricao |
-|-----|-----------|
-| `http://127.0.0.1:8000/` | Designer / Chat |
-| `http://127.0.0.1:8000/admin/` | Django Admin |
-| `http://127.0.0.1:8000/super-admin/` | Super Admin Portal |
+- http://127.0.0.1:8000/
+- http://127.0.0.1:8000/admin/
 
-**Credenciais demo:** `demo` / `admin123`
+> Para uma experiência guiada passo a passo, veja [docs/setup-leigo/README.md](docs/setup-leigo/README.md).
 
 ---
 
-## Variaveis de Ambiente
+## Primeiros passos
 
-Copie `.env.example` para `.env` e ajuste:
+### 1. Criar um agente
 
-| Variavel | Padrao | Descricao |
-|----------|--------|-----------|
-| `DJANGO_SECRET_KEY` | `troque-por-uma-chave-secreta-forte` | Chave secreta do Django |
-| `DJANGO_DEBUG` | `True` | `False` em producao |
-| `DATABASE_URL` | `sqlite:///db.sqlite3` | PostgreSQL ou SQLite |
-| `REDIS_URL` | `redis://localhost:6379/0` | Broker do Celery |
-| `VAULT_MODE` | `mock` | `hashicorp` em producao |
-| `NEO4J_URI` | `neo4j://localhost:7687` | Grafo de conhecimento |
-| `NEO4J_USERNAME` | `neo4j` | Usuario Neo4j |
-| `NEO4J_PASSWORD` | `""` | Senha Neo4j |
-| `CHROMA_DB_PATH` | `data/chroma_db` | Base vetorial local |
-| `HARNESS_DEFAULT_PROVIDER` | `openai` | Provedor LLM padrao |
-| `HARNESS_DEFAULT_MODEL` | `gpt-4o-mini` | Modelo LLM padrao |
-| `OTEL_HABILITADO` | `False` | OpenTelemetry |
-| `PHOENIX_HABILITADO` | `False` | Arize Phoenix |
+1. Acesse a home da aplicação
+2. Use o wizard para criar o agente
+3. Defina persona, objetivos, skills e gates
+4. Salve e teste a conversa
 
----
+### 2. Configurar integrações
 
-## Primeiros Passos
-
-### 1. Criar um Agente
-
-1. Acesse `http://127.0.0.1:8000/`
-2. Clique em **"Criar Agente"**
-3. Preencha as 10 secoes do wizard:
-   - Nome e descricao
-   - Persona e objetivos
-   - Skills (bancario, fiscal, juridico, etc.)
-   - Tools (MCP ou REST)
-   - Gates de aprovacao
-   - Modelo LLM (BYOK)
-4. Salve e teste no Chat
-
-### 2. Configurar MCP (Opcional)
-
-1. Acesse `http://127.0.0.1:8000/mcp/`
-2. Escolha um preset (42 disponiveis)
-3. Configure a chave de API
-4. Ative para o departamento
+1. Acesse a área de ferramentas ou MCP
+2. Instale presets ou conectores
+3. Configure chaves e níveis de acesso
+4. Ative para o departamento ou tenant correto
 
 ### 3. Monitorar
 
-1. Acesse `http://127.0.0.1:8000/auditoria/`
-2. Veja o dashboard de conformidade
-3. Exporte relatorios CSV/JSON
+1. Acesse a auditoria
+2. Revise logs, custo e aprovações
+3. Valide o cumprimento de regras e compliance
 
 ---
 
-## Stack Tecnico
+## Stack tecnica
 
 | Camada | Tecnologia |
 |--------|-----------|
-| **Runtime** | Python 3.13+, Django 5.x |
-| **Orquestracao** | LangGraph (ReAct loop) |
-| **Banco relacional** | PostgreSQL (prod) ou SQLite (dev) |
-| **Vetorial** | ChromaDB + fastembed ONNX |
-| **Grafo** | Neo4j 5.x |
-| **Fila** | Redis + Celery |
-| **LLM** | 17 provedores (OpenAI, Anthropic, Google, etc.) |
-| **Ferramentas** | MCP (42 presets) + REST tools |
-| **Observabilidade** | OpenTelemetry + Arize Phoenix + logs JSON |
-| **Compliance** | LGPD + PL 2338/2023 + anonimização automatizada |
+| Runtime | Python 3.13+ / Django 5.x |
+| Orquestração | LangGraph |
+| Banco relacional | PostgreSQL + pgvector |
+| Analítica local | DuckDB |
+| Grafo | Neo4j Community |
+| Fila | Redis + Celery |
+| Vetores | ChromaDB |
+| LLM | múltiplos provedores com BYOK |
+| Ferramentas | MCP + REST + plugins |
+| Observabilidade | OpenTelemetry + Phoenix |
+| Compliance | LGPD + PL 2338 + auditoria |
 
 ---
 
-## Melhorias Recentes de Operacao
+## Comandos uteis
 
-- Logs estruturados em JSON para auditoria de sessão e ferramentas
-- Protecao de CPF / PII em prompts e metadados de rastreio
-- Runtime de agente validado para gates de aprovacao, tool calls e auditoria
-- Ambiente local ajustado para instalação editável via setuptools explícito
-- Sidebar mobile e navegação base funcional em toda a interface autenticada
-- Inbox de aprovacoes com edição do payload antes da execucao
-- Escalonamento de aprovacao por risco e nivel de governanca do aprovador
-- Painel executivo por departamento/recurso com agregacao de risco e fila
+```bash
+# instalar dependências
+uv sync
+
+# criar variáveis de ambiente
+cp .env.example .env
+
+# aplicar migrações
+uv run python manage.py migrate
+
+# criar super admin
+uv run python manage.py createsuperuser
+
+# iniciar servidor
+uv run python manage.py runserver 127.0.0.1:8000
+
+# subir stack completa (Docker)
+docker compose up -d postgres redis neo4j phoenix
+```
 
 ---
 
-## Revisao Consolidada do Backlog
+## Status do projeto
 
-### Concluido nesta fase
+Este repositório já conta com documentações e módulos organizados por área. A maioria dos apps possui seu README próprio, e a navegação principal ficou centralizada neste arquivo para apresentação e onboarding.
 
-| Bloco | Status | Evidencia |
-|--------|--------|-----------|
-| Sidebar e layout base | ✅ | Mobile drawer, navegação consistente, telas base renderizando |
-| UX sequencial da evolução | ✅ | Fluxo visual de melhorias e marcos de progresso |
-| Painel executivo | ✅ | Agregação por departamento e recurso com pendências e risco |
-| Governança de aprovação | ✅ | Regras por risco e nível de governança do aprovador |
-| Payload editável antes da aprovação | ✅ | Formulário no inbox com preview e ajuste do JSON |
-| Testes de regressão | ✅ | Suites de multi_tenant, auditoria e interface verdes |
+Se for necessário expandir a documentação, o ponto de entrada ideal continua sendo este README e a pasta [docs/setup-leigo/README.md](docs/setup-leigo/README.md).
 
-### Backlog restante e prioridade
-
-| Prioridade | Item | Status |
-|------------|------|--------|
-| Alta | Validação MCP + conexão real | Em aberto |
-| Alta | Configuração consolidada e links de sidebar (se ainda não houver nav funcional) | Em aberto |
-| Média | DeepSeek plugin bridge e compatibilidade de plugins | Em aberto |
 | Média | Endpoints de observabilidade self-hosted e dashboards de métricas | Em aberto |
 | Baixa | Expansão de blueprints e kits especiais | Em aberto |
 

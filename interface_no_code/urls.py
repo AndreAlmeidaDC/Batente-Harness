@@ -37,11 +37,15 @@ urlpatterns = [
     # Chat teste
     path("designer/<uuid:template_id>/chat-teste/", views_chat_teste.chat_teste, name="chat_teste"),
     path("designer/<uuid:template_id>/chat-teste-logs/", views_chat_teste.chat_teste_logs, name="chat_teste_logs"),
-    # Billing / motor LLM / BYOK
+    # Configuracoes do tenant: LLM, modelos e BYOK
+    path("config/llm/", views_billing.llm_configs, name="llm_configs"),
+    path("config/llm/novo/", views_billing.llm_config_form, name="llm_config_novo"),
+    path("config/llm/<uuid:config_id>/editar/", views_billing.llm_config_form, name="llm_config_editar"),
+    path("config/byok/", views_config.configuracoes_byok, name="configuracoes_byok"),
     path("billing/", views.billing_hub, name="billing_hub"),
-    path("billing/llm/", views_billing.llm_configs, name="llm_configs"),
-    path("billing/llm/novo/", views_billing.llm_config_form, name="llm_config_novo"),
-    path("billing/llm/<uuid:config_id>/editar/", views_billing.llm_config_form, name="llm_config_editar"),
+    path("billing/llm/", views_billing.llm_configs, name="llm_configs_legacy"),
+    path("billing/llm/novo/", views_billing.llm_config_form, name="llm_config_novo_legacy"),
+    path("billing/llm/<uuid:config_id>/editar/", views_billing.llm_config_form, name="llm_config_editar_legacy"),
     path("billing/byok/", views_billing.byok, name="byok"),
     path("billing/planos/", views_billing.planos, name="planos"),
     path("billing/faturas/", views_billing.faturas, name="faturas"),

@@ -40,7 +40,10 @@ class TestConfiguracoes:
     def test_renderiza(self, admin_client):
         response = admin_client.get(reverse("interface_no_code:configuracoes"))
         assert response.status_code == 200
-        assert "Configuracoes" in response.content.decode()
+        html = response.content.decode()
+        assert "Configuracoes" in html
+        assert "Modelos LLM" in html
+        assert "Financeiro" not in html
 
 
 class TestConfigByok:

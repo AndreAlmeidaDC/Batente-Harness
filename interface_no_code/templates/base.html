@@ -179,10 +179,6 @@
         {% endif %}
 
         {% if request.user.employee.is_tenant_admin %}
-        <a class="sidebar-item {% if request.resolver_match.url_name == 'billing_hub' or 'llm' in request.resolver_match.url_name or request.resolver_match.url_name == 'byok' or request.resolver_match.url_name == 'planos' or request.resolver_match.url_name == 'faturas' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:billing_hub' %}">
-            <span class="material-symbols-outlined">receipt_long</span>
-            Financeiro
-        </a>
         <a class="{% if 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
             <span class="material-symbols-outlined">security</span>
             Governanca
@@ -289,7 +285,6 @@
         {% endif %}
 
         {% if request.user.employee.is_tenant_admin %}
-        <a href="{% url 'interface_no_code:billing_hub' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Financeiro</a>
         <a href="{% url 'interface_no_code:governanca' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Governanca</a>
         <a href="{% url 'auditoria:dashboard' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Auditoria</a>
         <a href="{% url 'interface_no_code:configuracoes' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Configuracoes</a>
