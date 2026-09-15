@@ -17,6 +17,19 @@ class McpForm(forms.ModelForm):
         }),
         help_text="Chave de autenticacao para o servidor MCP. Armazenada de forma segura no Vault.",
     )
+    custom_headers = forms.CharField(
+        label="Headers HTTP customizados",
+        required=False,
+        widget=forms.Textarea(attrs={
+            "rows": 3,
+            "placeholder": '{"x-client-id": "SUA_KEY", "x-client-secret": "SEU_SECRET", "x-odata-env": "prod"}',
+        }),
+        help_text=(
+            "Headers HTTP enviados em cada requisicao (formato JSON). "
+            "Use para autenticacao via headers customizados (ex: Mercado Eletronico). "
+            "Chaves sensiveis ficam salvas em texto puro — use apenas em ambientes seguros."
+        ),
+    )
 
     class Meta:
         model = McpServerConnector
@@ -33,6 +46,26 @@ class McpForm(forms.ModelForm):
                 "Deixe vazio para manter a chave atual. "
                 "Preencha apenas se quiser trocar."
             )
+        # Carrega custom_headers do user_config
+        if self.instance and self.instance.pk:
+            custom = self.instance.user_config.get("custom_headers", {})
+            if custom:
+                import json
+                self.fields["custom_headers"].initial = json.dumps(custom, indent=2)
+
+    def clean_custom_headers(self):
+        """Valida e converte custom_headers JSON."""
+        import json
+        raw = self.cleaned_data.get("custom_headers", "").strip()
+        if not raw:
+            return {}
+        try:
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise forms.ValidationError("O formato deve ser um objeto JSON (chave: valor).")
+            return parsed
+        except json.JSONDecodeError as exc:
+            raise forms.ValidationError(f"JSON invalido: {exc}") from exc
 
 
 class McpAtivarForm(forms.Form):

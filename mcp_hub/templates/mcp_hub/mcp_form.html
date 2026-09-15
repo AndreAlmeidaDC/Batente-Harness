@@ -118,6 +118,25 @@
                     </div>
                     {% endif %}
                 </div>
+                <div id="custom-headers-section">
+                    <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_custom_headers">
+                        {{ form.custom_headers.label }}
+                    </label>
+                    {{ form.custom_headers }}
+                    {% if form.custom_headers.help_text %}
+                    <p class="text-[11px] text-on-surface-variant mt-1">{{ form.custom_headers.help_text }}</p>
+                    {% endif %}
+                    <p class="text-[11px] text-on-surface-variant mt-1">
+                        Exemplo para Mercado Eletronico:
+                        <code class="text-[10px] bg-surface-container-high px-1 rounded">{"x-client-id": "KEY", "x-client-secret": "SECRET", "x-odata-env": "prod"}</code>
+                    </p>
+                    <p class="text-[11px] text-on-surface-variant mt-1">
+                        <a href="{% url 'mcp_hub:mcp_ajuda' %}#padrao-headers" target="_blank" class="text-primary hover:underline">Ver guia completo de Headers Customizados</a>
+                    </p>
+                    {% if form.custom_headers.errors %}
+                    <p class="text-[11px] text-danger-bold mt-1">{{ form.custom_headers.errors.0 }}</p>
+                    {% endif %}
+                </div>
             </div>
 
             <!-- Botoes de acao -->
@@ -209,6 +228,10 @@ async function testarAntesDeCriar() {
     resultado.className = 'hidden';
 
     try {
+        const customHeadersRaw = document.getElementById('id_custom_headers') ? document.getElementById('id_custom_headers').value : '{}';
+        let customHeaders = {};
+        try { customHeaders = JSON.parse(customHeadersRaw); } catch(e) { customHeaders = {}; }
+
         const resp = await fetch("{% url 'mcp_hub:mcp_testar_preview' %}", {
             method: 'POST',
             headers: {
@@ -220,6 +243,7 @@ async function testarAntesDeCriar() {
                 endpoint_url: endpointVal,
                 command: commandVal,
                 args: argsVal,
+                custom_headers: customHeaders,
             })
         });
         const data = await resp.json();

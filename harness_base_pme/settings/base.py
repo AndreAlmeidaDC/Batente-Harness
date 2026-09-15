@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     "memoria",
     "verificacao",
     "interface_no_code",
+    "agent_designer",
     "rag",
     "skills",
     "observabilidade",

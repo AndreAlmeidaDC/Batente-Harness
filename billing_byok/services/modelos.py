@@ -116,13 +116,9 @@ class ServicoDeModelos:
             raise ModeloNaoConfigurado(
                 f"Tenant {tenant_id} sem plano/configuração de provedor."
             )
-        vault_ref = (
-            config.byok_api_key_vault_ref
-            if provider in PROVEDORES_BYOK or config.byok_enabled
-            else config.platform_api_key_vault_ref
-        )
-        model_name = config.byok_model_name or self.roteador.plan_model(provider, config)
-        base_url = config.byok_api_base_url or None
+        vault_ref = RoteadorLLM._extract_vault_ref(provider, config)
+        model_name = RoteadorLLM._extract_model_name(config) or self.roteador.plan_model(provider, config)
+        base_url = RoteadorLLM._extract_base_url(config)
         if not vault_ref:
             raise ModeloNaoConfigurado(f"Sem chave de API configurada para {provider}.")
         api_key = self.vault.get_secret(vault_ref)

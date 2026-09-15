@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Ferramentas REST Customizadas — Sovereign AI{% endblock %}
+{% block header_titulo %}Ferramentas REST Customizadas{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Ferramentas REST Customizadas</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Conecte APIs HTTP REST e Webhooks diretamente para uso dos agentes.</p>
+    </div>
+    <a class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1" href="{% url 'interface_no_code:tool_rest_nova' %}">
+        <span class="material-symbols-outlined text-base">add</span> Nova Ferramenta REST
+    </a>
+</div>
+
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-border-muted text-xs font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                    <th class="p-3">Nome da Ferramenta</th>
+                    <th class="p-3">Método HTTP & Endpoint</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-muted">
+                {% for tool in tools %}
+                <tr class="hover:bg-surface transition-colors">
+                    <td class="p-3 font-bold text-on-surface">{{ tool.nome }}</td>
+                    <td class="p-3">
+                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-surface-container-high font-bold text-primary">{{ tool.method }}</span>
+                        <span class="font-mono text-xs text-on-surface-variant ml-1">{{ tool.url_template|truncatechars:45 }}</span>
+                    </td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if tool.is_active %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                            {% if tool.is_active %}Ativo{% else %}Inativo{% endif %}
+                        </span>
+                    </td>
+                    <td class="p-3 text-right flex gap-2 justify-end">
+                        <a href="{% url 'interface_no_code:tool_rest_editar' tool.id %}" class="text-xs font-semibold text-primary hover:underline">Editar</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="p-8 text-center text-on-surface-variant text-xs">
+                        Nenhuma ferramenta REST cadastrada no workspace.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

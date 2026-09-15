@@ -7,7 +7,6 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
 
 from agente_runtime.models import AgentSession, AgentTemplate
-from billing_byok.models import Invoice
 from interface_no_code.forms import DepartamentoForm, NivelGovernancaForm, UsuarioForm
 from interface_no_code.permissoes_ui import (
     departamento_do,
@@ -31,7 +30,6 @@ def governanca(request):
         "niveis": GovernanceLevel.objects.filter(tenant=tenant).count(),
         "agentes": AgentTemplate.objects.filter(department__tenant=tenant).count(),
         "sessoes": AgentSession.objects.filter(employee__department__tenant=tenant).count(),
-        "faturas_abertas": Invoice.objects.filter(tenant=tenant, is_paid=False).count(),
     }
     return render(request, "interface_no_code/governanca/painel.html", context)
 

@@ -6,3 +6,6 @@ class McpHubConfig(AppConfig):
     name = "mcp_hub"
     verbose_name = "MCP Hub"
     default_rank = 60
+
+    def ready(self):
+        import mcp_hub.signals  # noqa: F401

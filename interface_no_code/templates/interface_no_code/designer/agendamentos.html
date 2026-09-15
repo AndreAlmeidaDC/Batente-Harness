@@ -236,8 +236,8 @@
             </div>
             <div class="overflow-auto max-h-[300px]">
                 {% for ag in agendamentos %}
-                {% for ex in ag.execucoes.all|slice:":5" %}
-                <div class="flex items-center gap-3 p-3 border-b border-border-muted">
+                {% for ex in ag.execucoes.all|slice:":10" %}
+                <a href="{% url 'interface_no_code:execucao_detalhe' template_id=template.id execucao_id=ex.id %}" class="flex items-center gap-3 p-3 border-b border-border-muted hover:bg-surface-variant/10 transition-colors cursor-pointer">
                     <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 {% if ex.status == 'COMPLETED' %}bg-green-100{% elif ex.status == 'FAILED' %}bg-red-100{% elif ex.status == 'RUNNING' %}bg-blue-100{% else %}bg-gray-100{% endif %}">
                         {% if ex.status == 'COMPLETED' %}<span class="material-symbols-outlined text-sm text-green-700">check</span>
                         {% elif ex.status == 'FAILED' %}<span class="material-symbols-outlined text-sm text-red-700">error</span>
@@ -246,12 +246,12 @@
                     </div>
                     <div class="flex-1 min-w-0">
                         <span class="font-body-md text-sm text-on-background">{{ ag.nome }}</span>
-                        <p class="font-label-sm text-label-sm text-on-surface-variant">{{ ex.iniciada_em|date:"d/m/Y H:i" }}</p>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant">{{ ex.iniciada_em|date:"d/m/Y H:i" }}{% if ex.resultado %} — {{ ex.resultado|truncatewords:8 }}{% endif %}</p>
                     </div>
                     <span class="badge {% if ex.status == 'COMPLETED' %}badge-green{% elif ex.status == 'FAILED' %}badge-red{% elif ex.status == 'RUNNING' %}badge-blue{% else %}badge-amber{% endif %}">
                         {% if ex.status == 'COMPLETED' %}Concluida{% elif ex.status == 'FAILED' %}Falhou{% elif ex.status == 'RUNNING' %}Executando{% else %}Pendente{% endif %}
                     </span>
-                </div>
+                </a>
                 {% endfor %}
                 {% empty %}
                 <div class="p-8 flex flex-col items-center justify-center text-center">

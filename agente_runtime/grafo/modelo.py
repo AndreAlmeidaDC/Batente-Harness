@@ -10,10 +10,43 @@ from __future__ import annotations
 
 import logging
 
+from billing_byok.models import TenantByokConfig, TenantModelConfig
 from billing_byok.services.roteador import PROVEDORES_BYOK, RoteadorLLM, RoteamentoError
 from billing_byok.services.vault import obter_adaptador_vault
 
 logger = logging.getLogger(__name__)
+
+
+def _extract_vault_ref(provider, config):
+    if config is None:
+        return None
+    if isinstance(config, TenantModelConfig):
+        return config.api_key_vault_ref or None
+    if isinstance(config, TenantByokConfig):
+        if provider in PROVEDORES_BYOK:
+            return config.byok_api_key_vault_ref or None
+        return config.platform_api_key_vault_ref or None
+    return None
+
+
+def _extract_model_name(config):
+    if config is None:
+        return None
+    if isinstance(config, TenantModelConfig):
+        return config.model_name or None
+    if isinstance(config, TenantByokConfig):
+        return config.byok_model_name or None
+    return None
+
+
+def _extract_base_url(config):
+    if config is None:
+        return None
+    if isinstance(config, TenantModelConfig):
+        return config.api_base_url or None
+    if isinstance(config, TenantByokConfig):
+        return config.byok_api_base_url or None
+    return None
 
 
 def construir_chat_model(tenant_id: str, *, tools=None):
@@ -27,11 +60,7 @@ def construir_chat_model(tenant_id: str, *, tools=None):
     if provider is None:
         raise RoteamentoError("Tenant sem plano/configuração de provedor.")
 
-    vault_ref = (
-        config.byok_api_key_vault_ref
-        if provider in PROVEDORES_BYOK
-        else config.platform_api_key_vault_ref
-    )
+    vault_ref = _extract_vault_ref(provider, config)
     if not vault_ref:
         raise RoteamentoError(f"Sem chave de API configurada para {provider}.")
 
@@ -43,51 +72,53 @@ def construir_chat_model(tenant_id: str, *, tools=None):
 
 
 def _por_provedor(provider, config, api_key):
+    modelo = _extract_model_name(config)
+    custom_url = _extract_base_url(config)
+
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
 
-        return ChatAnthropic(model="claude-3-5-haiku-latest", api_key=api_key)
+        return ChatAnthropic(model=modelo or "claude-3-5-haiku-latest", api_key=api_key)
 
     if provider == "bedrock":
         from langchain_aws import ChatBedrock
 
-        model = config.byok_model_name if config else "anthropic.claude-3-5-haiku-20241022-v1:0"
-        return ChatBedrock(model=model, credentials_token=api_key)
+        return ChatBedrock(model=modelo or "anthropic.claude-3-5-haiku-20241022-v1:0", credentials_token=api_key)
 
     from langchain_openai import ChatOpenAI
 
-    modelo = config.byok_model_name if config else None
     base_url = None
     if provider == "deepseek":
-        base_url = config.byok_api_base_url or "https://api.deepseek.com"
+        base_url = custom_url or "https://api.deepseek.com"
     elif provider == "ollama":
-        base_url = (config.byok_api_base_url or "http://localhost:11434") + "/v1"
+        base_url = (custom_url or "http://localhost:11434") + "/v1"
         api_key = "ollama"
     elif provider == "azure":
-        base_url = (config.byok_api_base_url or "").rstrip("/")
+        base_url = (custom_url or "").rstrip("/")
         base_url = f"{base_url}/openai/deployments/{modelo}" if base_url else None
     elif provider == "groq":
-        base_url = config.byok_api_base_url or "https://api.groq.com/openai"
+        base_url = custom_url or "https://api.groq.com/openai"
     elif provider == "nvidia":
-        base_url = config.byok_api_base_url or "https://integrate.api.nvidia.com/v1"
+        base_url = custom_url or "https://integrate.api.nvidia.com/v1"
     elif provider == "grok":
-        base_url = config.byok_api_base_url or "https://api.x.ai/v1"
+        base_url = custom_url or "https://api.x.ai/v1"
     elif provider == "openrouter":
-        base_url = config.byok_api_base_url or "https://openrouter.ai/api/v1"
+        base_url = custom_url or "https://openrouter.ai/api/v1"
     elif provider == "together":
-        base_url = config.byok_api_base_url or "https://api.together.xyz/v1"
+        base_url = custom_url or "https://api.together.xyz/v1"
     elif provider == "fireworks":
-        base_url = config.byok_api_base_url or "https://api.fireworks.ai/inference/v1"
+        base_url = custom_url or "https://api.fireworks.ai/inference/v1"
     elif provider == "perplexity":
-        base_url = config.byok_api_base_url or "https://api.perplexity.ai"
+        base_url = custom_url or "https://api.perplexity.ai"
     elif provider == "deepinfra":
-        base_url = config.byok_api_base_url or "https://api.deepinfra.com/v1/openai"
-    elif provider == "google":
-        base_url = config.byok_api_base_url or "https://generativelanguage.googleapis.com/v1beta"
+        base_url = custom_url or "https://api.deepinfra.com/v1/openai"
     elif provider == "alibaba":
-        base_url = config.byok_api_base_url or "https://dashscope-intl.aliyuncs.com/compatible-mode"
+        base_url = custom_url or "https://dashscope-intl.aliyuncs.com/compatible-mode"
     elif provider == "maritaca":
-        base_url = config.byok_api_base_url or "https://chat.maritaca.ai/api"
+        base_url = custom_url or "https://chat.maritaca.ai/api"
+    elif provider == "google":
+        base_url = custom_url or "https://generativelanguage.googleapis.com/v1beta/openai"
+
     return ChatOpenAI(
         model=modelo,
         api_key=api_key,

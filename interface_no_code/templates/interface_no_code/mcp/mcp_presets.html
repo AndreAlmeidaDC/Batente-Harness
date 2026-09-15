@@ -7,7 +7,7 @@
         <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Presets de MCP Populares</h2>
         <p class="font-body-md text-body-md text-on-surface-variant mt-1">Selecione um preset para instalar automaticamente no seu departamento.</p>
     </div>
-    <a class="px-5 py-2.5 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors flex items-center gap-1" href="{% url 'interface_no_code:mcp_lista' %}">
+    <a class="px-5 py-2.5 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors flex items-center gap-1" href="{% url 'mcp_hub:mcp_lista' %}">
         ← Voltar aos MCPs
     </a>
 </div>
@@ -33,7 +33,7 @@
                     <span class="material-symbols-outlined text-sm">check_circle</span> Instalado
                 </span>
                 {% else %}
-                <form method="post" action="{% url 'interface_no_code:mcp_instalar_preset' preset.id %}" class="w-full">
+                <form method="post" action="{% url 'mcp_hub:mcp_instalar_preset' preset.id %}" class="w-full">
                     {% csrf_token %}
                     <button class="w-full py-2 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors" type="submit">Instalar Preset</button>
                 </form>

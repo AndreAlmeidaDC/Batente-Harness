@@ -60,7 +60,7 @@ class RuntimeDoAgente:
         custo = self._custo(resposta)
         provider, config = self.roteador.resolver_provedor(tenant_id)
         modelo = (
-            (config.byok_model_name or self.roteador.plan_model(provider, config))
+            (RoteadorLLM._extract_model_name(config) or self.roteador.plan_model(provider, config))
             if config
             else provider
         )

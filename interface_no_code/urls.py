@@ -3,54 +3,48 @@
 from django.urls import path, include
 
 from . import views
-from . import views_billing, views_chat_teste, views_config, views_conhecimento, views_designer, views_equipe, views_governanca, views_painel, views_tools
+from . import views_billing, views_config, views_conhecimento, views_equipe, views_governanca, views_painel, views_tools
+from agent_designer import views as designer_views, views_agendamento, views_auditoria, views_chat_teste
 
 app_name = "interface_no_code"
 
 urlpatterns = [
     # Onboarding
     path("registro/", views.registro, name="registro"),
-    # Operação
+    # Operacao
     path("", views.home, name="home"),
     path("chat/", views.chat_agente, name="chat_agente"),
     path("chat/nova/", views.nova_sessao, name="nova_sessao"),
     path("chat/<uuid:session_id>/", views.chat_agente, name="chat_agente_sessao"),
+    path("chat/<uuid:session_id>/encerrar/", views.encerrar_sessao, name="encerrar_sessao"),
     path("inbox/", views.inbox_aprovacao, name="inbox_aprovacao"),
     path("inbox/<uuid:request_id>/<str:acao>/", views.decidir_aprovacao, name="decidir_aprovacao"),
     path("sessao/<uuid:session_id>/", views.relatorio_sessao, name="relatorio_sessao"),
-    # Designer
-    path("designer/", views.designer, name="designer"),
-    path("designer/novo/", views.criar_agente_wizard, name="criar_agente_wizard"),
-    path("designer/criar/", views.criar_agente_wizard, name="criar_agente"),
-    path("designer/<uuid:template_id>/compilar/", views.compilar_skill, name="compilar_skill"),
-    path("designer/<uuid:template_id>/editar/", views_designer.editar_agente, name="editar_agente"),
-    path("designer/<uuid:template_id>/auditoria/", views_designer.auditoria_agente, name="auditoria_agente"),
-    path("designer/<uuid:template_id>/agendamentos/", views_designer.agendamentos_agente, name="agendamentos_agente"),
-    path("designer/<uuid:template_id>/agendamentos/novo/", views_designer.agendamento_novo, name="agendamento_novo"),
-    path("designer/<uuid:template_id>/agendamentos/<uuid:agendamento_id>/status/", views_designer.agendamento_status, name="agendamento_status"),
-    path("designer/<uuid:template_id>/agendamentos/<uuid:agendamento_id>/executar/", views_designer.agendamento_executar, name="agendamento_executar"),
-    path("designer/<uuid:template_id>/<str:acao>/", views_designer.status_agente, name="status_agente"),
+    # Designer (delegado a agent_designer)
+    path("designer/", designer_views.designer_list, name="designer"),
+    path("designer/novo/", designer_views.criar_agente_wizard, name="criar_agente_wizard"),
+    path("designer/criar/", designer_views.criar_agente_wizard, name="criar_agente"),
+    path("designer/<uuid:template_id>/compilar/", designer_views.compilar_skill, name="compilar_skill"),
+    path("designer/<uuid:template_id>/editar/", designer_views.editar_agente, name="editar_agente"),
+    path("designer/<uuid:template_id>/auditoria/", views_auditoria.auditoria_agente, name="auditoria_agente"),
+    path("designer/<uuid:template_id>/agendamentos/", views_agendamento.agendamentos_agente, name="agendamentos_agente"),
+    path("designer/<uuid:template_id>/agendamentos/novo/", views_agendamento.agendamento_novo, name="agendamento_novo"),
+    path("designer/<uuid:template_id>/agendamentos/<uuid:agendamento_id>/status/", views_agendamento.agendamento_status, name="agendamento_status"),
+    path("designer/<uuid:template_id>/agendamentos/<uuid:agendamento_id>/executar/", views_agendamento.agendamento_executar, name="agendamento_executar"),
+    path("designer/<uuid:template_id>/execucoes/<int:execucao_id>/", views_agendamento.execucao_detalhe, name="execucao_detalhe"),
+    path("designer/<uuid:template_id>/<str:acao>/", designer_views.status_agente, name="status_agente"),
+    # Chat teste
+    path("designer/<uuid:template_id>/chat-teste/", views_chat_teste.chat_teste, name="chat_teste"),
+    path("designer/<uuid:template_id>/chat-teste-logs/", views_chat_teste.chat_teste_logs, name="chat_teste_logs"),
     # LLM helpers
     path("api/melhorar-texto/", views.melhorar_texto, name="melhorar_texto"),
     path("api/listar-conhecimento/", views.listar_conhecimento, name="listar_conhecimento"),
     path("api/upload-conhecimento/", views.upload_conhecimento, name="upload_conhecimento"),
-    # Chat teste
-    path("designer/<uuid:template_id>/chat-teste/", views_chat_teste.chat_teste, name="chat_teste"),
-    path("designer/<uuid:template_id>/chat-teste-logs/", views_chat_teste.chat_teste_logs, name="chat_teste_logs"),
-    # Configuracoes do tenant: LLM, modelos e BYOK
+    # Configuracoes LLM (mantem para config BYOK global)
+    path("config/byok/", views_config.configuracoes_byok, name="configuracoes_byok"),
     path("config/llm/", views_billing.llm_configs, name="llm_configs"),
     path("config/llm/novo/", views_billing.llm_config_form, name="llm_config_novo"),
     path("config/llm/<uuid:config_id>/editar/", views_billing.llm_config_form, name="llm_config_editar"),
-    path("config/byok/", views_config.configuracoes_byok, name="configuracoes_byok"),
-    path("billing/", views.billing_hub, name="billing_hub"),
-    path("billing/llm/", views_billing.llm_configs, name="llm_configs_legacy"),
-    path("billing/llm/novo/", views_billing.llm_config_form, name="llm_config_novo_legacy"),
-    path("billing/llm/<uuid:config_id>/editar/", views_billing.llm_config_form, name="llm_config_editar_legacy"),
-    path("billing/byok/", views_billing.byok, name="byok"),
-    path("billing/planos/", views_billing.planos, name="planos"),
-    path("billing/faturas/", views_billing.faturas, name="faturas"),
-    path("billing/faturas/<uuid:fatura_id>/", views_billing.fatura_detalhe, name="fatura_detalhe"),
-    # Governança (Super Admin)
     path("governanca/", views_governanca.governanca, name="governanca"),
     path("governanca/departamentos/", views_governanca.departamentos, name="departamentos"),
     path("governanca/departamentos/novo/", views_governanca.departamento_form, name="departamento_novo"),
@@ -76,7 +70,6 @@ urlpatterns = [
     path("tools-rest/<uuid:tool_id>/excluir/", views_tools.tool_rest_excluir, name="tool_rest_excluir"),
     # Configuracoes
     path("config/", views_config.configuracoes, name="configuracoes"),
-    path("config/byok/", views_config.configuracoes_byok, name="configuracoes_byok"),
     path("config/departamento/novo/", views_config.configuracoes_departamento, name="configuracoes_departamento_novo"),
     path("config/departamento/<uuid:dept_id>/editar/", views_config.configuracoes_departamento, name="configuracoes_departamento"),
     # Base de conhecimento

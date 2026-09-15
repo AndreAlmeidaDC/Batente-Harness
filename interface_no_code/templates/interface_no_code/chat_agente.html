@@ -1,6 +1,46 @@
 {% extends "base.html" %}
-{% block titulo %}Chat com Agentes — Sovereign AI{% endblock %}
+{% block titulo %}Chat com Agentes - Sovereign AI{% endblock %}
 {% block header_titulo %}Chat{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  /* Chat message bubbles */
+  .msg-user { 
+    background: #1e3a5f; 
+    color: #fff; 
+    margin: 8px 0; 
+  }
+  .msg-agent { 
+    background: #f8f9fa; 
+    color: #1e293b; 
+    margin: 8px 0; 
+  }
+  .msg-task { 
+    border-left: 3px solid #eab308; 
+    padding-left: 12px; 
+    margin: 8px 0; 
+  }
+  .task-tag { 
+    display: inline-block; 
+    background: #f59e0b; 
+    color: #fff; 
+    font-size: 75%; 
+    padding: 2px 6px; 
+    border-radius: 9998px; 
+    margin-right: 6px; 
+    font-weight: 600; 
+  }
+  .msg-timestamp { 
+    font-size: 85%; 
+    color: #64748b; 
+    margin-top: 4px; 
+  }
+  .typing-dots span { animation: blink 1.4s infinite both; font-size: 18px; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+</style>
+{% endblock %}
 {% block conteudo %}
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter h-[calc(100vh-140px)]">
     <!-- Sidebar de Conversas -->
@@ -12,10 +52,10 @@
                 <select name="agente_id" required class="w-full px-3 py-2 text-sm rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary">
                     <option value="">Selecione um Agente...</option>
                     {% for agente in agentes %}
-                    <option value="{{ agente.id }}">🤖 {{ agente.name }}</option>
+                    <option value="{{ agente.id }}">{{ agente.name }}</option>
                     {% endfor %}
                 </select>
-                <textarea name="mensagem" rows="2" required placeholder="Como posso ajudar você?" class="w-full px-3 py-2 text-sm rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary"></textarea>
+                <textarea name="mensagem" rows="2" required placeholder="Como posso ajudar voce?" class="w-full px-3 py-2 text-sm rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary"></textarea>
                 <button type="submit" class="w-full py-2 bg-primary text-on-primary font-semibold text-xs rounded-lg hover:bg-surface-deep transition-colors flex items-center justify-center gap-1">
                     <span class="material-symbols-outlined text-sm">send</span> Iniciar Chat
                 </button>
@@ -23,12 +63,12 @@
         </div>
 
         <div class="flex-1 overflow-y-auto border-t border-border-muted pt-3">
-            <h4 class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2">Sessões Recentes</h4>
+            <h4 class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2">Sessoes Recentes</h4>
             <div class="space-y-1">
                 {% for sessao in sessions %}
                 <a href="{% url 'interface_no_code:chat_agente_sessao' sessao.id %}" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-surface-container-low transition-colors text-xs text-on-surface">
-                    <span class="font-medium truncate">💬 {{ sessao.agent_template.name }}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if sessao.status == 'RUNNING' %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                    <span class="font-medium truncate">{{ sessao.agent_template.name }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if sessao.status == 'RUNNING' %}bg-success-vibrant/10 text-success-vibrant{% elif sessao.status == 'COMPLETED' %}bg-surface-variant text-on-surface-variant{% elif sessao.status == 'FAILED' %}bg-red-100 text-red-700{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
                         {{ sessao.get_status_display }}
                     </span>
                 </a>
@@ -39,7 +79,7 @@
         </div>
     </div>
 
-    <!-- Área da Conversa -->
+    <!-- Area da Conversa -->
     <div class="lg:col-span-2 bg-surface-container-lowest border border-border-muted rounded-xl flex flex-col h-full overflow-hidden">
         {% if active_session %}
         <div class="p-4 border-b border-border-muted flex justify-between items-center bg-surface-container-low">
@@ -52,43 +92,80 @@
                     <p class="text-xs text-on-surface-variant m-0">{{ active_session.agent_template.role|default:"Assistente" }}</p>
                 </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-success-vibrant/10 text-success-vibrant">
-                {{ active_session.get_status_display }}
-            </span>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if active_session.status == 'RUNNING' %}bg-success-vibrant/10 text-success-vibrant{% elif active_session.status == 'COMPLETED' %}bg-surface-variant text-on-surface-variant{% elif active_session.status == 'FAILED' %}bg-red-100 text-red-700{% else %}bg-warning-amber/10 text-warning-amber{% endif %}">
+                    {{ active_session.get_status_display }}
+                </span>
+                {% if active_session.status == "RUNNING" or active_session.status == "WAITING_FOR_APPROVAL" %}
+                <form method="post" action="{% url 'interface_no_code:encerrar_sessao' active_session.id %}" class="inline" onsubmit="return confirm('Encerrar esta sessao?')">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors flex items-center gap-1" title="Encerrar sessao">
+                        <span class="material-symbols-outlined text-sm">stop_circle</span> Encerrar
+                    </button>
+                </form>
+                {% endif %}
+            </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth">
             {% for msg in historico %}
             <div class="flex flex-col {% if msg.role == 'user' %}items-end{% else %}items-start{% endif %}">
-                <div class="max-w-[80%] rounded-xl p-3.5 text-sm {% if msg.role == 'user' %}bg-primary text-on-primary rounded-br-none{% else %}bg-surface border border-border-muted text-on-surface rounded-bl-none shadow-sm{% endif %}">
-                    <p class="text-[10px] font-bold opacity-70 mb-1">{% if msg.role == 'user' %}Você{% else %}{{ active_session.agent_template.name }}{% endif %}</p>
-                    <div class="whitespace-pre-wrap leading-relaxed">{{ msg.content }}</div>
+                <div class="max-w-[95%] rounded-xl p-4 text-sm {% if msg.role == 'user' %}bg-primary text-on-primary{% else %}bg-surface border border-border-muted text-on-surface rounded-bl-none shadow-sm{% endif %}">
+                    <p class="text-[10px] font-bold opacity-70 mb-1 text-capitalize">{% if msg.role == 'user' %}Voce{% else %}{{ active_session.agent_template.name }}{% endif %}</p>
+                    <div class="chat-content" data-raw="{{ msg.content|escape }}">{{ msg.content}}</div>
+                    {% if msg.timestamp %}
+                    <p class="text-xs text-on-surface-variant mt-2 text-right">{{ msg.timestamp }}</p>
+                    {% endif %}
                 </div>
             </div>
             {% empty %}
             <div class="h-full flex items-center justify-center text-center p-8">
-                <p class="text-xs text-on-surface-variant">Sessão iniciada. Digite uma mensagem para conversar.</p>
+                <p class="text-xs text-on-surface-variant">Sessao iniciada. Digite uma mensagem para conversar.</p>
             </div>
             {% endfor %}
+            {% if active_session.status == "RUNNING" %}
+            <div class="flex items-start" id="typing-indicator">
+                <div class="max-w-[95%] rounded-xl p-4 text-sm bg-surface border border-border-muted text-on-surface rounded-bl-none shadow-sm">
+                    <p class="text-[10px] font-bold opacity-70 mb-1">{{ active_session.agent_template.name }}</p>
+                    <div class="typing-dots flex gap-1"><span>.</span><span>.</span><span>.</span></div>
+                </div>
+            </div>
+            {% endif %}
         </div>
 
-        <div class="p-3 border-t border-border-muted bg-surface-container-lowest">
+        <div class="p-4 border-t border-border-muted bg-surface-container-lowest">
             {% if active_session.status == "WAITING_FOR_APPROVAL" %}
             <div class="p-3 rounded-lg bg-warning-amber/10 text-warning-amber text-xs flex items-center justify-between">
-                <span>Ação suspensa aguardando aprovação humana.</span>
+                <span>Acao suspensa aguardando aprovacao humana.</span>
                 <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="font-bold underline">Ir para Inbox</a>
             </div>
-            {% elif active_session.status != "COMPLETED" %}
-            <form method="post" action="{% url 'interface_no_code:chat_agente_sessao' active_session.id %}" class="flex gap-2">
+            {% elif active_session.status == "RUNNING" %}
+            <div class="flex items-center justify-center gap-2 py-2 text-on-surface-variant text-xs">
+                <span class="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                O agente esta processando...
+            </div>
+            {% elif active_session.status != "COMPLETED" and active_session.status != "FAILED" %}
+            <form id="chat-form" method="post" action="{% url 'interface_no_code:chat_agente_sessao' active_session.id %}" enctype="multipart/form-data" class="flex flex-col gap-2">
                 {% csrf_token %}
-                <input type="text" name="mensagem" required placeholder="Digite sua mensagem..." class="flex-1 px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-sm focus:outline-none focus:border-primary">
-                <button type="submit" class="px-5 py-2.5 bg-primary text-on-primary font-semibold text-xs rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1">
-                    <span class="material-symbols-outlined text-sm">send</span>
-                </button>
+                <div id="attachment-preview" class="hidden flex-wrap gap-2"></div>
+                <div class="flex gap-2 items-end">
+                    <label class="p-2.5 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 cursor-pointer transition-colors" title="Anexar arquivo">
+                        <span class="material-symbols-outlined text-sm">attach_file</span>
+                        <input type="file" id="file-input" name="anexos" multiple class="hidden" accept=".pdf,.docx,.xlsx,.csv,.pptx,.txt,.md,.json,.py,.js,.html,.css,.png,.jpg,.jpeg,.gif">
+                    </label>
+                    <input type="text" id="chat-input" name="mensagem" placeholder="Digite sua mensagem..." class="flex-1 px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-sm focus:outline-none focus:border-primary resize-none" rows="1">
+                    <button type="submit" class="px-5 py-2.5 bg-primary text-on-primary font-semibold text-xs rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1 shrink-0">
+                        <span class="material-symbols-outlined text-sm">send</span>
+                    </button>
+                </div>
             </form>
-            {% else %}
-            <div class="text-center">
-                <a href="{% url 'interface_no_code:relatorio_sessao' active_session.id %}" class="text-xs text-primary font-semibold hover:underline">Ver Relatório Final da Sessão</a>
+            {% elif active_session.status == "COMPLETED" or active_session.status == "FAILED" %}
+            <div class="flex items-center justify-between">
+                <a href="{% url 'interface_no_code:relatorio_sessao' active_session.id %}" class="text-xs text-primary font-semibold hover:underline">Ver Relatorio Final da Sessao</a>
+                <form method="post" action="{% url 'interface_no_code:encerrar_sessao' active_session.id %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="text-xs text-on-surface-variant hover:text-red-600 transition-colors">Limpar</button>
+                </form>
             </div>
             {% endif %}
         </div>
@@ -101,4 +178,74 @@
         {% endif %}
     </div>
 </div>
+
+<script>
+(function() {
+    const chatMessages = document.getElementById('chat-messages');
+    if (!chatMessages) return;
+    
+    // Auto-scroll to bottom
+    function scrollToBottom() {
+        if (chatMessages) {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    }
+    scrollToBottom();
+
+    // Markdown rendering using data-raw attribute
+    document.querySelectorAll('.chat-content').forEach(function(el) {
+        var raw = el.getAttribute('data-raw');
+        if (raw) {
+            el.innerHTML = marked.parse(raw);
+        }
+    });
+    scrollToBottom();
+
+    // Add task tag after rendering - check if content contains "TAREFA:" (case-insensitive)
+    setTimeout(function() {
+        document.querySelectorAll('.chat-content').forEach(function(el) {
+            var content = el.textContent || el.innerText;
+            if (content.toLowerCase().includes('tarefa:')) {
+                var parent = el.parentElement;
+                var tag = document.createElement('span');
+                tag.className = 'task-tag';
+                tag.textContent = 'TAREFA';
+                parent.insertBefore(tag, el);
+            }
+        });
+    }, 500);
+
+    // Input auto-resize
+    var chatInput = document.getElementById('chat-input');
+    if (chatInput) {
+        chatInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+    }
+    
+    // Polling for status when RUNNING
+    var sessionStatus = '{{ active_session.status|default:"" }}';
+    var sessionId = '{{ active_session.id|default:"" }}';
+    if (sessionStatus === 'RUNNING' && sessionId) {
+        var pollInterval = setInterval(function() {
+            fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function(r) { return r.text(); })
+                .then(function(html) {
+                    var parser = new DOMParser();
+                    var doc = parser.parseFromString(html, 'text/html');
+                    var newStatus = doc.querySelector('[data-session-status]');
+                    if (newStatus) {
+                        var status = newStatus.getAttribute('data-session-status');
+                        if (status !== 'RUNNING' && status !== 'WAITING_FOR_APPROVAL') {
+                            clearInterval(pollInterval);
+                            window.location.reload();
+                        }
+                    }
+                })
+                .catch(function() {});
+        }, 3000);
+    }
+})();
+</script>
 {% endblock %}

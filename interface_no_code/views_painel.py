@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from django.db.models import Sum
+from observabilidade.metrics import metricas_agente, metricas_modelo, custo_por_periodo
 from django.utils import timezone
 from django.shortcuts import render
 
@@ -33,6 +33,8 @@ def painel_custos(request):
     mes_atual = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     custo_mes = custos.filter(created_at__gte=mes_atual).aggregate(total=Sum("custo"))["total"] or 0
     custo_total = custos.aggregate(total=Sum("custo"))["total"] or 0
+    total_tokens = custos.aggregate(total=Sum("quantidade"))["total"] or 0
+    cache_hit_rate = 0
 
     por_recurso = list(
         custos.values("recurso")
@@ -67,11 +69,14 @@ def painel_custos(request):
         "sessoes_mes": sessoes.filter(created_at__gte=mes_atual).count(),
         "custo_total": custo_total,
         "custo_mes": custo_mes,
+        "total_tokens": total_tokens,
+        "cache_hit_rate": cache_hit_rate,
         "por_recurso": por_recurso,
         "por_departamento": por_departamento,
         "por_agente": por_agente,
         "por_dia": por_dia,
         "max_custo": max_custo,
+        "metricas_modelo": metricas_modelo(str(tenant), dias=30),
     }
     return render(request, "interface_no_code/painel/custos.html", context)
 

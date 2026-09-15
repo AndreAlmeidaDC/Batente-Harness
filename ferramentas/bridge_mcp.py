@@ -35,13 +35,17 @@ class FerramentaMcpNaoEncontrada(Exception):
 
 
 def checar_gate_plano(tenant_id: str) -> None:
-    """Bloqueia a conexão se o plano do tenant não permite MCP externo."""
+    """Bloqueia a conexão se o plano do tenant explicitamente proibe MCP externo.
+
+    Se o tenant nao possui TenantByokConfig, o acesso e permitido (default aberto).
+    """
     from billing_byok.models import TenantByokConfig
 
     try:
         config = TenantByokConfig.objects.select_related("plan").get(tenant_id=tenant_id)
-    except TenantByokConfig.DoesNotExist as exc:
-        raise McpNaoPermitido("Tenant sem configuração de plano.") from exc
+    except TenantByokConfig.DoesNotExist:
+        logger.info("Tenant %s sem TenantByokConfig — permitindo MCP (default aberto).", tenant_id)
+        return
     if not config.plan.allow_external_mcp:
         raise McpNaoPermitido("O plano do tenant não permite integração com MCP externo.")
 
@@ -56,19 +60,34 @@ def _parametros_stdio(connector) -> StdioServerParameters:
 
 
 def _montar_auth_headers(connector) -> dict[str, str]:
-    """Monta headers de autenticacao OAuth para Streamable HTTP."""
+    """Monta headers de autenticacao para SSE e Streamable HTTP.
+
+    Suporta:
+    - OAuth via Vault (STREAMABLE_HTTP)
+    - Headers customizados via user_config["custom_headers"] (SSE/HTTP)
+    """
     from mcp_hub.services.credentials import credential_service
 
-    if connector.transport_type != "STREAMABLE_HTTP":
-        return {}
-    return credential_service.obter_auth_headers(connector)
+    headers = {}
+
+    # Headers customizados do usuario (ex: x-client-id, x-client-secret)
+    custom = getattr(connector, "user_config", {}) or {}
+    if "custom_headers" in custom and isinstance(custom["custom_headers"], dict):
+        headers.update(custom["custom_headers"])
+
+    # OAuth para Streamable HTTP
+    if connector.transport_type == "STREAMABLE_HTTP":
+        headers.update(credential_service.obter_auth_headers(connector))
+
+    return headers
 
 
 @asynccontextmanager
 async def _com_sessao(connector):
     """Abre uma sessao MCP inicializada (STDIO, SSE ou Streamable HTTP) como context manager."""
     if connector.transport_type == "SSE":
-        async with sse_client(connector.endpoint_url) as (read, write):
+        headers = _montar_auth_headers(connector)
+        async with sse_client(connector.endpoint_url, headers=headers or None) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 yield session

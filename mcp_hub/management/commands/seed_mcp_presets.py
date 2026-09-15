@@ -271,7 +271,7 @@ PRESETS = [
     {"nome": "Markitdown (Microsoft)", "descricao": "Conversor: transforma PDF, Word, Excel, PowerPoint, HTML e imagens em Markdown.",
      "categoria": "docs", "icon": "📝",
      "transport_type": "STDIO", "command": "uvx", "args": ["markitdown-mcp"],
-     "requires_api_key": False, "config_fields": []},
+     "requires_api_key": False, "config_fields": [], "is_system_base": True},
     {"nome": "Microsoft Dev Box (Oficial)", "descricao": "Dev Box: gerenciar pools, configurar ambientes e interagir com Dev Boxes via linguagem natural.",
      "categoria": "infra", "icon": "💻",
      "transport_type": "STDIO", "command": "npx", "args": ["-y", "@microsoft/devbox-mcp@latest"],
@@ -606,11 +606,11 @@ PRESETS = [
     {"nome": "Fiscal Brasil", "descricao": "CNPJ, NF-e, NFS-e, SPED, eSocial, Simples Nacional e Reforma Tributaria 2026. 44 tools, zero-cadastro, tabelas offline.",
      "categoria": "fiscal", "icon": "🏛️",
      "transport_type": "STDIO", "command": "uvx", "args": ["mcp-fiscal-brasil@latest"],
-     "requires_api_key": False, "config_fields": []},
+     "requires_api_key": False, "config_fields": [], "is_system_base": True},
     {"nome": "Agro Brasil", "descricao": "Cotacoes de boi gordo, soja, milho e leite (CEPEA/Scot), clima, cambio PTAX, exportacoes e calendario de safra CONAB.",
      "categoria": "agro", "icon": "🌱",
      "transport_type": "STDIO", "command": "uvx", "args": ["mcp-agro-brasil@latest"],
-     "requires_api_key": False, "config_fields": []},
+     "requires_api_key": False, "config_fields": [], "is_system_base": True},
     {"nome": "Juridico Brasil", "descricao": "Acompanhamento processual no DataJud (CNJ) com 91 tribunais, calculo de prazos em dias uteis (CPC) e monitoramento de processos.",
      "categoria": "juridico", "icon": "⚖️",
      "transport_type": "STDIO", "command": "uvx", "args": ["mcp-juridico-brasil@latest"],
@@ -620,7 +620,42 @@ PRESETS = [
          "Necessaria para consultar processos. Solicite gratuitamente no portal oficial do CNJ. As tools offline (prazos, tribunais) funcionam sem chave.",
          "https://datajud-wiki.cnj.jus.br/api-publica/acesso/",
          "DATAJUD_API_KEY",
-     )},
+     ), "is_system_base": True},
+
+    # === Mercado Eletrônico (OData Connect via MCP) ===
+    # Autenticacao via headers customizados (x-client-id + x-client-secret + x-odata-env)
+    {"nome": "Mercado Eletronico (OData)", "descricao": "Procurement: requisicoes, pedidos, cotacoes, contratos, NF-e, ordens de servico e rastreamento via OData Connect do Mercado Eletronico.",
+     "categoria": "crm", "icon": "🛒",
+     "transport_type": "SSE", "endpoint_url": "https://mcp.mercadoe.rocks/mcp/sse",
+     "requires_api_key": False, "api_key_env_var": "",
+     "config_fields": [
+         {
+             "name": "x-client-id",
+             "label": "Client ID (Key)",
+             "type": "text",
+             "required": True,
+             "placeholder": "SUA_KEY",
+             "help_text": "Client ID obtido no Partner's portal do Mercado Eletronico.",
+             "obtention_url": "https://partner.me.com.br/",
+             "obtention_label": "Acessar Partner's portal",
+         },
+         {
+             "name": "x-client-secret",
+             "label": "Client Secret (Secret)",
+             "type": "password",
+             "required": True,
+             "placeholder": "SEU_SECRET",
+             "help_text": "Client Secret obtido no Partner's portal. Mesmo valor usado nas APIs REST.",
+         },
+         {
+             "name": "x-odata-env",
+             "label": "Ambiente OData",
+             "type": "text",
+             "required": True,
+             "placeholder": "prod",
+             "help_text": "Ambiente de destino: prod (producao), stg (staging) ou trunk (desenvolvimento).",
+         },
+     ]},
 ]
 
 
@@ -632,6 +667,11 @@ class Command(BaseCommand):
             "--preinstall",
             action="store_true",
             help="Cria McpServerConnector para todos os presets no departamento Demo",
+        )
+        parser.add_argument(
+            "--install-base",
+            action="store_true",
+            help="Instala presets marcados como is_system_base para todos os tenants ativos",
         )
 
     def handle(self, *args, **options):
@@ -663,6 +703,9 @@ class Command(BaseCommand):
 
         if options["preinstall"]:
             self._preinstall_connectors()
+
+        if options["install_base"]:
+            self._install_system_base()
 
     def _preinstall_connectors(self):
         """Cria McpServerConnector para todos os presets no departamento Demo."""
@@ -705,4 +748,49 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"\nPre-install: {criados} conectores criados no departamento Demo "
             f"(total: {McpServerConnector.objects.filter(department=depto).count()})"
+        ))
+
+    def _install_system_base(self):
+        """Instala presets is_system_base para todos os tenants ativos."""
+        from multi_tenant.models import Department, Tenant
+
+        tenants = Tenant.objects.filter(active_plan_status="ACTIVE")
+        if not tenants.exists():
+            self.stdout.write(self.style.WARNING("  Nenhum tenant ativo encontrado."))
+            return
+
+        system_presets = McpPreset.objects.filter(is_active=True, is_system_base=True)
+        if not system_presets.exists():
+            self.stdout.write(self.style.WARNING("  Nenhum preset system_base encontrado."))
+            return
+
+        total_instalados = 0
+        for tenant in tenants:
+            depto, _ = Department.objects.get_or_create(
+                tenant=tenant, name="Geral",
+                defaults={"description": "Departamento geral do tenant"}
+            )
+            for preset in system_presets:
+                exists = McpServerConnector.objects.filter(
+                    department=depto, preset_origin=preset
+                ).exists()
+                if not exists:
+                    McpServerConnector.objects.create(
+                        tenant=tenant,
+                        department=depto,
+                        name=preset.nome,
+                        transport_type=preset.transport_type,
+                        command=preset.command,
+                        args=preset.args,
+                        endpoint_url=preset.endpoint_url,
+                        preset_origin=preset,
+                        is_active=True,
+                        health_status="unknown",
+                    )
+                    total_instalados += 1
+                    self.stdout.write(f"  [BASE] {preset.nome} -> {tenant.name}")
+
+        self.stdout.write(self.style.SUCCESS(
+            f"\nSystem base: {total_instalados} conectores instalados em "
+            f"{tenants.count()} tenants"
         ))

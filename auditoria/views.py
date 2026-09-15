@@ -10,6 +10,8 @@ import csv
 import json
 import logging
 
+from observabilidade.evals import classificar_risco_tenant
+
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, Count, Q
 from django.http import HttpResponse, JsonResponse
@@ -82,6 +84,9 @@ def _calcular_score_conformidade(tenant):
         "valor": valor,
         "descricao": "Registros (traces + custos) dentro da politica de retencao (90d)",
     })
+
+    # PL 2338 - Classificacao de risco (20%): auto-classify unclassified agents
+    classificar_risco_tenant(tenant)
 
     # PL 2338 - Classificacao de risco (20%): % de agentes com risco persistido
     agentes = AgentTemplate.objects.filter(department__tenant=tenant, is_active=True)
@@ -472,7 +477,7 @@ def sessao_timeline(request, session_id):
     for evt in AgentTraceEvent.objects.filter(session=sessao).order_by("turn", "created_at"):
         timeline.append({
             "tipo": f"trace_{evt.tipo}",
-            "turno": evt.turno,
+            "turno": evt.turn,
             "titulo": f"{evt.get_tipo_display()} - {evt.no or ''}",
             "conteudo": json.dumps(evt.detalhe, ensure_ascii=False, indent=2) if evt.detalhe else "-",
             "custo": float(evt.custo),
@@ -621,18 +626,29 @@ def sessao_grafo(request, session_id):
         })
 
     # Trace event nodes
+    prev_node_id = "input"
     for evt in AgentTraceEvent.objects.filter(session=sessao).order_by("turn", "created_at"):
         node_id = f"evt_{evt.id}"
         nos.append({
             "id": node_id,
-            "label": f"{evt.get_tipo_display()}\nT{evt.turno}",
+            "label": f"{evt.get_tipo_display()}\nT{evt.turn}",
             "group": evt.tipo,
             "title": f"No: {evt.no}\nCusto: ${evt.custo}\nDuracao: {evt.duracao_ms}ms",
         })
-        arestas.append({
-            "from": f"evt_{evt.id - 1}" if evt.id > 1 else "input",
-            "to": node_id,
+        arestas.append({"from": prev_node_id, "to": node_id})
+        prev_node_id = node_id
+
+    # Output node
+    io_output = SessionIO.objects.filter(session=sessao, papel="output").first()
+    if io_output:
+        nos.append({
+            "id": "output",
+            "label": "Output\nAgente",
+            "group": "output",
+            "title": io_output.conteudo[:200],
         })
+    if io_output and prev_node_id:
+        arestas.append({"from": prev_node_id, "to": "output"})
 
     # Tool call nodes
     for tc in ToolCallLog.objects.filter(session=sessao).order_by("created_at"):

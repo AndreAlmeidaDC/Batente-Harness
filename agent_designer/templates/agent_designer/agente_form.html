@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block titulo %}Editar Agente{% endblock %}
+{% block header_titulo %}Agentes -- Editar{% endblock %}
+{% block conteudo %}
+<style>
+#conteudo input[type="text"],#conteudo input[type="email"],#conteudo input[type="password"],#conteudo input[type="url"],#conteudo input[type="number"],#conteudo textarea,#conteudo select{width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border-muted,#e2e8f0);background:var(--surface,#f8fafc);font-size:13px;font-weight:500;color:var(--on-surface,#0f172a);transition:border-color .2s,box-shadow .2s;box-sizing:border-box}
+#conteudo input:focus,#conteudo textarea:focus,#conteudo select:focus{outline:none;border-color:var(--primary,#6366f1);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+#conteudo textarea{resize:vertical;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.5}
+#conteudo select{cursor:pointer;appearance:auto}
+#conteudo input[type="checkbox"]{width:16px;height:16px;accent-color:var(--primary,#6366f1);cursor:pointer}
+#conteudo .errorlist{list-style:none;padding:0;margin:4px 0 0 0}
+#conteudo .errorlist li{font-size:12px;color:var(--danger-bold,#ef4444)}
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-row input[type="range"]{flex:1;height:6px;border-radius:3px;background:var(--border-muted,#e2e8f0);outline:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.slider-row input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--primary,#6366f1);cursor:pointer;box-shadow:0 2px 6px rgba(99,102,241,.3)}
+.slider-row input[type="range"]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--primary,#6366f1);cursor:pointer;border:none;box-shadow:0 2px 6px rgba(99,102,241,.3)}
+.slider-val{min-width:42px;text-align:center;font-size:13px;font-weight:700;color:var(--primary,#6366f1);font-variant-numeric:tabular-nums}
+.tag-chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;background:var(--surface-container-high,#f1f5f9);color:var(--on-surface,#0f172a)}
+</style>
+
+<div class="max-w-4xl mx-auto space-y-5">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-[0_4px_20px_rgba(15,23,42,.02)]">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container"><span class="material-symbols-outlined">auto_fix</span></div>
+                <div>
+                    <h2 class="text-lg font-bold text-on-surface m-0">{{ template.name }}</h2>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span class="tag-chip">{{ template.get_life_status_display }}</span>
+                        {% if template.blueprint %}<span class="tag-chip">{{ template.blueprint }}</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <a href="{% url 'interface_no_code:auditoria_agente' template.id %}" class="px-3 py-2 rounded-lg border border-border-muted text-xs font-semibold text-on-surface hover:bg-surface-variant/10 transition-colors flex items-center gap-1"><span class="material-symbols-outlined text-sm">query_stats</span> Auditoria</a>
+                <a href="{% url 'interface_no_code:agendamentos_agente' template.id %}" class="px-3 py-2 rounded-lg border border-border-muted text-xs font-semibold text-on-surface hover:bg-surface-variant/10 transition-colors flex items-center gap-1"><span class="material-symbols-outlined text-sm">schedule</span> Tarefas</a>
+            </div>
+        </div>
+    </div>
+
+    {% if form.errors %}
+    <div class="p-3 rounded-lg bg-danger-soft border border-danger-bold/30 text-danger-bold text-xs">
+        {% for campo, erros in form.errors.items %}{% for erro in erros %}<div><strong>{{ campo }}:</strong> {{ erro }}</div>{% endfor %}{% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="space-y-5">
+        {% csrf_token %}
+
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-[0_4px_20px_rgba(15,23,42,.02)]">
+            <div class="flex items-center gap-3 mb-5 pb-3 border-b border-border-muted">
+                <div class="w-8 h-8 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-container"><span class="material-symbols-outlined text-base">badge</span></div>
+                <h3 class="text-sm font-bold text-on-surface m-0">Identificacao</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5" for="id_name">Nome do Agente</label>{{ form.name }}</div>
+                <div><label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5" for="id_role">Cargo / Atuacao</label>{{ form.role }}</div>
+                <div><label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5" for="id_employee">Funcionario Dono</label>{{ form.employee }}</div>
+                <div><label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5" for="id_model_config">Modelo LLM</label>{{ form.model_config }}</div>
+            </div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-[0_4px_20px_rgba(15,23,42,.02)]">
+            <div class="flex items-center gap-3 mb-5 pb-3 border-b border-border-muted">
+                <div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed"><span class="material-symbols-outlined text-base">psychology</span></div>
+                <h3 class="text-sm font-bold text-on-surface m-0">Persona</h3>
+            </div>
+            <div class="space-y-4">
+                <div><label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5" for="id_persona_prompt">System Prompt</label>{{ form.persona_prompt }}</div>
+                <div><label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Camadas de Conhecimento (RAG)</label><div class="space-y-1.5">{{ form.rag_camadas }}</div></div>
+            </div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-[0_4px_20px_rgba(15,23,42,.02)]">
+            <div class="flex items-center gap-3 mb-5 pb-3 border-b border-border-muted">
+                <div class="w-8 h-8 rounded-lg bg-tertiary-container flex items-center justify-center text-on-tertiary-container"><span class="material-symbols-outlined text-base">extension</span></div>
+                <h3 class="text-sm font-bold text-on-surface m-0">Ferramentas & Skills</h3>
+            </div>
+            <div class="space-y-5">
+                <div><label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5" for="id_tool_allowlist_text">Ferramentas Permitidas</label>{{ form.tool_allowlist_text }}<p class="text-[11px] text-on-surface-variant mt-1">Uma ferramenta por linha.</p></div>
+                <div>
+                    <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">extension</span> Conectores MCP</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {% for f in mcp_servers %}
+                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border-muted bg-surface cursor-pointer hover:border-primary transition-all">
+                            <input type="checkbox" name="mcp_servers" value="{{ f.id }}" class="rounded text-primary focus:ring-primary" {% if f.id in mcp_ids_selecionados %}checked{% endif %}>
+                            <div><span class="text-sm font-bold text-on-surface block">{{ f.name }}</span><span class="text-[11px] text-on-surface-variant">{{ f.get_transport_type_display }}</span></div>
+                        </label>
+                        {% empty %}<p class="text-xs text-on-surface-variant col-span-full">Nenhum conector MCP configurado.</p>{% endfor %}
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">extensions</span> Plugins Claude Code</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {% for plugin in plugins %}
+                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border-muted bg-surface cursor-pointer hover:border-primary transition-all">
+                            <input type="checkbox" name="plugins" value="{{ plugin.id }}" class="rounded text-primary focus:ring-primary" {% if plugin.id in plugin_ids_selecionados %}checked{% endif %}>
+                            <div><span class="text-sm font-bold text-on-surface block">{{ plugin.display_name|default:plugin.name }}</span><span class="text-[11px] text-on-surface-variant">v{{ plugin.version }} · {{ plugin.author|default:"-" }}</span></div>
+                        </label>
+                        {% empty %}<p class="text-xs text-on-surface-variant col-span-full">Nenhum plugin ativo. Instale plugins em <a href="{% url 'plugin:plugin_list' %}" class="text-primary hover:underline">Plugins</a>.</p>{% endfor %}
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">build</span> Tools REST</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {% for tool in rest_tools %}
+                        <div class="flex items-center gap-2.5 p-3 rounded-lg border border-border-muted bg-surface">
+                            <span class="text-sm font-bold text-on-surface">{{ tool.nome }}</span>
+                            <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">{{ tool.method }}</span>
+                        </div>
+                        {% empty %}<p class="text-xs text-on-surface-variant col-span-full">Nenhuma tool REST configurada.</p>{% endfor %}
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">school</span> Skills do Catalogo</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {% for skill in all_skills %}
+                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-border-muted bg-surface cursor-pointer hover:border-primary transition-all">
+                            <input type="checkbox" name="skills" value="{{ skill.id }}" class="rounded text-primary focus:ring-primary" {% if skill.id in skills_selecionadas %}checked{% endif %}>
+                            <div><span class="text-sm font-bold text-on-surface block">{{ skill.nome }}</span><span class="text-[11px] text-on-surface-variant">{{ skill.get_categoria_display }}</span></div>
+                        </label>
+                        {% empty %}<p class="text-xs text-on-surface-variant col-span-full">Nenhuma skill disponivel.</p>{% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-[0_4px_20px_rgba(15,23,42,.02)]">
+            <div class="flex items-center gap-3 mb-5 pb-3 border-b border-border-muted">
+                <div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface"><span class="material-symbols-outlined text-base">tune</span></div>
+                <h3 class="text-sm font-bold text-on-surface m-0">Hiperparametros</h3>
+            </div>
+            <div class="space-y-4">
+                <div class="slider-row">
+                    <label class="text-xs font-semibold text-on-surface uppercase tracking-wider w-32 shrink-0">Temperature</label>
+                    <input type="range" name="temperature" min="0" max="1.5" step="0.1" value="{{ template.temperature }}" oninput="document.getElementById('temp-val').textContent=this.value">
+                    <span class="slider-val" id="temp-val">{{ template.temperature }}</span>
+                </div>
+                <div class="slider-row">
+                    <label class="text-xs font-semibold text-on-surface uppercase tracking-wider w-32 shrink-0">Top P</label>
+                    <input type="range" name="top_p" min="0" max="1" step="0.05" value="{{ template.top_p }}" oninput="document.getElementById('topp-val').textContent=this.value">
+                    <span class="slider-val" id="topp-val">{{ template.top_p }}</span>
+                </div>
+                <div class="slider-row">
+                    <label class="text-xs font-semibold text-on-surface uppercase tracking-wider w-32 shrink-0">Max Tokens</label>
+                    <input type="range" name="max_tokens" min="256" max="16384" step="256" value="{{ template.max_tokens }}" oninput="document.getElementById('mt-val').textContent=this.value">
+                    <span class="slider-val" id="mt-val">{{ template.max_tokens }}</span>
+                </div>
+                <div class="slider-row">
+                    <label class="text-xs font-semibold text-on-surface uppercase tracking-wider w-32 shrink-0">Freq Penalty</label>
+                    <input type="range" name="frequency_penalty" min="0" max="2" step="0.1" value="{{ template.frequency_penalty }}" oninput="document.getElementById('fp-val').textContent=this.value">
+                    <span class="slider-val" id="fp-val">{{ template.frequency_penalty }}</span>
+                </div>
+                <div class="slider-row">
+                    <label class="text-xs font-semibold text-on-surface uppercase tracking-wider w-32 shrink-0">Pres Penalty</label>
+                    <input type="range" name="presence_penalty" min="0" max="2" step="0.1" value="{{ template.presence_penalty }}" oninput="document.getElementById('pp-val').textContent=this.value">
+                    <span class="slider-val" id="pp-val">{{ template.presence_penalty }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center pt-2">
+            <a href="{% url 'interface_no_code:designer' %}" class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors">Cancelar</a>
+            <button class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-2" type="submit"><span class="material-symbols-outlined text-sm">check</span> Salvar Alteracoes</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

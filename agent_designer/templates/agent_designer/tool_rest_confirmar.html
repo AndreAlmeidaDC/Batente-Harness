@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir Tool REST{% endblock %}
+{% block header_titulo %}Tools REST · Confirmar Exclusao{% endblock %}
+{% block conteudo %}
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]" style="max-width: 500px;">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0 flex items-center gap-2">
+            <span class="material-symbols-outlined text-danger-bold">delete</span>
+            Confirmar Exclusao
+        </h2>
+    </div>
+
+    <p class="text-body-md text-on-surface mb-4">
+        Tem certeza que deseja excluir a tool REST <strong>{{ tool.nome }}</strong>?
+    </p>
+    <p class="text-xs text-on-surface-variant mb-6">
+        Esta acao nao pode ser desfeita.
+    </p>
+
+    <div class="p-3.5 rounded-lg bg-danger-soft border border-danger-bold/30 text-danger-bold text-xs mb-6">
+        <strong>{{ tool.method }}</strong> {{ tool.url|truncatechars:60 }}
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="flex gap-3">
+            <button type="submit" class="px-5 py-2.5 bg-danger-bold text-on-danger text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity">
+                Excluir
+            </button>
+            <a href="{% url 'interface_no_code:tool_rest_lista' %}" class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors">
+                Cancelar
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -18,6 +18,124 @@ from mcp_hub.services.credentials import credential_service
 
 logger = logging.getLogger(__name__)
 
+
+def mcp_ajuda(request):
+    """Pagina de ajuda com guia de configuracao por padrao de autenticacao."""
+    return render(request, "mcp_hub/mcp_ajuda.html")
+
+
+def _humanize_mcp_error(exc: Exception) -> str:
+    """Traduz excecoes MCP/httpx em mensagens amigaveis para leigos."""
+    import httpx
+
+    raw = str(exc)
+
+    # ── httpx erros HTTP por status code ──
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        url = str(exc.request.url) if exc.request else ""
+        if status == 404:
+            return (
+                "Servidor MCP retornou erro 404 (nao encontrado). "
+                "Causas comuns: URL incorreta, endpoint expirado ou "
+                "credenciais ausentes (muitos servidores retornam 404 "
+                "quando a autenticacao falta). "
+                "Verifique a URL e as chaves de API."
+            )
+        if status == 405:
+            return (
+                "Metodo nao permitido (erro 405). "
+                "A URL fornecida nao aceita o tipo de requisicao usado. "
+                "Causas comuns: "
+                "- URL base incorreta (ex: use /mcp/sse em vez de /mcp para SSE); "
+                "- Endpoint para outro protocolo (ex: HTTP em vez de SSE). "
+                "Verifique a documentacao do servidor MCP."
+            )
+        if status in (401, 403):
+            return (
+                "Autenticacao falhou (erro {status}). "
+                "Verifique sua chave de API ou token de acesso."
+            )
+        if status == 429:
+            return "Limite de requisicoes atingido (erro 429). Aguarde alguns minutos e tente novamente."
+        if status == 502:
+            return "Servidor MCP retornou erro de gateway (502). O servidor pode estar indisponivel."
+        if status == 503:
+            return "Servidor MCP indisponivel (503). Tente novamente em instantes."
+        if status >= 500:
+            return f"Erro interno no servidor MCP ({status}). Tente novamente mais tarde."
+        if status >= 400:
+            return f"Servidor MCP retornou erro ({status}). Verifique a URL e as credenciais."
+        return f"Servidor MCP respondeu com status {status}."
+
+    # ── httpx erros de conexao ──
+    if isinstance(exc, httpx.ConnectError):
+        return (
+            "Nao foi possivel conectar ao servidor MCP. "
+            "Verifique se a URL esta correta e se o servidor esta em execucao."
+        )
+    if isinstance(exc, httpx.TimeoutException):
+        return (
+            "Servidor MCP excedeu o tempo limite de resposta. "
+            "Tente novamente ou verifique a conectividade de rede."
+        )
+    if isinstance(exc, httpx.RemoteProtocolError):
+        return (
+            "Servidor MCP retornou uma resposta inesperada. "
+            "Verifique se a URL aponta para um servidor MCP valido."
+        )
+
+    # ── erros de URL/cadeia de conexao ──
+    if "404" in raw and ("Not Found" in raw or "Client error" in raw):
+        return (
+            "Servidor MCP retornou erro 404 (nao encontrado). "
+            "Causas comuns: URL incorreta, endpoint expirado ou "
+            "credenciais ausentes (muitos servidores retornam 404 "
+            "quando a autenticacao falta). "
+            "Verifique a URL e as chaves de API."
+        )
+    if "405" in raw and ("Method Not Allowed" in raw or "Client error" in raw):
+        return (
+            "Metodo nao permitido (erro 405). "
+            "A URL fornecida nao aceita o tipo de requisicao usado. "
+            "Causas comuns: "
+            "- URL base incorreta (ex: use /mcp/sse em vez de /mcp para SSE); "
+            "- Endpoint para outro protocolo (ex: HTTP em vez de SSE). "
+            "Verifique a documentacao do servidor MCP."
+        )
+    if "401" in raw or "403" in raw:
+        return (
+            "Autenticacao falhou. "
+            "Verifique sua chave de API ou token de acesso."
+        )
+    if "429" in raw:
+        return "Limite de requisicoes atingido. Aguarde alguns minutos e tente novamente."
+    if "Bad Request" in raw or "400" in raw:
+        return "Servidor MCP retornou erro. Verifique a URL e as credenciais."
+    if "Connection refused" in raw:
+        return (
+            "Servidor MCP indisponivel. "
+            "Verifique se esta em execucao."
+        )
+    if "Timeout" in raw or "timed out" in raw:
+        return (
+            "Servidor MCP excedeu o tempo limite de resposta. "
+            "Tente novamente ou verifique a conectividade de rede."
+        )
+    if "SSL" in raw or "TLS" in raw:
+        return (
+            "Erro de certificado SSL/TLS. "
+            "Verifique se o endpoint usa HTTPS valido."
+        )
+    if "Name or service not known" in raw or "getaddrinfo" in raw:
+        return (
+            "Nao foi possivel resolver o endereco do servidor MCP. "
+            "Verifique se a URL esta correta."
+        )
+
+    # ── fallback: messagem curta e segura ──
+    return "Falha na conexao com o servidor MCP. Verifique a URL e as credenciais."
+
 PRESETS_POPULARES = [
     "Google Gmail (Oficial)", "Google Drive (Oficial)", "Google Docs (Oficial)",
     "Google Sheets (Oficial)", "Google Slides (Oficial)", "Google Calendar (Oficial)",
@@ -211,6 +329,12 @@ def mcp_form(request, mcp_id=None):
         elif not servidor:
             connector.api_key_vault_ref = ""
 
+        # Salva custom_headers no user_config
+        custom_headers = form.cleaned_data.get("custom_headers", {})
+        current_config = connector.user_config or {}
+        current_config["custom_headers"] = custom_headers
+        connector.user_config = current_config
+
         connector.save()
         acao = "atualizado" if servidor else "criado"
         messages.success(request, f"Servidor MCP {acao} com sucesso.")
@@ -303,17 +427,25 @@ def mcp_ativar_preset(request, preset_id):
     if request.method == "POST" and form.is_valid():
         user_config = {}
         vault_refs = {}
+        custom_headers = {}
 
         for campo in config_fields:
             valor = form.cleaned_data.get(campo["name"], "")
             if valor:
-                if campo.get("type") == "password":
+                campo_name = campo["name"]
+                # Headers HTTP customizados (x-*, exceto password fields no vault)
+                if campo_name.startswith("x-") and campo.get("type") != "password":
+                    custom_headers[campo_name] = valor
+                elif campo.get("type") == "password":
                     vault_ref = credential_service.salvar_credencial(
-                        str(depto.tenant_id), preset.nome, campo["name"], valor
+                        str(depto.tenant_id), preset.nome, campo_name, valor
                     )
-                    vault_refs[campo["name"]] = vault_ref
+                    vault_refs[campo_name] = vault_ref
+                    # Se for header com password (ex: x-client-secret), tambem vai para custom_headers
+                    if campo_name.startswith("x-"):
+                        custom_headers[campo_name] = valor
                 else:
-                    user_config[campo["name"]] = valor
+                    user_config[campo_name] = valor
 
         # Para presets OAuth (STREAMABLE_HTTP), armazena vault ref composto JSON
         # Para presets com API key simples, armazena um unico vault ref
@@ -340,7 +472,7 @@ def mcp_ativar_preset(request, preset_id):
             command=preset.command,
             args=preset.args,
             endpoint_url=preset.endpoint_url,
-            user_config=user_config,
+            user_config={**user_config, "custom_headers": custom_headers},
             api_key_vault_ref=main_vault_ref,
             preset_origin=preset,
             is_active=True,
@@ -474,6 +606,7 @@ def mcp_testar_preview(request):
         command=command,
         args=args,
         endpoint_url=endpoint_url,
+        user_config={"custom_headers": data.get("custom_headers", {})},
         is_active=True,
     )
 
@@ -493,18 +626,9 @@ def mcp_testar_preview(request):
         }, status=403)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Teste preview falhou: %s", exc)
-        erro_msg = str(exc)
-        if "Bad Request" in erro_msg or "400" in erro_msg:
-            erro_msg = "Servidor MCP retornou erro. Verifique a URL e as credenciais."
-        elif "Connection refused" in erro_msg:
-            erro_msg = "Servidor MCP indisponivel. Verifique se esta em execucao."
-        elif "Timeout" in erro_msg or "timed out" in erro_msg:
-            erro_msg = "Servidor MCP excedeu o tempo limite de resposta."
-        elif "SSL" in erro_msg or "TLS" in erro_msg:
-            erro_msg = "Erro de certificado SSL/TLS. Verifique o endpoint."
         return JsonResponse({
             "status": "error",
-            "error": erro_msg,
+            "error": _humanize_mcp_error(exc),
         }, status=400)
 
 
@@ -545,18 +669,9 @@ def mcp_testar_conexao(request, connector_id):
         connector.health_status = "error"
         connector.last_health_check = timezone.now()
         connector.save(update_fields=["health_status", "last_health_check"])
-        erro_msg = str(exc)
-        if "Bad Request" in erro_msg or "400" in erro_msg:
-            erro_msg = "Servidor MCP retornou erro. Verifique a URL e as credenciais."
-        elif "Connection refused" in erro_msg:
-            erro_msg = "Servidor MCP indisponivel. Verifique se esta em execucao."
-        elif "Timeout" in erro_msg or "timed out" in erro_msg:
-            erro_msg = "Servidor MCP excedeu o tempo limite de resposta."
-        elif "SSL" in erro_msg or "TLS" in erro_msg:
-            erro_msg = "Erro de certificado SSL/TLS. Verifique o endpoint."
         return JsonResponse({
             "status": "error",
-            "error": erro_msg,
+            "error": _humanize_mcp_error(exc),
         }, status=400)
 
 

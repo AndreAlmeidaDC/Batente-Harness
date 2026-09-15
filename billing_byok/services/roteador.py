@@ -14,7 +14,7 @@ import time
 import httpx
 from django.conf import settings
 
-from billing_byok.models import TenantByokConfig
+from billing_byok.models import TenantByokConfig, TenantModelConfig
 from billing_byok.services.vault import obter_adaptador_vault
 
 logger = logging.getLogger(__name__)
@@ -54,8 +54,9 @@ class RoteadorLLM:
         """Retorna o provedor ativo (BYOK ou plataforma) e a config.
 
         Hierarquia:
-        1. TenantByokConfig do tenant
-        2. Provedor padrao do harness (settings)
+        1. TenantByokConfig do tenant (BYOK global)
+        2. TenantModelConfig ativo do tenant (fallback)
+        3. Provedor padrao do harness (settings)
         """
         try:
             config = TenantByokConfig.objects.select_related("plan", "tenant").get(
@@ -67,8 +68,50 @@ class RoteadorLLM:
         if config and config.byok_enabled and config.byok_provider:
             return config.byok_provider, config
 
+        # Fallback: usar TenantModelConfig ativo do tenant
+        model_config = TenantModelConfig.objects.filter(
+            tenant_id=tenant_id, is_active=True
+        ).first()
+        if model_config:
+            return model_config.provider, model_config
+
         provider = getattr(settings, "HARNESS_DEFAULT_PROVIDER", "openai")
         return provider, config
+
+    @staticmethod
+    def _extract_vault_ref(provider, config):
+        """Extrai a referencia do vault independente do tipo de config."""
+        if config is None:
+            return None
+        if isinstance(config, TenantModelConfig):
+            return config.api_key_vault_ref or None
+        if isinstance(config, TenantByokConfig):
+            if provider in PROVEDORES_BYOK:
+                return config.byok_api_key_vault_ref or None
+            return config.platform_api_key_vault_ref or None
+        return None
+
+    @staticmethod
+    def _extract_model_name(config):
+        """Extrai o nome do modelo independente do tipo de config."""
+        if config is None:
+            return None
+        if isinstance(config, TenantModelConfig):
+            return config.model_name or None
+        if isinstance(config, TenantByokConfig):
+            return config.byok_model_name or None
+        return None
+
+    @staticmethod
+    def _extract_base_url(config):
+        """Extrai a URL base da API independente do tipo de config."""
+        if config is None:
+            return None
+        if isinstance(config, TenantModelConfig):
+            return config.api_base_url or None
+        if isinstance(config, TenantByokConfig):
+            return config.byok_api_base_url or None
+        return None
 
     def _headers(self, provider, api_key, base_url=None):
         if provider == "anthropic":
@@ -85,65 +128,84 @@ class RoteadorLLM:
         if provider == "anthropic":
             return "v1/messages"
         if provider == "azure":
-            base = (config.byok_api_base_url or "").rstrip("/")
-            return f"{base}/openai/deployments/{config.byok_model_name}/chat/completions?api-version=2024-02-01"
+            base = (self._extract_base_url(config) or "").rstrip("/")
+            model = self._extract_model_name(config) or "gpt-4o"
+            return f"{base}/openai/deployments/{model}/chat/completions?api-version=2024-02-01"
         if provider == "ollama":
             return "api/chat"
         if provider == "google":
-            model = (config.byok_model_name or "gemini-2.5-flash") if config else "gemini-2.5-flash"
+            model = self._extract_model_name(config) or "gemini-2.5-flash"
             return f"models/{model}:generateContent"
         if provider == "bedrock":
             return "converse"
         return "v1/chat/completions"
 
     def _base_url(self, provider, config):
+        custom_url = self._extract_base_url(config)
+        # Google, Anthropic, Bedrock: base URL e path sao fixos, custom_url ignora host
         if provider == "anthropic":
             return "https://api.anthropic.com"
         if provider == "azure":
             return ""
-        if provider == "ollama":
-            return config.byok_api_base_url or "http://localhost:11434"
-        if provider == "deepseek":
-            return config.byok_api_base_url or "https://api.deepseek.com"
-        if provider == "groq":
-            return config.byok_api_base_url or "https://api.groq.com/openai"
-        if provider == "nvidia":
-            return config.byok_api_base_url or "https://integrate.api.nvidia.com/v1"
-        if provider == "grok":
-            return config.byok_api_base_url or "https://api.x.ai/v1"
-        if provider == "openrouter":
-            return config.byok_api_base_url or "https://openrouter.ai/api/v1"
-        if provider == "together":
-            return config.byok_api_base_url or "https://api.together.xyz/v1"
-        if provider == "fireworks":
-            return config.byok_api_base_url or "https://api.fireworks.ai/inference/v1"
-        if provider == "perplexity":
-            return config.byok_api_base_url or "https://api.perplexity.ai"
-        if provider == "deepinfra":
-            return config.byok_api_base_url or "https://api.deepinfra.com/v1/openai"
         if provider == "google":
-            return config.byok_api_base_url or "https://generativelanguage.googleapis.com/v1beta"
+            return "https://generativelanguage.googleapis.com/v1beta"
         if provider == "bedrock":
-            return config.byok_api_base_url or "https://bedrock-runtime.us-east-1.amazonaws.com"
+            return custom_url or "https://bedrock-runtime.us-east-1.amazonaws.com"
+        # Demais provedores: custom_url sobrescreve o default
+        if provider == "ollama":
+            return custom_url or "http://localhost:11434"
+        if provider == "deepseek":
+            return custom_url or "https://api.deepseek.com"
+        if provider == "groq":
+            return custom_url or "https://api.groq.com/openai"
+        if provider == "nvidia":
+            return custom_url or "https://integrate.api.nvidia.com/v1"
+        if provider == "grok":
+            return custom_url or "https://api.x.ai/v1"
+        if provider == "openrouter":
+            return custom_url or "https://openrouter.ai/api/v1"
+        if provider == "together":
+            return custom_url or "https://api.together.xyz/v1"
+        if provider == "fireworks":
+            return custom_url or "https://api.fireworks.ai/inference/v1"
+        if provider == "perplexity":
+            return custom_url or "https://api.perplexity.ai"
+        if provider == "deepinfra":
+            return custom_url or "https://api.deepinfra.com/v1/openai"
         if provider == "alibaba":
-            return config.byok_api_base_url or "https://dashscope-intl.aliyuncs.com/compatible-mode"
+            return custom_url or "https://dashscope-intl.aliyuncs.com/compatible-mode"
         if provider == "maritaca":
-            return config.byok_api_base_url or "https://chat.maritaca.ai/api"
+            return custom_url or "https://chat.maritaca.ai/api"
         return "https://api.openai.com"
 
     def _tokens_body(self, provider, messages, max_tokens):
         if provider == "anthropic":
-            return {
+            system_msgs = [m for m in messages if m.get("role") == "system"]
+            non_system = [{"role": m["role"], "content": m.get("content", "")}
+                          for m in messages if m.get("role") in ("user", "assistant")]
+            body = {
                 "model": self.plan_model(provider, None),
                 "max_tokens": max_tokens,
-                "messages": messages,
+                "messages": non_system,
             }
+            if system_msgs:
+                body["system"] = "\n".join(m.get("content", "") for m in system_msgs)
+            return body
         if provider == "google":
+            system_msgs = [m for m in messages if m.get("role") == "system"]
+            non_system = [m for m in messages if m.get("role") != "system"]
             contents = []
-            for msg in messages:
-                role = "user" if msg.get("role") in ("user", "system") else "model"
+            for msg in non_system:
+                role = "user" if msg.get("role") == "user" else "model"
                 contents.append({"role": role, "parts": [{"text": msg.get("content", "")}]})
-            return {"contents": contents}
+            body = {"contents": contents}
+            if system_msgs:
+                body["systemInstruction"] = {
+                    "role": "user",
+                    "parts": [{"text": "\n".join(m.get("content", "") for m in system_msgs)}],
+                }
+            body["generationConfig"] = {"maxOutputTokens": max_tokens}
+            return body
         if provider == "bedrock":
             system_msgs = [m for m in messages if m.get("role") == "system"]
             non_system = [m for m in messages if m.get("role") != "system"]
@@ -155,6 +217,13 @@ class RoteadorLLM:
             if system_msgs:
                 body["system"] = [{"text": m.get("content", "")} for m in system_msgs]
             return body
+        if provider == "ollama":
+            return {
+                "model": self.plan_model(provider, None),
+                "messages": [{"role": m.get("role", "user"), "content": m.get("content", "")} for m in messages],
+                "options": {"num_predict": max_tokens},
+                "stream": False,
+            }
         return {"model": self.plan_model(provider, None), "messages": messages, "max_tokens": max_tokens}
 
     def plan_model(self, provider, config):
@@ -164,8 +233,9 @@ class RoteadorLLM:
         1. Config do tenant (se disponivel)
         2. Sem fallback — obrigatório configurar o modelo
         """
-        if config and config.byok_model_name:
-            return config.byok_model_name
+        model_name = self._extract_model_name(config)
+        if model_name:
+            return model_name
         defaults = {
             "openai": "gpt-4o-mini",
             "anthropic": "claude-3-5-haiku-latest",
@@ -194,10 +264,7 @@ class RoteadorLLM:
         """
         provider, config = self.resolver_provedor(tenant_id)
 
-        if provider in PROVEDORES_BYOK:
-            vault_ref = config.byok_api_key_vault_ref if config else None
-        else:
-            vault_ref = config.platform_api_key_vault_ref if config else None
+        vault_ref = self._extract_vault_ref(provider, config)
 
         if not vault_ref:
             raise RoteamentoError(
@@ -206,13 +273,17 @@ class RoteadorLLM:
             )
 
         api_key = self.vault.get_secret(vault_ref)
-        base = self._base_url(provider, config)
-        url = f"{base}/{self._chat_path(provider, config)}"
-
-        headers = self._headers(provider, api_key, config.byok_api_base_url if config else None)
+        headers = self._headers(provider, api_key, self._extract_base_url(config))
         body = self._tokens_body(provider, messages, max_tokens)
 
         modelo = self.plan_model(provider, config)
+
+        # Azure: _chat_path ja inclui a URL base completa
+        if provider == "azure":
+            url = self._chat_path(provider, config)
+        else:
+            base = self._base_url(provider, config)
+            url = f"{base}/{self._chat_path(provider, config)}"
 
         # Callback de observabilidade
         callback = _obter_callback()
@@ -229,7 +300,13 @@ class RoteadorLLM:
             if status in (401, 403):
                 raise ChaveInvalida(f"Chave invalida para {provider}.") from exc
             if status == 429:
-                raise RateLimit(f"Rate limit atingido para {provider}.") from exc
+                raise RateLimit(f"Limite de requisicoes atingido para {provider}.") from exc
+            if status == 404:
+                modelo = self.plan_model(provider, config)
+                raise RoteamentoError(
+                    f"Modelo '{modelo}' nao encontrado no provedor {provider}. "
+                    "Verifique se o nome do modelo esta correto na configuracao."
+                ) from exc
             raise RoteamentoError(f"Provedor {provider} respondeu {status}.") from exc
         except httpx.TimeoutException as exc:
             raise RoteamentoError(f"Timeout ao chamar {provider}.") from exc
@@ -267,6 +344,14 @@ class RoteadorLLM:
                 "prompt_tokens": usage.get("inputTokens", 0),
                 "completion_tokens": usage.get("outputTokens", 0),
                 "total_tokens": usage.get("totalTokens", 0),
+            }
+        elif provider == "ollama":
+            msg = dados.get("message", {})
+            content = msg.get("content", "")
+            tokens = {
+                "prompt_tokens": dados.get("prompt_eval_count", 0),
+                "completion_tokens": dados.get("eval_count", 0),
+                "total_tokens": dados.get("prompt_eval_count", 0) + dados.get("eval_count", 0),
             }
         else:
             content = dados["choices"][0]["message"]["content"]

@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+{% block titulo %}Ajuda MCP Hub{% endblock %}
+{% block header_titulo %}MCP Hub - Como Conectar{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-4xl mx-auto space-y-8">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Guia de Conexao MCP</h2>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-1">Como configurar cada tipo de servidor MCP.</p>
+        </div>
+        <a href="{% url 'mcp_hub:mcp_lista' %}" class="px-4 py-2 rounded-lg text-xs font-semibold border border-border-muted text-on-surface hover:bg-surface-variant/10 transition-colors flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">arrow_back</span> Voltar ao Hub
+        </a>
+    </div>
+
+    <!-- Sumario -->
+    <div class="p-5 rounded-xl bg-surface-container-low border border-border-muted">
+        <h3 class="text-sm font-bold text-on-surface mb-3 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-primary">menu_book</span>
+            Neste guia
+        </h3>
+        <ul class="space-y-1.5 text-xs text-on-surface-variant">
+            <li><a href="#padrao-apikey" class="text-primary hover:underline">1. Padrão API Key (mais comum — 60% dos servidores)</a></li>
+            <li><a href="#padrao-oauth-google" class="text-primary hover:underline">2. Google OAuth 2.0 (Gmail, Drive, Sheets...)</a></li>
+            <li><a href="#padrao-oauth-microsoft" class="text-primary hover:underline">3. Microsoft OAuth 2.0 (M365, Outlook, Teams...)</a></li>
+            <li><a href="#padrao-headers" class="text-primary hover:underline">4. Headers Customizados (Mercado Eletronico e similares)</a></li>
+            <li><a href="#padrao-sem-auth" class="text-primary hover:underline">5. Sem Autenticacao (ferramentas locais)</a></li>
+            <li><a href="#erros-comuns" class="text-primary hover:underline">6. Erros Comuns e Solucoes</a></li>
+        </ul>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- PADRAO 1: API KEY -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="padrao-apikey" class="space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined">key</span>
+            </div>
+            <div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">1. Padrão API Key</h3>
+                <p class="text-xs text-on-surface-variant">O padrao mais comum — 60% dos servidores MCP</p>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted space-y-3">
+            <p class="text-xs text-on-surface">Use este padrao quando o servidor MCP pede <strong>um token ou chave de API</strong> unica.</p>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Exemplos de servidores</h4>
+            <div class="flex flex-wrap gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">GitHub</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">Slack</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">Notion</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">Stripe</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">Asaas</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">Brave Search</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">Telegram</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface">+25 outros</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Como configurar</h4>
+            <ol class="list-decimal list-inside space-y-2 text-xs text-on-surface">
+                <li>Clique em <strong>"Ativar"</strong> no card do servidor MCP</li>
+                <li>Preencha o campo <strong>"Chave de API / Token"</strong> com a chave obtida no portal do provedor</li>
+                <li>Clique em <strong>"Testar Conexao"</strong> para validar</li>
+                <li>Se OK, clique em <strong>"Aprovar e Criar"</strong></li>
+            </ol>
+
+            <div class="p-3 rounded-lg bg-primary-container/30 border border-primary/20">
+                <p class="text-[11px] text-on-surface flex items-start gap-1.5">
+                    <span class="material-symbols-outlined text-sm text-primary mt-0.5">lightbulb</span>
+                    <span><strong>Dica:</strong> A chave e armazenada de forma segura no Vault. Nao e exibida em texto puro na interface.</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Links de referencia -->
+        <div class="p-4 rounded-xl bg-surface-container-lowest border border-border-muted">
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-3">Onde obter as chaves</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <a href="https://github.com/settings/tokens" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> GitHub — Personal Access Token
+                </a>
+                <a href="https://api.slack.com/apps?new_app=1" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> Slack — Bot User OAuth Token
+                </a>
+                <a href="https://www.notion.so/profile/integrations" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> Notion — Internal Integration Token
+                </a>
+                <a href="https://dashboard.stripe.com/apikeys" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> Stripe — Secret Key
+                </a>
+                <a href="https://api.asaas.com" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> Asaas — Chave de API
+                </a>
+                <a href="https://t.me/BotFather" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> Telegram — Bot Token (BotFather)
+                </a>
+                <a href="https://brave.com/search/api/" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> Brave Search — API Key
+                </a>
+                <a href="https://trello.com/power-ups/admin" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-primary">open_in_new</span> Trello — API Key + Token
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- PADRAO 2: GOOGLE OAUTH -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="padrao-oauth-google" class="space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <span class="material-symbols-outlined">mail</span>
+            </div>
+            <div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">2. Google OAuth 2.0</h3>
+                <p class="text-xs text-on-surface-variant">Para servidores oficiais do Google Workspace</p>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted space-y-3">
+            <p class="text-xs text-on-surface">Use este padrao para os servidores MCP oficiais do Google (Gmail, Drive, Docs, Sheets, etc).</p>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Servidores suportados</h4>
+            <div class="flex flex-wrap gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Gmail</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Drive</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Docs</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Sheets</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Slides</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Calendar</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Chat</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">People</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Campos obrigatorios</h4>
+            <ul class="space-y-1.5 text-xs text-on-surface">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-primary mt-0.5">check</span> <strong>OAuth Client ID</strong> — ID do cliente OAuth 2.0</li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-primary mt-0.5">check</span> <strong>OAuth Client Secret</strong> — Segredo do cliente</li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-primary mt-0.5">check</span> <strong>Access Token</strong> — Token de acesso OAuth</li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-on-surface-variant mt-0.5">radio_button_unchecked</span> <strong>Refresh Token</strong> (opcional) — Para renovacao automatica</li>
+            </ul>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Como configurar</h4>
+            <ol class="list-decimal list-inside space-y-2 text-xs text-on-surface">
+                <li>Acesse o <a href="https://console.cloud.google.com/auth/clients/create" target="_blank" class="text-primary hover:underline">Console do Google Cloud</a></li>
+                <li>Crie um cliente OAuth 2.0 em <strong>Google Auth Platform > Clientes</strong></li>
+                <li>Copie o <strong>Client ID</strong> e <strong>Client Secret</strong></li>
+                <li>Gere um <strong>Access Token</strong> via fluxo OAuth ou <code class="text-[10px] bg-surface-container-high px-1 rounded">gcloud auth print-access-token</code></li>
+                <li>Opcionalmente, gere um <strong>Refresh Token</strong> para renovacao automatica</li>
+                <li>Preencha os campos no formulario e teste a conexao</li>
+            </ol>
+
+            <div class="p-3 rounded-lg bg-amber-50 border border-amber-200">
+                <p class="text-[11px] text-amber-800 flex items-start gap-1.5">
+                    <span class="material-symbols-outlined text-sm mt-0.5">warning</span>
+                    <span><strong>Importante:</strong> O Access Token expira em ~1 hora. Sem o Refresh Token, voce precisara gerar um novo token periodicamente.</span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- PADRAO 3: MICROSOFT OAUTH -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="padrao-oauth-microsoft" class="space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                <span class="material-symbols-outlined">business</span>
+            </div>
+            <div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">3. Microsoft OAuth 2.0</h3>
+                <p class="text-xs text-on-surface-variant">Para servidores oficiais Microsoft 365</p>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted space-y-3">
+            <p class="text-xs text-on-surface">Use este padrao para os servidores MCP oficiais da Microsoft (M365 Mail, Calendar, Teams, etc).</p>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Servidores suportados</h4>
+            <div class="flex flex-wrap gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">M365 Mail</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">M365 Calendar</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">M365 User</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">M365 Copilot Chat</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Admin Center</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Campos obrigatorios</h4>
+            <ul class="space-y-1.5 text-xs text-on-surface">
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-primary mt-0.5">check</span> <strong>Microsoft Entra Tenant ID</strong> — ID do tenant Azure AD</li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-primary mt-0.5">check</span> <strong>App Client ID</strong> — ID do aplicativo registrado</li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-primary mt-0.5">check</span> <strong>App Client Secret</strong> — Segredo do aplicativo</li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-primary mt-0.5">check</span> <strong>Access Token</strong> — Token Microsoft Graph</li>
+                <li class="flex items-start gap-2"><span class="material-symbols-outlined text-sm text-on-surface-variant mt-0.5">radio_button_unchecked</span> <strong>Refresh Token</strong> (opcional)</li>
+            </ul>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Como configurar</h4>
+            <ol class="list-decimal list-inside space-y-2 text-xs text-on-surface">
+                <li>Acesse o <a href="https://entra.microsoft.com/" target="_blank" class="text-primary hover:underline">Portal Microsoft Entra ID</a></li>
+                <li>Copie o <strong>Tenant ID</strong> em <strong>Propriedades</strong></li>
+                <li>Crie um <strong>App Registration</strong> em <strong>Aplicativos registrados</strong></li>
+                <li>Gere um <strong>Client Secret</strong> em <strong>Certificados e segredos</strong></li>
+                <li>Gere um <strong>Access Token</strong> via fluxo OAuth com scopes Mail.ReadWrite, Calendars.ReadWrite, User.Read</li>
+                <li>Preencha os campos no formulario e teste a conexao</li>
+            </ol>
+
+            <div class="p-3 rounded-lg bg-amber-50 border border-amber-200">
+                <p class="text-[11px] text-amber-800 flex items-start gap-1.5">
+                    <span class="material-symbols-outlined text-sm mt-0.5">warning</span>
+                    <span><strong>Importante:</strong> O Access Token do Graph expira em ~1 hora. Use o Refresh Token para renovacao automatica.</span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- PADRAO 4: HEADERS CUSTOMIZADOS -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="padrao-headers" class="space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                <span class="material-symbols-outlined">http</span>
+            </div>
+            <div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">4. Headers Customizados</h3>
+                <p class="text-xs text-on-surface-variant">Para servidores com autenticacao via headers HTTP proprios</p>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted space-y-3">
+            <p class="text-xs text-on-surface">Use este padrao quando o servidor MCP pede <strong>headers HTTP especificos</strong> para autenticacao, em vez de uma chave unica.</p>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Exemplo: Mercado Eletronico (OData)</h4>
+            <div class="p-3 rounded-lg bg-surface-container-high border border-border-muted">
+                <p class="text-xs text-on-surface mb-2">O Mercado Eletronico usa 3 headers obrigatorios:</p>
+                <ul class="space-y-1 text-[11px] text-on-surface-variant">
+                    <li><code class="bg-surface-container-lowest px-1 rounded font-mono">x-client-id</code> — Client Key (obtida no Partner's portal)</li>
+                    <li><code class="bg-surface-container-lowest px-1 rounded font-mono">x-client-secret</code> — Client Secret (obtida no Partner's portal)</li>
+                    <li><code class="bg-surface-container-lowest px-1 rounded font-mono">x-odata-env</code> — Ambiente: <code>prod</code>, <code>stg</code> ou <code>trunk</code></li>
+                </ul>
+            </div>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Como configurar</h4>
+            <ol class="list-decimal list-inside space-y-2 text-xs text-on-surface">
+                <li>Clique em <strong>"Novo Servidor"</strong> (configuracao manual)</li>
+                <li>Selecione o tipo <strong>SSE</strong></li>
+                <li>Preencha a <strong>URL do endpoint</strong> (ex: <code class="text-[10px] bg-surface-container-high px-1 rounded">https://mcp.mercadoe.rocks/mcp/sse</code>)</li>
+                <li>Preencha o campo <strong>"Headers HTTP customizados"</strong> com o JSON:</li>
+            </ol>
+            <div class="ml-6 p-3 rounded-lg bg-gray-900 text-green-400 font-mono text-[11px] overflow-x-auto">
+<pre class="m-0">{
+  "x-client-id": "SUA_KEY",
+  "x-client-secret": "SEU_SECRET",
+  "x-odata-env": "prod"
+}</pre>
+            </div>
+            <ol class="list-decimal list-inside space-y-2 text-xs text-on-surface" start="5">
+                <li>Clique em <strong>"Testar Conexao"</strong> para validar</li>
+            </ol>
+
+            <div class="p-3 rounded-lg bg-purple-50 border border-purple-200">
+                <p class="text-[11px] text-purple-800 flex items-start gap-1.5">
+                    <span class="material-symbols-outlined text-sm mt-0.5">info</span>
+                    <span><strong>Quando usar?</strong> Servidores brasileiros (B2B), bancos, fintechs e plataformas com autenticacao propria que nao seguem OAuth padrao.</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Documentacao ME -->
+        <div class="p-4 rounded-xl bg-surface-container-lowest border border-border-muted">
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-3">Documentacao de referencia</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <a href="https://developer.me.com.br/guides/mcp-odata" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-purple-600">open_in_new</span> Mercado Eletronico — MCP OData Connect
+                </a>
+                <a href="https://partner.me.com.br/" target="_blank" class="flex items-center gap-2 p-2 rounded-lg hover:bg-surface-container-high transition-colors text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-sm text-purple-600">open_in_new</span> Partner's Portal — Gerar Key/Secret
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- PADRAO 5: SEM AUTENTICACAO -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="padrao-sem-auth" class="space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-green-50 text-green-600 flex items-center justify-center">
+                <span class="material-symbols-outlined">lock_open</span>
+            </div>
+            <div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">5. Sem Autenticacao</h3>
+                <p class="text-xs text-on-surface-variant">Ferramentas locais que nao precisam de chave</p>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted space-y-3">
+            <p class="text-xs text-on-surface">Servidores MCP que rodam localmente (STDIO) ou endpoints publicos (SSE) nao precisam de configuracao de autenticacao.</p>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Exemplos</h4>
+            <div class="flex flex-wrap gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-700">Markitdown (Microsoft)</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-700">Excel (CSV)</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-700">Word</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-700">PowerPoint</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-700">Fiscal Brasil</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-700">Agro Brasil</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-700">Wikipedia</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Como configurar</h4>
+            <p class="text-xs text-on-surface">Basta ativar o preset. Nenhum campo de autenticacao e necessario.</p>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- ERROS COMUNS -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <section id="erros-comuns" class="space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
+                <span class="material-symbols-outlined">error</span>
+            </div>
+            <div>
+                <h3 class="font-headline-sm text-headline-sm text-on-surface">6. Erros Comuns e Solucoes</h3>
+                <p class="text-xs text-on-surface-variant">Problemas frequentes e como resolver</p>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <!-- Erro 404 -->
+            <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted">
+                <h4 class="text-xs font-bold text-on-surface flex items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-mono text-[10px]">404</span>
+                    Endpoint nao encontrado
+                </h4>
+                <p class="text-xs text-on-surface-variant mt-2"><strong>Causa:</strong> URL incorreta ou credenciais ausentes. Muitos servidores retornam 404 quando a autenticacao falta (por seguranca).</p>
+                <p class="text-xs text-on-surface mt-1"><strong>Solucao:</strong> Verifique se a URL esta correta (ex: <code class="text-[10px] bg-surface-container-high px-1 rounded">/mcp/sse</code> em vez de <code class="text-[10px] bg-surface-container-high px-1 rounded">/mcp</code>) e se as credenciais estao preenchidas.</p>
+            </div>
+
+            <!-- Erro 405 -->
+            <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted">
+                <h4 class="text-xs font-bold text-on-surface flex items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-mono text-[10px]">405</span>
+                    Metodo nao permitido
+                </h4>
+                <p class="text-xs text-on-surface-variant mt-2"><strong>Causa:</strong> A URL fornecida nao aceita o tipo de requisicao usado (GET vs POST).</p>
+                <p class="text-xs text-on-surface mt-1"><strong>Solucao:</strong> Para SSE, use a URL com <code class="text-[10px] bg-surface-container-high px-1 rounded">/sse</code> no final. O Mercado Eletronico, por exemplo, usa <code class="text-[10px] bg-surface-container-high px-1 rounded">https://mcp.mercadoe.rocks/mcp/sse</code> para SSE e <code class="text-[10px] bg-surface-container-high px-1 rounded">https://mcp.mercadoe.rocks/mcp</code> para POST.</p>
+            </div>
+
+            <!-- Erro 401/403 -->
+            <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted">
+                <h4 class="text-xs font-bold text-on-surface flex items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-mono text-[10px]">401/403</span>
+                    Autenticacao falhou
+                </h4>
+                <p class="text-xs text-on-surface-variant mt-2"><strong>Causa:</strong> Chave de API invalida, expirada ou sem permissoes.</p>
+                <p class="text-xs text-on-surface mt-1"><strong>Solucao:</strong> Verifique se a chave esta correta e se tem as permissoes necessarias. No Google/Microsoft, verifique se o Access Token nao expirou.</p>
+            </div>
+
+            <!-- Erro 429 -->
+            <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted">
+                <h4 class="text-xs font-bold text-on-surface flex items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-mono text-[10px]">429</span>
+                    Limite de requisicoes atingido
+                </h4>
+                <p class="text-xs text-on-surface-variant mt-2"><strong>Causa:</strong> O servidor bloqueou temporariamente por excesso de chamadas.</p>
+                <p class="text-xs text-on-surface mt-1"><strong>Solucao:</strong> Aguarde alguns minutos e tente novamente. Considere reduzir a frequencia de chamadas.</p>
+            </div>
+
+            <!-- Timeout -->
+            <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted">
+                <h4 class="text-xs font-bold text-on-surface flex items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-mono text-[10px]">TIMEOUT</span>
+                    Tempo limite excedido
+                </h4>
+                <p class="text-xs text-on-surface-variant mt-2"><strong>Causa:</strong> O servidor demorou muito para responder.</p>
+                <p class="text-xs text-on-surface mt-1"><strong>Solucao:</strong> Verifique a conectividade de rede. Se o servidor estiver muito lento, tente novamente mais tarde.</p>
+            </div>
+
+            <!-- Connection refused -->
+            <div class="p-4 rounded-xl bg-surface-container-low border border-border-muted">
+                <h4 class="text-xs font-bold text-on-surface flex items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-mono text-[10px]">CONN</span>
+                    Conexao recusada
+                </h4>
+                <p class="text-xs text-on-surface-variant mt-2"><strong>Causa:</strong> O servidor esta offline ou a URL esta incorreta.</p>
+                <p class="text-xs text-on-surface mt-1"><strong>Solucao:</strong> Verifique se o servidor esta em execucao e se a URL esta correta.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Resumo visual -->
+    <section class="p-5 rounded-xl bg-surface-container-lowest border border-border-muted">
+        <h3 class="text-sm font-bold text-on-surface mb-4 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-primary">table_chart</span>
+            Resumo dos Padroes
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="border-b border-border-muted">
+                        <th class="text-left py-2 px-3 font-bold text-on-surface-variant">Padrao</th>
+                        <th class="text-left py-2 px-3 font-bold text-on-surface-variant">Transporte</th>
+                        <th class="text-left py-2 px-3 font-bold text-on-surface-variant">Campos</th>
+                        <th class="text-left py-2 px-3 font-bold text-on-surface-variant">% dos presets</th>
+                    </tr>
+                </thead>
+                <tbody class="text-on-surface">
+                    <tr class="border-b border-border-muted/50">
+                        <td class="py-2 px-3 font-semibold">API Key</td>
+                        <td class="py-2 px-3">SSE / STDIO</td>
+                        <td class="py-2 px-3">1 campo (chave)</td>
+                        <td class="py-2 px-3">60%</td>
+                    </tr>
+                    <tr class="border-b border-border-muted/50">
+                        <td class="py-2 px-3 font-semibold">Google OAuth</td>
+                        <td class="py-2 px-3">STREAMABLE_HTTP</td>
+                        <td class="py-2 px-3">3-4 campos</td>
+                        <td class="py-2 px-3">14%</td>
+                    </tr>
+                    <tr class="border-b border-border-muted/50">
+                        <td class="py-2 px-3 font-semibold">Microsoft OAuth</td>
+                        <td class="py-2 px-3">STREAMABLE_HTTP</td>
+                        <td class="py-2 px-3">4-5 campos</td>
+                        <td class="py-2 px-3">9%</td>
+                    </tr>
+                    <tr class="border-b border-border-muted/50">
+                        <td class="py-2 px-3 font-semibold">Headers customizados</td>
+                        <td class="py-2 px-3">SSE</td>
+                        <td class="py-2 px-3">2+ campos</td>
+                        <td class="py-2 px-3">2%</td>
+                    </tr>
+                    <tr>
+                        <td class="py-2 px-3 font-semibold">Sem auth</td>
+                        <td class="py-2 px-3">STDIO / SSE</td>
+                        <td class="py-2 px-3">0 campos</td>
+                        <td class="py-2 px-3">15%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}

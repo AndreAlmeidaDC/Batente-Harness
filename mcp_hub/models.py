@@ -55,6 +55,13 @@ class McpPreset(models.Model):
         ),
     )
     is_active = models.BooleanField("Ativo", default=True)
+    is_system_base = models.BooleanField(
+        "Base do sistema", default=False,
+        help_text=(
+            "Presets marcados como base do sistema sao instalados "
+            "automaticamente para todos os tenants (ativa ao criar tenant)."
+        ),
+    )
 
     class Meta:
         verbose_name = "Preset MCP"

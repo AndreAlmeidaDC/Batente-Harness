@@ -162,7 +162,7 @@
                 <select name="model_config_id" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all">
                     <option value="">Padrao do tenant</option>
                     {% for mc in llm_configs %}
-                    <option value="{{ mc.id }}">{{ mc.byok_model_name|default:mc.byok_provider }} {% if mc.byok_provider %}({{ mc.byok_provider }}){% endif %}</option>
+                    <option value="{{ mc.id }}">{{ mc.model_name|default:mc.get_provider_display }} ({{ mc.get_provider_display }})</option>
                     {% endfor %}
                 </select>
                 {% if not llm_configs %}

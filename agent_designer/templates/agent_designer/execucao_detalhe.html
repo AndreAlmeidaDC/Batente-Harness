@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titulo %}Detalhe da Execucao — {{ execucao.agendamento.nome }}{% endblock %}
+{% block header_titulo %}Execucao de Tarefa{% endblock %}
+{% block conteudo %}
+<div class="max-w-4xl mx-auto p-6 space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <a href="{% url 'interface_no_code:agendamentos_agente' template.id %}" class="text-xs text-primary hover:underline flex items-center gap-1 mb-2">
+                <span class="material-symbols-outlined text-sm">arrow_back</span> Voltar as Tarefas
+            </a>
+            <h1 class="text-xl font-bold text-on-surface">{{ execucao.agendamento.nome }}</h1>
+            <p class="text-xs text-on-surface-variant mt-1">Agente: {{ template.name }}</p>
+        </div>
+        <span class="px-3 py-1.5 rounded-full text-xs font-semibold {% if execucao.status == 'COMPLETED' %}bg-green-100 text-green-700{% elif execucao.status == 'FAILED' %}bg-red-100 text-red-700{% elif execucao.status == 'RUNNING' %}bg-blue-100 text-blue-700{% else %}bg-gray-100 text-gray-600{% endif %}">
+            {% if execucao.status == 'COMPLETED' %}Concluida{% elif execucao.status == 'FAILED' %}Falhou{% elif execucao.status == 'RUNNING' %}Executando{% else %}Pendente{% endif %}
+        </span>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4">
+            <p class="text-[10px] uppercase font-semibold text-on-surface-variant">Inicio</p>
+            <p class="text-sm font-medium text-on-surface mt-1">{{ execucao.iniciada_em|date:"d/m/Y H:i:s" }}</p>
+        </div>
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4">
+            <p class="text-[10px] uppercase font-semibold text-on-surface-variant">Fim</p>
+            <p class="text-sm font-medium text-on-surface mt-1">{% if execucao.terminada_em %}{{ execucao.terminada_em|date:"d/m/Y H:i:s" }}{% else %}-{% endif %}</p>
+        </div>
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4">
+            <p class="text-[10px] uppercase font-semibold text-on-surface-variant">Duracao</p>
+            <p class="text-sm font-medium text-on-surface mt-1">{% if duracao %}{{ duracao }}s{% else %}-{% endif %}</p>
+        </div>
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4">
+            <p class="text-[10px] uppercase font-semibold text-on-surface-variant">Gatilho</p>
+            <p class="text-sm font-medium text-on-surface mt-1">{{ execucao.agendamento.get_gatilho_tipo_display }}</p>
+        </div>
+    </div>
+
+    <!-- Resultado -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden">
+        <div class="p-4 border-b border-border-muted bg-surface-container-low">
+            <h2 class="font-headline-sm text-sm font-bold text-on-background flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary text-sm">description</span>
+                Resultado
+            </h2>
+        </div>
+        <div class="p-4">
+            {% if execucao.resultado %}
+            <pre class="text-xs text-on-surface bg-surface p-3 rounded-lg overflow-x-auto whitespace-pre-wrap">{{ execucao.resultado }}</pre>
+            {% else %}
+            <p class="text-xs text-on-surface-variant">Nenhum resultado registrado.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Prompt da Tarefa -->
+    {% if execucao.agendamento.prompt %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden">
+        <div class="p-4 border-b border-border-muted bg-surface-container-low">
+            <h2 class="font-headline-sm text-sm font-bold text-on-background flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary text-sm">chat</span>
+                Prompt da Tarefa
+            </h2>
+        </div>
+        <div class="p-4">
+            <pre class="text-xs text-on-surface bg-surface p-3 rounded-lg overflow-x-auto whitespace-pre-wrap">{{ execucao.agendamento.prompt }}</pre>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Historico de Mensagens -->
+    {% if historico %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden">
+        <div class="p-4 border-b border-border-muted bg-surface-container-low">
+            <h2 class="font-headline-sm text-sm font-bold text-on-background flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary text-sm">forum</span>
+                Conversa ({{ historico|length }} mensagens)
+            </h2>
+        </div>
+        <div class="p-4 space-y-3 max-h-[500px] overflow-y-auto">
+            {% for msg in historico %}
+            <div class="flex flex-col {% if msg.role == 'user' %}items-end{% else %}items-start{% endif %}">
+                <div class="max-w-[85%] rounded-xl p-3 text-xs {% if msg.role == 'user' %}bg-primary text-on-primary rounded-br-none{% else %}bg-surface border border-border-muted text-on-surface rounded-bl-none{% endif %}">
+                    <p class="text-[9px] font-bold opacity-70 mb-1">{% if msg.role == 'user' %}Usuario{% else %}{{ template.name }}{% endif %}</p>
+                    <div class="whitespace-pre-wrap leading-relaxed">{{ msg.content }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Link para Sessao -->
+    {% if sessao %}
+    <div class="text-center">
+        <a href="{% url 'interface_no_code:relatorio_sessao' sessao.id %}" class="text-xs text-primary font-semibold hover:underline">Ver Relatorio Completo da Sessao</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

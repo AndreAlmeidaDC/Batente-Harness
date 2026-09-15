@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from agente_runtime.models import AgentSession, AgentTemplate
-from billing_byok.models import Invoice, TenantByokConfig, TenantModelConfig
+from billing_byok.models import TenantByokConfig, TenantModelConfig
 from interface_no_code.inbox import InboxDeAprovacao, PedidoNaoPendente
 from interface_no_code.models import ApprovalRequest
 from multi_tenant.models import Department, Employee, ExecutionRequest
@@ -338,238 +338,9 @@ def painel_executivo(request):
 
 
 @login_required
-def designer(request):
-    """Página do designer no-code para criar templates de agente."""
-    tenant = getattr(request, "tenant", None)
-    if tenant is None:
-        return render(request, "interface_no_code/erro_tenant.html", status=403)
-
-    templates = AgentTemplate.objects.filter(department__tenant=tenant).select_related(
-        "department", "model_config"
-    )
-    funcionarios = (
-        Employee.objects.filter(department__tenant=tenant)
-        .select_related("user", "department")
-        .order_by("department__name", "user__first_name")
-    )
-    departamentos = Department.objects.filter(tenant=tenant).order_by("name")
-    return render(
-        request,
-        "interface_no_code/designer.html",
-        {
-            "templates": templates,
-            "funcionarios": funcionarios,
-            "departamentos": departamentos,
-        },
-    )
-
-
-@login_required
-def criar_agente_wizard(request):
-    """Wizard para criar um agente humanizado."""
-    tenant = getattr(request, "tenant", None)
-    if tenant is None:
-        return render(request, "interface_no_code/erro_tenant.html", status=403)
-
-    employee = request.user.employee
-    departamentos = Department.objects.filter(tenant=tenant)
-    employees = Employee.objects.filter(department__tenant=tenant)
-    from mcp_hub.models import McpServerConnector
-    from ferramentas.models import RestToolConfig
-    ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
-    rest_tools = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
-    from skills.models import Skill
-    from skills.views import scoped_skills
-    skills = scoped_skills(request).order_by("categoria", "nome")
-    from billing_byok.models import TenantModelConfig
-    llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
-
-    if request.method == "POST":
-        nome = request.POST.get("nome", "").strip()
-        if not nome:
-            messages.error(request, "Informe o nome do agente.")
-            return redirect("interface_no_code:criar_agente_wizard")
-
-        cargo = request.POST.get("cargo", "").strip()
-        objetivos = request.POST.get("objetivos", "").strip()
-        department_id = request.POST.get("department_id", "")
-        dono_id = request.POST.get("employee_id", "")
-
-        departamento = employee.department
-        if department_id:
-            departamento = Department.objects.filter(tenant=tenant, pk=department_id).first() or departamento
-
-        dono = None
-        if dono_id:
-            dono = Employee.objects.filter(department__tenant=tenant, pk=dono_id).first()
-
-        # Hiperparametros
-        temperature = float(request.POST.get("temperature", 0.7))
-        top_p = float(request.POST.get("top_p", 1.0))
-        max_tokens = int(request.POST.get("max_tokens", 4096))
-        frequency_penalty = float(request.POST.get("frequency_penalty", 0.0))
-        presence_penalty = float(request.POST.get("presence_penalty", 0.0))
-
-        # DNA da personalidade + amostra de voz -> persona_prompt
-        dna_formal = request.POST.get("dna_formal", "70")
-        dna_analitico = request.POST.get("dna_analitico", "40")
-        dna_direto = request.POST.get("dna_direto", "85")
-        amostra_voz = request.POST.get("amostra_voz", "").strip()
-
-        persona_parts = []
-        # Estilo baseado no DNA
-        formal = int(dna_formal) if dna_formal.isdigit() else 70
-        analitico = int(dna_analitico) if dna_analitico.isdigit() else 40
-        direto = int(dna_direto) if dna_direto.isdigit() else 85
-
-        if formal >= 70:
-            persona_parts.append("Voce usa linguagem formal e profissional.")
-        elif formal <= 30:
-            persona_parts.append("Voce usa linguagem casual e amigavel.")
-        else:
-            persona_parts.append("Voce usa linguagem semi-formal, acessivel mas profissional.")
-
-        if analitico >= 70:
-            persona_parts.append("Voce e analitico, orientado a dados e fatos.")
-        elif analitico <= 30:
-            persona_parts.append("Voce e criativo, imaginativo e inovador.")
-        else:
-            persona_parts.append("Voce equilibra analise e criatividade.")
-
-        if direto >= 70:
-            persona_parts.append("Voce e direto e objetivo nas respostas.")
-        elif direto <= 30:
-            persona_parts.append("Voce e empatico e atencioso nas interacoes.")
-        else:
-            persona_parts.append("Voce e equilibrado entre direto e empatico.")
-
-        if amostra_voz:
-            persona_parts.append(f"\nExemplos do seu estilo de comunicacao:\n{amostra_voz}")
-
-        # Campo manual de persona (se preenchido, adiciona)
-        persona_manual = request.POST.get("persona_prompt", "").strip()
-        if persona_manual:
-            persona_parts.append(persona_manual)
-
-        persona = "\n".join(persona_parts)
-
-        # Ferramentas permitidas (REST tool IDs como checkboxes)
-        tool_allowlist = request.POST.getlist("tool_allowlist")
-
-        # Conhecimento do agente
-        rag_camadas = request.POST.getlist("rag_camadas")
-        skill_markdown_file = request.POST.get("skill_markdown_file", "").strip()
-        blueprint = request.POST.get("blueprint", "react_loop")
-
-        # Modelo LLM
-        model_config_id = request.POST.get("model_config_id", "")
-        model_config = None
-        if model_config_id:
-            model_config = TenantModelConfig.objects.filter(tenant=tenant, pk=model_config_id).first()
-
-        template = AgentTemplate.objects.create(
-            department=departamento,
-            name=nome,
-            role=cargo,
-            objetivos=objetivos,
-            employee=dono,
-            persona_prompt=persona,
-            tool_allowlist=tool_allowlist,
-            rag_camadas=rag_camadas,
-            skill_markdown_file=skill_markdown_file,
-            blueprint=blueprint,
-            model_config=model_config,
-            created_by=employee,
-            life_status="RASCUNHO",
-            temperature=temperature,
-            top_p=top_p,
-            max_tokens=max_tokens,
-            frequency_penalty=frequency_penalty,
-            presence_penalty=presence_penalty,
-        )
-
-        # Se marcado como Gestor, definir como supervisor do departamento
-        is_gestor = request.POST.get("is_gestor") == "true"
-        if is_gestor and departamento:
-            departamento.supervisor_agent = template
-            departamento.save(update_fields=["supervisor_agent"])
-
-        # Vincular MCP servers selecionados
-        mcp_ids = request.POST.getlist("mcp_servers")
-        if mcp_ids:
-            template.mcp_servers.set(mcp_ids)
-
-        # Vincular skills selecionadas
-        skill_ids = request.POST.getlist("skills")
-        if skill_ids:
-            from skills.models import AgentSkill
-            for skill_id in skill_ids:
-                AgentSkill.objects.create(
-                    agent_template=template,
-                    skill_id=skill_id,
-                    ativa=True,
-                )
-
-        if is_gestor:
-            messages.success(request, f"Agente '{nome}' criado como Gestor de Setor.")
-        else:
-            messages.success(request, f"Agente '{nome}' criado como rascunho.")
-        return redirect("interface_no_code:equipe_organograma")
-
-    return render(request, "interface_no_code/designer/wizard_novo_agente.html", {
-        "departamentos": departamentos,
-        "employees": employees,
-        "ferramentas": ferramentas,
-        "skills": skills,
-        "rest_tools": rest_tools,
-        "llm_configs": llm_configs,
-    })
-
-
-@login_required
-@require_http_methods(["POST"])
-def compilar_skill(request, template_id):
-    """Compila o SKILL.md do designer em um AgentSpec validado e o persiste.
-
-    Legado: mantém compatibilidade com textarea inline do designer.
-    Para o novo fluxo, usar skill_compilar em views_skills.py.
-    """
-    from agente_runtime.especificacao.skill_parser import SkillInvalida, parsear_skill
-    from skills.business import persistir_compilacao
-
-    template = get_object_or_404(AgentTemplate, pk=template_id)
-    skill_markdown = request.POST.get("skill_markdown", "").strip()
-    if not skill_markdown:
-        messages.error(request, "SKILL.md vazio.")
-        return redirect("interface_no_code:designer")
-
-    try:
-        from pathlib import Path
-        spec = parsear_skill(_caminho_temporario(skill_markdown))
-    except SkillInvalida as exc:
-        messages.error(request, f"SKILL.md inválido: {exc}")
-        return redirect("interface_no_code:designer")
-
-    persistir_compilacao(template, spec)
-    messages.success(request, f"SKILL '{spec.nome}' compilado e validado ({spec.blueprint}).")
-    return redirect("interface_no_code:designer")
-
-
-def _caminho_temporario(texto: str):
-    """Converte o markdown do formulário em um Path temporário para o parser."""
-    import tempfile
-    from pathlib import Path
-
-    arquivo = tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False)
-    arquivo.write(texto)
-    arquivo.close()
-    return Path(arquivo.name)
-
-
-@login_required
 @require_http_methods(["GET", "POST"])
 def chat_agente(request, session_id=None):
-    """Página de chat do funcionário com o agente (envia mensagem ao runtime)."""
+    """Pagina de chat do funcionario com o agente (envia mensagem ao runtime)."""
     from agente_runtime.tasks import executar_sessao
 
     tenant = getattr(request, "tenant", None)
@@ -578,18 +349,42 @@ def chat_agente(request, session_id=None):
 
     if request.method == "POST" and session_id:
         mensagem = request.POST.get("mensagem", "").strip()
+        anexos = request.FILES.getlist("anexos")
+
+        # Processar anexos via markitdown
+        partes = []
         if mensagem:
-            executar_sessao.delay(str(session_id), mensagem)
+            partes.append(mensagem)
+        for anexo in anexos:
+            try:
+                import tempfile
+                from pathlib import Path
+                from rag.leitura import ler_arquivo
+                with tempfile.NamedTemporaryFile(delete=False, suffix=Path(anexo.name).suffix) as tmp:
+                    for chunk in anexo.chunks():
+                        tmp.write(chunk)
+                    tmp_path = tmp.name
+                conteudo = ler_arquivo(tmp_path)
+                partes.append(f"[Arquivo: {anexo.name}]\n{conteudo[:8000]}")
+                Path(tmp_path).unlink(missing_ok=True)
+            except Exception:
+                partes.append(f"[Arquivo: {anexo.name}] (falha ao ler)")
+
+        mensagem_composta = "\n\n".join(partes) if partes else ""
+        if mensagem_composta:
+            executar_sessao.delay(str(session_id), mensagem_composta)
         return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
-    agentes = AgentTemplate.objects.filter(
-        department__tenant=tenant, department=request.user.employee.department
-    )
+    from interface_no_code.permissoes_ui import scoped_templates
+    agentes = scoped_templates(request).filter(
+        life_status__in=["PRONTO", "ATIVO"],
+    ).order_by("name")
     sessions = AgentSession.objects.filter(
         employee__department__tenant=tenant, employee=request.user.employee
     ).order_by("-created_at")
     active = sessions.filter(pk=session_id).first() if session_id else None
     config = TenantByokConfig.objects.filter(tenant=tenant).first()
+    tem_modelo = TenantModelConfig.objects.filter(tenant=tenant, is_active=True).exists()
     return render(
         request,
         "interface_no_code/chat_agente.html",
@@ -598,8 +393,10 @@ def chat_agente(request, session_id=None):
             "active_session": active,
             "agentes": agentes,
             "historico": (active.state_data or {}).get("messages", []) if active else [],
-            "ia_nao_conectada": config is None or not (
-                config.byok_api_key_vault_ref or config.platform_api_key_vault_ref
+            "ia_nao_conectada": not tem_modelo and (
+                config is None or not (
+                    config.byok_api_key_vault_ref or config.platform_api_key_vault_ref
+                )
             ),
         },
     )
@@ -612,12 +409,13 @@ def nova_sessao(request):
     from agente_runtime.models import AgentSession
     from agente_runtime.tasks import executar_sessao
 
+    from interface_no_code.permissoes_ui import scoped_templates
+
     template_id = request.POST.get("agente_id")
     mensagem = request.POST.get("mensagem", "").strip()
     template = get_object_or_404(
-        AgentTemplate,
+        scoped_templates(request),
         pk=template_id,
-        department=request.user.employee.department,
     )
     sessao = AgentSession.objects.create(
         agent_template=template,
@@ -629,6 +427,21 @@ def nova_sessao(request):
     if mensagem:
         executar_sessao.delay(str(sessao.id), mensagem)
     return redirect("interface_no_code:chat_agente_sessao", session_id=sessao.id)
+
+
+@login_required
+@require_http_methods(["POST"])
+def encerrar_sessao(request, session_id):
+    """Encerra manualmente uma sessao de chat."""
+    sessao = get_object_or_404(
+        AgentSession,
+        pk=session_id,
+        employee=request.user.employee,
+    )
+    if sessao.status in ("RUNNING", "WAITING_FOR_APPROVAL"):
+        sessao.status = "COMPLETED"
+        sessao.save()
+    return redirect("interface_no_code:chat_agente")
 
 
 @login_required
@@ -720,12 +533,12 @@ def decidir_aprovacao(request, request_id, acao):
 
 @login_required
 def relatorio_sessao(request, session_id):
-    """Relatório final da sessão (rastreio, passos, custo, decisões)."""
-    sessao = get_object_or_404(
-        AgentSession,
-        pk=session_id,
-        employee=request.user.employee,
-    )
+    """Relatorio final da sessao (rastreio, passos, custo, decisoes)."""
+    sessao = get_object_or_404(AgentSession, pk=session_id)
+    # Permitir acesso se e do proprio usuario OU se e sessao de sistema (agendamento)
+    if sessao.employee is not None and sessao.employee != request.user.employee:
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("Acesso negado.")
     return render(
         request,
         "interface_no_code/relatorio_sessao.html",
@@ -734,24 +547,6 @@ def relatorio_sessao(request, session_id):
             "steps": sessao.steps.all(),
             "trace": sessao.trace_events.all().order_by("turn", "created_at"),
             "custos": sessao.custos_recurso.all(),
-        },
-    )
-
-
-@login_required
-def billing_hub(request):
-    """Billing Hub e Painel BYOK com medidor de cotas."""
-    tenant = getattr(request, "tenant", None)
-    if tenant is None:
-        return render(request, "interface_no_code/erro_tenant.html", status=403)
-    config = TenantByokConfig.objects.filter(tenant=tenant).first()
-    return render(
-        request,
-        "interface_no_code/billing_hub.html",
-        {
-            "config": config,
-            "modelos": TenantModelConfig.objects.filter(tenant=tenant),
-            "faturas": Invoice.objects.filter(tenant=tenant).order_by("-billing_period_start")[:5],
         },
     )
 

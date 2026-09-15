@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block titulo %}Auditoria do Agente — Sovereign AI{% endblock %}
+{% block header_titulo %}Auditoria · {{ template.name }}{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Auditoria & Diagnostico</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Metricas, custos, seguranca e historico de execucoes do agente.</p>
+    </div>
+    <div class="flex gap-2">
+        <a class="px-5 py-2.5 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors" href="{% url 'interface_no_code:designer' %}">&#8592; Voltar ao Designer</a>
+        <a class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors" href="{% url 'interface_no_code:editar_agente' template.id %}">Editar Agente</a>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Status</p>
+        <span class="text-base font-bold {% if template.life_status == 'ATIVO' %}text-success-vibrant{% else %}text-warning-amber{% endif %}">
+            {{ template.get_life_status_display }}
+        </span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Prontidao</p>
+        <span class="text-base font-bold {% if prontidao %}text-success-vibrant{% else %}text-danger-bold{% endif %}">
+            {% if prontidao %}Pronto{% else %}Requer Atencao{% endif %}
+        </span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Custo Total (30d)</p>
+        <span class="text-base font-bold text-on-surface">R$ {{ custo_total|floatformat:4 }}</span>
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Execucoes</p>
+        <span class="text-base font-bold text-on-surface">{{ sessoes|length }}</span>
+    </div>
+</div>
+
+<!-- Metricas LLM -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <h3 class="font-headline-md text-sm font-bold text-on-surface mb-3 pb-2 border-b border-border-muted">Custo por Recurso</h3>
+        {% if custos_por_recurso %}
+        <div class="space-y-2">
+            {% for recurso in custos_por_recurso %}
+            <div class="flex justify-between items-center text-xs">
+                <span class="text-on-surface-variant">{{ recurso.recurso }}</span>
+                <span class="font-mono font-bold text-on-surface">R$ {{ recurso.total|floatformat:4 }} <span class="text-on-surface-variant">({{ recurso.quantidade }} un.)</span></span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-xs text-on-surface-variant">Nenhum custo registrado.</p>
+        {% endif %}
+    </div>
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
+        <h3 class="font-headline-md text-sm font-bold text-on-surface mb-3 pb-2 border-b border-border-muted">Custo por Modelo LLM</h3>
+        {% if metricas_por_modelo %}
+        <div class="space-y-2">
+            {% for modelo in metricas_por_modelo %}
+            <div class="flex justify-between items-center text-xs">
+                <span class="text-on-surface-variant">{{ modelo.provedor }} / {{ modelo.modelo }}</span>
+                <span class="font-mono font-bold text-on-surface">R$ {{ modelo.total_custo|floatformat:4 }} <span class="text-on-surface-variant">({{ modelo.total_chamadas }} chamadas)</span></span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-xs text-on-surface-variant">Nenhum modelo utilizado.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Diagnostico -->
+{% if diagnostico %}
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm mb-6">
+    <h3 class="font-headline-md text-sm font-bold text-on-surface mb-3 pb-2 border-b border-border-muted">Diagnostico</h3>
+    <ul class="space-y-1">
+        {% for item in diagnostico %}
+        <li class="flex items-center gap-2 text-xs text-warning-amber font-semibold p-2 rounded-lg bg-warning-amber/10 border border-warning-amber/20">
+            <span class="material-symbols-outlined text-sm">warning</span> {{ item }}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<!-- Secoes detalhadas -->
+<div class="space-y-6">
+    <!-- Historico de Execucoes -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
+        <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Historico de Execucoes</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                        <th class="p-3">ID</th>
+                        <th class="p-3">Inicio</th>
+                        <th class="p-3">Status</th>
+                        <th class="p-3 text-right">Acao</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border-muted">
+                    {% for exec in historico_execucoes %}
+                    <tr class="hover:bg-surface transition-colors">
+                        <td class="p-3 font-mono text-xs font-bold text-on-surface">{{ exec.id|truncatechars:8 }}</td>
+                        <td class="p-3 text-xs text-on-surface-variant">{{ exec.created_at|date:"d/m/Y H:i" }}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if exec.status == 'COMPLETED' %}bg-success-vibrant/10 text-success-vibrant{% elif exec.status == 'FAILED' %}bg-danger-bold/10 text-danger-bold{% elif exec.status == 'RUNNING' %}bg-primary/10 text-primary{% else %}bg-warning-amber/10 text-warning-amber{% endif %}">
+                                {{ exec.status }}
+                            </span>
+                        </td>
+                        <td class="p-3 text-right">
+                            <a href="{% url 'interface_no_code:relatorio_sessao' exec.id %}" class="text-xs font-semibold text-primary hover:underline">Ver</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="p-8 text-center text-on-surface-variant text-xs">
+                            Nenhuma execucao registrada.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Seguranca -->
+    {% if seguranca %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
+        <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Eventos de Seguranca</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                        <th class="p-3">Tipo</th>
+                        <th class="p-3">Detalhe</th>
+                        <th class="p-3">Quando</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border-muted">
+                    {% for evt in seguranca %}
+                    <tr class="hover:bg-surface transition-colors">
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container-high text-on-surface">{{ evt.tipo }}</span>
+                        </td>
+                        <td class="p-3 text-xs text-on-surface-variant">{{ evt.detalhe|truncatechars:80 }}</td>
+                        <td class="p-3 text-xs text-on-surface-variant">{{ evt.created_at|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Tool Calls -->
+    {% if tool_calls %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
+        <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Chamadas de Ferramentas</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                        <th class="p-3">Tool</th>
+                        <th class="p-3">Status</th>
+                        <th class="p-3">Quando</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border-muted">
+                    {% for call in tool_calls|slice:":50" %}
+                    <tr class="hover:bg-surface transition-colors">
+                        <td class="p-3 font-mono text-xs font-bold text-on-surface">{{ call.tool_name }}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if call.sucesso %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-danger-bold/10 text-danger-bold{% endif %}">
+                                {% if call.sucesso %}OK{% else %}ERRO{% endif %}
+                            </span>
+                        </td>
+                        <td class="p-3 text-xs text-on-surface-variant">{{ call.created_at|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

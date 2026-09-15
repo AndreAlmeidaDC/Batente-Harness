@@ -1,6 +1,5 @@
-"""Endpoint de teste síncrono para agente no designer."""
+"""Endpoint de teste sincrono para agente no designer."""
 
-import json
 import logging
 
 from django.http import JsonResponse
@@ -52,7 +51,7 @@ def chat_teste(request, template_id):
 
 @requerir_supervisor
 def chat_teste_logs(request, template_id):
-    """Retorna logs detalhados de uma sessao de teste."""
+    """Testa um agente e retorna logs detalhados da execucao."""
     if request.method != "POST":
         return JsonResponse({"error": "POST required"}, status=405)
 
@@ -69,28 +68,21 @@ def chat_teste_logs(request, template_id):
             max_turns=5,
         )
 
-        logs = []
-        from agente_runtime.graph import montar_grafo
-        graph = montar_grafo(template)
+        from agente_runtime.tasks import executar_sessao
+        executar_sessao(str(sessao.id), mensagem)
 
-        result = graph.invoke({
-            "messages": [{"role": "user", "content": mensagem}],
-            "session_id": str(sessao.id),
-            "employee_id": request.user.employee.id,
-        })
-
-        historico = result.get("messages", [])
-        for msg in historico:
-            logs.append({
-                "role": msg.get("role", "unknown"),
-                "content": msg.get("content", "")[:500],
-                "tool_calls": msg.get("tool_calls"),
-            })
+        sessao.refresh_from_db()
+        historico = (sessao.state_data or {}).get("messages", [])
+        steps = list(sessao.steps.values("turn", "tool_name", "tool_input", "tool_output", "created_at"))
+        trace = list(sessao.trace_events.values("tipo", "detalhe", "created_at"))
 
         return JsonResponse({
             "status": "ok",
-            "logs": logs,
+            "session_id": str(sessao.id),
             "resposta": historico[-1].get("content", "") if historico else "Sem resposta",
+            "historico": historico,
+            "steps": steps,
+            "trace": trace,
         })
     except Exception as e:
         logger.exception("Erro no chat teste com logs")

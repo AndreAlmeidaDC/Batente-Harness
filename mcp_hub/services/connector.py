@@ -28,10 +28,17 @@ class ConectorMcp:
         self.connector = connector
 
     def _checar_gate(self, tenant_id):
-        """Bloqueia a conexao se o plano nao permite MCP externo."""
+        """Bloqueia a conexao se o plano explicitamente proibe MCP externo.
+
+        Se o tenant nao possui TenantByokConfig, o acesso e permitido (default aberto).
+        """
         from billing_byok.models import TenantByokConfig
 
-        config = TenantByokConfig.objects.select_related("plan").get(tenant_id=tenant_id)
+        try:
+            config = TenantByokConfig.objects.select_related("plan").get(tenant_id=tenant_id)
+        except TenantByokConfig.DoesNotExist:
+            logger.info("Tenant %s sem TenantByokConfig — permitindo MCP (default aberto).", tenant_id)
+            return
         if not config.plan.allow_external_mcp:
             raise McpNaoPermitido(
                 "O plano do tenant nao permite integracao com MCP externo."

@@ -20,7 +20,7 @@ from typing import Annotated
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import Command, interrupt
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 from agente_runtime.grafo.checkpointer import configuracao_thread, obter_checkpointer
 from agente_runtime.grafo.modelo import construir_chat_model
@@ -53,6 +53,14 @@ class RuntimeReact:
         self.roteador = roteador or RoteadorLLM()
         self.model_builder = model_builder or construir_chat_model
 
+    @staticmethod
+    def _custo(resposta):
+        """Estima o custo da chamada a partir do uso de tokens."""
+        tokens = getattr(resposta, "usage_metadata", None) or {}
+        input_t = tokens.get("input_tokens", 0)
+        output_t = tokens.get("output_tokens", 0)
+        return (input_t / 1_000_000) * 3 + (output_t / 1_000_000) * 15
+
     # -- grafo --------------------------------------------------------------
 
     def construir_grafo(self, tools):
@@ -71,9 +79,11 @@ class RuntimeReact:
                 return {"status": "FAILED", "aprovacao": {"erro": str(exc)}}
             duracao_ms = int((time.monotonic() - inicio) * 1000)
             self._registrar_uso(estado, resposta, duracao_ms)
+            custo = self._custo(resposta)
             return {
                 "messages": [resposta],
                 "current_turn": estado["current_turn"] + 1,
+                "accumulated_cost": estado["accumulated_cost"] + custo,
                 "status": "RUNNING",
             }
 
@@ -227,6 +237,13 @@ class RuntimeReact:
         estado = dict(sessao.state_data or {})
         mensagens = list(estado.pop("messages", [])) if isinstance(estado.get("messages"), list) else []
         objetos = [_para_mensagem(m) for m in mensagens if isinstance(m, dict)]
+
+        # Injeta SystemMessage apenas no primeiro turno
+        if sessao.current_turn == 0:
+            system_msg = self._montar_system_message(sessao)
+            if system_msg:
+                objetos.insert(0, SystemMessage(content=system_msg))
+
         objetos.append(HumanMessage(content=mensagem_inicial))
         departamento = sessao.employee.department if sessao.employee else sessao.agent_template.department
         estado.update(
@@ -245,6 +262,156 @@ class RuntimeReact:
             }
         )
         return estado
+
+    def _montar_system_message(self, sessao):
+        """Monta o SystemMessage completo com persona e todas as capabilities."""
+        from agente_runtime.models import Agendamento
+
+        template = sessao.agent_template
+        partes = []
+
+        # ── 1. Persona ──────────────────────────────────────────────
+        persona = ""
+        if template.spec_json and isinstance(template.spec_json, dict):
+            persona = template.spec_json.get("persona", "")
+        if not persona:
+            persona = template.persona_prompt or ""
+        if not persona and template.role:
+            persona = f"Voce e {template.name}, {template.role}."
+        if persona:
+            partes.append(persona)
+
+        # ── 2. Objetivos ───────────────────────────────────────────
+        if template.objetivos:
+            partes.append(f"## Seus objetivos\n{template.objetivos}")
+
+        # ── 3. Ferramentas (tools) ─────────────────────────────────
+        from ferramentas.toolbus import _REGISTRO
+        from ferramentas.rest_bridge import carregar_rest_tools
+
+        tools_ativas = []
+        allowlist = template.tool_allowlist or []
+
+        # Tools built-in
+        for nome, spec in _REGISTRO.items():
+            if spec.categoria == "mcp":
+                continue
+            if allowlist and nome not in allowlist:
+                continue
+            tools_ativas.append((nome, spec.descricao, spec.categoria))
+
+        # Tools REST do tenant
+        try:
+            dept = template.department
+            rest_specs = carregar_rest_tools(str(dept.tenant_id))
+            for rs in rest_specs:
+                if allowlist and rs.nome not in allowlist:
+                    continue
+                tools_ativas.append((rs.nome, rs.descricao or rs.nome, "rest"))
+        except Exception:
+            pass
+
+        if tools_ativas:
+            linhas = []
+            for nome, desc, cat in sorted(tools_ativas, key=lambda x: x[2]):
+                linhas.append(f"- **{nome}** ({cat}): {desc}")
+            partes.append(
+                "## Suas ferramentas disponiveis\n"
+                + "\n".join(linhas)
+                + "\nUse essas ferramentas quando necessario. Elas ja estao vinculadas a voce."
+            )
+
+        # ── 4. MCPs (servidores externos) ──────────────────────────
+        mcps = template.mcp_servers.filter(is_active=True) if template.mcp_servers.exists() else []
+        if mcps:
+            linhas = []
+            for mcp in mcps:
+                proto = mcp.get_transport_type_display()
+                status = mcp.get_health_status_display()
+                linhas.append(f"- **{mcp.name}** ({proto}): {status}")
+            partes.append(
+                "## Servidores MCP conectados\n"
+                + "\n".join(linhas)
+                + "\nServidores MCP fornecem ferramentas externas via protocolo MCP."
+            )
+
+        # ── 5. Plugins ─────────────────────────────────────────────
+        from plugin.models import PluginTenantConfig
+        dept = template.department
+        plugs = PluginTenantConfig.objects.filter(
+            tenant=dept.tenant, is_active=True, plugin__is_enabled=True
+        ).select_related("plugin")
+        if plugs:
+            linhas = []
+            for pc in plugs:
+                p = pc.plugin
+                comps = p.components.filter(is_active=True)
+                comp_tipos = ", ".join(c.component_type for c in comps[:5])
+                linhas.append(f"- **{p.display_name}** v{p.version}: {comp_tipos or 'sem componentes'}")
+            partes.append(
+                "## Plugins ativos\n"
+                + "\n".join(linhas)
+                + "\nPlugins estendem funcionalidades via Claude Code."
+            )
+
+        # ── 6. Skills (habilidades reutilizaveis) ──────────────────
+        from skills.models import AgentSkill
+        skill_links = AgentSkill.objects.filter(
+            agent_template=template, ativa=True
+        ).select_related("skill")
+        if skill_links:
+            linhas = []
+            for sl in skill_links:
+                s = sl.skill
+                primaria = " (primaria)" if sl.is_primary else ""
+                linhas.append(f"- **{s.nome}** [{s.categoria}]{primaria}: {s.descricao[:100]}")
+            partes.append(
+                "## Habilidades (Skills)\n"
+                + "\n".join(linhas)
+                + "\nSkills sao conjuntos de instrucoes e fluxos para tarefas especificas."
+            )
+
+        # ── 7. Agendamentos (rotinas de trabalho) ──────────────────
+        agendamentos = Agendamento.objects.filter(
+            agent_template=template, is_active=True
+        ).order_by("hora", "minuto")
+        if agendamentos.exists():
+            linhas = []
+            for ag in agendamentos:
+                dias = ", ".join(
+                    Agendamento.NOME_DIA.get(d, d)
+                    for d in ag.dias_semana.split(",") if d.strip()
+                )
+                horario = f"{ag.hora:02d}:{ag.minuto:02d}"
+                tipo = ag.get_gatilho_tipo_display()
+                desc = f": {ag.prompt[:120]}" if ag.prompt else ""
+                linhas.append(f"- [{tipo}] **{ag.nome}** ({dias} as {horario}){desc}")
+            partes.append(
+                "## Suas tarefas rotineiras\n"
+                + "\n".join(linhas)
+                + "\nVoce pode mencionar ou executar essas tarefas quando relevante."
+            )
+
+        # ── 8. Modelo LLM ─────────────────────────────────────────
+        if template.model_config:
+            mc = template.model_config
+            partes.append(
+                f"## Modelo\n"
+                f"Voce roda no modelo **{mc.model_name}** via {mc.get_provider_display()}."
+            )
+
+        # ── 9. Regras de comportamento ─────────────────────────────
+        regras = []
+        if template.gates_config and isinstance(template.gates_config, dict):
+            max_t = template.gates_config.get("max_turns")
+            if max_t:
+                regras.append(f"Limite de {max_t} turnos por sessao.")
+        if template.output_schema:
+            regras.append("Responda no formato JSON conforme o schema configurado.")
+        if regras:
+            partes.append("## Regras\n" + "\n".join(f"- {r}" for r in regras))
+
+        return "\n\n".join(partes) if partes else ""
 
     def _registrar_execucao_aprovacao(self, estado, exigidas):
         from multi_tenant.models import MachineInstance, PolicyRule, ResourceScope
@@ -334,6 +501,11 @@ class RuntimeReact:
     def _persistir(self, sessao, resultado):
         from django.utils import timezone
 
+        from agente_runtime.models import AgentSession
+
+        # Recarrega do banco para pegar accumulated_cost atualizado por _debitar
+        sessao = AgentSession.objects.get(pk=sessao.pk)
+
         if "__interrupt__" in resultado:
             sessao.status = "WAITING_FOR_APPROVAL"
             sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
@@ -348,7 +520,10 @@ class RuntimeReact:
 
         sessao.status = resultado.get("status", "COMPLETED")
         if sessao.status == "RUNNING":
-            sessao.status = "COMPLETED"
+            if sessao.current_turn < sessao.max_turns:
+                sessao.status = "RUNNING"
+            else:
+                sessao.status = "COMPLETED"
         sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
         sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
         sessao.state_data = _serializar_estado(resultado)
@@ -396,7 +571,7 @@ class RuntimeReact:
             return
         uso = getattr(resposta, "usage_metadata", None) or {}
         provider, config = self.roteador.resolver_provedor(estado["tenant_id"])
-        modelo = config.byok_model_name if config else (provider or "desconhecido")
+        modelo = RoteadorLLM._extract_model_name(config) if config else (provider or "desconhecido")
 
         # Extrair reasoning/thinking do LLM
         raciocinio = _extrair_raciocinio(resposta)
