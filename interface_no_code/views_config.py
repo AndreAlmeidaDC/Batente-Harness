@@ -9,6 +9,8 @@ from mcp_hub.models import McpServerConnector
 from ferramentas.models import RestToolConfig
 from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
 from multi_tenant.models import Department, Tenant
+from rag.models import EMBEDDING_MODEL_CHOICES, TenantRagConfig
+from rag.embeddings import invalidar_cache
 
 
 @requerir_supervisor
@@ -35,6 +37,8 @@ def configuracoes(request):
         else getattr(settings, "HARNESS_DEFAULT_MODEL", "gpt-4o-mini")
     )
 
+    rag_config = TenantRagConfig.objects.filter(tenant=tenant).first()
+
     return render(request, "interface_no_code/configuracoes.html", {
         "tenant": tenant,
         "byok": byok,
@@ -45,6 +49,8 @@ def configuracoes(request):
         "provider": provider,
         "modelo": modelo,
         "tenant_default_model": tenant_default_model,
+        "rag_config": rag_config,
+        "embedding_model_choices": EMBEDDING_MODEL_CHOICES,
     })
 
 
@@ -83,3 +89,115 @@ def configuracoes_departamento(request, dept_id=None):
         return redirect("interface_no_code:configuracoes")
 
     return render(request, "interface_no_code/config_departamento.html", {"dept": dept})
+
+
+@requerir_supervisor
+def configuracoes_rag(request):
+    """Edicao da configuracao RAG (embeddings + chunking + Neo4j) do tenant."""
+    tenant = tenant_do(request)
+    rag_config = TenantRagConfig.objects.filter(tenant=tenant).first()
+
+    if request.method == "POST":
+        modelo = request.POST.get("modelo_embeddings", "").strip()
+        embedding_api_key = request.POST.get("embedding_api_key", "").strip()
+        chunk_modo = request.POST.get("chunk_modo", "caracteres").strip()
+        chunk_tamanho = request.POST.get("chunk_tamanho", "5000")
+        chunk_overlap = request.POST.get("chunk_overlap", "10")
+        chunk_overlap_tipo = request.POST.get("chunk_overlap_tipo", "percentual").strip()
+        similaridade_minima = request.POST.get("similaridade_minima", "0.500")
+        top_k_padrao = request.POST.get("top_k_padrao", "20")
+        neo4j_habilitado = request.POST.get("neo4j_habilitado") == "1"
+        neo4j_uri = request.POST.get("neo4j_uri", "neo4j://localhost:7687").strip()
+        neo4j_username = request.POST.get("neo4j_username", "neo4j").strip()
+        neo4j_password = request.POST.get("neo4j_password", "").strip()
+
+        if not modelo:
+            messages.error(request, "Selecione um modelo de embeddings.")
+            return redirect("interface_no_code:configuracoes_rag")
+
+        if modelo.startswith("api_") and not embedding_api_key:
+            messages.warning(request, "Modelo de API selecionado. Se nao informar a chave, o modelo nao funcionara.")
+
+        if chunk_modo not in ("caracteres", "paragrafos"):
+            messages.error(request, "Modo de chunking invalido.")
+            return redirect("interface_no_code:configuracoes_rag")
+
+        if chunk_overlap_tipo not in ("quantidade", "percentual"):
+            messages.error(request, "Tipo de overlap invalido.")
+            return redirect("interface_no_code:configuracoes_rag")
+
+        try:
+            chunk_tamanho = int(chunk_tamanho)
+            chunk_overlap = int(chunk_overlap)
+            similaridade_minima = float(similaridade_minima)
+            top_k_padrao = int(top_k_padrao)
+        except ValueError:
+            messages.error(request, "Valores numericos invalidos.")
+            return redirect("interface_no_code:configuracoes_rag")
+
+        if chunk_modo == "caracteres":
+            if chunk_tamanho < 100 or chunk_tamanho > 10000:
+                messages.error(request, "Tamanho do chunk (caracteres) deve ser entre 100 e 10.000.")
+                return redirect("interface_no_code:configuracoes_rag")
+        else:
+            if chunk_tamanho < 1 or chunk_tamanho > 50:
+                messages.error(request, "Tamanho do chunk (paragrafos) deve ser entre 1 e 50.")
+                return redirect("interface_no_code:configuracoes_rag")
+
+        if chunk_overlap_tipo == "percentual":
+            if chunk_overlap < 1 or chunk_overlap > 99:
+                messages.error(request, "Overlap percentual deve ser entre 1% e 99%.")
+                return redirect("interface_no_code:configuracoes_rag")
+        else:
+            if chunk_overlap < 0 or chunk_overlap >= chunk_tamanho:
+                messages.error(request, "Overlap quantitativo deve ser menor que o tamanho do chunk.")
+                return redirect("interface_no_code:configuracoes_rag")
+
+        if not (0 <= similaridade_minima <= 1):
+            messages.error(request, "Similaridade minima deve ser entre 0.0 e 1.0.")
+            return redirect("interface_no_code:configuracoes_rag")
+
+        if top_k_padrao < 1 or top_k_padrao > 100:
+            messages.error(request, "Top K deve ser entre 1 e 100.")
+            return redirect("interface_no_code:configuracoes_rag")
+
+        if rag_config:
+            rag_config.modelo_embeddings = modelo
+            rag_config.embedding_api_key = embedding_api_key
+            rag_config.chunk_modo = chunk_modo
+            rag_config.chunk_tamanho = chunk_tamanho
+            rag_config.chunk_overlap = chunk_overlap
+            rag_config.chunk_overlap_tipo = chunk_overlap_tipo
+            rag_config.similaridade_minima = similaridade_minima
+            rag_config.top_k_padrao = top_k_padrao
+            rag_config.neo4j_habilitado = neo4j_habilitado
+            rag_config.neo4j_uri = neo4j_uri
+            rag_config.neo4j_username = neo4j_username
+            if neo4j_password:
+                rag_config.neo4j_password = neo4j_password
+            rag_config.save()
+        else:
+            rag_config = TenantRagConfig.objects.create(
+                tenant=tenant,
+                modelo_embeddings=modelo,
+                embedding_api_key=embedding_api_key,
+                chunk_modo=chunk_modo,
+                chunk_tamanho=chunk_tamanho,
+                chunk_overlap=chunk_overlap,
+                chunk_overlap_tipo=chunk_overlap_tipo,
+                similaridade_minima=similaridade_minima,
+                top_k_padrao=top_k_padrao,
+                neo4j_habilitado=neo4j_habilitado,
+                neo4j_uri=neo4j_uri,
+                neo4j_username=neo4j_username,
+                neo4j_password=neo4j_password,
+            )
+
+        messages.success(request, "Configuracao RAG atualizada com sucesso.")
+        invalidar_cache()
+        return redirect("interface_no_code:configuracoes")
+
+    return render(request, "interface_no_code/config_rag.html", {
+        "rag_config": rag_config,
+        "embedding_model_choices": EMBEDDING_MODEL_CHOICES,
+    })

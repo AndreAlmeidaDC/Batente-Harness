@@ -2,6 +2,11 @@
 
 Centraliza acesso a variáveis de ambiente do app `rag`. Nenhuma chave de
 LLM é lida aqui — isso é responsabilidade do roteador em `billing_byok`.
+
+Prioridade do modelo de embeddings (do mais alto ao mais baixo):
+  1. Variável de ambiente ``MODELO_EMBEDDINGS`` (configurada no .env ou shell)
+  2. Configuração ``MODELO_EMBEDDINGS`` no Django settings
+  3. Default: ``sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2``
 """
 
 from pathlib import Path
@@ -20,14 +25,14 @@ CHROMA_DB_PATH = Path(
 )
 
 MODELO_EMBEDDINGS = getattr(
-    settings, "MODELO_EMBEDDINGS", "intfloat/multilingual-e5-small"
+    settings, "MODELO_EMBEDDINGS", "intfloat/multilingual-e5-large"
 )
 DIMENSAO_EMBEDDINGS = getattr(settings, "DIMENSAO_EMBEDDINGS", 384)
 
 COLECAO_VETORIAL = getattr(settings, "COLECAO_VETORIAL", "rag_documentos")
 
-CHUNK_TAMANHO = getattr(settings, "RAG_CHUNK_TAMANHO", 800)
-CHUNK_OVERLAP = getattr(settings, "RAG_CHUNK_OVERLAP", 80)
+CHUNK_TAMANHO = getattr(settings, "RAG_CHUNK_TAMANHO", 5000)
+CHUNK_OVERLAP = getattr(settings, "RAG_CHUNK_OVERLAP", 10)
 
 AMOSTRA_PROTOTIPO = getattr(settings, "RAG_AMOSTRA_PROTOTIPO", 15)
 AMOSTRA_DIVERSIDADE = getattr(settings, "RAG_AMOSTRA_DIVERSIDADE", 15)

@@ -65,12 +65,31 @@ def _filtro_escopos(*, tenant_id: str, camadas: list[dict]) -> dict:
     return {"$or": condicoes}
 
 
-def _metadados_escopo(*, tenant_id: str, department_id: str | None, escopo: str, agent_template_id: str | None, source: str) -> dict:
-    """Monta os metadados de um chunk com o escopo aplicável."""
+def _metadados_escopo(
+    *,
+    tenant_id: str,
+    department_id: str | None,
+    escopo: str,
+    agent_template_id: str | None,
+    source: str,
+    document_name: str = "",
+    titulo: str = "",
+    autor: str = "",
+    fonte: str = "",
+    idioma: str = "",
+    tags: str = "",
+) -> dict:
+    """Monta os metadados de um chunk com o escopo e dados do documento."""
     metadados = {
         "tenant_id": tenant_id,
         "escopo": escopo,
         "source": source,
+        "document_name": document_name,
+        "titulo": titulo,
+        "autor": autor,
+        "fonte": fonte,
+        "idioma": idioma,
+        "tags": tags,
     }
     if escopo in ("departamento", "agente") and department_id:
         metadados["department_id"] = department_id
@@ -138,6 +157,12 @@ def inserir_chunks(
                 escopo=escopo,
                 agent_template_id=agent_template_id,
                 source=chunk.get("source_reference", ""),
+                document_name=chunk.get("document_name", ""),
+                titulo=chunk.get("titulo", ""),
+                autor=chunk.get("autor", ""),
+                fonte=chunk.get("fonte", ""),
+                idioma=chunk.get("idioma", ""),
+                tags=chunk.get("tags", ""),
             )
         )
 

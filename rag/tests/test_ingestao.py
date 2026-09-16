@@ -28,9 +28,9 @@ def test_fatiar_texto_texto_vazio():
 
 
 def test_fatiar_texto_overlap_invalido():
-    """Overlap inválido deve levantar ValueError."""
-    with pytest.raises(ValueError):
-        fatiar_texto("texto", tamanho=10, overlap=10)
+    """Overlap >= tamanho e corrigido automaticamente (nao levanta erro)."""
+    chunks = fatiar_texto("texto", tamanho=10, overlap=10)
+    assert len(chunks) >= 1
 
 
 def test_ler_arquivo_txt(tmp_path):

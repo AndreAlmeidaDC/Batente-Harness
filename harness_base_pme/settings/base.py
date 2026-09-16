@@ -184,7 +184,7 @@ NEO4J_PASSWORD = env("NEO4J_PASSWORD", default="")
 NEO4J_TIMEOUT = env("NEO4J_TIMEOUT", default=10)
 CHROMA_DB_PATH = env("CHROMA_DB_PATH", default=str(BASE_DIR / "data" / "chroma_db"))
 MODELO_EMBEDDINGS = env(
-    "MODELO_EMBEDDINGS", default="paraphrase-multilingual-MiniLM-L12-v2"
+    "MODELO_EMBEDDINGS", default="intfloat/multilingual-e5-large"
 )
 COLECAO_VETORIAL = env("COLECAO_VETORIAL", default="rag_documentos")
 

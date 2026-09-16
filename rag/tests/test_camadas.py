@@ -34,7 +34,7 @@ def ambiente_vetorial(monkeypatch):
         digest = hashlib.sha256(texto.encode("utf-8")).digest()
         return [float(b) / 255.0 for b in digest[:8]]
 
-    def fake_embeddings(textos, consulta=False, batch_size=32):
+    def fake_embeddings(textos, consulta=False, batch_size=32, **kwargs):
         return [fake_embedding(t, consulta=consulta) for t in textos]
 
     import rag.embeddings as mod_embeddings
@@ -173,12 +173,12 @@ def test_recuperar_chunks_agente_respeita_camadas(ambiente_vetorial):
     ag.rag_camadas = ["agente"]
     ag.save()
 
-    resultado = recuperar_chunks_agente(ag, consulta="conhecimento", top_k=10)
+    resultado = recuperar_chunks_agente(ag, consulta="conhecimento", top_k=10, threshold=0.0)
     ids = {r["chroma_id"] for r in resultado}
     assert ids == {"age-2"}
 
     resultado_todas = recuperar_chunks_agente(
-        ag, consulta="missão e conhecimento", top_k=10, camadas=["agente", "empresa"]
+        ag, consulta="missao e conhecimento", top_k=10, camadas=["agente", "empresa"], threshold=0.0,
     )
     assert {r["chroma_id"] for r in resultado_todas} == {"emp-2", "age-2"}
 

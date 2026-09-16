@@ -12,6 +12,151 @@ from django.db import models
 from multi_tenant.models import Department
 
 
+def _obter_modelos_embedding() -> list[tuple[str, str]]:
+    """Gera a lista de modelos: 1 local (mais preciso) + APIs de mercado."""
+    local = [("intfloat/multilingual-e5-large", "E5 Multilingual Large (1024d, default)")]
+    apis = [
+        ("api_openai", "OpenAI (text-embedding-3-large)"),
+        ("api_google", "Google Vertex AI (text-embedding-004)"),
+        ("api_huggingface", "HuggingFace Inference API"),
+        ("api_anthropic", "Anthropic (Voyage 3)"),
+        ("api_cohere", "Cohere (embed-v4)"),
+    ]
+    return local + apis
+
+
+EMBEDDING_MODEL_CHOICES = _obter_modelos_embedding()
+
+EMBEDDING_PROVIDER_MAP = {
+    "api_openai": "openai",
+    "api_google": "google",
+    "api_huggingface": "huggingface",
+    "api_anthropic": "anthropic",
+    "api_cohere": "cohere",
+}
+
+CHUNK_MODO_CHOICES = [
+    ("caracteres", "Por caracteres (tamanho fixo)"),
+    ("paragrafos", "Por paragrafos (respeita quebras de linha)"),
+]
+
+OVERLAP_TIPO_CHOICES = [
+    ("quantidade", "Quantidade fixa (caracteres ou paragrafos)"),
+    ("percentual", "Percentual do tamanho do chunk"),
+]
+
+
+class TenantRagConfig(models.Model):
+    """Configuracao de RAG (embeddings + chunking + Neo4j) por tenant.
+
+    Quando existe, tem prioridade sobre as configuracoes globais do Django
+    settings. Quando nao existe, o sistema usa o default global.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.OneToOneField(
+        "multi_tenant.Tenant",
+        on_delete=models.CASCADE,
+        related_name="rag_config",
+        verbose_name="Tenant",
+    )
+
+    # -- Embeddings --
+    modelo_embeddings = models.CharField(
+        "Modelo de embeddings",
+        max_length=200,
+        choices=EMBEDDING_MODEL_CHOICES,
+        default="intfloat/multilingual-e5-large",
+        help_text="Modelo vetorial para indexacao e busca semantica.",
+    )
+
+    # -- Chave de API para modelos de mercado --
+    embedding_api_key = models.CharField(
+        "Chave de API (embeddings)",
+        max_length=500,
+        blank=True,
+        default="",
+        help_text="Chave de API necessaria quando o modelo e de provedor externo (OpenAI, Google, etc).",
+    )
+
+    # -- Chunking --
+    chunk_modo = models.CharField(
+        "Modo de chunking",
+        max_length=20,
+        choices=CHUNK_MODO_CHOICES,
+        default="caracteres",
+        help_text="Por caracteres (tamanho fixo) ou por paragrafos.",
+    )
+    chunk_tamanho = models.PositiveIntegerField(
+        "Tamanho do chunk",
+        default=5000,
+        help_text="Numero de caracteres (max 10000) ou paragrafos (max 50) por trecho.",
+    )
+    chunk_overlap_tipo = models.CharField(
+        "Tipo de overlap",
+        max_length=20,
+        choices=OVERLAP_TIPO_CHOICES,
+        default="percentual",
+        help_text="Quantidade fixa ou percentual do tamanho do chunk.",
+    )
+    chunk_overlap = models.PositiveIntegerField(
+        "Overlap",
+        default=10,
+        help_text="Se tipo=quantidade: caracteres ou paragrafos. Se tipo=percentual: valor de 1 a 99.",
+    )
+
+    # -- Similaridade --
+    similaridade_minima = models.DecimalField(
+        "Similaridade minima",
+        max_digits=4,
+        decimal_places=3,
+        default=0.500,
+        help_text="Score minimo de similaridade (0.0 a 1.0) para incluir um chunk nos resultados.",
+    )
+    top_k_padrao = models.PositiveIntegerField(
+        "Top K padrao",
+        default=20,
+        help_text="Numero maximo de chunks recuperados por consulta.",
+    )
+
+    # -- Neo4j --
+    neo4j_habilitado = models.BooleanField(
+        "Neo4j habilitado",
+        default=False,
+        help_text="Ativa indexacao no grafo de conhecimento Neo4j.",
+    )
+    neo4j_uri = models.CharField(
+        "URI do Neo4j",
+        max_length=255,
+        default="neo4j://localhost:7687",
+        blank=True,
+        help_text="URI de conexao com o Neo4j (ex: neo4j://localhost:7687).",
+    )
+    neo4j_username = models.CharField(
+        "Usuario Neo4j",
+        max_length=100,
+        default="neo4j",
+        blank=True,
+    )
+    neo4j_password = models.CharField(
+        "Senha Neo4j",
+        max_length=255,
+        default="",
+        blank=True,
+        help_text="Senha do Neo4j. Armazenada apenas para uso interno.",
+    )
+
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+
+    class Meta:
+        verbose_name = "Configuracao RAG"
+        verbose_name_plural = "Configuracoes RAG"
+
+    def __str__(self):
+        return f"RAG {self.tenant.name}: {self.modelo_embeddings}"
+
+
 class RagDocumento(models.Model):
     """Arquivo-fonte submetido para indexação híbrida."""
 
@@ -54,6 +199,17 @@ class RagDocumento(models.Model):
         verbose_name="Agente",
     )
     document_name = models.CharField("Nome do documento", max_length=255)
+    titulo = models.CharField("Titulo", max_length=500, blank=True, default="")
+    autor = models.CharField("Autor", max_length=255, blank=True, default="")
+    fonte = models.CharField("Fonte", max_length=255, blank=True, default="",
+        help_text="Ex: URL, caminho original, sistema de origem.")
+    idioma = models.CharField("Idioma", max_length=10, blank=True, default="",
+        help_text="Codigo ISO 639-1 (ex: pt, en, es).")
+    total_paginas = models.PositiveIntegerField("Total de paginas", null=True, blank=True)
+    data_criacao_doc = models.CharField("Data de criacao do documento", max_length=30, blank=True,
+        default="", help_text="Data original do documento (ex: 2024-01-15).")
+    tags = models.CharField("Tags", max_length=500, blank=True, default="",
+        help_text="Tags separadas por virgula para classificacao.")
     status = models.CharField("Status", max_length=20, choices=STATUS, default="PENDING")
     mime_type = models.CharField("Tipo MIME", max_length=50, blank=True)
     chunk_total = models.PositiveIntegerField("Total de chunks", default=0)
@@ -107,10 +263,12 @@ class RagChunk(models.Model):
         related_name="rag_chunks",
         verbose_name="Agente",
     )
-    chunk_index = models.PositiveIntegerField("Índice do chunk")
-    content = models.TextField("Conteúdo")
+    chunk_index = models.PositiveIntegerField("Indice do chunk")
+    content = models.TextField("Conteudo")
     chroma_id = models.CharField("ID no ChromaDB", max_length=64, unique=True)
-    source_reference = models.CharField("Referência de origem", max_length=255, blank=True)
+    source_reference = models.CharField("Referencia de origem", max_length=255, blank=True)
+    pagina = models.PositiveIntegerField("Pagina", null=True, blank=True,
+        help_text="Numero da pagina de origem (se aplicavel).")
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     objects = models.Manager()

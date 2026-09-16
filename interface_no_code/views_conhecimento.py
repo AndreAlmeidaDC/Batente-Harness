@@ -93,11 +93,15 @@ def enviar_documento(request):
             else:
                 messages.error(
                     request,
-                    f"'{doc.document_name}' falhou na indexação: {doc.erro or 'erro desconhecido'}.",
+                    f"Falha ao indexar '{doc.document_name}': {doc.erro or 'erro desconhecido'}.",
                 )
         except Exception as exc:  # noqa: BLE001
             logger.exception("Falha ao enviar documento %s", arquivo.name)
-            messages.error(request, f"Não foi possível processar o arquivo: {exc}")
+            detalhe = str(exc)
+            messages.error(
+                request,
+                f"Nao foi possivel processar o arquivo: {detalhe}",
+            )
         finally:
             Path(caminho).unlink(missing_ok=True)
         return redirect("interface_no_code:conhecimento")

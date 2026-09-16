@@ -1,44 +1,55 @@
-"""Divisão de texto em chunks com tamanho e overlap configuráveis."""
+"""Divisao de texto em chunks com tamanho e overlap configuraveis.
+
+Suporta dois modos de chunking:
+  - ``caracteres``: divisao por tamanho fixo de caracteres.
+  - ``paragrafos``: divisao respeitando quebras de linha dupla.
+
+Suporta dois tipos de overlap:
+  - ``quantidade``: valor absoluto (caracteres ou paragrafos).
+  - ``percentual``: percentual do tamanho do chunk (1-99%).
+"""
 
 from dataclasses import dataclass
 
 
 @dataclass
 class Chunk:
-    """Um trecho de texto com sua referência de origem."""
+    """Um trecho de texto com sua referencia de origem."""
 
     texto: str
     indice: int
     origem: str = ""
 
 
-def fatiar_texto(
-    texto: str,
-    *,
-    tamanho: int = 800,
-    overlap: int = 80,
-    origem: str = "",
-) -> list[Chunk]:
-    """Divide o texto em chunks com sobreposição.
+def _calcular_overlap_absoluto(tamanho: int, overlap: int, overlap_tipo: str) -> int:
+    """Converte o overlap para quantidade absoluta.
 
     Args:
-        texto: conteúdo bruto.
-        tamanho: tamanho máximo por chunk (em caracteres).
-        overlap: sobreposição entre chunks adjacentes.
-        origem: referência de origem (página/seção) herdada pelos chunks.
+        tamanho: tamanho do chunk.
+        overlap: valor do overlap.
+        overlap_tipo: 'quantidade' ou 'percentual'.
 
     Returns:
-        Lista de `Chunk`.
+        Overlap em quantidade absoluta (caracteres ou paragrafos).
     """
-    if tamanho <= 0 or overlap < 0 or overlap >= tamanho:
-        raise ValueError("tamanho deve ser > 0 e overlap deve estar em [0, tamanho)")
+    if overlap_tipo == "percentual":
+        percentual = max(1, min(99, overlap))
+        return max(1, int(tamanho * percentual / 100))
+    return overlap
 
-    texto = texto.strip()
-    if not texto:
-        return []
 
+def _fatiar_por_caracteres(
+    texto: str,
+    *,
+    tamanho: int,
+    overlap: int,
+    origem: str = "",
+) -> list[Chunk]:
+    """Divide o texto por tamanho fixo de caracteres com sobreposicao."""
     chunks: list[Chunk] = []
     passo = tamanho - overlap
+    if passo <= 0:
+        passo = 1
     inicio = 0
     indice = 0
     while inicio < len(texto):
@@ -49,3 +60,70 @@ def fatiar_texto(
             indice += 1
         inicio += passo
     return chunks
+
+
+def _fatiar_por_paragrafos(
+    texto: str,
+    *,
+    tamanho: int,
+    overlap: int,
+    origem: str = "",
+) -> list[Chunk]:
+    """Divide o texto por paragrafos, agrupando ate `tamanho` paragrafos."""
+    paragrafos = [p.strip() for p in texto.split("\n\n") if p.strip()]
+    if not paragrafos:
+        return []
+
+    passo = tamanho - overlap
+    if passo <= 0:
+        passo = 1
+
+    chunks: list[Chunk] = []
+    inicio = 0
+    indice = 0
+    while inicio < len(paragrafos):
+        fim = min(inicio + tamanho, len(paragrafos))
+        trecho = "\n\n".join(paragrafos[inicio:fim])
+        if trecho:
+            chunks.append(Chunk(texto=trecho, indice=indice, origem=origem))
+            indice += 1
+        inicio += passo
+    return chunks
+
+
+def fatiar_texto(
+    texto: str,
+    *,
+    tamanho: int = 5000,
+    overlap: int = 10,
+    overlap_tipo: str = "percentual",
+    modo: str = "caracteres",
+    origem: str = "",
+) -> list[Chunk]:
+    """Divide o texto em chunks com sobreposicao.
+
+    Args:
+        texto: conteudo bruto.
+        tamanho: tamanho maximo por chunk (caracteres ou paragrafos).
+        overlap: sobreposicao (quantidade ou percentual).
+        overlap_tipo: ``'quantidade'`` ou ``'percentual'``.
+        modo: ``'caracteres'`` ou ``'paragrafos'``.
+        origem: referencia de origem (pagina/secao) herdada pelos chunks.
+
+    Returns:
+        Lista de ``Chunk``.
+    """
+    if tamanho <= 0:
+        raise ValueError("tamanho deve ser > 0")
+
+    overlap_abs = _calcular_overlap_absoluto(tamanho, overlap, overlap_tipo)
+    if overlap_abs >= tamanho:
+        overlap_abs = max(1, tamanho - 1)
+
+    texto = texto.strip()
+    if not texto:
+        return []
+
+    if modo == "paragrafos":
+        return _fatiar_por_paragrafos(texto, tamanho=tamanho, overlap=overlap_abs, origem=origem)
+    return _fatiar_por_caracteres(texto, tamanho=tamanho, overlap=overlap_abs, origem=origem)

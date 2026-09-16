@@ -107,6 +107,40 @@
         </div>
     </div>
 
+    <!-- RAG / Embeddings -->
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">smart_toy</span> RAG e embeddings
+            </h3>
+            <a href="{% url 'interface_no_code:configuracoes_rag' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Configurar</a>
+        </div>
+        <p class="text-xs text-on-surface-variant mb-4">
+            Modelo vetorial para indexacao e busca semantica da base de conhecimento.
+        </p>
+
+        {% if rag_config %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-border-muted">
+            <div>
+                <span class="text-xs text-on-surface-variant block uppercase font-semibold mb-1">Modelo:</span>
+                <code class="text-xs bg-surface-container-high px-2 py-1 rounded font-mono">{{ rag_config.modelo_embeddings }}</code>
+            </div>
+            <div>
+                <span class="text-xs text-on-surface-variant block uppercase font-semibold mb-1">Chunk:</span>
+                <code class="text-xs bg-surface-container-high px-2 py-1 rounded font-mono">{{ rag_config.chunk_tamanho }} chars</code>
+            </div>
+            <div>
+                <span class="text-xs text-on-surface-variant block uppercase font-semibold mb-1">Overlap:</span>
+                <code class="text-xs bg-surface-container-high px-2 py-1 rounded font-mono">{{ rag_config.chunk_overlap }} chars</code>
+            </div>
+        </div>
+        {% else %}
+        <p class="text-sm text-on-surface-variant pt-2 border-t border-border-muted">
+            Sem configuracao personalizada. Usando modelo global: <code class="text-xs bg-surface-container-high px-1 rounded">sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</code>
+        </p>
+        {% endif %}
+    </div>
+
     <!-- Tools REST -->
     <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
         <div class="flex justify-between items-center mb-4">

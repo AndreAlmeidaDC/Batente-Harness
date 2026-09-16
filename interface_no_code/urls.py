@@ -70,6 +70,7 @@ urlpatterns = [
     path("tools-rest/<uuid:tool_id>/excluir/", views_tools.tool_rest_excluir, name="tool_rest_excluir"),
     # Configuracoes
     path("config/", views_config.configuracoes, name="configuracoes"),
+    path("config/rag/", views_config.configuracoes_rag, name="configuracoes_rag"),
     path("config/departamento/novo/", views_config.configuracoes_departamento, name="configuracoes_departamento_novo"),
     path("config/departamento/<uuid:dept_id>/editar/", views_config.configuracoes_departamento, name="configuracoes_departamento"),
     # Base de conhecimento

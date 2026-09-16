@@ -30,5 +30,7 @@ def ler_arquivo(caminho: str) -> str:
         resultado = md.convert(str(arquivo))
         return resultado.text_content or ""
     except Exception as exc:  # noqa: BLE001 - fallback para texto puro
-        logger.warning("MarkItDown falhou (%s), usando leitura bruta: %s", exc, caminho)
+        logger.warning(
+            "Falha na conversao do arquivo (%s), usando leitura bruta: %s", exc, caminho
+        )
         return arquivo.read_text(encoding="utf-8", errors="replace")
