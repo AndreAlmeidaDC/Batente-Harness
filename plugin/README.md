@@ -1,26 +1,38 @@
 # App Plugin - Harness Base PME
 
-Sistema de plugins para o Harness Base PME, compatível com plugins do Claude Code.
+Sistema de plugins para o Harness Base PME. Compatível com plugins do Claude Code e formato nativo.
 
 ## Visão Geral
 
-O app `plugin` permite instalar, ativar e gerenciar plugins de ecossistemas externos (Claude Code, DeepSeek) no Harness Base PME. A primeira entrega foca em plugins simples do Claude Code (manifest.json + skills).
+O app `plugin` permite instalar, ativar e gerenciar plugins que estendem as capacidades dos agentes. Plugins podem fornecer **tools**, **skills**, **hooks** e **servidores MCP**.
 
 ## Estrutura
 
 ```
 plugin/
-├── models.py              # Plugin, PluginComponent, PluginTenantConfig, PluginAuditLog
-├── views.py               # Views CRUD e API
-├── urls.py                # URLs
-├── admin.py               # Admin Django
+├── models.py                  # Plugin, PluginComponent, PluginTenantConfig, PluginAuditLog
+├── views.py                   # Views CRUD e API
+├── urls.py                    # URLs
+├── admin.py                   # Admin Django
 ├── services/
-│   ├── claude_adapter.py  # Adapter para plugins Claude Code
-│   └── plugin_registry.py # Registry central de plugins
+│   ├── claude_adapter.py      # Adapter para plugins Claude Code
+│   ├── plugin_registry.py     # Registry central (install/activate/deactivate)
+│   └── plugin_loader.py       # Carrega tools em runtime
 ├── templates/
 │   └── plugin/
 │       ├── plugin_list.html
 │       └── plugin_detail.html
+├── migrations/
+│   ├── 0001_initial.py
+│   └── 0002_tool_config_component.py
+├── nativos/                   # Plugins embarcados com o sistema
+│   └── data_scientist/        # Motor analítico (DuckDB, LGPD, sandbox)
+│       ├── manifest.json
+│       ├── SKILL.md
+│       ├── tools/             # ingestir, perfilar, limpar, anonimizar...
+│       ├── tratamento/        # patterns, profiler, cleaner, anonymizer...
+│       └── tests/             # 115 testes
+├── instalados/                # Plugins instalados por usuários (futuro)
 └── tests/
     ├── test_models.py
     └── test_adapter.py
@@ -31,20 +43,31 @@ plugin/
 ### Plugin
 Modelo principal que representa um plugin instalado.
 
-Campos principais:
-- `name`: Nome único do plugin
-- `version`: Versão semântica
-- `status`: INSTALLED, ACTIVE, INACTIVE, ERROR
-- `manifest_json`: Manifest.json original do Claude Code
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `name` | CharField | Nome único do plugin |
+| `version` | CharField | Versão semântica (ex: 1.0.0) |
+| `status` | CharField | INSTALLED / ACTIVE / INACTIVE / ERROR |
+| `is_enabled` | BooleanField | Habilitado globalmente |
+| `manifest_json` | JSONField | Manifest.json original |
 
 ### PluginComponent
-Componentes que compõem um plugin (skills, hooks, mcp_servers).
+Componentes que compõem um plugin.
+
+| Tipo | Descrição | Config |
+|------|-----------|--------|
+| `skill` | Skill (SKILL.md) | `skill_path` |
+| `tool` | Tool Python | `tool_config` (module, function, schema) |
+| `hook` | Hook de evento | `hook_event` |
+| `mcp_server` | Servidor MCP | `mcp_config` |
+| `agent` | Agente | `config` |
+| `command` | Comando | `config` |
 
 ### PluginTenantConfig
-Configuração de um plugin por tenant (ativação, config custom).
+Ativação de um plugin por tenant/departamento.
 
 ### PluginAuditLog
-Log de auditoria para ações de plugins.
+Log de auditoria para ações de plugins (LGPD/PL 2338).
 
 ## Uso
 
@@ -69,18 +92,44 @@ success, message = plugin_registry.activate_plugin(
 )
 ```
 
-### Obter Skills de Plugins Ativos
+### Desativar um Plugin
 
 ```python
-skills = plugin_registry.get_plugin_skills(
+success, message = plugin_registry.deactivate_plugin(
+    "plugin-name",
+    tenant_id=1
+)
+```
+
+### Listar Plugins Ativos
+
+```python
+plugins = plugin_registry.get_active_plugins(tenant_id=1)
+```
+
+### Obter Tools de Plugins Ativos
+
+```python
+from plugin.services.plugin_loader import plugin_tool_loader
+
+tools = plugin_tool_loader.get_plugin_tools(
     tenant_id=1,
     department_id=None
 )
 ```
 
-## Formato do Plugin Claude Code
+### Obter SKILL.md de Plugins Ativos
 
-O plugin deve seguir o formato padrão do Claude Code:
+```python
+skills = plugin_tool_loader.get_plugin_skills_content(
+    tenant_id=1,
+    department_id=None
+)
+```
+
+## Formato do Plugin
+
+### Formato Claude Code (compatível)
 
 ```
 my-plugin/
@@ -88,46 +137,100 @@ my-plugin/
 ├── skills/
 │   └── my-skill/
 │       └── SKILL.md
+├── tools/
+│   └── my_tool.py
 ├── hooks/
 │   └── hooks.json
 └── .mcp.json
+```
+
+### Formato Nativo (recomendado)
+
+```
+meu-plugin/
+├── manifest.json
+├── SKILL.md
+├── tools/
+│   ├── tool_a.py
+│   └── tool_b.py
+├── tratamento/  (ou outros módulos)
+└── tests/
 ```
 
 ### manifest.json
 
 ```json
 {
-  "name": "my-plugin",
-  "displayName": "My Plugin",
+  "name": "meu-plugin",
   "version": "1.0.0",
-  "description": "Description of my plugin",
-  "author": {
-    "name": "Author Name"
-  },
-  "license": "MIT"
+  "description": "Descrição do plugin",
+  "author": "nome-do-autor",
+  "license": "MIT",
+  "harness_min_version": "0.1.0",
+  "components": {
+    "skills": ["nome-da-skill"],
+    "tools": ["tool_a", "tool_b"]
+  }
 }
 ```
 
+### tool_config (PluginComponent)
+
+Para tools Python, o `tool_config` deve conter:
+
+```json
+{
+  "module": "plugin.nativos.meu_plugin.tools.tool_a",
+  "function": "tool_a",
+  "nome": "plugin_meu_plugin_tool_a",
+  "descricao": "Descrição da tool",
+  "schema": {
+    "param1": {"type": "str", "description": "Parâmetro 1"},
+    "param2": {"type": "int", "description": "Parâmetro 2", "default": 10}
+  }
+}
+```
+
+## Integração com o Runtime
+
+### montar_tools()
+
+A função `montar_tools()` em `agente_runtime/ferramentas.py` carrega automaticamente:
+
+1. **ToolBus** — ferramentas built-in do sistema
+2. **REST tools** — ferramentas configuradas no tenant
+3. **Plugin tools** — tools dos plugins ativos
+4. **MCP tools** — servidores MCP vinculados ao agente
+
+### compilar_skills()
+
+A função `compilar_skills()` em `skills/business.py` inclui automaticamente:
+
+1. Skills da hierarquia (empresa → departamento → agente)
+2. **Skills de plugins ativos** (escopo "plugin")
+
 ## URLs
 
-- `/plugins/` - Lista de plugins
-- `/plugins/<uuid>/` - Detalhes do plugin
-- `/plugins/install/` - Instalar plugin
-- `/plugins/<uuid>/activate/` - Ativar plugin
-- `/plugins/<uuid>/deactivate/` - Desativar plugin
-- `/plugins/<uuid>/uninstall/` - Desinstalar plugin
-- `/plugins/audit/` - Logs de auditoria
-- `/plugins/api/skills/` - API de skills ativas
+| URL | Descrição |
+|-----|-----------|
+| `/plugins/` | Lista de plugins |
+| `/plugins/<uuid>/` | Detalhes do plugin |
+| `/plugins/install/` | Instalar plugin |
+| `/plugins/<uuid>/activate/` | Ativar plugin |
+| `/plugins/<uuid>/deactivate/` | Desativar plugin |
+| `/plugins/<uuid>/uninstall/` | Desinstalar plugin |
+| `/plugins/audit/` | Logs de auditoria |
+| `/plugins/api/skills/` | API de skills ativas |
 
 ## Testes
 
 ```bash
-# Rodar todos os testes
+# Testes do app plugin (requer Django)
 python -m pytest plugin/tests/ -v
 
-# Rodar testes específicos
-python -m pytest plugin/tests/test_models.py -v
-python -m pytest plugin/tests/test_adapter.py -v
+# Testes do plugin data-scientist (isolado, sem Django)
+cd plugin/nativos/data_scientist
+python -m pytest tests/ -v
 ```
 
 ## Conformidade
@@ -135,11 +238,42 @@ python -m pytest plugin/tests/test_adapter.py -v
 - **LGPD/PL 2338**: Todas as ações de plugins são registradas em `PluginAuditLog`
 - **Multi-tenancy**: Plugins são ativados por tenant com herança departamento/agente
 - **Isolamento**: Plugins de terceiros não acessam dados de outros tenants
+- **Auto-approval**: Plugins podem ter tools que exigem aprovação humana
+
+## Adicionar um Plugin Nativo
+
+```bash
+# 1. Criar diretório
+mkdir -p plugin/nativos/meu_plugin/tools
+
+# 2. Criar manifest.json
+cat > plugin/nativos/meu_plugin/manifest.json << 'EOF'
+{
+  "name": "meu-plugin",
+  "version": "1.0.0",
+  "description": "Meu plugin",
+  "components": {
+    "tools": ["minha_tool"]
+  }
+}
+EOF
+
+# 3. Criar tool
+cat > plugin/nativos/meu_plugin/tools/minha_tool.py << 'EOF'
+def minha_tool(param1: str) -> dict:
+    """Minha tool personalizada."""
+    return {"sucesso": True, "resultado": param1}
+EOF
+
+# 4. Criar __init__.py
+touch plugin/nativos/meu_plugin/__init__.py
+touch plugin/nativos/meu_plugin/tools/__init__.py
+```
 
 ## Próximos Passos
 
-- [ ] DeepSeek/Cordis adapter
 - [ ] Marketplace de plugins
-- [ ] Hot-reload
-- [ ] Plugin scopes (user/project/local)
-- [ ] Integração com harness_permissions
+- [ ] Hot-reload de plugins
+- [ ] Hooks dispatcher (PostToolUse, PreToolCall)
+- [ ] Integração plugin MCP → bridge_mcp.py
+- [ ] Sandboxes isolados (Firecracker/Docker)

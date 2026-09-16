@@ -31,6 +31,9 @@ data/sandbox/
 .reversa/config.user.toml
 _reversa_sdd/
 
+# Vault (segredos)
+.vault/
+
 # Junk package artifacts / stray files
 =*
 

@@ -1,8 +1,43 @@
 # Docker Compose do Harness Base PME
-# Ambiente completo para desenvolvimento: PostgreSQL com pgvector, Redis, Neo4j Community e Phoenix.
+# Ambiente completo: aplicação, PostgreSQL, Redis, Neo4j e Phoenix.
 version: "3.9"
 
 services:
+  # ── Aplicação ──────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: harness_app
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      - DATABASE_URL=postgresql://harness:harness@postgres:5432/harness_base_pme
+      - REDIS_URL=redis://redis:6379/0
+      - NEO4J_URI=bolt://neo4j:7687
+      - TZ=America/Sao_Paulo
+    volumes:
+      - ./data:/app/data
+      - static_files:/app/staticfiles
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+
+  # ── PostgreSQL + pgvector ───────────────────────────────────────
   postgres:
     image: pgvector/pgvector:pg16
     container_name: harness_postgres
@@ -24,6 +59,7 @@ services:
       retries: 12
       start_period: 15s
 
+  # ── Redis ──────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
     container_name: harness_redis
@@ -39,6 +75,7 @@ services:
       timeout: 5s
       retries: 12
 
+  # ── Neo4j ──────────────────────────────────────────────────────
   neo4j:
     image: neo4j:5.26.9-community
     container_name: harness_neo4j
@@ -67,6 +104,7 @@ services:
       redis:
         condition: service_healthy
 
+  # ── Phoenix (Observabilidade) ──────────────────────────────────
   phoenix:
     image: arizephoenix/phoenix:latest
     container_name: harness_phoenix
@@ -92,9 +130,42 @@ services:
       redis:
         condition: service_healthy
 
+  # ── Celery Worker ──────────────────────────────────────────────
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: harness_celery
+    restart: unless-stopped
+    command: celery -A harness_base_pme worker -l info -c 2
+    env_file:
+      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      - DATABASE_URL=postgresql://harness:harness@postgres:5432/harness_base_pme
+      - REDIS_URL=redis://redis:6379/0
+      - NEO4J_URI=bolt://neo4j:7687
+      - TZ=America/Sao_Paulo
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A harness_base_pme inspect ping --timeout 10"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
   neo4j_data:
   neo4j_logs:
   phoenix_data:
+  static_files:

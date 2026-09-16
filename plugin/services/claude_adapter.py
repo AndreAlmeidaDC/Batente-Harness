@@ -246,6 +246,83 @@ class ClaudeCodeAdapter:
 
         return mcp_servers
 
+    def extract_tools(self) -> list[dict[str, Any]]:
+        """Extrai tools declaradas no manifest.json.
+
+        Procura pela seção "components.tools" no manifest e
+        resolve os módulos/functions referenciados.
+
+        Returns:
+            Lista de dicts com informações das tools
+        """
+        if not self.manifest:
+            return []
+
+        tools = []
+
+        # Tools declaradas no manifest
+        components = self.manifest.get("components", {})
+        tool_names = components.get("tools", [])
+
+        for tool_name in tool_names:
+            tool_info = self._resolve_tool(tool_name)
+            if tool_info:
+                tools.append(tool_info)
+
+        return tools
+
+    def _resolve_tool(self, tool_name: str) -> dict | None:
+        """Resolve uma tool declarada no manifest.
+
+        Procura por:
+        1. tools/<tool_name>.py com decorator @registrar_tool
+        2. tools/<tool_name>/__init__.py
+        3. tool_config no manifest
+        """
+        # Tenta encontrar o módulo da tool
+        tool_module = self.plugin_dir / "tools" / f"{tool_name}.py"
+        tool_package = self.plugin_dir / "tools" / tool_name / "__init__.py"
+
+        if tool_module.exists():
+            return {
+                "name": tool_name,
+                "module": self._to_module_path(tool_module),
+                "function": tool_name,
+                "description": f"Tool {tool_name} do plugin {self.manifest.get('name', '')}",
+                "file": str(tool_module.relative_to(self.plugin_dir)),
+            }
+        elif tool_package.exists():
+            return {
+                "name": tool_name,
+                "module": self._to_module_path(tool_package),
+                "function": tool_name,
+                "description": f"Tool {tool_name} do plugin {self.manifest.get('name', '')}",
+                "file": str(tool_package.relative_to(self.plugin_dir)),
+            }
+
+        # Se não encontrou o arquivo, verifica se tem config explícita
+        tool_configs = self.manifest.get("tool_configs", {})
+        if tool_name in tool_configs:
+            return {
+                "name": tool_name,
+                **tool_configs[tool_name],
+            }
+
+        logger.warning("Tool '%s' declarada mas módulo não encontrado", tool_name)
+        return None
+
+    def _to_module_path(self, file_path: Path) -> str:
+        """Converte caminho de arquivo para caminho de módulo Python."""
+        rel = file_path.relative_to(self.plugin_dir.parent)
+        parts = list(rel.parts)
+        # Remove .py do último item
+        if parts[-1].endswith(".py"):
+            parts[-1] = parts[-1][:-3]
+        # Remove __init__ do último item
+        if parts[-1] == "__init__":
+            parts = parts[:-1]
+        return ".".join(parts)
+
     def get_plugin_info(self) -> dict[str, Any]:
         """
         Retorna informações completas do plugin para criar o model Plugin.
@@ -290,6 +367,8 @@ class ClaudeCodeAdapter:
 
         # Criar plugin
         plugin_info = self.get_plugin_info()
+        # Armazena o diretório do plugin no manifest para referência futura
+        plugin_info["manifest_json"]["_plugin_dir"] = str(self.plugin_dir)
         plugin = Plugin.objects.create(**plugin_info)
 
         # Extrair e criar componentes
@@ -325,4 +404,24 @@ class ClaudeCodeAdapter:
                 mcp_config=mcp,
             )
 
-        return True, f"Plugin '{plugin_name}' instalado com {len(skills)} skills, {len(hooks)} hooks, {len(mcp_servers)} MCP servers"
+        tools = self.extract_tools()
+        for tool in tools:
+            PluginComponent.objects.create(
+                plugin=plugin,
+                component_type="tool",
+                name=tool["name"],
+                description=tool.get("description", ""),
+                tool_config={
+                    "module": tool.get("module"),
+                    "function": tool.get("function"),
+                    "nome": f"plugin_{plugin.name}_{tool['name']}",
+                    "descricao": tool.get("description", ""),
+                    "schema": tool.get("schema", {}),
+                },
+            )
+
+        return True, (
+            f"Plugin '{plugin_name}' instalado com "
+            f"{len(skills)} skills, {len(tools)} tools, "
+            f"{len(hooks)} hooks, {len(mcp_servers)} MCP servers"
+        )

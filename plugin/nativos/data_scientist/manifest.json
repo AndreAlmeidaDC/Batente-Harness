@@ -1,0 +1,13 @@
+{
+  "name": "data-scientist",
+  "version": "1.0.0",
+  "description": "Motor analítico avançado para PMEs — previsão de vendas, churn, segmentação de clientes, análise financeira com tratamento de dados e conformidade LGPD.",
+  "author": "harness-pme",
+  "license": "MIT",
+  "harness_min_version": "0.1.0",
+  "components": {
+    "skills": ["cientista-de-dados"],
+    "tools": ["perfilar_dados", "limpar_dados", "anonimizar_dados", "preparar_dados", "ingestir_dados", "executar_codigo_sandbox"],
+    "sandbox": true
+  }
+}

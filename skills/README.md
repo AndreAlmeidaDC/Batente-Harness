@@ -147,6 +147,29 @@ SKILL.md (markdown)
 | agente_runtime | AgentSkill -> AgentTemplate |
 | interface_no_code | Skill list, create, edit, compile |
 | mcp_hub | Skill presets |
+| plugin | Skills de plugins ativos (escopo "plugin") |
+
+### Integração com Plugins
+
+A função `compilar_skills()` inclui automaticamente SKILL.md de plugins ativos:
+
+```
+compilar_skills(agente)
+    │
+    ├── skills_do_agente()        ← empresa → depto → agente
+    │
+    └── _skills_de_plugins()      ← plugins ativos do agente
+            │
+            └── PluginComponent(component_type="skill")
+                    │
+                    └── SKILL.md content → AgentSpec
+```
+
+**Fluxo:**
+1. Supervisor ativa plugin para o tenant
+2. Agente vincula ao plugin (AgentTemplate.plugins M2M)
+3. `compilar_skills()` inclui SKILL.md do plugin
+4. Tools do plugin são carregadas por `montar_tools()`
 
 ---
 

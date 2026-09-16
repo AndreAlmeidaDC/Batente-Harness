@@ -1,0 +1,78 @@
+# Harness Base PME - .dockerignore
+
+# ── Git ──────────────────────────────────────────────────────────
+.git
+.gitignore
+
+# ── Python ───────────────────────────────────────────────────────
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+eggs/
+*.whl
+.eggs/
+
+# ── Ambiente virtual ─────────────────────────────────────────────
+.venv/
+venv/
+ENV/
+
+# ── IDE ──────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Testes ───────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# ── Django ───────────────────────────────────────────────────────
+db.sqlite3
+staticfiles/
+media/
+
+# ── Docker ───────────────────────────────────────────────────────
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# ── Documentação ─────────────────────────────────────────────────
+docs/
+*.md
+!README.md
+
+# ── Dados sensíveis ──────────────────────────────────────────────
+.env
+.env.local
+.env.production
+
+# ── Logs ─────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Temporários ──────────────────────────────────────────────────
+_tmp/
+tmp/
+*.tmp
+
+# ── Reversa (artefatos de análise) ──────────────────────────────
+_reversa_sdd/
+_reversa_forward/
+.reversa/
+
+# ── Vault (segredos) ────────────────────────────────────────────
+.vault/
+
+# ── Agents (configuração de agentes IA) ─────────────────────────
+.agents/
+.claude/

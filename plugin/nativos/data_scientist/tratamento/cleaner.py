@@ -1,0 +1,352 @@
+"""Cleaner — limpeza e normalização de dados no DuckDB.
+
+Remove duplicatas, converte tipos, trata nulos e cria tabela limpa.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import duckdb
+
+from plugin.nativos.data_scientist.tratamento.patterns import (
+    eh_formato_br,
+    eh_formato_us,
+    normalizar_coluna,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class DataCleaner:
+    """Limpa e normaliza dados em tabelas DuckDB."""
+
+    def limpar(
+        self,
+        nome_tabela: str,
+        conn: duckdb.DuckDBPyConnection,
+        operacoes: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Executa pipeline completo de limpeza.
+
+        Cria tabela <nome>_limpa com dados processados.
+        A tabela original NÃO é modificada.
+
+        Args:
+            nome_tabela: Tabela origem.
+            conn: Conexão DuckDB.
+            operacoes: Lista de operações (auto, dedup, tipos, nulos).
+                       None = ["auto"].
+
+        Returns:
+            Dict com resultado da limpeza.
+        """
+        if operacoes is None:
+            operacoes = ["auto"]
+
+        tabela_destino = f"{nome_tabela}_limpa"
+        operacoes_aplicadas = []
+
+        # Copia tabela original
+        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
+        conn.execute(f"CREATE TABLE {tabela_destino} AS SELECT * FROM {nome_tabela}")
+
+        total_origem = conn.execute(f"SELECT COUNT(*) FROM {nome_tabela}").fetchone()[0]
+
+        # 1. Remover duplicatas
+        if "auto" in operacoes or "dedup" in operacoes:
+            dup = self._remover_duplicatas(tabela_destino, conn)
+            if dup > 0:
+                operacoes_aplicadas.append({
+                    "operacao": "dedup",
+                    "detalhe": f"{dup} duplicatas removidas",
+                })
+
+        # 2. Converter tipos (detecta automaticamente)
+        if "auto" in operacoes or "tipos" in operacoes:
+            colunas = self._obter_colunas(tabela_destino, conn)
+            mapeamento = self._detectar_tipos(tabela_destino, colunas, conn)
+            if mapeamento:
+                conv = self._aplicar_conversoes(tabela_destino, conn, mapeamento)
+                if conv:
+                    operacoes_aplicadas.append({
+                        "operacao": "tipos",
+                        "detalhe": f"{len(conv)} colunas convertidas",
+                        "conversoes": conv,
+                    })
+
+        # 3. Tratar nulos
+        if "auto" in operacoes or "nulos" in operacoes:
+            colunas = self._obter_colunas(tabela_destino, conn)
+            nulos_info = self._detectar_nulos(tabela_destino, colunas, conn)
+            if nulos_info:
+                trat = self._aplicar_tratamento_nulos(tabela_destino, conn, nulos_info)
+                if trat:
+                    operacoes_aplicadas.append({
+                        "operacao": "nulos",
+                        "detalhe": f"{len(trat)} colunas tratadas",
+                        "tratamentos": trat,
+                    })
+
+        total_resultado = conn.execute(f"SELECT COUNT(*) FROM {tabela_destino}").fetchone()[0]
+
+        return {
+            "tabela_resultado": tabela_destino,
+            "linhas_origem": total_origem,
+            "linhas_resultado": total_resultado,
+            "operacoes": operacoes_aplicadas,
+        }
+
+    def remover_duplicatas(
+        self, nome_tabela: str, conn: duckdb.DuckDBPyConnection
+    ) -> dict[str, Any]:
+        """Remove duplicatas de uma tabela, criando <nome>_limpa."""
+        tabela_destino = f"{nome_tabela}_limpa"
+        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
+
+        total_antes = conn.execute(f"SELECT COUNT(*) FROM {nome_tabela}").fetchone()[0]
+        conn.execute(
+            f"CREATE TABLE {tabela_destino} AS "
+            f"SELECT DISTINCT * FROM {nome_tabela}"
+        )
+        total_depois = conn.execute(f"SELECT COUNT(*) FROM {tabela_destino}").fetchone()[0]
+        removidas = total_antes - total_depois
+
+        return {
+            "tabela_resultado": tabela_destino,
+            "duplicatas_removidas": removidas,
+        }
+
+    def converter_tipos(
+        self,
+        nome_tabela: str,
+        conn: duckdb.DuckDBPyConnection,
+        mapeamento: dict[str, str],
+    ) -> dict[str, Any]:
+        """Converte tipos de colunas, criando <nome>_limpa."""
+        tabela_destino = f"{nome_tabela}_limpa"
+        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
+        conn.execute(f"CREATE TABLE {tabela_destino} AS SELECT * FROM {nome_tabela}")
+
+        conversoes = self._aplicar_conversoes(tabela_destino, conn, mapeamento)
+
+        return {
+            "tabela_resultado": tabela_destino,
+            "conversoes": conversoes,
+        }
+
+    def tratar_nulos(
+        self,
+        nome_tabela: str,
+        conn: duckdb.DuckDBPyConnection,
+        estrategias: dict[str, str],
+    ) -> dict[str, Any]:
+        """Trata nulos conforme estratégia, criando <nome>_limpa.
+
+        Estratégias:
+        - 'mediana': preenche com mediana (numérico)
+        - 'media': preenche com média (numérico)
+        - 'constante': preenche com 'NÃO_INFORMADO' (texto)
+        - 'remover': remove linhas com nulo
+        """
+        tabela_destino = f"{nome_tabela}_limpa"
+        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
+        conn.execute(f"CREATE TABLE {tabela_destino} AS SELECT * FROM {nome_tabela}")
+
+        tratamentos = []
+        for coluna, estrategia in estrategias.items():
+            if estrategia == "remover":
+                conn.execute(
+                    f"DELETE FROM {tabela_destino} WHERE {coluna} IS NULL"
+                )
+                tratamentos.append({"coluna": coluna, "estrategia": "remover"})
+            elif estrategia == "mediana":
+                conn.execute(f"""
+                    UPDATE {tabela_destino} SET {coluna} = (
+                        SELECT MEDIAN({coluna}) FROM {tabela_destino} WHERE {coluna} IS NOT NULL
+                    ) WHERE {coluna} IS NULL
+                """)
+                tratamentos.append({"coluna": coluna, "estrategia": "mediana"})
+            elif estrategia == "media":
+                conn.execute(f"""
+                    UPDATE {tabela_destino} SET {coluna} = (
+                        SELECT AVG({coluna}) FROM {tabela_destino} WHERE {coluna} IS NOT NULL
+                    ) WHERE {coluna} IS NULL
+                """)
+                tratamentos.append({"coluna": coluna, "estrategia": "media"})
+            elif estrategia == "constante":
+                conn.execute(
+                    f"UPDATE {tabela_destino} SET {coluna} = 'NAO_INFORMADO' WHERE {coluna} IS NULL"
+                )
+                tratamentos.append({"coluna": coluna, "estrategia": "constante"})
+
+        return {
+            "tabela_resultado": tabela_destino,
+            "tratamentos": tratamentos,
+        }
+
+    # ── Métodos internos ─────────────────────────────────────────────
+
+    def _remover_duplicatas(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> int:
+        """Remove duplicatas in-place (sobrescreve a tabela)."""
+        total_antes = conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+        temp = f"_dedup_{tabela}"
+        conn.execute(f"DROP TABLE IF EXISTS {temp}")
+        conn.execute(f"CREATE TABLE {temp} AS SELECT DISTINCT * FROM {tabela}")
+        conn.execute(f"DROP TABLE {tabela}")
+        conn.execute(f"ALTER TABLE {temp} RENAME TO {tabela}")
+        total_depois = conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+        return total_antes - total_depois
+
+    def _obter_colunas(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> list[str]:
+        cursor = conn.cursor()
+        resultado = cursor.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'main' AND table_name = ? "
+            "ORDER BY ordinal_position",
+            [tabela],
+        ).fetchall()
+        return [row[0] for row in resultado]
+
+    def _detectar_tipos(
+        self, tabela: str, colunas: list[str], conn: duckdb.DuckDBPyConnection
+    ) -> dict[str, str]:
+        """Detecta o tipo semântico de cada coluna para conversão."""
+        mapeamento = {}
+        cursor = conn.cursor()
+
+        for col in colunas:
+            # Pega amostra
+            amostra = cursor.execute(
+                f"SELECT {col} FROM {tabela} WHERE {col} IS NOT NULL LIMIT 20"
+            ).fetchall()
+            valores = [str(row[0]) for row in amostra if row[0] is not None]
+
+            if not valores:
+                continue
+
+            # Verifica se é número BR
+            br_count = sum(1 for v in valores if eh_formato_br(v))
+            if br_count / len(valores) > 0.6:
+                mapeamento[col] = "NUMERIC_BR"
+                continue
+
+            # Verifica se é número US
+            us_count = sum(1 for v in valores if eh_formato_us(v))
+            if us_count / len(valores) > 0.6:
+                mapeamento[col] = "NUMERIC_US"
+                continue
+
+            # Verifica se é data
+            from plugin.nativos.data_scientist.tratamento.patterns import eh_data
+
+            data_count = sum(1 for v in valores if eh_data(v))
+            if data_count / len(valores) > 0.6:
+                mapeamento[col] = "DATE"
+
+        return mapeamento
+
+    def _aplicar_conversoes(
+        self, tabela: str, conn: duckdb.DuckDBPyConnection, mapeamento: dict[str, str]
+    ) -> list[dict]:
+        """Aplica conversões de tipo SQL."""
+        conversoes = []
+
+        for coluna, tipo in mapeamento.items():
+            if tipo == "NUMERIC_BR":
+                conn.execute(f"""
+                    ALTER TABLE {tabela} ALTER COLUMN {coluna} TYPE DOUBLE USING
+                    CAST(
+                        REPLACE(REPLACE(REPLACE(
+                            CAST({coluna} AS VARCHAR), 'R$ ', ''
+                        ), '.', ''), ',', '.')
+                    AS DOUBLE)
+                """)
+                conversoes.append({"coluna": coluna, "de": "VARCHAR(BR)", "para": "DOUBLE"})
+
+            elif tipo == "NUMERIC_US":
+                conn.execute(f"""
+                    ALTER TABLE {tabela} ALTER COLUMN {coluna} TYPE DOUBLE USING
+                    CAST(REPLACE(CAST({coluna} AS VARCHAR), ',', '') AS DOUBLE)
+                """)
+                conversoes.append({"coluna": coluna, "de": "VARCHAR(US)", "para": "DOUBLE"})
+
+            elif tipo == "DATE":
+                conn.execute(f"""
+                    ALTER TABLE {tabela} ALTER COLUMN {coluna} TYPE DATE USING
+                    CAST(CAST({coluna} AS VARCHAR) AS DATE)
+                """)
+                conversoes.append({"coluna": coluna, "de": "VARCHAR", "para": "DATE"})
+
+        return conversoes
+
+    def _detectar_nulos(
+        self, tabela: str, colunas: list[str], conn: duckdb.DuckDBPyConnection
+    ) -> dict[str, dict]:
+        """Detecta nulos e sugere tratamento."""
+        nulos_info = {}
+        cursor = conn.cursor()
+
+        for col in colunas:
+            total = cursor.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+            nulos = cursor.execute(
+                f"SELECT COUNT(*) FROM {tabela} WHERE {col} IS NULL"
+            ).fetchone()[0]
+
+            if nulos == 0:
+                continue
+
+            # Detecta se é numérico
+            tipo = cursor.execute(f"SELECT typeof({col}) FROM {tabela} WHERE {col} IS NOT NULL LIMIT 1").fetchone()
+            tipo_str = tipo[0] if tipo else "VARCHAR"
+
+            is_numeric = tipo_str in ("DOUBLE", "FLOAT", "INTEGER", "BIGINT", "SMALLINT")
+
+            nulos_info[col] = {
+                "nulos": nulos,
+                "total": total,
+                "pct": nulos / total if total > 0 else 0,
+                "is_numeric": is_numeric,
+                "estrategia": "mediana" if is_numeric else "constante",
+            }
+
+        return nulos_info
+
+    def _aplicar_tratamento_nulos(
+        self, tabela: str, conn: duckdb.DuckDBPyConnection, nulos_info: dict
+    ) -> list[dict]:
+        """Aplica tratamento de nulos."""
+        tratamentos = []
+
+        for coluna, info in nulos_info.items():
+            estrategia = info["estrategia"]
+
+            # Detecta tipo atual da coluna
+            tipo_atual = conn.execute(
+                f"SELECT typeof({coluna}) FROM {tabela} WHERE {coluna} IS NOT NULL LIMIT 1"
+            ).fetchone()
+            tipo_str = tipo_atual[0] if tipo_atual else "VARCHAR"
+
+            if estrategia == "mediana" and info["is_numeric"]:
+                conn.execute(f"""
+                    UPDATE {tabela} SET {coluna} = (
+                        SELECT MEDIAN({coluna}) FROM {tabela} WHERE {coluna} IS NOT NULL
+                    ) WHERE {coluna} IS NULL
+                """)
+            elif "DATE" in tipo_str.upper():
+                # Para colunas de data, remove linhas com nulo
+                conn.execute(f"DELETE FROM {tabela} WHERE {coluna} IS NULL")
+                estrategia = "remover_data"
+            elif estrategia == "constante":
+                conn.execute(
+                    f"UPDATE {tabela} SET {coluna} = 'NAO_INFORMADO' WHERE {coluna} IS NULL"
+                )
+
+            tratamentos.append({
+                "coluna": coluna,
+                "estrategia": estrategia,
+                "nulos_tratados": info["nulos"],
+            })
+
+        return tratamentos

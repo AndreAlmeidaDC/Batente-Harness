@@ -65,6 +65,7 @@ class PluginComponent(models.Model):
 
     COMPONENT_TYPES = [
         ("skill", "Skill"),
+        ("tool", "Tool"),
         ("hook", "Hook"),
         ("mcp_server", "MCP Server"),
         ("agent", "Agent"),
@@ -90,6 +91,12 @@ class PluginComponent(models.Model):
 
     # Para MCP servers: configuração do servidor
     mcp_config = models.JSONField(default=dict, blank=True)
+
+    # Para tools: configuração da ferramenta (function_path, schema, etc.)
+    tool_config = models.JSONField(
+        default=dict, blank=True,
+        help_text="Config da tool: {'module': 'plugins.foo.tools.bar', 'function': 'baz', 'schema': {...}}",
+    )
 
     is_active = models.BooleanField(default=True)
 

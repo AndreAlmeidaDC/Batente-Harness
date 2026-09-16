@@ -86,6 +86,68 @@ def _get_primary(escopos: list[tuple[str, Skill]]) -> Skill | None:
     return link.skill if link else None
 
 
+def _skills_de_plugins(agent_template) -> list[tuple[str, Skill]]:
+    """Carrega skills de plugins ativos vinculados ao agente.
+
+    Retorna lista de (escopo, skill) no mesmo formato de skills_do_agente.
+    As skills de plugins são tratadas como escopo "plugin".
+    """
+    try:
+        from plugin.models import Plugin
+        plugins_ativos = agent_template.plugins.filter(status="ACTIVE")
+    except Exception:
+        return []
+
+    resultado = []
+    for plugin in plugins_ativos:
+        # Busca componentes de skill do plugin
+        skill_components = plugin.components.filter(
+            component_type="skill", is_active=True
+        )
+
+        for comp in skill_components:
+            # Lê o SKILL.md content
+            content = _ler_skill_content(plugin, comp)
+            if not content:
+                continue
+
+            # Cria uma Skill em memória (não persistida)
+            skill = Skill(
+                id=comp.id,
+                tenant=agent_template.department.tenant,
+                department=agent_template.department,
+                nome=f"{plugin.name}:{comp.name}",
+                descricao=comp.description or "",
+                categoria="custom",
+                skill_markdown=content,
+            )
+            resultado.append(("plugin", skill))
+
+    return resultado
+
+
+def _ler_skill_content(plugin, comp) -> str | None:
+    """Lê conteúdo SKILL.md de um componente de plugin."""
+    import os
+
+    # Tenta ler do skill_path
+    if comp.skill_path:
+        # O skill_path é relativo ao diretório do plugin
+        # Para plugins instalados, o diretório está em algum lugar
+        # Por agora, tenta encontrar via MANIFEST
+        manifest = plugin.manifest_json or {}
+        plugin_dir = manifest.get("_plugin_dir")
+        if plugin_dir:
+            full_path = os.path.join(plugin_dir, comp.skill_path)
+            if os.path.exists(full_path):
+                with open(full_path, "r", encoding="utf-8") as f:
+                    return f.read()
+
+    # Tenta ler do config
+    config = comp.config or {}
+    return config.get("skill_markdown")
+
+
 # ── Parse de skill ─────────────────────────────────────────────────────
 
 
@@ -108,8 +170,16 @@ def compilar_skills(agent_template):
     - output_schema: apenas da primária
     - max_turns/budget: max entre skills
     - modelo: da primária
+
+    Plugins ativos são incluídos automaticamente (skills + tools).
     """
     escopos = skills_do_agente(agent_template)
+
+    # Adiciona skills de plugins ativos
+    plugin_escopos = _skills_de_plugins(agent_template)
+    if plugin_escopos:
+        escopos.extend(plugin_escopos)
+
     if not escopos:
         return None
 
