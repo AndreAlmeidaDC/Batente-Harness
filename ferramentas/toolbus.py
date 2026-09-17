@@ -226,6 +226,7 @@ __all__ = [
 def _registrar_builtins() -> None:
     """Garante que as ferramentas built-in estejam registradas na importação."""
     from ferramentas import tools_builtin  # noqa: F401
+    from ferramentas import tools_nativos  # noqa: F401
 
 
 _registrar_builtins()

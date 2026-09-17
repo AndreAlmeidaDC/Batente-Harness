@@ -60,8 +60,12 @@ def criar_agente_wizard(request):
     employees = Employee.objects.filter(department__tenant=tenant)
     from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
+    from plugin.models import PluginActivation
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
+    plugin_activations = PluginActivation.objects.filter(
+        department__tenant=tenant, is_active=True
+    ).select_related("preset_origin")
     from skills.models import Skill
     from skills.views import scoped_skills
     skills = scoped_skills(request).order_by("categoria", "nome")
@@ -181,6 +185,11 @@ def criar_agente_wizard(request):
         if mcp_ids:
             template.mcp_servers.set(mcp_ids)
 
+        # Vincular plugins selecionados
+        plugin_ids = request.POST.getlist("plugins")
+        if plugin_ids:
+            template.plugins.set(plugin_ids)
+
         # Vincular skills selecionadas
         skill_ids = request.POST.getlist("skills")
         if skill_ids:
@@ -205,6 +214,7 @@ def criar_agente_wizard(request):
         "skills": skills,
         "rest_tools": rest_tools,
         "llm_configs": llm_configs,
+        "plugin_activations": plugin_activations,
     })
 
 
@@ -218,8 +228,12 @@ def editar_agente(request, template_id):
     employees = Employee.objects.filter(department__tenant=tenant)
     from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
+    from plugin.models import PluginActivation
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
+    plugin_activations = PluginActivation.objects.filter(
+        department__tenant=tenant, is_active=True
+    ).select_related("preset_origin")
     from skills.views import scoped_skills
     skills = scoped_skills(request).order_by("categoria", "nome")
     from billing_byok.models import TenantModelConfig
@@ -230,6 +244,7 @@ def editar_agente(request, template_id):
     skill_ids = set(
         AgentSkill.objects.filter(agent_template=template, ativa=True).values_list("skill_id", flat=True)
     )
+    plugin_ids = set(template.plugins.values_list("id", flat=True))
 
     # Extrair DNA dos sliders a partir do persona_prompt
     dna_formal = 70
@@ -370,6 +385,10 @@ def editar_agente(request, template_id):
         mcp_novos = request.POST.getlist("mcp_servers")
         template.mcp_servers.set(mcp_novos)
 
+        # Plugins
+        plugins_novos = request.POST.getlist("plugins")
+        template.plugins.set(plugins_novos)
+
         # Skills
         skills_novas = request.POST.getlist("skills")
         AgentSkill.objects.filter(agent_template=template).delete()
@@ -396,6 +415,8 @@ def editar_agente(request, template_id):
             "llm_configs": llm_configs,
             "mcp_server_ids": mcp_server_ids,
             "skill_ids": skill_ids,
+            "plugin_ids": plugin_ids,
+            "plugin_activations": plugin_activations,
             "tool_allowlist_ids": tool_allowlist_ids,
             "rag_camadas": rag_camadas,
             "dna_formal": dna_formal,

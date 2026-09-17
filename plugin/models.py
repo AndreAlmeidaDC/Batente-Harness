@@ -4,6 +4,74 @@ from django.db import models
 from django.utils import timezone
 
 
+class PluginPreset(models.Model):
+    """Template pre-configurado de plugin para instalação rápida."""
+
+    CATEGORIAS = (
+        ("dados", "Análise de Dados"),
+        ("produtividade", "Produtividade"),
+        ("comunicacao", "Comunicação"),
+        ("financeiro", "Financeiro"),
+        ("vendas", "Vendas"),
+        ("marketing", "Marketing"),
+        ("rh", "Recursos Humanos"),
+        ("juridico", "Jurídico"),
+        ("fiscal", "Fiscal e Tributário (BR)"),
+        ("tecnologia", "Tecnologia"),
+        ("outros", "Outros"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nome = models.CharField("Nome", max_length=200)
+    slug = models.SlugField("Slug", max_length=200, unique=True)
+    descricao = models.CharField("Descrição", max_length=500, blank=True)
+    descricao_longa = models.TextField("Descrição longa", blank=True)
+    categoria = models.CharField("Categoria", max_length=20, choices=CATEGORIAS)
+    icon = models.CharField("Ícone (emoji)", max_length=10, blank=True, default="plugin")
+    versao = models.CharField("Versão", max_length=50, default="1.0.0")
+    autor = models.CharField("Autor", max_length=200, blank=True)
+    license = models.CharField("Licença", max_length=50, blank=True, default="MIT")
+
+    # Componentes que o plugin fornece
+    tools = models.JSONField(
+        "Tools", default=list, blank=True,
+        help_text="Lista de nomes de tools que o plugin fornece",
+    )
+    skills = models.JSONField(
+        "Skills", default=list, blank=True,
+        help_text="Lista de nomes de skills que o plugin fornece",
+    )
+    config_fields = models.JSONField(
+        "Campos de configuração",
+        default=list,
+        blank=True,
+        help_text=(
+            'Campos para ativação dinâmica. '
+            'Ex: [{"name": "api_key", "label": "Chave API", "type": "password", "required": true}]'
+        ),
+    )
+
+    # Metadados
+    is_active = models.BooleanField("Ativo", default=True)
+    is_system_base = models.BooleanField(
+        "Base do sistema", default=False,
+        help_text="Plugins marcados como base são instalados automaticamente para todos os tenants.",
+    )
+    is_featured = models.BooleanField("Destaque", default=False)
+
+    # Contadores
+    downloads = models.PositiveIntegerField("Downloads", default=0)
+    rating = models.DecimalField("Avaliação", max_digits=3, decimal_places=2, default=0)
+
+    class Meta:
+        verbose_name = "Preset de Plugin"
+        verbose_name_plural = "Presets de Plugins"
+        ordering = ["categoria", "nome"]
+
+    def __str__(self):
+        return self.nome
+
+
 class Plugin(models.Model):
     """Modelo principal que representa um plugin instalado no harness."""
 
@@ -197,3 +265,110 @@ class PluginAuditLog(models.Model):
 
     def __str__(self):
         return f"{self.get_action_display()} - {self.plugin} @ {self.timestamp}"
+
+
+class PluginActivation(models.Model):
+    """Instância de um plugin ativado para um department."""
+
+    STATUS_CHOICES = (
+        ("active", "Ativo"),
+        ("inactive", "Inativo"),
+        ("error", "Erro"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        "multi_tenant.Tenant",
+        on_delete=models.PROTECT,
+        null=True, blank=True,
+        related_name="plugin_activations",
+        verbose_name="Tenant",
+    )
+    department = models.ForeignKey(
+        "multi_tenant.Department",
+        on_delete=models.PROTECT,
+        related_name="plugin_activations",
+        verbose_name="Departamento",
+    )
+    name = models.CharField("Nome da ativação", max_length=200)
+    status = models.CharField("Status", max_length=10, choices=STATUS_CHOICES, default="active")
+
+    # Configuração
+    user_config = models.JSONField(
+        "Configuração do usuário",
+        default=dict,
+        blank=True,
+        help_text="Valores preenchidos pelo usuário na ativação",
+    )
+
+    # Referência ao preset original
+    preset_origin = models.ForeignKey(
+        PluginPreset,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="activations",
+        verbose_name="Preset de origem",
+    )
+
+    # Plugin Django associado (para plugins que são apps Django)
+    plugin = models.ForeignKey(
+        Plugin,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="activations",
+        verbose_name="Plugin Django",
+    )
+
+    is_active = models.BooleanField("Ativo", default=True)
+    activated_at = models.DateTimeField("Ativado em", default=timezone.now)
+
+    class Meta:
+        verbose_name = "Ativação de Plugin"
+        verbose_name_plural = "Ativações de Plugins"
+        unique_together = ["department", "name"]
+
+    def __str__(self):
+        return f"{self.department.name} / {self.name}"
+
+
+class PluginActivationLog(models.Model):
+    """Registro de ativações de plugins para rastreabilidade."""
+
+    METODOS = (
+        ("wizard", "Wizard manual"),
+        ("copilot", "Copilot LLM"),
+    )
+
+    id = models.BigAutoField(primary_key=True)
+    employee = models.ForeignKey(
+        "multi_tenant.Employee",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="plugin_activation_logs",
+        verbose_name="Funcionário",
+    )
+    preset = models.ForeignKey(
+        PluginPreset,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="activation_logs",
+        verbose_name="Preset",
+    )
+    activation_id = models.UUIDField("Activation ID", null=True, blank=True)
+    metodo = models.CharField("Método", max_length=10, choices=METODOS)
+    message_text = models.TextField(
+        "Mensagem do usuário", blank=True,
+        help_text="Mensagem natural digitada no copilot (vazio se wizard)",
+    )
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Log de ativação de Plugin"
+        verbose_name_plural = "Logs de ativação de Plugins"
+        indexes = [
+            models.Index(fields=["preset", "metodo"]),
+            models.Index(fields=["created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.get_metodo_display()} {self.preset} em {self.created_at}"

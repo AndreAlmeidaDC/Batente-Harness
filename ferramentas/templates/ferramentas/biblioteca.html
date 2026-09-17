@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Biblioteca de Ferramentas{% endblock %}
+{% block header_titulo %}Ferramentas{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-on-background">Biblioteca de Ferramentas</h1>
+            <p class="text-sm text-on-surface-variant">Tools nativas prontas para vincular aos seus agentes.</p>
+        </div>
+        <a href="{% url 'ferramentas:lista' %}" class="px-4 py-2 text-sm font-semibold border border-border-muted rounded-lg hover:bg-surface-variant/10 transition-colors">
+            Ferramentas REST
+        </a>
+    </div>
+
+    <!-- Busca e filtros -->
+    <div class="flex flex-col md:flex-row gap-3">
+        <form method="get" class="flex-1">
+            <input type="text" name="q" value="{{ busca }}" placeholder="Buscar ferramentas..."
+                   class="w-full px-4 py-2 bg-surface-container-lowest border border-border-muted rounded-lg text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" />
+        </form>
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'ferramentas:biblioteca' %}"
+               class="px-3 py-1.5 text-xs font-semibold rounded-full {% if not categoria_atual %}bg-primary text-on-primary{% else %}bg-surface-container-high text-on-surface hover:bg-surface-variant{% endif %}">
+                Todas
+            </a>
+            {% for key, label in categorias.items %}
+            <a href="?categoria={{ key }}{% if busca %}&q={{ busca }}{% endif %}"
+               class="px-3 py-1.5 text-xs font-semibold rounded-full {% if categoria_atual == key %}bg-primary text-on-primary{% else %}bg-surface-container-high text-on-surface hover:bg-surface-variant{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Ferramentas Nativas (Tier 1-3) -->
+    <section>
+        <h2 class="text-lg font-bold text-on-background mb-3 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">auto_awesome</span>
+            Ferramentas Nativas ({{ total_nativas }})
+        </h2>
+        <p class="text-xs text-on-surface-variant mb-4">Tools Python auto-contidas. Sem API keys. Prontas para uso.</p>
+
+        {% if nativas %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for tool in nativas %}
+            <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 hover:shadow-md transition-shadow">
+                <div class="flex items-start justify-between mb-2">
+                    <h3 class="font-semibold text-sm text-on-background font-mono">{{ tool.nome }}</h3>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-green-100 text-green-800">NATIVO</span>
+                </div>
+                <p class="text-xs text-on-surface-variant mb-3 line-clamp-2">{{ tool.descricao }}</p>
+
+                <!-- Tags -->
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-primary-container text-on-primary-container">
+                        {{ tool.categoria_label }}
+                    </span>
+                    {% if tool.requer_aprovacao %}
+                    <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-warning-amber/20 text-amber-800">Requer aprovação</span>
+                    {% endif %}
+                </div>
+
+                <!-- Schema dos parâmetros -->
+                {% if tool.campos %}
+                <div class="border-t border-border-muted pt-2 mt-2">
+                    <p class="text-[10px] font-semibold text-on-surface-variant uppercase mb-1">Parâmetros:</p>
+                    <div class="space-y-1">
+                        {% for campo in tool.campos %}
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <span class="font-mono text-on-background">{{ campo.nome }}</span>
+                            <span class="text-on-surface-variant">{{ campo.tipo }}</span>
+                            {% if campo.obrigatorio %}
+                            <span class="text-red-500">*</span>
+                            {% endif %}
+                            {% if campo.default %}
+                            <span class="text-on-surface-variant">= {{ campo.default }}</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-on-surface-variant text-center py-8">Nenhuma ferramenta nativa encontrada.</p>
+        {% endif %}
+    </section>
+
+    <!-- Ferramentas Built-in -->
+    <section>
+        <h2 class="text-lg font-bold text-on-background mb-3 flex items-center gap-2">
+            <span class="material-symbols-outlined text-secondary">build</span>
+            Ferramentas Built-in ({{ total_builtins }})
+        </h2>
+        <p class="text-xs text-on-surface-variant mb-4">Tools internas do sistema (arquivos, web, SQL, supervisão).</p>
+
+        {% if builtins %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for tool in builtins %}
+            <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 hover:shadow-md transition-shadow">
+                <div class="flex items-start justify-between mb-2">
+                    <h3 class="font-semibold text-sm text-on-background font-mono">{{ tool.nome }}</h3>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-100 text-blue-800">BUILTIN</span>
+                </div>
+                <p class="text-xs text-on-surface-variant mb-3 line-clamp-2">{{ tool.descricao }}</p>
+
+                {% if tool.campos %}
+                <div class="border-t border-border-muted pt-2 mt-2">
+                    <p class="text-[10px] font-semibold text-on-surface-variant uppercase mb-1">Parâmetros:</p>
+                    <div class="space-y-1">
+                        {% for campo in tool.campos %}
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <span class="font-mono text-on-background">{{ campo.nome }}</span>
+                            <span class="text-on-surface-variant">{{ campo.tipo }}</span>
+                            {% if campo.obrigatorio %}
+                            <span class="text-red-500">*</span>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-on-surface-variant text-center py-8">Nenhuma ferramenta built-in encontrada.</p>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

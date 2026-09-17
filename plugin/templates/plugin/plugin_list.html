@@ -41,7 +41,7 @@
         <input type="text" name="q" value="{{ busca }}" placeholder="Buscar plugins por nome, autor ou descricao..."
                class="plugin-search w-full pl-12 pr-4 py-3.5 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface text-sm focus:outline-none focus:border-primary transition-all">
         {% if busca %}
-        <a href="{% url 'plugin:plugin_list' %}" class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
+        <a href="{% url 'plugin:plugin_lista' %}" class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
             <span class="material-symbols-outlined text-xl">close</span>
         </a>
         {% endif %}
@@ -112,11 +112,11 @@
     <!-- Filtros de Tipo -->
     {% if not busca %}
     <div class="flex flex-wrap gap-2">
-        <a href="{% url 'plugin:plugin_list' %}" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted {% if not tipo_atual %}active{% else %}bg-surface-container-high text-on-surface{% endif %}">Todos</a>
-        <a href="{% url 'plugin:plugin_list' %}?tipo=skills" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-skills {% if tipo_atual == 'skills' %}ring-2 ring-primary{% endif %}">Skills</a>
-        <a href="{% url 'plugin:plugin_list' %}?tipo=hooks" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-hooks {% if tipo_atual == 'hooks' %}ring-2 ring-primary{% endif %}">Hooks</a>
-        <a href="{% url 'plugin:plugin_list' %}?tipo=mcp" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-mcp {% if tipo_atual == 'mcp' %}ring-2 ring-primary{% endif %}">MCP Servers</a>
-        <a href="{% url 'plugin:plugin_list' %}?tipo=tools" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-tools {% if tipo_atual == 'tools' %}ring-2 ring-primary{% endif %}">Tools</a>
+        <a href="{% url 'plugin:plugin_lista' %}" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted {% if not tipo_atual %}active{% else %}bg-surface-container-high text-on-surface{% endif %}">Todos</a>
+        <a href="{% url 'plugin:plugin_lista' %}?tipo=skills" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-skills {% if tipo_atual == 'skills' %}ring-2 ring-primary{% endif %}">Skills</a>
+        <a href="{% url 'plugin:plugin_lista' %}?tipo=hooks" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-hooks {% if tipo_atual == 'hooks' %}ring-2 ring-primary{% endif %}">Hooks</a>
+        <a href="{% url 'plugin:plugin_lista' %}?tipo=mcp" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-mcp {% if tipo_atual == 'mcp' %}ring-2 ring-primary{% endif %}">MCP Servers</a>
+        <a href="{% url 'plugin:plugin_lista' %}?tipo=tools" class="plugin-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-tools {% if tipo_atual == 'tools' %}ring-2 ring-primary{% endif %}">Tools</a>
     </div>
     {% endif %}
 

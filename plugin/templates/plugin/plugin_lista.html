@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Biblioteca de Plugins{% endblock %}
+{% block header_titulo %}Plugins{% endblock %}
+
+{% block conteudo %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+            Biblioteca de Plugins
+        </h1>
+        <p class="mt-2 text-gray-600 dark:text-gray-400">
+            Ative plugins para estender a funcionalidade dos seus agentes.
+        </p>
+    </div>
+
+    <!-- Filtros e busca -->
+    <div class="mb-6 flex flex-col sm:flex-row gap-4">
+        <form method="get" class="flex-1">
+            <div class="relative">
+                <input type="text"
+                       name="q"
+                       value="{{ busca }}"
+                       placeholder="Buscar plugins..."
+                       class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-white">
+                <svg class="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+        </form>
+
+        <!-- Filtros de segmento -->
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'plugin:plugin_lista' %}"
+               class="px-3 py-1 text-sm rounded-full {% if not segmento_atual %}bg-blue-600 text-white{% else %}bg-gray-200 text-gray-700 hover:bg-gray-300{% endif %}">
+                Todos
+            </a>
+            {% for key, label in segmentos.items %}
+            <a href="?segmento={{ key }}"
+               class="px-3 py-1 text-sm rounded-full {% if segmento_atual == key %}bg-blue-600 text-white{% else %}bg-gray-200 text-gray-700 hover:bg-gray-300{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Plugins ativos -->
+    {% if ativos %}
+    <div class="mb-8">
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+            Plugins Ativos ({{ ativos.count }})
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for activation in ativos %}
+            <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <h3 class="font-medium text-gray-900 dark:text-white">
+                            {{ activation.name }}
+                        </h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                            {{ activation.preset_origin.categoria|default:"Plugin" }}
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                        Ativo
+                    </span>
+                </div>
+                <div class="mt-4 flex gap-2">
+                    <a href="{% url 'plugin:plugin_detalhe' activation_id=activation.id %}"
+                       class="text-sm text-blue-600 hover:text-blue-800">
+                        Detalhes
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Catálogo de presets -->
+    <div>
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+            Catálogo de Plugins ({{ total }})
+        </h2>
+
+        {% if itens %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for item in itens %}
+            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-lg transition-shadow">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl">{{ item.preset.icon|default:"🔌" }}</span>
+                            <div>
+                                <h3 class="font-medium text-gray-900 dark:text-white">
+                                    {{ item.preset.nome }}
+                                </h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                    v{{ item.preset.versao }} · {{ item.preset.get_categoria_display }}
+                                </p>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                            {{ item.preset.descricao }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tags de tools/skills -->
+                <div class="mt-3 flex flex-wrap gap-1">
+                    {% for tool in item.preset.tools|slice:":3" %}
+                    <span class="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded">
+                        {{ tool }}
+                    </span>
+                    {% endfor %}
+                    {% for skill in item.preset.skills|slice:":2" %}
+                    <span class="px-2 py-0.5 text-xs bg-purple-100 text-purple-800 rounded">
+                        {{ skill }}
+                    </span>
+                    {% endfor %}
+                </div>
+
+                <!-- Ações -->
+                <div class="mt-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <span>{{ item.preset.downloads }} downloads</span>
+                        {% if item.preset.is_featured %}
+                        <span class="px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded">Destaque</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex gap-2">
+                        {% if item.instalado %}
+                        <span class="px-3 py-1 text-sm bg-green-100 text-green-800 rounded">
+                            ✓ Instalado
+                        </span>
+                        {% else %}
+                        <a href="{% url 'plugin:plugin_ativar' preset_id=item.preset.id %}"
+                           class="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">
+                            Ativar
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Paginação -->
+        {% if itens.has_other_pages %}
+        <div class="mt-6 flex justify-center gap-2">
+            {% if itens.has_previous %}
+            <a href="?page={{ itens.previous_page_number }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}"
+               class="px-3 py-2 text-sm border border-gray-300 rounded hover:bg-gray-50">
+                ← Anterior
+            </a>
+            {% endif %}
+
+            {% for num in itens.paginator.page_range %}
+            <a href="?page={{ num }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}"
+               class="px-3 py-2 text-sm border {% if num == itens.number %}bg-blue-600 text-white border-blue-600{% else %}border-gray-300 hover:bg-gray-50{% endif %}">
+                {{ num }}
+            </a>
+            {% endfor %}
+
+            {% if itens.has_next %}
+            <a href="?page={{ itens.next_page_number }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}"
+               class="px-3 py-2 text-sm border border-gray-300 rounded hover:bg-gray-50">
+                Próxima →
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-12 text-gray-500">
+            <p>Nenhum plugin encontrado.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

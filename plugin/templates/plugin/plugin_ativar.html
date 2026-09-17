@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Ativar Plugin: {{ preset.nome }}{% endblock %}
+{% block header_titulo %}Ativar Plugin{% endblock %}
+
+{% block conteudo %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <nav class="flex items-center gap-2 text-sm text-gray-500 mb-4">
+            <a href="{% url 'plugin:plugin_lista' %}" class="hover:text-gray-700">Biblioteca</a>
+            <span>/</span>
+            <span>Ativar Plugin</span>
+        </nav>
+
+        <div class="flex items-center gap-3">
+            <span class="text-4xl">{{ preset.icon|default:"🔌" }}</span>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                    {{ preset.nome }}
+                </h1>
+                <p class="text-gray-500 dark:text-gray-400">
+                    v{{ preset.versao }} · {{ preset.get_categoria_display }}
+                </p>
+            </div>
+        </div>
+
+        <p class="mt-4 text-gray-600 dark:text-gray-300">
+            {{ preset.descricao_longa|default:preset.descricao }}
+        </p>
+    </div>
+
+    <!-- Formulário de configuração -->
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+            Configuração
+        </h2>
+
+        <form method="post" action="{% url 'plugin:plugin_ativar_submit' preset_id=preset.id %}">
+            {% csrf_token %}
+
+            <div class="space-y-4">
+                {% for field in config_fields %}
+                <div>
+                    <label for="{{ field.name }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {{ field.label }}
+                        {% if field.required %}
+                        <span class="text-red-500">*</span>
+                        {% endif %}
+                    </label>
+                    {% if field.description %}
+                    <p class="mt-1 text-sm text-gray-500">{{ field.description }}</p>
+                    {% endif %}
+                    <input type="{{ field.type|default:'text' }}"
+                           name="{{ field.name }}"
+                           id="{{ field.name }}"
+                           {% if field.required %}required{% endif %}
+                           placeholder="{{ field.placeholder|default:'' }}"
+                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-3">
+                <a href="{% url 'plugin:plugin_lista' %}"
+                   class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">
+                    Cancelar
+                </a>
+                <button type="submit"
+                        class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700">
+                    Ativar Plugin
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Componentes -->
+    <div class="mt-6 bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
+        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+            Componentes incluídos
+        </h3>
+        <div class="flex flex-wrap gap-2">
+            {% for tool in preset.tools %}
+            <span class="px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded">
+                🔧 {{ tool }}
+            </span>
+            {% endfor %}
+            {% for skill in preset.skills %}
+            <span class="px-3 py-1 text-sm bg-purple-100 text-purple-800 rounded">
+                📚 {{ skill }}
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

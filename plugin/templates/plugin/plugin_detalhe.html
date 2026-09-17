@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Plugin: {{ activation.name }}{% endblock %}
+{% block header_titulo %}Plugin{% endblock %}
+
+{% block conteudo %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <nav class="flex items-center gap-2 text-sm text-gray-500 mb-4">
+            <a href="{% url 'plugin:plugin_lista' %}" class="hover:text-gray-700">Biblioteca</a>
+            <span>/</span>
+            <span>{{ activation.name }}</span>
+        </nav>
+
+        <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-4xl">{{ preset.icon|default:"🔌" }}</span>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                        {{ activation.name }}
+                    </h1>
+                    <p class="text-gray-500 dark:text-gray-400">
+                        v{{ preset.versao|default:"1.0.0" }} · {{ preset.get_categoria_display|default:"Plugin" }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1 text-sm font-medium rounded-full {% if activation.is_active %}bg-green-100 text-green-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                    {% if activation.is_active %}Ativo{% else %}Inativo{% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ações -->
+    <div class="flex gap-3 mb-6">
+        <form method="post" action="{% url 'plugin:plugin_toggle' activation_id=activation.id %}">
+            {% csrf_token %}
+            <button type="submit"
+                    class="px-4 py-2 text-sm font-medium border rounded-md {% if activation.is_active %}border-yellow-300 text-yellow-700 hover:bg-yellow-50{% else %}border-green-300 text-green-700 hover:bg-green-50{% endif %}">
+                {% if activation.is_active %}Desativar{% else %}Ativar{% endif %}
+            </button>
+        </form>
+
+        <form method="post" action="{% url 'plugin:plugin_desativar' activation_id=activation.id %}"
+              onsubmit="return confirm('Tem certeza que deseja remover este plugin?')">
+            {% csrf_token %}
+            <button type="submit"
+                    class="px-4 py-2 text-sm font-medium border border-red-300 text-red-700 rounded-md hover:bg-red-50">
+                Remover
+            </button>
+        </form>
+    </div>
+
+    <!-- Detalhes -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Informações -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                Informações
+            </h2>
+            <dl class="space-y-3">
+                <div>
+                    <dt class="text-sm text-gray-500">Descrição</dt>
+                    <dd class="text-sm text-gray-900 dark:text-white">
+                        {{ preset.descricao|default:"-" }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-gray-500">Ativado em</dt>
+                    <dd class="text-sm text-gray-900 dark:text-white">
+                        {{ activation.activated_at|date:"d/m/Y H:i" }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-gray-500">Departamento</dt>
+                    <dd class="text-sm text-gray-900 dark:text-white">
+                        {{ activation.department.name }}
+                    </dd>
+                </div>
+                {% if activation.preset_origin.autor %}
+                <div>
+                    <dt class="text-sm text-gray-500">Autor</dt>
+                    <dd class="text-sm text-gray-900 dark:text-white">
+                        {{ activation.preset_origin.autor }}
+                    </dd>
+                </div>
+                {% endif %}
+            </dl>
+        </div>
+
+        <!-- Configuração -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                Configuração
+            </h2>
+            {% if activation.user_config %}
+            <dl class="space-y-3">
+                {% for key, value in activation.user_config.items %}
+                <div>
+                    <dt class="text-sm text-gray-500">{{ key }}</dt>
+                    <dd class="text-sm text-gray-900 dark:text-white font-mono">
+                        {% if 'key' in key or 'secret' in key or 'token' in key %}
+                            ••••••••
+                        {% else %}
+                            {{ value }}
+                        {% endif %}
+                    </dd>
+                </div>
+                {% endfor %}
+            </dl>
+            {% else %}
+            <p class="text-sm text-gray-500">Nenhuma configuração adicional.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tools disponíveis -->
+    {% if tools %}
+    <div class="mt-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+            Tools Disponíveis
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {% for tool in tools %}
+            <div class="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                <h3 class="font-medium text-gray-900 dark:text-white text-sm">
+                    {{ tool.name }}
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">
+                    {{ tool.description|truncatewords:20 }}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Componentes do preset -->
+    {% if preset %}
+    <div class="mt-6 bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
+        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+            Componentes incluídos
+        </h3>
+        <div class="flex flex-wrap gap-2">
+            {% for tool in preset.tools %}
+            <span class="px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded">
+                🔧 {{ tool }}
+            </span>
+            {% endfor %}
+            {% for skill in preset.skills %}
+            <span class="px-3 py-1 text-sm bg-purple-100 text-purple-800 rounded">
+                📚 {{ skill }}
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

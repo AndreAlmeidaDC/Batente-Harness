@@ -160,7 +160,7 @@
             <span class="material-symbols-outlined">smart_toy</span>
             A2A Hub
         </a>
-        <a class="sidebar-item {% if 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_list' %}">
+        <a class="sidebar-item {% if 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_lista' %}">
             <span class="material-symbols-outlined">extension</span>
             Plugins
         </a>
@@ -278,7 +278,7 @@
         <a href="{% url 'interface_no_code:conhecimento' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Conhecimento</a>
         <a href="{% url 'mcp_hub:mcp_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">MCP Hub</a>
         <a href="{% url 'a2a_hub:a2a_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">A2A Hub</a>
-        <a href="{% url 'plugin:plugin_list' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Plugins</a>
+        <a href="{% url 'plugin:plugin_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Plugins</a>
         <a href="{% url 'ferramentas:lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Ferramentas</a>
         <a href="{% url 'skills:skill_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Skills</a>
         <a href="{% url 'interface_no_code:painel_custos' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Painel</a>

@@ -1,21 +1,18 @@
-"""URLs do app plugin."""
+"""URLs da biblioteca de plugins."""
 
 from django.urls import path
 
-from plugin import views
+from . import views
 
 app_name = "plugin"
 
 urlpatterns = [
-    # Views principais
-    path("", views.PluginListView.as_view(), name="plugin_list"),
-    path("<uuid:pk>/", views.PluginDetailView.as_view(), name="plugin_detail"),
-    path("install/", views.PluginInstallView.as_view(), name="plugin_install"),
-    path("<uuid:pk>/activate/", views.PluginActivateView.as_view(), name="plugin_activate"),
-    path("<uuid:pk>/deactivate/", views.PluginDeactivateView.as_view(), name="plugin_deactivate"),
-    path("<uuid:pk>/uninstall/", views.PluginUninstallView.as_view(), name="plugin_uninstall"),
-    # Auditoria
-    path("audit/", views.PluginAuditListView.as_view(), name="plugin_audit_list"),
-    # API
-    path("api/skills/", views.PluginSkillsAPIView.as_view(), name="plugin_skills_api"),
+    # Lista principal
+    path("", views.plugin_lista, name="plugin_lista"),
+    path("ativar/<uuid:preset_id>/", views.plugin_ativar, name="plugin_ativar"),
+    path("ativar/<uuid:preset_id>/submit/", views.plugin_ativar_submit, name="plugin_ativar_submit"),
+    path("detalhe/<uuid:activation_id>/", views.plugin_detalhe, name="plugin_detalhe"),
+    path("toggle/<uuid:activation_id>/", views.plugin_toggle, name="plugin_toggle"),
+    path("desativar/<uuid:activation_id>/", views.plugin_desativar, name="plugin_desativar"),
+    path("preset/<uuid:preset_id>/", views.plugin_detalhe_preset, name="plugin_detalhe_preset"),
 ]

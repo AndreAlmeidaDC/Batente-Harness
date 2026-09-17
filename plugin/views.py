@@ -1,243 +1,318 @@
-"""Views do app plugin."""
-
-import json
+"""Views da biblioteca de plugins — marketplace de plugins."""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.paginator import Paginator
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
-from django.views import View
-from django.views.generic import ListView, DetailView, FormView
+from django.views.decorators.http import require_POST
 
-from django.db import models
+from interface_no_code.permissoes_ui import (
+    departamento_do,
+    employee_atual,
+    requerir_supervisor,
+)
+from multi_tenant.models import Department
 
-from plugin.models import Plugin, PluginComponent, PluginTenantConfig, PluginAuditLog
-from plugin.services.plugin_registry import plugin_registry
-
-
-class PluginListView(LoginRequiredMixin, ListView):
-    """Lista todos os plugins instalados."""
-
-    model = Plugin
-    template_name = "plugin/plugin_list.html"
-    context_object_name = "plugins"
-    paginate_by = 20
-
-    def get_queryset(self):
-        queryset = Plugin.objects.all().order_by("name")
-
-        # Busca por nome, autor ou descricao
-        busca = self.request.GET.get("q", "").strip()
-        if busca:
-            queryset = queryset.filter(
-                models.Q(name__icontains=busca)
-                | models.Q(display_name__icontains=busca)
-                | models.Q(author__icontains=busca)
-                | models.Q(description__icontains=busca)
-            )
-
-        return queryset
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["busca"] = self.request.GET.get("q", "")
-        context["tipo_atual"] = self.request.GET.get("tipo", "")
-
-        # Componentes descobertos (todos os componentes de plugins instalados)
-        context["componentes_descobertos"] = PluginComponent.objects.filter(
-            plugin__status__in=["INSTALLED", "ACTIVE"]
-        ).select_related("plugin")
-
-        return context
+from .models import Plugin, PluginActivation, PluginActivationLog, PluginPreset
+from .services.plugin_loader import PluginToolLoader
 
 
-class PluginDetailView(LoginRequiredMixin, DetailView):
-    """Detalhes de um plugin."""
+# ── Busca e segmentação ────────────────────────────────────────────────
 
-    model = Plugin
-    template_name = "plugin/plugin_detail.html"
-    context_object_name = "plugin"
+SEGMENTOS = {
+    "dados": "Análise de Dados",
+    "produtividade": "Produtividade",
+    "comunicacao": "Comunicação",
+    "financeiro": "Financeiro",
+    "vendas": "Vendas",
+    "marketing": "Marketing",
+    "rh": "RH",
+    "juridico": "Jurídico",
+    "fiscal": "Fiscal (BR)",
+    "tecnologia": "Tecnologia",
+    "outros": "Outros",
+}
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        plugin = self.get_object()
-        context["components"] = plugin.components.all()
-        context["tenant_configs"] = plugin.tenant_configs.all().select_related("tenant", "department")
-        context["recent_audits"] = plugin.audit_logs.all()[:10]
-        return context
-
-
-class PluginInstallView(LoginRequiredMixin, View):
-    """Instala um plugin a partir de um diretorio ou marketplace."""
-
-    def post(self, request):
-        plugin_input = request.POST.get("plugin_dir", "").strip()
-        source = request.POST.get("source", "claude_code")
-
-        if not plugin_input:
-            messages.error(request, "Plugin não informado.")
-            return redirect("plugin:plugin_list")
-
-        # Detectar formato: name@source (marketplace) ou caminho local
-        if "@" in plugin_input:
-            # Formato marketplace: name@source
-            success, message = plugin_registry.install_from_marketplace(plugin_input, source)
-        else:
-            # Formato diretorio local
-            success, message = plugin_registry.install_plugin(plugin_input, source)
-
-        if success:
-            messages.success(request, message)
-        else:
-            messages.error(request, message)
-
-        return redirect("plugin:plugin_list")
+CategoriaSegmento = {
+    "dados": "dados",
+    "produtividade": "produtividade",
+    "comunicacao": "comunicacao",
+    "financeiro": "financeiro",
+    "vendas": "vendas",
+    "marketing": "marketing",
+    "rh": "rh",
+    "juridico": "juridico",
+    "fiscal": "fiscal",
+    "tecnologia": "tecnologia",
+    "outros": "outros",
+}
 
 
-class PluginActivateView(LoginRequiredMixin, View):
-    """Ativa um plugin para um tenant."""
+def _construir_q_busca(busca):
+    """Monta Q para busca textual."""
+    return (
+        Q(nome__icontains=busca)
+        | Q(descricao__icontains=busca)
+        | Q(categoria__icontains=busca)
+        | Q(tools__contains=[busca])
+        | Q(skills__contains=[busca])
+    )
 
-    def post(self, request, pk):
-        plugin = get_object_or_404(Plugin, pk=pk)
 
-        # Obter tenant do usuario atual
-        tenant_id = None
-        if hasattr(request.user, "tenant_id") and request.user.tenant_id:
-            tenant_id = request.user.tenant_id
-        elif hasattr(request.user, "employee") and request.user.employee:
-            # Employee tem department -> tenant
-            employee = request.user.employee
-            if hasattr(employee, "department") and employee.department:
-                tenant_id = employee.department.tenant_id
+# ── Views principais ───────────────────────────────────────────────────
 
-        # Se nao encontrou no usuario, tentar buscar o primeiro tenant
-        if not tenant_id:
-            try:
-                from multi_tenant.models import Tenant
-                tenant = Tenant.objects.first()
-                if tenant:
-                    tenant_id = tenant.id
-            except Exception:
-                pass
+@requerir_supervisor
+def plugin_lista(request):
+    """Lista de plugins do departamento + presets disponíveis."""
+    depto = departamento_do(request)
+    busca = request.GET.get("q", "").strip()
+    segmento_filter = request.GET.get("segmento", "").strip()
+    page_num = request.GET.get("page", 1)
 
-        department_id = request.POST.get("department_id")
+    # Plugins ativos neste departamento
+    ativos = PluginActivation.objects.filter(
+        department=depto, is_active=True
+    ).select_related("preset_origin", "plugin")
 
-        if not tenant_id:
-            messages.error(request, "Nenhum tenant encontrado. Configure seu perfil primeiro.")
-            return redirect("plugin:plugin_detail", pk=pk)
+    # Presets disponíveis
+    presets = PluginPreset.objects.filter(is_active=True)
 
-        success, message = plugin_registry.activate_plugin(
-            plugin.name,
-            tenant_id,
-            department_id,
+    # Busca
+    if busca:
+        presets = presets.filter(_construir_q_busca(busca))
+
+    # Filtro por segmento
+    if segmento_filter and segmento_filter in SEGMENTOS:
+        categorias_segmento = [
+            cat for cat, seg in CategoriaSegmento.items()
+            if seg == segmento_filter
+        ]
+        presets = presets.filter(categoria__in=categorias_segmento)
+
+    # Marca quais já estão instalados
+    instalados = set(
+        ativos.filter(preset_origin__isnull=False)
+        .values_list("preset_origin__slug", flat=True)
+    )
+
+    presets_com_segmento = []
+    for preset in presets:
+        seg_key = CategoriaSegmento.get(preset.categoria, "outros")
+        seg_label = SEGMENTOS.get(seg_key, seg_key.title())
+        presets_com_segmento.append({
+            "preset": preset,
+            "segmento_key": seg_key,
+            "segmento_label": seg_label,
+            "instalado": preset.slug in instalados,
+        })
+
+    paginator = Paginator(presets_com_segmento, 12)
+    page_obj = paginator.get_page(page_num)
+
+    return render(
+        request,
+        "plugin/plugin_lista.html",
+        {
+            "ativos": ativos,
+            "itens": page_obj,
+            "instalados": instalados,
+            "departamento": depto,
+            "busca": busca,
+            "segmentos": SEGMENTOS,
+            "segmento_atual": segmento_filter,
+            "total": presets.count(),
+        },
+    )
+
+
+@requerir_supervisor
+def plugin_ativar(request, preset_id):
+    """Ativa um plugin do preset. Se tiver config_fields, mostra formulário."""
+    depto = departamento_do(request)
+    preset = get_object_or_404(PluginPreset, pk=preset_id)
+
+    # Verifica se já está ativado
+    if PluginActivation.objects.filter(
+        department=depto, preset_origin=preset, is_active=True
+    ).exists():
+        messages.warning(
+            request,
+            f"O plugin '{preset.nome}' já está ativo neste departamento.",
+        )
+        return redirect("plugin:plugin_lista")
+
+    # Se não tem config_fields, ativa direto
+    config_fields = preset.config_fields or []
+    if not config_fields:
+        activation = PluginActivation.objects.create(
+            tenant=depto.tenant,
+            department=depto,
+            name=preset.nome,
+            preset_origin=preset,
+            is_active=True,
         )
 
-        if success:
-            messages.success(request, message)
-        else:
-            messages.error(request, message)
-
-        return redirect("plugin:plugin_detail", pk=pk)
-
-
-class PluginDeactivateView(LoginRequiredMixin, View):
-    """Desativa um plugin para um tenant."""
-
-    def post(self, request, pk):
-        plugin = get_object_or_404(Plugin, pk=pk)
-
-        # Obter tenant do usuario atual
-        tenant_id = None
-        if hasattr(request.user, "tenant_id") and request.user.tenant_id:
-            tenant_id = request.user.tenant_id
-        elif hasattr(request.user, "employee") and request.user.employee:
-            # Employee tem department -> tenant
-            employee = request.user.employee
-            if hasattr(employee, "department") and employee.department:
-                tenant_id = employee.department.tenant_id
-
-        # Se nao encontrou no usuario, tentar buscar o primeiro tenant
-        if not tenant_id:
-            try:
-                from multi_tenant.models import Tenant
-                tenant = Tenant.objects.first()
-                if tenant:
-                    tenant_id = tenant.id
-            except Exception:
-                pass
-
-        department_id = request.POST.get("department_id")
-
-        if not tenant_id:
-            messages.error(request, "Nenhum tenant encontrado. Configure seu perfil primeiro.")
-            return redirect("plugin:plugin_detail", pk=pk)
-
-        success, message = plugin_registry.deactivate_plugin(
-            plugin.name,
-            tenant_id,
-            department_id,
+        # Registra log
+        emp = employee_atual(request)
+        PluginActivationLog.objects.create(
+            employee=emp,
+            preset=preset,
+            activation_id=activation.id,
+            metodo="wizard",
         )
 
-        if success:
-            messages.success(request, message)
-        else:
-            messages.error(request, message)
+        # Atualiza contador
+        preset.downloads += 1
+        preset.save(update_fields=["downloads"])
 
-        return redirect("plugin:plugin_detail", pk=pk)
+        messages.success(
+            request,
+            f"Plugin '{preset.nome}' ativado com sucesso.",
+        )
+        return redirect("plugin:plugin_lista")
 
-
-class PluginUninstallView(LoginRequiredMixin, View):
-    """Desinstala um plugin."""
-
-    def post(self, request, pk):
-        plugin = get_object_or_404(Plugin, pk=pk)
-        plugin_name = plugin.name
-
-        success, message = plugin_registry.uninstall_plugin(plugin_name)
-
-        if success:
-            messages.success(request, message)
-            return redirect("plugin:plugin_list")
-        else:
-            messages.error(request, message)
-            return redirect("plugin:plugin_detail", pk=pk)
+    # Se tem config_fields, mostra formulário dinâmico
+    return render(
+        request,
+        "plugin/plugin_ativar.html",
+        {
+            "preset": preset,
+            "config_fields": config_fields,
+            "departamento": depto,
+        },
+    )
 
 
-class PluginAuditListView(LoginRequiredMixin, ListView):
-    """Lista logs de auditoria de plugins."""
+@requerir_supervisor
+def plugin_ativar_submit(request, preset_id):
+    """Processa ativação com config_fields."""
+    depto = departamento_do(request)
+    preset = get_object_or_404(PluginPreset, pk=preset_id)
 
-    model = PluginAuditLog
-    template_name = "plugin/plugin_audit_list.html"
-    context_object_name = "audit_logs"
-    paginate_by = 50
+    if request.method != "POST":
+        return redirect("plugin:plugin_ativar", preset_id=preset_id)
 
-    def get_queryset(self):
-        queryset = PluginAuditLog.objects.all()
+    # Coleta config do usuário
+    user_config = {}
+    for field in preset.config_fields or []:
+        name = field["name"]
+        value = request.POST.get(name, "")
+        if field.get("required") and not value:
+            messages.error(request, f"O campo '{field.get('label', name)}' é obrigatório.")
+            return redirect("plugin:plugin_ativar", preset_id=preset_id)
+        user_config[name] = value
 
-        # Filtrar por plugin se informado
-        plugin_id = self.request.GET.get("plugin")
-        if plugin_id:
-            queryset = queryset.filter(plugin_id=plugin_id)
+    # Cria ativação
+    activation = PluginActivation.objects.create(
+        tenant=depto.tenant,
+        department=depto,
+        name=preset.nome,
+        preset_origin=preset,
+        user_config=user_config,
+        is_active=True,
+    )
 
-        # Filtrar por ação se informada
-        action = self.request.GET.get("action")
-        if action:
-            queryset = queryset.filter(action=action)
+    # Registra log
+    emp = employee_atual(request)
+    PluginActivationLog.objects.create(
+        employee=emp,
+        preset=preset,
+        activation_id=activation.id,
+        metodo="wizard",
+    )
 
-        return queryset.select_related("plugin", "tenant", "user")
+    # Atualiza contador
+    preset.downloads += 1
+    preset.save(update_fields=["downloads"])
+
+    messages.success(
+        request,
+        f"Plugin '{preset.nome}' ativado com sucesso.",
+    )
+    return redirect("plugin:plugin_lista")
 
 
-# Views API para uso por plugins
-class PluginSkillsAPIView(LoginRequiredMixin, View):
-    """API que retorna skills de plugins ativos para o tenant atual."""
+@requerir_supervisor
+def plugin_detalhe(request, activation_id):
+    """Detalhes de uma ativação de plugin."""
+    depto = departamento_do(request)
+    activation = get_object_or_404(
+        PluginActivation,
+        pk=activation_id,
+        department=depto,
+    )
 
-    def get(self, request):
-        tenant_id = request.user.tenant_id if hasattr(request.user, "tenant_id") else None
+    # Tools do plugin (se disponível)
+    tools = []
+    if activation.plugin:
+        loader = PluginToolLoader()
+        tools = loader.load_tools_from_plugin(activation.plugin)
 
-        if not tenant_id:
-            return JsonResponse({"error": "Tenant não identificado"}, status=400)
+    return render(
+        request,
+        "plugin/plugin_detalhe.html",
+        {
+            "activation": activation,
+            "preset": activation.preset_origin,
+            "tools": tools,
+            "departamento": depto,
+        },
+    )
 
-        skills = plugin_registry.get_plugin_skills(tenant_id)
-        return JsonResponse({"skills": skills})
+
+@requerir_supervisor
+@require_POST
+def plugin_toggle(request, activation_id):
+    """Ativa/desativa uma ativação de plugin."""
+    depto = departamento_do(request)
+    activation = get_object_or_404(
+        PluginActivation,
+        pk=activation_id,
+        department=depto,
+    )
+    activation.is_active = not activation.is_active
+    activation.status = "active" if activation.is_active else "inactive"
+    activation.save(update_fields=["is_active", "status"])
+
+    status_msg = "ativado" if activation.is_active else "desativado"
+    messages.success(request, f"Plugin '{activation.name}' {status_msg}.")
+    return redirect("plugin:plugin_detalhe", activation_id=activation_id)
+
+
+@requerir_supervisor
+@require_POST
+def plugin_desativar(request, activation_id):
+    """Remove uma ativação de plugin (desinstala)."""
+    depto = departamento_do(request)
+    activation = get_object_or_404(
+        PluginActivation,
+        pk=activation_id,
+        department=depto,
+    )
+    nome = activation.name
+    activation.delete()
+    messages.success(request, f"Plugin '{nome}' removido com sucesso.")
+    return redirect("plugin:plugin_lista")
+
+
+@requerir_supervisor
+def plugin_detalhe_preset(request, preset_id):
+    """Detalhes de um preset (sem ativar)."""
+    preset = get_object_or_404(PluginPreset, pk=preset_id)
+    depto = departamento_do(request)
+
+    # Verifica se já está ativado
+    ja_ativado = PluginActivation.objects.filter(
+        department=depto, preset_origin=preset, is_active=True
+    ).exists()
+
+    return render(
+        request,
+        "plugin/plugin_detalhe_preset.html",
+        {
+            "preset": preset,
+            "ja_ativado": ja_ativado,
+            "departamento": depto,
+        },
+    )

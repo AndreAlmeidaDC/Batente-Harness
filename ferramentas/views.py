@@ -1,4 +1,4 @@
-"""Views do app Ferramentas — gestao de tools REST."""
+"""Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas."""
 
 import json
 import logging
@@ -12,10 +12,64 @@ from ferramentas.models import RestToolConfig
 
 logger = logging.getLogger(__name__)
 
+# ── Categorias das tools nativas ────────────────────────────────────────────
+
+CATEGORIAS_NATIVAS = {
+    "documento": "Documentos (PDF, Excel, Word)",
+    "dados": "Dados e Análise",
+    "conversao": "Conversão e Formatação",
+    "validacao": "Validação",
+    "geracao": "Geração de Arquivos",
+    "auxilio": "Auxílio Geral",
+}
+
+_MAP_CATEGORIA = {
+    "validar_cpf_cnpj": "validacao",
+    "formatar_cpf_cnpj": "validacao",
+    "validar_chave_nfe": "validacao",
+    "validar_email": "validacao",
+    "formatar_moeda_br": "conversao",
+    "converter_data_br": "conversao",
+    "converter_csv_excel": "conversao",
+    "ler_pdf": "documento",
+    "ler_pdf_tabelas": "documento",
+    "ler_excel": "documento",
+    "ler_docx": "documento",
+    "ler_xml_nf_e": "documento",
+    "gerar_excel": "geracao",
+    "gerar_pdf": "geracao",
+    "gerar_docx": "geracao",
+    "criar_pptx": "geracao",
+    "criar_grafico": "geracao",
+    "comprimir_pdf": "geracao",
+    "juntar_pdfs": "geracao",
+    "dividir_pdf": "geracao",
+    "buscar_cep": "auxilio",
+    "calcular_dias_uteis": "auxilio",
+    "hash_texto": "auxilio",
+    "contar_tokens": "auxilio",
+    "resumo_texto": "dados",
+}
+
+
+def _obter_schema_caminas(tool_spec) -> list[dict]:
+    """Extrai campos do schema Pydantic para exibição."""
+    campos = []
+    if hasattr(tool_spec.esquema, "model_fields"):
+        for nome, field in tool_spec.esquema.model_fields.items():
+            campos.append({
+                "nome": nome,
+                "tipo": str(field.annotation).__name__,
+                "obrigatorio": field.is_required(),
+                "default": str(field.default) if field.default is not None else "",
+                "descricao": field.description or "",
+            })
+    return campos
+
 
 @requerir_supervisor
 def ferramenta_lista(request):
-    """Lista de tools REST do departamento + presets de APIs publicas."""
+    """Lista de tools REST do departamento + ferramentas nativas."""
     depto = departamento_do(request)
     busca = request.GET.get("q", "").strip()
 
@@ -31,6 +85,32 @@ def ferramenta_lista(request):
     ativas = tools.filter(is_active=True)
     inativas = tools.filter(is_active=False)
 
+    # Ferramentas nativas do ToolBus
+    from ferramentas.toolbus import listar_ferramentas
+    todas_tools = listar_ferramentas()
+    nativas = [t for t in todas_tools if t.categoria == "nativo"]
+    builtins = [t for t in todas_tools if t.categoria == "builtin"]
+
+    # Enriquece para template
+    def _enriquecer(tool_spec):
+        campos = []
+        if hasattr(tool_spec.esquema, "model_fields"):
+            for nome, field in tool_spec.esquema.model_fields.items():
+                campos.append({
+                    "nome": nome,
+                    "tipo": str(field.annotation).__name__,
+                    "obrigatorio": field.is_required(),
+                })
+        return {
+            "spec": tool_spec,
+            "nome": tool_spec.nome,
+            "descricao": tool_spec.descricao,
+            "campos": campos,
+        }
+
+    nativas_enriq = [_enriquecer(t) for t in nativas]
+    builtins_enriq = [_enriquecer(t) for t in builtins]
+
     return render(
         request,
         "ferramentas/lista.html",
@@ -40,6 +120,8 @@ def ferramenta_lista(request):
             "busca": busca,
             "total": tools.count(),
             "departamento": depto,
+            "nativas": nativas_enriq,
+            "builtins": builtins_enriq,
         },
     )
 
@@ -150,3 +232,63 @@ def ferramenta_deletar(request, tool_id):
     tool.delete()
     messages.success(request, f"Tool '{nome}' removida com sucesso.")
     return redirect("ferramentas:lista")
+
+
+# ── Biblioteca de Ferramentas Nativas ──────────────────────────────────────
+
+@requerir_supervisor
+def biblioteca_tools(request):
+    """Biblioteca de ferramentas nativas do ToolBus."""
+    from ferramentas.toolbus import listar_ferramentas
+
+    busca = request.GET.get("q", "").strip()
+    categoria_filter = request.GET.get("categoria", "").strip()
+
+    todas = listar_ferramentas()
+
+    # Filtra por busca
+    if busca:
+        todas = [
+            t for t in todas
+            if busca.lower() in t.nome.lower()
+            or busca.lower() in t.descricao.lower()
+        ]
+
+    # Separa nativas de built-in
+    nativas = [t for t in todas if t.categoria == "nativo"]
+    builtins = [t for t in todas if t.categoria == "builtin"]
+
+    # Enriquece dados para template
+    def _enriquecer(tool_spec):
+        cat_key = _MAP_CATEGORIA.get(tool_spec.nome, "auxilio")
+        return {
+            "spec": tool_spec,
+            "nome": tool_spec.nome,
+            "descricao": tool_spec.descricao,
+            "categoria": cat_key,
+            "categoria_label": CATEGORIAS_NATIVAS.get(cat_key, "Outros"),
+            "campos": _obter_schema_caminas(tool_spec),
+            "requer_aprovacao": tool_spec.requer_aprovacao,
+        }
+
+    nativas_enriq = [_enriquecer(t) for t in nativas]
+    builtins_enriq = [_enriquecer(t) for t in builtins]
+
+    # Filtro por categoria
+    if categoria_filter:
+        nativas_enriq = [n for n in nativas_enriq if n["categoria"] == categoria_filter]
+        builtins_enriq = [b for b in builtins_enriq if b["categoria"] == categoria_filter]
+
+    return render(
+        request,
+        "ferramentas/biblioteca.html",
+        {
+            "nativas": nativas_enriq,
+            "builtins": builtins_enriq,
+            "total_nativas": len(nativas_enriq),
+            "total_builtins": len(builtins_enriq),
+            "busca": busca,
+            "categorias": CATEGORIAS_NATIVAS,
+            "categoria_atual": categoria_filter,
+        },
+    )

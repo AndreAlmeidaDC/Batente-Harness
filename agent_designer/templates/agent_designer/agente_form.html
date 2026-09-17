@@ -97,7 +97,7 @@
                             <input type="checkbox" name="plugins" value="{{ plugin.id }}" class="rounded text-primary focus:ring-primary" {% if plugin.id in plugin_ids_selecionados %}checked{% endif %}>
                             <div><span class="text-sm font-bold text-on-surface block">{{ plugin.display_name|default:plugin.name }}</span><span class="text-[11px] text-on-surface-variant">v{{ plugin.version }} · {{ plugin.author|default:"-" }}</span></div>
                         </label>
-                        {% empty %}<p class="text-xs text-on-surface-variant col-span-full">Nenhum plugin ativo. Instale plugins em <a href="{% url 'plugin:plugin_list' %}" class="text-primary hover:underline">Plugins</a>.</p>{% endfor %}
+                        {% empty %}<p class="text-xs text-on-surface-variant col-span-full">Nenhum plugin ativo. Instale plugins em <a href="{% url 'plugin:plugin_lista' %}" class="text-primary hover:underline">Plugins</a>.</p>{% endfor %}
                     </div>
                 </div>
                 <div>

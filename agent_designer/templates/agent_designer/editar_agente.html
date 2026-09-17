@@ -207,6 +207,35 @@
             </div>
         </section>
 
+        <!-- 6.1 Plugins -->
+        {% if plugin_activations %}
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">extension</span>
+                Plugins
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {% for p in plugin_activations %}
+                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
+                    <input name="plugins" type="checkbox" value="{{ p.plugin_id }}" {% if p.plugin_id in plugin_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-body-md text-body-md font-semibold text-on-background">{{ p.name }}</span>
+                            <span class="badge badge-green">Ativo</span>
+                            {% if p.preset_origin %}
+                            <span class="badge badge-gray">{{ p.preset_origin.get_categoria_display }}</span>
+                            {% endif %}
+                        </div>
+                        {% if p.preset_origin.descricao %}
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 line-clamp-2">{{ p.preset_origin.descricao }}</p>
+                        {% endif %}
+                    </div>
+                </label>
+                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhum plugin ativo.</p>{% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
         <!-- 7. Ferramentas REST -->
         <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
             <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
