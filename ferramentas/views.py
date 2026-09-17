@@ -57,9 +57,10 @@ def _obter_schema_caminas(tool_spec) -> list[dict]:
     campos = []
     if hasattr(tool_spec.esquema, "model_fields"):
         for nome, field in tool_spec.esquema.model_fields.items():
+            campo_tipo = getattr(field.annotation, "__name__", str(field.annotation))
             campos.append({
                 "nome": nome,
-                "tipo": str(field.annotation).__name__,
+                "tipo": campo_tipo,
                 "obrigatorio": field.is_required(),
                 "default": str(field.default) if field.default is not None else "",
                 "descricao": field.description or "",
@@ -96,9 +97,10 @@ def ferramenta_lista(request):
         campos = []
         if hasattr(tool_spec.esquema, "model_fields"):
             for nome, field in tool_spec.esquema.model_fields.items():
+                campo_tipo = getattr(field.annotation, "__name__", str(field.annotation))
                 campos.append({
                     "nome": nome,
-                    "tipo": str(field.annotation).__name__,
+                    "tipo": campo_tipo,
                     "obrigatorio": field.is_required(),
                 })
         return {
