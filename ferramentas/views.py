@@ -70,7 +70,7 @@ def _obter_schema_caminas(tool_spec) -> list[dict]:
 
 @requerir_supervisor
 def ferramenta_lista(request):
-    """Lista de tools REST do departamento + ferramentas nativas."""
+    """Lista de tools REST do departamento + ferramentas nativas + uso por agentes."""
     depto = departamento_do(request)
     busca = request.GET.get("q", "").strip()
 
@@ -86,8 +86,27 @@ def ferramenta_lista(request):
     ativas = tools.filter(is_active=True)
     inativas = tools.filter(is_active=False)
 
+    # ── Agentes que usam ferramentas ────────────────────────────────────
+    from agente_runtime.models import AgentTemplate
+    agentes = AgentTemplate.objects.filter(departamento__tenant=depto.tenant)
+    # Mapeia tool_name -> [agente1, agente2, ...]
+    uso_por_tool: dict[str, list] = {}
+    for ag in agentes:
+        for tool_name in (ag.tool_allowlist or []):
+            if tool_name not in uso_por_tool:
+                uso_por_tool[tool_name] = []
+        # Registra todos de uma vez
+        for tool_name in (ag.tool_allowlist or []):
+            if ag.id not in [a.id for a in uso_por_tool.get(tool_name, [])]:
+                uso_por_tool.setdefault(tool_name, []).append(ag)
+
+    # Conta totals para o dashboard
+    total_agentes = agentes.count()
+    total_nativas = len([t for t in listar_ferramentas() if t.categoria == "nativo"])
+    total_builtins = len([t for t in listar_ferramentas() if t.categoria == "builtin"])
+    total_rest = tools.count()
+
     # Ferramentas nativas do ToolBus
-    from ferramentas.toolbus import listar_ferramentas
     todas_tools = listar_ferramentas()
     nativas = [t for t in todas_tools if t.categoria == "nativo"]
     builtins = [t for t in todas_tools if t.categoria == "builtin"]
@@ -103,27 +122,51 @@ def ferramenta_lista(request):
                     "tipo": campo_tipo,
                     "obrigatorio": field.is_required(),
                 })
+        # Agentes usando esta tool
+        agentes_uso = uso_por_tool.get(tool_spec.nome, [])
         return {
             "spec": tool_spec,
             "nome": tool_spec.nome,
             "descricao": tool_spec.descricao,
             "campos": campos,
+            "agentes": agentes_uso,
+            "total_uso": len(agentes_uso),
         }
 
     nativas_enriq = [_enriquecer(t) for t in nativas]
     builtins_enriq = [_enriquecer(t) for t in builtins]
 
+    # Tools REST enriquecidas
+    def _enriquecer_rest(tool_obj):
+        # O wizard usa UUIDs no allowlist, a equipe usa "rest_{nome}"
+        rest_key_uuid = str(tool_obj.id)
+        rest_key_nome = f"rest_{tool_obj.nome.lower().replace(' ', '_').replace('-', '_')}"
+        agentes_uso = uso_por_tool.get(rest_key_uuid, []) or uso_por_tool.get(rest_key_nome, [])
+        return {
+            "obj": tool_obj,
+            "agentes": agentes_uso,
+            "total_uso": len(agentes_uso),
+        }
+
+    ativas_enriq = [_enriquecer_rest(t) for t in ativas]
+    inativas_enriq = [_enriquecer_rest(t) for t in inativas]
+
     return render(
         request,
         "ferramentas/lista.html",
         {
-            "ativas": ativas,
-            "inativas": inativas,
+            "ativas": ativas_enriq,
+            "inativas": inativas_enriq,
             "busca": busca,
             "total": tools.count(),
             "departamento": depto,
             "nativas": nativas_enriq,
             "builtins": builtins_enriq,
+            "total_agentes": total_agentes,
+            "total_nativas": total_nativas,
+            "total_builtins": total_builtins,
+            "total_rest": total_rest,
+            "departamento_obj": depto,
         },
     )
 

@@ -5,11 +5,13 @@
 
 <div class="max-w-7xl mx-auto space-y-6">
 
-    <!-- Header -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- HEADER + DASHBOARD -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Ferramentas</h2>
-            <p class="font-body-md text-body-md text-on-surface-variant mt-1">Tools nativas + APIs REST — prontas para vincular aos agentes.</p>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-1">Todas as ferramentas disponíveis — ative nos agentes pelo Designer.</p>
         </div>
         <div class="flex gap-2">
             <a href="{% url 'ferramentas:biblioteca' %}" class="border border-border-muted text-on-surface px-4 py-2 rounded-lg text-sm font-semibold hover:bg-surface-variant/10 transition-colors flex items-center gap-1">
@@ -18,6 +20,26 @@
             <a href="{% url 'ferramentas:ferramenta_nova' %}" class="bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
                 <span class="material-symbols-outlined text-base">add</span> Nova Tool REST
             </a>
+        </div>
+    </div>
+
+    <!-- Dashboard de contadores -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-surface-container-lowest border border-primary/20 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-primary">{{ total_nativas }}</p>
+            <p class="text-[11px] font-semibold text-on-surface-variant uppercase">Nativas</p>
+        </div>
+        <div class="bg-surface-container-lowest border border-secondary/20 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-secondary">{{ total_builtins }}</p>
+            <p class="text-[11px] font-semibold text-on-surface-variant uppercase">Built-in</p>
+        </div>
+        <div class="bg-surface-container-lowest border border-success-vibrant/20 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-success-vibrant">{{ total_rest }}</p>
+            <p class="text-[11px] font-semibold text-on-surface-variant uppercase">REST</p>
+        </div>
+        <div class="bg-surface-container-lowest border border-tertiary/20 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-tertiary">{{ total_agentes }}</p>
+            <p class="text-[11px] font-semibold text-on-surface-variant uppercase">Agentes</p>
         </div>
     </div>
 
@@ -42,30 +64,52 @@
             <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Ferramentas Nativas</h3>
             <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">{{ nativas|length }}</span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {% for tool in nativas %}
-            <div class="bg-surface-container-lowest border border-primary/20 rounded-xl p-5 flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow">
+            <div class="bg-surface-container-lowest border border-primary/20 rounded-xl p-4 flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow min-h-[160px]">
                 <div>
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                            <span class="material-symbols-outlined text-lg">code</span>
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                            <span class="material-symbols-outlined text-base">code</span>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary">NATIVO</span>
+                        <div class="flex items-center gap-1.5">
+                            {% if tool.total_uso > 0 %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-success-vibrant/10 text-success-vibrant">
+                                {{ tool.total_uso }} agente{{ tool.total_uso|pluralize }}
+                            </span>
+                            {% endif %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">NATIVO</span>
+                        </div>
                     </div>
-                    <h4 class="font-bold text-on-surface text-sm mb-1 font-mono">{{ tool.nome }}</h4>
-                    <p class="text-xs text-on-surface-variant mb-2 line-clamp-2">{{ tool.descricao }}</p>
+                    <h4 class="font-bold text-on-surface text-sm mb-0.5 font-mono leading-tight">{{ tool.nome }}</h4>
+                    <p class="text-[11px] text-on-surface-variant line-clamp-2 mb-2">{{ tool.descricao }}</p>
                     {% if tool.campos %}
-                    <div class="flex flex-wrap gap-1 mt-2">
+                    <div class="flex flex-wrap gap-1">
                         {% for campo in tool.campos %}
-                        <span class="px-1.5 py-0.5 text-[10px] bg-surface-variant text-on-surface-variant rounded font-mono">
+                        <span class="px-1.5 py-0.5 text-[9px] bg-surface-variant text-on-surface-variant rounded font-mono">
                             {{ campo.nome }}{% if campo.obrigatorio %}*{% endif %}
                         </span>
                         {% endfor %}
                     </div>
                     {% endif %}
                 </div>
-                <div class="pt-3 mt-3 border-t border-border-muted">
-                    <span class="text-[11px] text-success-vibrant font-semibold">Pronta para uso</span>
+                <div class="pt-2 mt-2 border-t border-border-muted">
+                    {% if tool.total_uso > 0 %}
+                    <div class="flex items-center gap-1 text-[10px] text-success-vibrant font-semibold">
+                        <span class="material-symbols-outlined text-[10px]">check_circle</span>
+                        Ativo em {{ tool.total_uso }} agente{{ tool.total_uso|pluralize }}
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                        {% for ag in tool.agentes %}
+                        <span class="px-1.5 py-0.5 text-[9px] bg-surface-variant text-on-surface-variant rounded">{{ ag.nome }}</span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="flex items-center gap-1 text-[10px] text-on-surface-variant font-semibold">
+                        <span class="material-symbols-outlined text-[10px]">info</span>
+                        Disponível — ative no Designer
+                    </div>
+                    {% endif %}
                 </div>
             </div>
             {% empty %}
@@ -83,108 +127,150 @@
             <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Built-in</h3>
             <span class="px-2 py-0.5 rounded-full bg-secondary/10 text-secondary text-xs font-bold">{{ builtins|length }}</span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {% for tool in builtins %}
-            <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 hover:shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow">
-                <div class="flex justify-between items-start mb-3">
-                    <div class="w-10 h-10 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center">
-                        <span class="material-symbols-outlined text-lg">settings</span>
+            <div class="bg-surface-container-lowest border border-secondary/20 rounded-xl p-4 flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow min-h-[120px]">
+                <div>
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-9 h-9 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center">
+                            <span class="material-symbols-outlined text-base">settings</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            {% if tool.total_uso > 0 %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-success-vibrant/10 text-success-vibrant">
+                                {{ tool.total_uso }} agente{{ tool.total_uso|pluralize }}
+                            </span>
+                            {% endif %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-secondary/10 text-secondary">BUILTIN</span>
+                        </div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-secondary/10 text-secondary">BUILTIN</span>
+                    <h4 class="font-bold text-on-surface text-sm mb-0.5 font-mono leading-tight">{{ tool.nome }}</h4>
+                    <p class="text-[11px] text-on-surface-variant line-clamp-2">{{ tool.descricao }}</p>
                 </div>
-                <h4 class="font-bold text-on-surface text-sm mb-1 font-mono">{{ tool.nome }}</h4>
-                <p class="text-xs text-on-surface-variant line-clamp-2">{{ tool.descricao }}</p>
+                <div class="pt-2 mt-2 border-t border-border-muted">
+                    {% if tool.total_uso > 0 %}
+                    <div class="flex items-center gap-1 text-[10px] text-success-vibrant font-semibold">
+                        <span class="material-symbols-outlined text-[10px]">check_circle</span>
+                        Ativo em {{ tool.total_uso }} agente{{ tool.total_uso|pluralize }}
+                    </div>
+                    {% else %}
+                    <div class="flex items-center gap-1 text-[10px] text-on-surface-variant font-semibold">
+                        <span class="material-symbols-outlined text-[10px]">info</span>
+                        Disponível — ative no Designer
+                    </div>
+                    {% endif %}
+                </div>
             </div>
             {% endfor %}
         </div>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- TOOLS REST -->
+    <!-- TOOLS REST ATIVAS -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
+    {% if ativas %}
     <div>
         <div class="flex items-center gap-2 mb-4">
             <span class="material-symbols-outlined text-base text-success-vibrant">check_circle</span>
             <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Tools REST Ativas</h3>
-            <span class="px-2 py-0.5 rounded-full bg-success-vibrant/10 text-success-vibrant text-xs font-bold">{{ ativas.count }}</span>
+            <span class="px-2 py-0.5 rounded-full bg-success-vibrant/10 text-success-vibrant text-xs font-bold">{{ ativas|length }}</span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {% for tool in ativas %}
-            <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow">
+            <div class="bg-surface-container-lowest border border-success-vibrant/20 rounded-xl p-4 flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow min-h-[180px]">
                 <div>
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="w-10 h-10 rounded-lg bg-success-vibrant/10 text-success-vibrant flex items-center justify-center">
-                            <span class="material-symbols-outlined text-lg">http</span>
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-9 h-9 rounded-lg bg-success-vibrant/10 text-success-vibrant flex items-center justify-center">
+                            <span class="material-symbols-outlined text-base">http</span>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-success-vibrant/10 text-success-vibrant">{{ tool.method }}</span>
+                        <div class="flex items-center gap-1.5">
+                            {% if tool.total_uso > 0 %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-success-vibrant/10 text-success-vibrant">
+                                {{ tool.total_uso }} agente{{ tool.total_uso|pluralize }}
+                            </span>
+                            {% endif %}
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-success-vibrant/10 text-success-vibrant">{{ tool.obj.method }}</span>
+                        </div>
                     </div>
-                    <h4 class="font-bold text-on-surface text-base mb-1">{{ tool.nome }}</h4>
-                    <p class="text-xs text-on-surface-variant mb-2 line-clamp-2">{{ tool.descricao|default:"Sem descricao" }}</p>
-                    <p class="text-[11px] text-on-surface-variant font-mono truncate">{{ tool.url }}</p>
-                    <div class="flex items-center gap-2 mt-2">
-                        {% if tool.auth_type != "none" %}
-                        <span class="px-2 py-0.5 rounded bg-warning-amber/15 text-warning-amber text-[10px] font-semibold flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[10px]">key</span> {{ tool.get_auth_type_display }}
+                    <h4 class="font-bold text-on-surface text-sm mb-0.5 leading-tight">{{ tool.obj.nome }}</h4>
+                    <p class="text-[11px] text-on-surface-variant line-clamp-2 mb-1">{{ tool.obj.descricao|default:"Sem descricao" }}</p>
+                    <p class="text-[10px] text-on-surface-variant font-mono truncate">{{ tool.obj.url }}</p>
+                    <div class="flex items-center gap-1.5 mt-2">
+                        {% if tool.obj.auth_type != "none" %}
+                        <span class="px-1.5 py-0.5 rounded bg-warning-amber/15 text-warning-amber text-[9px] font-semibold flex items-center gap-0.5">
+                            <span class="material-symbols-outlined text-[9px]">key</span> {{ tool.obj.get_auth_type_display }}
                         </span>
                         {% endif %}
-                        {% if tool.requer_aprovacao %}
-                        <span class="px-2 py-0.5 rounded bg-danger-soft text-danger-bold text-[10px] font-semibold">Requer aprovacao</span>
+                        {% if tool.obj.requer_aprovacao %}
+                        <span class="px-1.5 py-0.5 rounded bg-danger-soft text-danger-bold text-[9px] font-semibold">Aprov.</span>
                         {% endif %}
                     </div>
                 </div>
-                <div class="pt-4 mt-4 border-t border-border-muted flex justify-between items-center">
-                    <a href="{% url 'ferramentas:ferramenta_detalhe' tool.id %}" class="text-xs font-semibold text-primary hover:underline">Detalhes</a>
-                    <div class="flex gap-2">
-                        <a href="{% url 'ferramentas:ferramenta_editar' tool.id %}" class="text-xs font-semibold text-on-surface-variant hover:underline">Editar</a>
-                        <form method="post" action="{% url 'ferramentas:ferramenta_toggle' tool.id %}" class="inline">
+                <div class="pt-2 mt-2 border-t border-border-muted flex justify-between items-center">
+                    <div>
+                        {% if tool.total_uso > 0 %}
+                        <div class="text-[10px] text-success-vibrant font-semibold">Ativo em {{ tool.total_uso }}</div>
+                        {% else %}
+                        <span class="text-[10px] text-on-surface-variant font-semibold">Inativo</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex gap-1.5">
+                        <a href="{% url 'ferramentas:ferramenta_detalhe' tool.obj.id %}" class="text-[11px] font-semibold text-primary hover:underline">Detalhes</a>
+                        <a href="{% url 'ferramentas:ferramenta_editar' tool.obj.id %}" class="text-[11px] font-semibold text-on-surface-variant hover:underline">Editar</a>
+                        <form method="post" action="{% url 'ferramentas:ferramenta_toggle' tool.obj.id %}" class="inline">
                             {% csrf_token %}
-                            <button type="submit" class="text-xs font-semibold text-danger-bold hover:underline">Desativar</button>
+                            <button type="submit" class="text-[11px] font-semibold text-danger-bold hover:underline">Desativar</button>
                         </form>
                     </div>
                 </div>
             </div>
-            {% empty %}
-            <div class="col-span-full bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
-                <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2">build</span>
-                <h3 class="text-base font-bold text-on-surface mb-1">Nenhuma tool REST configurada</h3>
-                <p class="text-xs text-on-surface-variant">Crie uma nova tool para conectar a qualquer API.</p>
-            </div>
             {% endfor %}
         </div>
     </div>
+    {% endif %}
 
-    <!-- Tools REST Inativas -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TOOLS REST INATIVAS -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
     {% if inativas %}
     <div>
         <div class="flex items-center gap-2 mb-4">
             <span class="material-symbols-outlined text-base text-on-surface-variant">pause_circle</span>
             <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Tools REST Inativas</h3>
-            <span class="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant text-xs font-bold">{{ inativas.count }}</span>
+            <span class="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant text-xs font-bold">{{ inativas|length }}</span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {% for tool in inativas %}
-            <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 opacity-60">
-                <div class="flex justify-between items-start mb-3">
-                    <div class="w-10 h-10 rounded-lg bg-surface-variant text-on-surface-variant flex items-center justify-center">
-                        <span class="material-symbols-outlined text-lg">http</span>
+            <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 opacity-60">
+                <div class="flex justify-between items-start mb-2">
+                    <div class="w-9 h-9 rounded-lg bg-surface-variant text-on-surface-variant flex items-center justify-center">
+                        <span class="material-symbols-outlined text-base">http</span>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-surface-variant text-on-surface-variant">{{ tool.method }}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-variant text-on-surface-variant">{{ tool.obj.method }}</span>
                 </div>
-                <h4 class="font-bold text-on-surface text-base mb-1">{{ tool.nome }}</h4>
-                <p class="text-xs text-on-surface-variant font-mono truncate">{{ tool.url }}</p>
-                <div class="pt-4 mt-4 border-t border-border-muted flex justify-between items-center">
-                    <a href="{% url 'ferramentas:ferramenta_detalhe' tool.id %}" class="text-xs font-semibold text-primary hover:underline">Detalhes</a>
-                    <div class="flex gap-2">
-                        <a href="{% url 'ferramentas:ferramenta_editar' tool.id %}" class="text-xs font-semibold text-on-surface-variant hover:underline">Editar</a>
-                        <form method="post" action="{% url 'ferramentas:ferramenta_toggle' tool.id %}" class="inline">
+                <h4 class="font-bold text-on-surface text-sm mb-0.5">{{ tool.obj.nome }}</h4>
+                <p class="text-[11px] text-on-surface-variant font-mono truncate">{{ tool.obj.url }}</p>
+                <div class="pt-2 mt-2 border-t border-border-muted flex justify-between items-center">
+                    <a href="{% url 'ferramentas:ferramenta_detalhe' tool.obj.id %}" class="text-[11px] font-semibold text-primary hover:underline">Detalhes</a>
+                    <div class="flex gap-1.5">
+                        <a href="{% url 'ferramentas:ferramenta_editar' tool.obj.id %}" class="text-[11px] font-semibold text-on-surface-variant hover:underline">Editar</a>
+                        <form method="post" action="{% url 'ferramentas:ferramenta_toggle' tool.obj.id %}" class="inline">
                             {% csrf_token %}
-                            <button type="submit" class="text-xs font-semibold text-success-vibrant hover:underline">Ativar</button>
+                            <button type="submit" class="text-[11px] font-semibold text-success-vibrant hover:underline">Ativar</button>
                         </form>
                     </div>
                 </div>
             </div>
             {% endfor %}
         </div>
+    </div>
+    {% endif %}
+
+    {% if not nativas and not builtins and not ativas %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
+        <span class="material-symbols-outlined text-5xl text-on-surface-variant mb-3">build</span>
+        <h3 class="text-base font-bold text-on-surface mb-1">Nenhuma ferramenta encontrada</h3>
+        <p class="text-sm text-on-surface-variant">Crie uma tool REST ou explore a biblioteca de ferramentas nativas.</p>
     </div>
     {% endif %}
 
