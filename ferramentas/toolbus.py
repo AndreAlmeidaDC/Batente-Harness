@@ -6,6 +6,14 @@ chamada via ``ToolCallLog`` + ``AgentTraceEvent`` + ``CustoRecurso``.
 
 Padrão: ``prompt sugere, código impõe`` — o LLM propõe o nome e os
 argumentos da ferramenta, mas a allowlist e o gate de aprovação vivem aqui.
+
+Reglas de allowlist:
+  - ``HARNESS_TOOLS`` (built-in + deterministicas) = SEMPRE ativas, nao
+    aparecem na UI, nao sao auditadas como "selecionadas".
+  - Allowlist vazia = apenas HARNESS_TOOLS.
+  - Allowlist nao-vazia = HARNESS_TOOLS + ferramentas listadas.
+  - Ferramentas REST sao appended por ``montar_tools()`` e tambem respeitam
+    a allowlist via normalizacao ``rest_{nome}``.
 """
 
 from __future__ import annotations
@@ -20,6 +28,30 @@ from pydantic import BaseModel, ValidationError
 from langchain_core.tools import StructuredTool
 
 logger = logging.getLogger(__name__)
+
+
+# ── Harness tools: SEMPRE ativas, nunca no UI ──────────────────────────────
+# Estas tools sao infraestrutura do harness e NAO devem ser apresentadas
+# ao usuario para selecao. Estao sempre disponiveis para todos os agentes.
+HARNESS_TOOLS: frozenset[str] = frozenset({
+    # Kit Harness (injetadas por equipe_kit.py)
+    "verificacao_execucao",
+    "llm_as_judge",
+    # Built-in de infraestrutura
+    "file_skill_office",
+    "web_skill",
+    "comm_skill",
+    "analise_sql",
+    "gerar_visualizacao",
+    "supervisao_departamento",
+    # Deterministicas (utilitarios internos)
+    "data_hora_atual",
+    "calcular",
+    "formatar_texto",
+    "contar_palavras",
+    "extrair_regex",
+    "truncar_texto",
+})
 
 
 class FerramentaNaoEncontrada(Exception):
@@ -114,13 +146,22 @@ class ToolBus:
     def permitidas(self, allowlist: list[str] | None) -> list[ToolEspec]:
         """Ferramentas registradas que estão na allowlist do agente.
 
-        Uma allowlist vazia/Nenhuma libera todas as ferramentas built-in;
-        MCP e ferramentas que exigem aprovação seguem seus próprios gates.
+        Regras:
+          - HARNESS_TOOLS (built-in + deterministicas) sempre inclusas.
+          - Allowlist vazia/Nenhuma: apenas HARNESS_TOOLS.
+          - Allowlist nao-vazia: HARNESS_TOOLS + ferramentas listadas.
+          - MCP e ferramentas que exigem aprovacao seguem seus proprios gates.
         """
         permitidos = set(allowlist or [])
         if not permitidos:
-            return [t for t in listar_ferramentas() if t.categoria != "mcp"]
-        return [t for t in listar_ferramentas() if t.nome in permitidos]
+            return [
+                t for t in listar_ferramentas()
+                if t.nome in HARNESS_TOOLS
+            ]
+        return [
+            t for t in listar_ferramentas()
+            if t.nome in HARNESS_TOOLS or t.nome in permitidos
+        ]
 
     def tools_langchain(self, allowlist: list[str] | None) -> list[StructuredTool]:
         """Converte as ferramentas permitidas em tools LangChain."""
@@ -168,10 +209,14 @@ class ToolBus:
         from agente_runtime.auditoria.registro import registrar_custo, registrar_evento
         from ferramentas.models import ToolCallLog
 
+        is_harness = spec.nome in HARNESS_TOOLS
+
         try:
             ToolCallLog.objects.create(
                 session=session,
                 tool_name=spec.nome,
+                tool_category=spec.categoria,
+                is_harness_tool=is_harness,
                 args=kwargs,
                 result_summary=str(resultado)[:500],
                 status=status,
@@ -189,6 +234,8 @@ class ToolBus:
                 no="toolbus",
                 detalhe={
                     "ferramenta": spec.nome,
+                    "categoria": spec.categoria,
+                    "is_harness": is_harness,
                     "status": status,
                     "args": {k: str(v)[:200] for k, v in (kwargs or {}).items()},
                 },
@@ -213,6 +260,7 @@ class ToolBus:
 __all__ = [
     "ToolBus",
     "ToolEspec",
+    "HARNESS_TOOLS",
     "registrar_tool",
     "obter_ferramenta",
     "listar_ferramentas",

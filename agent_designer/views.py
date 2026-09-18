@@ -60,6 +60,7 @@ def criar_agente_wizard(request):
     employees = Employee.objects.filter(department__tenant=tenant)
     from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
+    from ferramentas.toolbus import HARNESS_TOOLS, listar_ferramentas
     from plugin.models import PluginActivation
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
@@ -71,6 +72,9 @@ def criar_agente_wizard(request):
     skills = scoped_skills(request).order_by("categoria", "nome")
     from billing_byok.models import TenantModelConfig
     llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
+
+    # Ferramentas nativas (opcionais — o usuario seleciona)
+    nativas_tools = [t for t in listar_ferramentas() if t.categoria == "nativo"]
 
     if request.method == "POST":
         nome = request.POST.get("nome", "").strip()
@@ -139,8 +143,20 @@ def criar_agente_wizard(request):
 
         persona = "\n".join(persona_parts)
 
-        # Ferramentas permitidas (REST tool IDs como checkboxes)
-        tool_allowlist = request.POST.getlist("tool_allowlist")
+        # Ferramentas permitidas — normalizar para nomes
+        # Checkbox envia: nomes de nativas + UUIDs de REST
+        raw_tools = request.POST.getlist("tool_allowlist")
+        tool_allowlist = []
+        # Index de REST tools por UUID para converter para "rest_{nome}"
+        rest_index = {str(rt.id): rt for rt in rest_tools}
+        for val in raw_tools:
+            if val in rest_index:
+                rt = rest_index[val]
+                rest_key = f"rest_{rt.nome.lower().replace(' ', '_').replace('-', '_')}"
+                if rest_key not in tool_allowlist:
+                    tool_allowlist.append(rest_key)
+            elif val not in tool_allowlist:
+                tool_allowlist.append(val)
 
         # Conhecimento do agente
         rag_camadas = request.POST.getlist("rag_camadas")
@@ -213,6 +229,7 @@ def criar_agente_wizard(request):
         "ferramentas": ferramentas,
         "skills": skills,
         "rest_tools": rest_tools,
+        "nativas_tools": nativas_tools,
         "llm_configs": llm_configs,
         "plugin_activations": plugin_activations,
     })
@@ -228,6 +245,7 @@ def editar_agente(request, template_id):
     employees = Employee.objects.filter(department__tenant=tenant)
     from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
+    from ferramentas.toolbus import HARNESS_TOOLS, listar_ferramentas
     from plugin.models import PluginActivation
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
@@ -238,6 +256,9 @@ def editar_agente(request, template_id):
     skills = scoped_skills(request).order_by("categoria", "nome")
     from billing_byok.models import TenantModelConfig
     llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
+
+    # Ferramentas nativas (opcionais — o usuario seleciona)
+    nativas_tools = [t for t in listar_ferramentas() if t.categoria == "nativo"]
 
     from skills.models import AgentSkill
     mcp_server_ids = set(template.mcp_servers.values_list("id", flat=True))
@@ -278,7 +299,16 @@ def editar_agente(request, template_id):
         if len(parts) > 1:
             amostra_voz = parts[1].strip()
 
-    tool_allowlist_ids = set(template.tool_allowlist) if template.tool_allowlist else set()
+    # Converter tool_allowlist (que pode conter UUIDs legados) para nomes
+    raw_allowlist = template.tool_allowlist or []
+    rest_index_edit = {str(rt.id): rt for rt in rest_tools}
+    tool_allowlist_names = set()
+    for val in raw_allowlist:
+        if val in rest_index_edit:
+            rt = rest_index_edit[val]
+            tool_allowlist_names.add(f"rest_{rt.nome.lower().replace(' ', '_').replace('-', '_')}")
+        else:
+            tool_allowlist_names.add(val)
     rag_camadas = template.rag_camadas or []
 
     if request.method == "POST":
@@ -348,8 +378,18 @@ def editar_agente(request, template_id):
 
         persona = "\n".join(persona_parts)
 
-        # Ferramentas permitidas (REST tool IDs)
-        tool_allowlist = request.POST.getlist("tool_allowlist")
+        # Ferramentas permitidas — normalizar para nomes
+        raw_tools = request.POST.getlist("tool_allowlist")
+        tool_allowlist = []
+        rest_index_post = {str(rt.id): rt for rt in rest_tools}
+        for val in raw_tools:
+            if val in rest_index_post:
+                rt = rest_index_post[val]
+                rest_key = f"rest_{rt.nome.lower().replace(' ', '_').replace('-', '_')}"
+                if rest_key not in tool_allowlist:
+                    tool_allowlist.append(rest_key)
+            elif val not in tool_allowlist:
+                tool_allowlist.append(val)
 
         # Conhecimento
         rag_camadas = request.POST.getlist("rag_camadas")
@@ -417,7 +457,8 @@ def editar_agente(request, template_id):
             "skill_ids": skill_ids,
             "plugin_ids": plugin_ids,
             "plugin_activations": plugin_activations,
-            "tool_allowlist_ids": tool_allowlist_ids,
+            "tool_allowlist_names": tool_allowlist_names,
+            "nativas_tools": nativas_tools,
             "rag_camadas": rag_camadas,
             "dna_formal": dna_formal,
             "dna_analitico": dna_analitico,

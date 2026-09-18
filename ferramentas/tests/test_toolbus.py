@@ -70,7 +70,11 @@ def test_registro_contem_ferramentas_esperadas():
 def test_allowlist_filtra_ferramentas(sessao):
     bus = ToolBus(_contexto(sessao))
     permitidas = bus.permitidas(["analise_sql"])
-    assert [t.nome for t in permitidas] == ["analise_sql"]
+    nomes = [t.nome for t in permitidas]
+    # HARNESS_TOOLS sempre incluidas + a tool listada
+    assert "analise_sql" in nomes
+    assert "file_skill_office" in nomes  # harness
+    assert "calcular" in nomes  # harness
 
 
 def test_allowlist_vazia_libera_builtin_mas_nao_mcp(sessao):
@@ -85,7 +89,11 @@ def test_tools_langchain_gera_structured_tools(sessao):
     bus = ToolBus(_contexto(sessao))
     tools = bus.tools_langchain(["analise_sql", "supervisao_departamento"])
     assert all(isinstance(t, StructuredTool) for t in tools)
-    assert {t.name for t in tools} == {"analise_sql", "supervisao_departamento"}
+    nomes = {t.name for t in tools}
+    # HARNESS_TOOLS sempre incluidas + as tools listadas
+    assert "analise_sql" in nomes
+    assert "supervisao_departamento" in nomes
+    assert "file_skill_office" in nomes  # harness
 
 
 # -- execução -----------------------------------------------------------------

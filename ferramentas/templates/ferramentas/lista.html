@@ -101,13 +101,13 @@
                     </div>
                     <div class="flex flex-wrap gap-1 mt-1">
                         {% for ag in tool.agentes %}
-                        <span class="px-1.5 py-0.5 text-[9px] bg-surface-variant text-on-surface-variant rounded">{{ ag.nome }}</span>
+                        <span class="px-1.5 py-0.5 text-[9px] bg-surface-variant text-on-surface-variant rounded">{{ ag.name }}</span>
                         {% endfor %}
                     </div>
                     {% else %}
                     <div class="flex items-center gap-1 text-[10px] text-on-surface-variant font-semibold">
                         <span class="material-symbols-outlined text-[10px]">info</span>
-                        Disponível — ative no Designer
+                        Nenhum agente usa esta tool
                     </div>
                     {% endif %}
                 </div>
@@ -156,7 +156,7 @@
                     {% else %}
                     <div class="flex items-center gap-1 text-[10px] text-on-surface-variant font-semibold">
                         <span class="material-symbols-outlined text-[10px]">info</span>
-                        Disponível — ative no Designer
+                        Sem uso registrado
                     </div>
                     {% endif %}
                 </div>
@@ -211,7 +211,7 @@
                         {% if tool.total_uso > 0 %}
                         <div class="text-[10px] text-success-vibrant font-semibold">Ativo em {{ tool.total_uso }}</div>
                         {% else %}
-                        <span class="text-[10px] text-on-surface-variant font-semibold">Inativo</span>
+                        <span class="text-[10px] text-on-surface-variant font-semibold">Nenhum agente</span>
                         {% endif %}
                     </div>
                     <div class="flex gap-1.5">

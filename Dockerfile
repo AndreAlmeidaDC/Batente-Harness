@@ -2,7 +2,7 @@
 # Multi-stage build para produção
 
 # ── Stage 1: Builder ──────────────────────────────────────────────
-FROM python:3.13-slim AS builder
+FROM python:3.14-slim AS builder
 
 # Evita prompts interativos
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -30,7 +30,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 # ── Stage 2: Runtime ──────────────────────────────────────────────
-FROM python:3.13-slim AS runtime
+FROM python:3.14-slim AS runtime
 
 # Evita prompts interativos
 ENV PYTHONDONTWRITEBYTECODE=1 \

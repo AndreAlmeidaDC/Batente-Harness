@@ -95,13 +95,29 @@ class McpPreset(models.Model):
 
 
 class ToolCallLog(models.Model):
-    """Log de chamada de ferramenta para auditoria e depuração."""
+    """Log de chamada de ferramenta para auditoria e governanca.
+
+    Campos de governance:
+      - tool_category: classifica a origem (harness/native/builtin/rest/mcp/plugin).
+      - is_harness_tool: flag rapida para queries de conformidade.
+    """
 
     id = models.BigAutoField(primary_key=True)
     session = models.ForeignKey(
         AgentSession, on_delete=models.CASCADE, related_name="tool_calls", verbose_name="Sessão"
     )
     tool_name = models.CharField("Ferramenta", max_length=100)
+    tool_category = models.CharField(
+        "Categoria",
+        max_length=20,
+        default="builtin",
+        help_text="harness | builtin | nativo | rest | mcp | plugin",
+    )
+    is_harness_tool = models.BooleanField(
+        "Tool do Harness",
+        default=False,
+        help_text="True se a tool e infraestrutura obrigatoria do harness.",
+    )
     args = models.JSONField("Argumentos", default=dict, blank=True)
     result_summary = models.CharField("Resumo do resultado", max_length=500, blank=True)
     status = models.CharField("Status", max_length=30, default="done")
@@ -112,6 +128,10 @@ class ToolCallLog(models.Model):
         verbose_name = "Chamada de ferramenta"
         verbose_name_plural = "Chamadas de ferramenta"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["tool_category", "created_at"]),
+            models.Index(fields=["is_harness_tool", "created_at"]),
+        ]
 
     def __str__(self):
         return f"{self.session_id} / {self.tool_name}"

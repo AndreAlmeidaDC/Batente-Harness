@@ -88,7 +88,8 @@ def ferramenta_lista(request):
 
     # ── Agentes que usam ferramentas ────────────────────────────────────
     from agente_runtime.models import AgentTemplate
-    agentes = AgentTemplate.objects.filter(departamento__tenant=depto.tenant)
+    from ferramentas.toolbus import listar_ferramentas
+    agentes = AgentTemplate.objects.filter(department__tenant=depto.tenant)
     # Mapeia tool_name -> [agente1, agente2, ...]
     uso_por_tool: dict[str, list] = {}
     for ag in agentes:
@@ -102,12 +103,11 @@ def ferramenta_lista(request):
 
     # Conta totals para o dashboard
     total_agentes = agentes.count()
-    total_nativas = len([t for t in listar_ferramentas() if t.categoria == "nativo"])
-    total_builtins = len([t for t in listar_ferramentas() if t.categoria == "builtin"])
+    todas_tools = listar_ferramentas()
+    total_nativas = len([t for t in todas_tools if t.categoria == "nativo"])
+    total_builtins = len([t for t in todas_tools if t.categoria == "builtin"])
     total_rest = tools.count()
 
-    # Ferramentas nativas do ToolBus
-    todas_tools = listar_ferramentas()
     nativas = [t for t in todas_tools if t.categoria == "nativo"]
     builtins = [t for t in todas_tools if t.categoria == "builtin"]
 

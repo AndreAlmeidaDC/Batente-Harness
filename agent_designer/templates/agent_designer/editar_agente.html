@@ -244,8 +244,9 @@
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {% for tool in rest_tools %}
+                {% with rest_key="rest_"|add:tool.nome %}
                 <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
-                    <input name="tool_allowlist" type="checkbox" value="{{ tool.id }}" {% if tool.id in tool_allowlist_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                    <input name="tool_allowlist" type="checkbox" value="rest_{{ tool.nome }}" {% if rest_key in tool_allowlist_names %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="font-body-md text-body-md font-semibold text-on-background">{{ tool.nome }}</span>
@@ -263,9 +264,35 @@
                         <span class="material-symbols-outlined text-sm text-outline">settings</span>
                     </button>
                 </label>
+                {% endwith %}
                 {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhuma ferramenta REST configurada.</p>{% endfor %}
             </div>
         </section>
+
+        <!-- 7b. Ferramentas Nativas -->
+        {% if nativas_tools %}
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">auto_awesome</span>
+                Ferramentas Nativas
+            </h3>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-stack-sm">Tools Python prontas — selecione o que este agente pode usar.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {% for tool in nativas_tools %}
+                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
+                    <input name="tool_allowlist" type="checkbox" value="{{ tool.nome }}" {% if tool.nome in tool_allowlist_names %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-body-md text-body-md font-semibold text-on-background font-mono text-sm">{{ tool.nome }}</span>
+                            {% if tool.requer_aprovacao %}<span class="badge badge-amber">Requer aprovacao</span>{% endif %}
+                        </div>
+                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 line-clamp-2">{{ tool.descricao }}</p>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
 
         <!-- 8. Conhecimento do Agente -->
         <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">

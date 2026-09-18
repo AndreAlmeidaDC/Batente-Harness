@@ -144,46 +144,46 @@
             <span class="material-symbols-outlined">account_tree</span>
             Orquestracao
         </a>
-        <a class="sidebar-item {% if request.resolver_match.url_name == 'designer' or 'criar' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:designer' %}">
+        <a class="sidebar-item {% if request.resolver_match.url_name == 'designer' or 'criar' in request.resolver_match.url_name or 'editar' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:designer' %}">
             <span class="material-symbols-outlined">auto_fix</span>
             Agentes
         </a>
-        <a class="sidebar-item {% if 'conhecimento' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:conhecimento' %}">
+        <a class="sidebar-item {% if request.resolver_match.namespace == 'conhecimento' or 'conhecimento' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:conhecimento' %}">
             <span class="material-symbols-outlined">database</span>
             Conhecimento
         </a>
-        <a class="sidebar-item {% if 'mcp' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'mcp_hub:mcp_lista' %}">
+        <a class="sidebar-item {% if request.resolver_match.namespace == 'mcp_hub' or 'mcp' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'mcp_hub:mcp_lista' %}">
             <span class="material-symbols-outlined">hub</span>
             MCP Hub
         </a>
-        <a class="sidebar-item {% if 'a2a' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'a2a_hub:a2a_lista' %}">
+        <a class="sidebar-item {% if request.resolver_match.namespace == 'a2a_hub' or 'a2a' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'a2a_hub:a2a_lista' %}">
             <span class="material-symbols-outlined">smart_toy</span>
             A2A Hub
         </a>
-        <a class="sidebar-item {% if 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_lista' %}">
+        <a class="sidebar-item {% if request.resolver_match.namespace == 'plugin' or 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_lista' %}">
             <span class="material-symbols-outlined">extension</span>
             Plugins
         </a>
-        <a class="sidebar-item {% if 'ferramenta' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'ferramentas:lista' %}">
+        <a class="sidebar-item {% if request.resolver_match.namespace == 'ferramentas' or 'ferramenta' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'ferramentas:lista' %}">
             <span class="material-symbols-outlined">build</span>
             Ferramentas
         </a>
-        <a class="sidebar-item {% if 'skill' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'skills:skill_lista' %}">
+        <a class="sidebar-item {% if request.resolver_match.namespace == 'skills' or 'skill' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'skills:skill_lista' %}">
             <span class="material-symbols-outlined">school</span>
             Skills
         </a>
-        <a class="sidebar-item {% if 'painel' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_custos' %}">
+        <a class="sidebar-item {% if request.resolver_match.namespace == 'interface_no_code' and 'painel' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_custos' %}">
             <span class="material-symbols-outlined">monitoring</span>
             Painel
         </a>
         {% endif %}
 
         {% if request.user.employee.is_tenant_admin %}
-        <a class="{% if 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
+        <a class="{% if request.resolver_match.namespace == 'interface_no_code' and 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
             <span class="material-symbols-outlined">security</span>
             Governanca
         </a>
-        <a class="{% if 'auditoria' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'auditoria:dashboard' %}">
+        <a class="{% if request.resolver_match.namespace == 'auditoria' or 'auditoria' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'auditoria:dashboard' %}">
             <span class="material-symbols-outlined">analytics</span>
             Auditoria
         </a>
