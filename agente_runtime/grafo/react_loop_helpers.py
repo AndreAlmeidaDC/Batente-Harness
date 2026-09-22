@@ -486,12 +486,28 @@ def _persistir(runtime, sessao, resultado):
         logger.info("[S:%s] Sessao congelada para aprovacao no turno %s", str(sessao.id)[:8], sessao.current_turn)
         return sessao.state_data
 
-    sessao.status = resultado.get("status", "COMPLETED")
-    if sessao.status == "RUNNING":
-        if sessao.current_turn < sessao.max_turns:
+    # Determina status final:
+    # - Se há __interrupt__ = WAITING_FOR_APPROVAL (já tratado acima)
+    # - Se última mensagem AI tem tool_calls = aguardando execução (RUNNING)
+    # - Se não tem tool_calls = agente finalizou resposta (COMPLETED)
+    # - Se status explícito no resultado = usar esse
+    status_resultado = resultado.get("status", "COMPLETED")
+    if status_resultado == "RUNNING":
+        # Verifica se há tool_calls pendentes na última AI message
+        ultima_ai = next(
+            (
+                m for m in reversed(resultado.get("messages", []))
+                if getattr(m, "type", "") == "ai"
+            ),
+            None,
+        )
+        if ultima_ai is not None and getattr(ultima_ai, "tool_calls", None):
             sessao.status = "RUNNING"
         else:
+            # AI respondeu sem chamar tools = finalizou
             sessao.status = "COMPLETED"
+    else:
+        sessao.status = status_resultado
     sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
     sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
     sessao.state_data = _serializar_estado(resultado)

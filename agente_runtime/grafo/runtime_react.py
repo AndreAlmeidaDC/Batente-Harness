@@ -179,8 +179,8 @@ class RuntimeReact:
             result="aprovado",
         )
 
-        # Obtém grafo do cache (compila 1x por fingerprint)
-        grafo = GraphCache.get_or_build(tools, weakref.ref(self))
+        # Obtém grafo do cache (compila 1x por fingerprint de tools + model_builder)
+        grafo = GraphCache.get_or_build(tools, weakref.ref(self), self.model_builder)
         config = configuracao_thread(str(sessao.id))
         resultado = grafo.invoke(estado, config=config)
 
@@ -221,7 +221,7 @@ class RuntimeReact:
 
         contexto = self._contexto(sessao)
         tools = montar_tools(sessao.agent_template, contexto)
-        grafo = GraphCache.get_or_build(tools, weakref.ref(self))
+        grafo = GraphCache.get_or_build(tools, weakref.ref(self), self.model_builder)
         config = configuracao_thread(str(sessao.id))
 
         # Live status para retomada
@@ -302,3 +302,88 @@ class RuntimeReact:
             },
         )
         _debitar(sessao, self._custo(uso, provider, modelo))
+
+    def _registrar_execucao_aprovacao(self, estado, exigidas):
+        from multi_tenant.models import MachineInstance, PolicyRule, ResourceScope
+        from multi_tenant.services import ExecutionBroker
+
+        departamento = None
+        tenant = None
+        user = None
+        if estado.get("department_id"):
+            from multi_tenant.models import Department
+            try:
+                departamento = Department.objects.get(pk=estado["department_id"])
+            except Department.DoesNotExist:
+                departamento = None
+        if estado.get("tenant_id"):
+            from multi_tenant.models import Tenant
+            try:
+                tenant = Tenant.objects.get(pk=estado["tenant_id"])
+            except Tenant.DoesNotExist:
+                tenant = None
+        if estado.get("employee_id"):
+            from multi_tenant.models import Employee
+            try:
+                employee = Employee.objects.get(pk=estado["employee_id"])
+                user = employee.user
+            except Employee.DoesNotExist:
+                user = None
+
+        if not tenant or not departamento or not user:
+            return []
+
+        machine, _ = MachineInstance.objects.get_or_create(
+            tenant=tenant,
+            user=user,
+            instance_key=f"runtime-{tenant.id}-{user.id}",
+            defaults={"name": f"Runtime {user.username}"},
+        )
+
+        from ferramentas.toolbus import obter_ferramenta
+
+        registros = []
+        for chamada in exigidas:
+            nome = chamada.get("name", "")
+            args = chamada.get("args", {}) or {}
+            tool_spec = obter_ferramenta(nome)
+            scope, _ = ResourceScope.objects.get_or_create(
+                tenant=tenant,
+                resource_id=f"tool:{nome}:{tenant.id}",
+                defaults={
+                    "name": f"Execução do tool {nome}",
+                    "scope_type": "local",
+                    "path": f"/srv/{tenant.name.lower()}/tools/{nome}",
+                    "allowed_departments": [departamento.name],
+                    "allowed_actions": [nome, "write", "read"],
+                    "allow_read": True,
+                    "allow_write": True,
+                },
+            )
+            PolicyRule.objects.get_or_create(
+                tenant=tenant,
+                resource_scope=scope,
+                department=departamento,
+                machine=machine,
+                action=nome,
+                defaults={
+                    "decision": "require_approval" if tool_spec.requer_aprovacao else "allow",
+                    "risk_level": "high" if tool_spec.requer_aprovacao else "low",
+                    "reason": (
+                        "Ação mutável que exige aprovação humana."
+                        if tool_spec.requer_aprovacao
+                        else "Ação permitida dentro do escopo local do departamento."
+                    ),
+                },
+            )
+            resposta = ExecutionBroker().dispatch(
+                tenant=tenant,
+                user=user,
+                department=departamento,
+                machine=machine,
+                action=nome,
+                resource_scope=scope,
+                payload={"tool": nome, "args": args, "session_id": estado.get("session_id")},
+            )
+            registros.append({"tool": nome, "status": resposta.get("status"), "request_id": resposta.get("request_id"), "reason": resposta.get("reason")})
+        return registros

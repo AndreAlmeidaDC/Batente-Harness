@@ -1,5 +1,5 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | GraphCache: fingerprint -> CompiledGraph | sha256:a7b8c9d0
-"""GraphCache: Cache de grafo compilado por fingerprint de tools.
+"""GraphCache: Cache de grafo compilado por fingerprint de tools + model_builder.
 
 Evita recompilação do StateGraph a cada sessão.
 """
@@ -7,7 +7,7 @@ Evita recompilação do StateGraph a cada sessão.
 from __future__ import annotations
 
 import hashlib
-from typing import Any
+from typing import Any, Callable
 
 from langchain_core.tools import StructuredTool
 from langgraph.graph import END, StateGraph
@@ -24,25 +24,40 @@ from agente_runtime.grafo.checkpointer import obter_checkpointer
 
 
 class GraphCache:
-    """Cache de grafos compilados indexado por fingerprint de tools."""
+    """Cache de grafos compilados indexado por fingerprint de tools + model_builder.
 
-    _grafo_cache: dict[str, Any] = {}  # fingerprint -> CompiledGraph
+    Evita recompilação do StateGraph a cada sessão.
+    """
+
+    _grafo_cache: dict[str, tuple[Any, Any]] = {}  # fingerprint -> (CompiledGraph, weakref)
 
     @classmethod
-    def _tools_fingerprint(cls, tools: list[StructuredTool]) -> str:
-        """Gera fingerprint determinístico baseado nos nomes das tools ordenados."""
+    def _fingerprint(cls, tools: list[StructuredTool], model_builder: Callable | None) -> str:
+        """Gera fingerprint determinístico baseado nos nomes das tools + model_builder."""
         nomes = sorted(t.name for t in tools)
-        return hashlib.md5("|".join(nomes).encode()).hexdigest()[:16]
+        tools_part = "|".join(nomes)
+        builder_id = id(model_builder) if model_builder else "default"
+        return hashlib.md5(f"{tools_part}::{builder_id}".encode()).hexdigest()[:16]
 
     @classmethod
-    def get_or_build(cls, tools: list[StructuredTool], runtime_ref) -> Any:
-        """Retorna grafo compilado do cache ou cria novo."""
-        fingerprint = cls._tools_fingerprint(tools)
+    def get_or_build(cls, tools: list[StructuredTool], runtime_ref, model_builder: Callable | None = None) -> Any:
+        """Retorna grafo compilado do cache ou cria novo.
 
-        if fingerprint not in cls._grafo_cache:
-            cls._grafo_cache[fingerprint] = cls._construir_grafo(tools, runtime_ref)
+        Armazena o weakref junto com o grafo para detectar se o runtime ainda está vivo.
+        """
+        fingerprint = cls._fingerprint(tools, model_builder)
 
-        return cls._grafo_cache[fingerprint]
+        if fingerprint in cls._grafo_cache:
+            cached_grafo, cached_ref = cls._grafo_cache[fingerprint]
+            # Verifica se o weakref ainda está vivo (runtime não foi coletado)
+            if cached_ref() is not None:
+                return cached_grafo
+            # Runtime morto - invalida entrada
+            cls._grafo_cache.pop(fingerprint, None)
+
+        grafo = cls._construir_grafo(tools, runtime_ref)
+        cls._grafo_cache[fingerprint] = (grafo, runtime_ref)
+        return grafo
 
     @classmethod
     def _construir_grafo(cls, tools: list[StructuredTool], runtime_ref) -> Any:

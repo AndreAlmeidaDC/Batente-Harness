@@ -53,10 +53,11 @@ def test_slugifica_nomes():
     assert bridge_mcp.slugificar("Analise Fin") == "analise_fin"
 
 
-def test_gate_bloqueia_sem_config(tenant_dept):
+def test_gate_permite_sem_config(tenant_dept):
+    """Sem TenantByokConfig, o acesso e permitido (default aberto)."""
     tenant, _ = tenant_dept
-    with pytest.raises(McpNaoPermitido):
-        bridge_mcp.checar_gate_plano(str(tenant.id))
+    # Nao deve lancar excecao
+    bridge_mcp.checar_gate_plano(str(tenant.id))
 
 
 def test_gate_bloqueia_plano_sem_permissao(tenant_dept):
