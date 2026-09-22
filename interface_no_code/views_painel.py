@@ -2,9 +2,11 @@
 
 from datetime import timedelta
 
-from observabilidade.metrics import metricas_agente, metricas_modelo, custo_por_periodo
+from django.db.models import Sum
 from django.utils import timezone
 from django.shortcuts import render
+
+from observabilidade.metrics import metricas_agente, metricas_modelo, custo_por_periodo
 
 from agente_runtime.models import AgentSession, CustoRecurso
 from interface_no_code.permissoes_ui import (
@@ -76,7 +78,7 @@ def painel_custos(request):
         "por_agente": por_agente,
         "por_dia": por_dia,
         "max_custo": max_custo,
-        "metricas_modelo": metricas_modelo(str(tenant), dias=30),
+        "metricas_modelo": metricas_modelo(str(tenant.id), dias=30),
     }
     return render(request, "interface_no_code/painel/custos.html", context)
 

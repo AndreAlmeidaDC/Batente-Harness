@@ -30,34 +30,18 @@ class TenantGatekeeperMiddleware(MiddlewareMixin):
 
 
 class Gatekeeper:
-    """Valida permissão de operação de um tenant."""
+    """Valida permissao de operacao de um tenant."""
 
     @staticmethod
     def pode_iniciar_sessao(tenant_id):
-        """Retorna True se o tenant pode iniciar sessão.
+        """Retorna True se o tenant pode iniciar sessao.
 
-        Critérios (qualquer um satisfaz):
-        - TenantModelConfig ativo com api_key configurada, OU
-        - TenantByokConfig com chave configurada.
-        Em ambos os casos o tenant precisa estar ativo.
+        Verifica apenas se o tenant esta ativo. Configuracao de LLM
+        e validada durante a execucao da sessao (runtime).
         """
         try:
             tenant = Tenant.objects.get(pk=tenant_id)
         except Tenant.DoesNotExist:
             return False
 
-        if not tenant.is_active():
-            return False
-
-        tem_modelo = TenantModelConfig.objects.filter(
-            tenant_id=tenant_id, is_active=True, api_key_vault_ref__gt=""
-        ).exists()
-        if tem_modelo:
-            return True
-
-        try:
-            byok = TenantByokConfig.objects.get(tenant_id=tenant_id)
-        except TenantByokConfig.DoesNotExist:
-            return False
-
-        return bool(byok.api_key_vault_ref or byok.platform_api_key_vault_ref)
+        return tenant.is_active()

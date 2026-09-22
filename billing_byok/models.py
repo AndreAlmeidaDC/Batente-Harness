@@ -163,3 +163,77 @@ class TenantModelConfig(models.Model):
 
     def __str__(self):
         return f"{self.tenant.name} / {self.provider} / {self.model_name}"
+
+
+class ModelPricing(models.Model):
+    """Tabela de preços por modelo/provedor de LLM.
+
+    Permite cálculo preciso de custos baseado no modelo específico utilizado,
+    em vez de usar preços hardcoded. Suporta cached tokens (desconto) para
+    provedores que oferecem essa funcionalidade (OpenAI, Anthropic, Google).
+    """
+
+    PROVIDER_CHOICES = [
+        ("openai", "OpenAI"),
+        ("anthropic", "Anthropic"),
+        ("deepseek", "DeepSeek"),
+        ("azure", "Azure OpenAI"),
+        ("ollama", "Ollama"),
+        ("groq", "Groq"),
+        ("nvidia", "NVIDIA NIM"),
+        ("grok", "Grok (xAI)"),
+        ("openrouter", "OpenRouter"),
+        ("together", "Together AI"),
+        ("fireworks", "Fireworks AI"),
+        ("perplexity", "Perplexity"),
+        ("deepinfra", "DeepInfra"),
+        ("google", "Google Gemini"),
+        ("bedrock", "Amazon Bedrock"),
+        ("alibaba", "Alibaba (Qwen/DashScope)"),
+        ("maritaca", "Maritaca AI"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    provider = models.CharField("Provedor", max_length=50, choices=PROVIDER_CHOICES)
+    model_name = models.CharField("Modelo", max_length=200)
+    input_price_per_m = models.DecimalField(
+        "Preço input ($/1M tokens)",
+        max_digits=10,
+        decimal_places=6,
+    )
+    output_price_per_m = models.DecimalField(
+        "Preço output ($/1M tokens)",
+        max_digits=10,
+        decimal_places=6,
+    )
+    cached_input_price_per_m = models.DecimalField(
+        "Preço cached input ($/1M tokens)",
+        max_digits=10,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text="Preço para tokens cacheados (ex: OpenAI, Anthropic). Deixe vazio se não suportado.",
+    )
+    cache_write_price_per_m = models.DecimalField(
+        "Preço cache write ($/1M tokens)",
+        max_digits=10,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text="Preço para escrita no cache (ex: Anthropic). Geralmente mais caro que input normal.",
+    )
+    is_active = models.BooleanField("Ativo", default=True)
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+
+    class Meta:
+        verbose_name = "Preço de modelo"
+        verbose_name_plural = "Preços de modelos"
+        unique_together = ["provider", "model_name"]
+        indexes = [
+            models.Index(fields=["provider", "model_name"]),
+            models.Index(fields=["is_active"]),
+        ]
+
+    def __str__(self):
+        return f"{self.provider}/{self.model_name}: ${self.input_price_per_m}/${self.output_price_per_m} per 1M"

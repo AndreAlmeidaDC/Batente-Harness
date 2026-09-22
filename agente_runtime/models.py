@@ -247,6 +247,10 @@ class AgentSession(models.Model):
         "Usou cache", default=False,
         help_text="Se a sessão usou cache de LLM"
     )
+    subject = models.CharField(
+        "Assunto", max_length=200, blank=True, default="",
+        help_text="Assunto da conversa para facilitar identificação"
+    )
 
     class Meta:
         verbose_name = "Sessão de agente"

@@ -176,55 +176,98 @@ def home(request):
     from django.db.models import Sum, Count
     from django.utils import timezone
     from agente_runtime.models import CustoRecurso, SessionStep
+    from billing_byok.models import TenantModelConfig
 
     hoje = timezone.now().date()
     dias_semana_nomes = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 
+    # Cores por provedor
+    CORES_PROVEDOR = {
+        "openai": "#10b981",
+        "anthropic": "#6366f1",
+        "google": "#f59e0b",
+        "mistral": "#ec4899",
+        "deepseek": "#06b6d4",
+        "outro": "#94a3b8",
+    }
+
+    # Buscar modelos configurados do tenant para legendas dinâmicas
+    modelos_config = TenantModelConfig.objects.filter(tenant=tenant, is_active=True)
+    provedores_ativos = set()
+    for mc in modelos_config:
+        provedores_ativos.add(mc.provider.lower())
+
+    # Se não houver modelos configurados, buscar dos dados
+    if not provedores_ativos:
+        ultimos_provedores = (
+            CustoRecurso.objects.filter(tenant=tenant, recurso="llm")
+            .values_list("provedor", flat=True)
+            .distinct()[:10]
+        )
+        for p in ultimos_provedores:
+            if p:
+                provedores_ativos.add(p.split("/")[0].lower() if "/" in p else p.lower())
+
     # Coletar dados dos últimos 7 dias
     dias_dados = []
-    max_tokens_dia = 1  # Para evitar divisão por zero ao calcular altura das barras %
+    max_tokens_dia = 1
 
     for i in range(6, -1, -1):
         dia_dt = hoje - timedelta(days=i)
         nome_dia = dias_semana_nomes[dia_dt.weekday()]
         
-        # Filtrar custos de LLM para o tenant no dia
         custos_dia = CustoRecurso.objects.filter(
             tenant=tenant,
             recurso="llm",
             created_at__date=dia_dt
         )
 
-        tokens_gpt = custos_dia.filter(provedor__icontains="openai").aggregate(s=Sum("quantidade"))["s"] or 0
-        tokens_claude = custos_dia.filter(provedor__icontains="anthropic").aggregate(s=Sum("quantidade"))["s"] or 0
-        
-        # Outros provedores caso existam (ex: google, etc.)
-        tokens_outros = custos_dia.exclude(provedor__icontains="openai").exclude(provedor__icontains="anthropic").aggregate(s=Sum("quantidade"))["s"] or 0
-        tokens_gpt += tokens_outros
+        # Agrupar por provedor
+        por_provedor = {}
+        for p in provedores_ativos:
+            tokens = custos_dia.filter(provedor__icontains=p).aggregate(s=Sum("quantidade"))["s"] or 0
+            if tokens > 0:
+                por_provedor[p] = float(tokens)
 
-        total_dia = float(tokens_gpt + tokens_claude)
+        # "outros" = tudo que não se encaixa nos provedores conhecidos
+        filtro_outros = custos_dia
+        for p in provedores_ativos:
+            filtro_outros = filtro_outros.exclude(provedor__icontains=p)
+        tokens_outros = filtro_outros.aggregate(s=Sum("quantidade"))["s"] or 0
+        if tokens_outros > 0:
+            por_provedor["outro"] = float(tokens_outros)
+
+        total_dia = sum(por_provedor.values())
         if total_dia > max_tokens_dia:
             max_tokens_dia = total_dia
 
         dias_dados.append({
             "dia": nome_dia,
             "data": dia_dt.strftime("%d/%m"),
-            "gpt": float(tokens_gpt),
-            "claude": float(tokens_claude),
+            "por_provedor": por_provedor,
             "total": total_dia
         })
 
-    # Calcular porcentagens relativas de altura para as barras do gráfico (máximo 80% de altura útil)
+    # Calcular porcentagens relativas de altura para as barras do gráfico
     for item in dias_dados:
         if max_tokens_dia > 0 and item["total"] > 0:
             altura_total_pct = min(80.0, (item["total"] / max_tokens_dia) * 80.0)
-            proporcao_gpt = item["gpt"] / item["total"] if item["total"] > 0 else 0
-            proporcao_claude = item["claude"] / item["total"] if item["total"] > 0 else 0
-            item["pct_gpt"] = round(altura_total_pct * proporcao_gpt, 1)
-            item["pct_claude"] = round(altura_total_pct * proporcao_claude, 1)
+            item["barras"] = []
+            for provedor, tokens in item["por_provedor"].items():
+                pct = round(altura_total_pct * (tokens / item["total"]), 1)
+                cor = CORES_PROVEDOR.get(provedor, CORES_PROVEDOR["outro"])
+                nome = provedor.capitalize()
+                item["barras"].append({"provedor": provedor, "nome": nome, "cor": cor, "pct": pct, "tokens": tokens})
         else:
-            item["pct_gpt"] = 0
-            item["pct_claude"] = 0
+            item["barras"] = []
+
+    # Legenda dinâmica para o template
+    modelos_legenda = []
+    for p in sorted(provedores_ativos):
+        modelos_legenda.append({
+            "nome": p.capitalize(),
+            "cor": CORES_PROVEDOR.get(p, CORES_PROVEDOR["outro"]),
+        })
 
     # Atividades recentes reais: ultimos passos de sessões e pedidos de aprovação
     atividades_recentes = []
@@ -261,9 +304,9 @@ def home(request):
             "is_pending": a.status == "PENDING",
         })
 
-    # Ordenar atividades por data de criação decrescente
+    # Ordenar atividades por data de criação decrescente e pegar as 10 mais recentes
     atividades_recentes.sort(key=lambda x: x["criado_em"], reverse=True)
-    atividades_recentes = atividades_recentes[:5]
+    atividades_recentes = atividades_recentes[:10]
 
     pendentes_execucao = ExecutionRequest.objects.filter(
         tenant=tenant,
@@ -272,21 +315,51 @@ def home(request):
         approval_required=True,
     ).count()
 
+    # Métricas macro de negócio
+    mes_atual = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    custo_mes = CustoRecurso.objects.filter(
+        tenant=tenant, created_at__gte=mes_atual
+    ).aggregate(total=Sum("custo"))["total"] or 0
+    total_tokens = CustoRecurso.objects.filter(
+        tenant=tenant
+    ).aggregate(total=Sum("quantidade"))["total"] or 0
+    sessoes_mes = AgentSession.objects.filter(
+        employee__department__tenant=tenant, created_at__gte=mes_atual
+    ).count()
+
+    # Taxa de aprovação (sessões completadas / total)
+    sessoes_total = AgentSession.objects.filter(employee__department__tenant=tenant).count()
+    sessoes_completadas = AgentSession.objects.filter(
+        employee__department__tenant=tenant, status="COMPLETED"
+    ).count()
+    taxa_aprovacao = (sessoes_completadas / sessoes_total * 100) if sessoes_total > 0 else 0
+
+    # Total de agentes ativos
+    agentes_ativos = AgentTemplate.objects.filter(
+        department__tenant=tenant, life_status__in=["PRONTO", "ATIVO"]
+    ).count()
+
     context = {
         "tenant": tenant,
         "agentes": AgentTemplate.objects.filter(department__tenant=tenant).count(),
+        "agentes_ativos": agentes_ativos,
         "sessoes": AgentSession.objects.filter(
             employee__department__tenant=tenant, employee=request.user.employee
         ).count(),
+        "sessoes_mes": sessoes_mes,
         "pendentes": (
             ApprovalRequest.objects.filter(
                 employee=request.user.employee, status="PENDING"
             ).count()
             + pendentes_execucao
         ),
+        "custo_mes": float(custo_mes),
+        "total_tokens": total_tokens,
+        "taxa_aprovacao": taxa_aprovacao,
         "dias_dados": dias_dados,
         "max_tokens_label": f"{int(max_tokens_dia):,}" if max_tokens_dia > 1 else "100",
         "meio_tokens_label": f"{int(max_tokens_dia / 2):,}" if max_tokens_dia > 1 else "50",
+        "modelos_legenda": modelos_legenda,
         "atividades_recentes": atividades_recentes,
     }
     return render(request, "interface_no_code/home.html", context)
@@ -341,6 +414,7 @@ def painel_executivo(request):
 @require_http_methods(["GET", "POST"])
 def chat_agente(request, session_id=None):
     """Pagina de chat do funcionario com o agente (envia mensagem ao runtime)."""
+    from django.db import transaction
     from agente_runtime.tasks import executar_sessao
 
     tenant = getattr(request, "tenant", None)
@@ -372,7 +446,8 @@ def chat_agente(request, session_id=None):
 
         mensagem_composta = "\n\n".join(partes) if partes else ""
         if mensagem_composta:
-            executar_sessao.delay(str(session_id), mensagem_composta)
+            sid = str(session_id)
+            transaction.on_commit(lambda: executar_sessao.delay(sid, mensagem_composta))
         return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
     from interface_no_code.permissoes_ui import scoped_templates
@@ -392,7 +467,11 @@ def chat_agente(request, session_id=None):
             "sessions": sessions,
             "active_session": active,
             "agentes": agentes,
-            "historico": (active.state_data or {}).get("messages", []) if active else [],
+            "historico": [
+                m for m in (active.state_data or {}).get("messages", [])
+                if m.get("role") in ("user", "assistant")
+            ] if active else [],
+            "live_status": (active.state_data or {}).get("live_status", {}) if active else {},
             "ia_nao_conectada": not tem_modelo and (
                 config is None or not (
                     config.byok_api_key_vault_ref or config.platform_api_key_vault_ref
@@ -406,6 +485,7 @@ def chat_agente(request, session_id=None):
 @require_http_methods(["POST"])
 def nova_sessao(request):
     """Inicia uma sessão com um agente e a primeira mensagem do usuário."""
+    from django.db import transaction
     from agente_runtime.models import AgentSession
     from agente_runtime.tasks import executar_sessao
 
@@ -413,6 +493,7 @@ def nova_sessao(request):
 
     template_id = request.POST.get("agente_id")
     mensagem = request.POST.get("mensagem", "").strip()
+    assunto = request.POST.get("assunto", "").strip()
     template = get_object_or_404(
         scoped_templates(request),
         pk=template_id,
@@ -420,13 +501,51 @@ def nova_sessao(request):
     sessao = AgentSession.objects.create(
         agent_template=template,
         employee=request.user.employee,
+        subject=assunto,
         max_turns=template.spec_json.get("limites", {}).get("max_turns", 15)
         if template.spec_json
         else 15,
     )
     if mensagem:
-        executar_sessao.delay(str(sessao.id), mensagem)
+        session_id = str(sessao.id)
+        transaction.on_commit(lambda: executar_sessao.delay(session_id, mensagem))
     return redirect("interface_no_code:chat_agente_sessao", session_id=sessao.id)
+
+
+@login_required
+@require_http_methods(["POST"])
+def retry_sessao(request, session_id):
+    """Retenta a ultima mensagem de uma sessao que falhou."""
+    from django.db import transaction
+    from agente_runtime.tasks import executar_sessao
+
+    sessao = get_object_or_404(
+        AgentSession,
+        pk=session_id,
+        employee=request.user.employee,
+    )
+    if sessao.status != "FAILED":
+        return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
+
+    # Recuperar a ultima mensagem do usuario
+    messages = (sessao.state_data or {}).get("messages", [])
+    ultima_msg_usuario = ""
+    for msg in reversed(messages):
+        if msg.get("role") == "user":
+            ultima_msg_usuario = msg.get("content", "")
+            break
+
+    if not ultima_msg_usuario:
+        return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
+
+    # Resetar status para RUNNING e re-executar
+    sessao.status = "RUNNING"
+    sessao.finished_at = None
+    sessao.save(update_fields=["status", "finished_at"])
+
+    sid = str(sessao.id)
+    transaction.on_commit(lambda: executar_sessao.delay(sid, ultima_msg_usuario))
+    return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
 
 @login_required
@@ -442,6 +561,30 @@ def encerrar_sessao(request, session_id):
         sessao.status = "COMPLETED"
         sessao.save()
     return redirect("interface_no_code:chat_agente")
+
+
+@login_required
+@require_http_methods(["GET"])
+def chat_status_ajax(request, session_id):
+    """Endpoint AJAX que retorna live_status da sessao em JSON.
+
+    Usado pelo polling do frontend para atualizar a sanfona de
+    raciocinio em tempo real sem recarregar a pagina inteira.
+
+    Returns:
+        JsonResponse com live_status, status e current_turn.
+    """
+    sessao = get_object_or_404(
+        AgentSession,
+        pk=session_id,
+        employee=request.user.employee,
+    )
+    state_data = sessao.state_data or {}
+    return JsonResponse({
+        "status": sessao.status,
+        "current_turn": sessao.current_turn,
+        "live_status": state_data.get("live_status", {"phase": "idle", "steps": []}),
+    })
 
 
 @login_required

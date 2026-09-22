@@ -49,6 +49,18 @@ class RoteadorLLM:
 
     def __init__(self):
         self.vault = obter_adaptador_vault()
+        self._cache = None
+
+    def _obter_cache(self):
+        """Obtém instância do cache (lazy)."""
+        if self._cache is None:
+            try:
+                from billing_byok.services.cache import LLMCache
+                self._cache = LLMCache()
+            except Exception:
+                logger.debug("Cache indisponível — desabilitado")
+                self._cache = False  # Marcar como tentado mas indisponível
+        return self._cache if self._cache is not False else None
 
     def resolver_provedor(self, tenant_id):
         """Retorna o provedor ativo (BYOK ou plataforma) e a config.
@@ -272,11 +284,46 @@ class RoteadorLLM:
                 "Configure no painel de billing ou defina HARNESS_DEFAULT_PROVIDER no .env."
             )
 
+        # Verificar cache antes de chamar API
+        cache = self._obter_cache()
+        modelo = self.plan_model(provider, config)
+
+        if cache:
+            from billing_byok.services.cache import calcular_chave
+
+            # Extrair system_prompt e última mensagem para cache
+            system_prompt = ""
+            ultima_mensagem = ""
+            for msg in reversed(messages):
+                if isinstance(msg, dict):
+                    role = msg.get("role", "")
+                    content = msg.get("content", "")
+                    if role == "system" and not system_prompt:
+                        system_prompt = content
+                    elif role == "user" and not ultima_mensagem:
+                        ultima_mensagem = content
+                        break
+                elif hasattr(msg, "content"):
+                    # Langchain message object
+                    if not ultima_mensagem:
+                        ultima_mensagem = str(msg.content)
+                        break
+
+            if ultima_mensagem:
+                chave = calcular_chave(modelo, system_prompt, ultima_mensagem)
+                resultado_cache = cache.buscar(tenant_id, chave)
+                if resultado_cache:
+                    logger.info(
+                        "[CACHE HIT] tenant=%s modelo=%s chave=%s",
+                        tenant_id[:8],
+                        modelo,
+                        chave[:8],
+                    )
+                    return resultado_cache
+
         api_key = self.vault.get_secret(vault_ref)
         headers = self._headers(provider, api_key, self._extract_base_url(config))
         body = self._tokens_body(provider, messages, max_tokens)
-
-        modelo = self.plan_model(provider, config)
 
         # Azure: _chat_path ja inclui a URL base completa
         if provider == "azure":
@@ -315,6 +362,19 @@ class RoteadorLLM:
 
         dados = resp.json()
         resultado = self._extrair_resposta(provider, dados)
+
+        # Salvar no cache
+        if cache and ultima_mensagem:
+            from billing_byok.services.cache import calcular_chave
+
+            chave = calcular_chave(modelo, system_prompt, ultima_mensagem)
+            cache.salvar(tenant_id, chave, resultado)
+            logger.info(
+                "[CACHE SAVE] tenant=%s modelo=%s chave=%s",
+                tenant_id[:8],
+                modelo,
+                chave[:8],
+            )
 
         # Registrar no callback de observabilidade
         if callback and metadados:

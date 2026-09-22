@@ -47,7 +47,7 @@ def montar_tools(agente, contexto: dict) -> list:
     # Tools MCP vinculadas ao agente
     tools += tools_mcp_para_agente(agente, tenant_id=tenant_id or "")
 
-    logger.info("Agente %s com %s tools montadas", agente.name, len(tools))
+    logger.info("[tools] Agente '%s' | %d ferramentas carregadas", agente.name, len(tools))
     return tools
 
 

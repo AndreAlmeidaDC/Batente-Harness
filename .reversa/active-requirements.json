@@ -1,12 +1,23 @@
 {
   "schema-version": 1,
-  "feature-dir": "_reversa_forward/007-plugin-system",
-  "feature-id": "007",
-  "short-name": "plugin-system",
-  "started-at": "2026-08-25T18:00:00Z",
-  "current-stage": "requirements",
-  "stages-completed": [],
+  "feature-dir": "_reversa_forward/008-alta-coesao-baixo-acoplamento",
+  "feature-id": "008",
+  "short-name": "alta-coesao-baixo-acoplamento",
+  "started-at": "2026-09-21T19:00:00Z",
+  "current-stage": "plan",
+  "stages-completed": ["requirements"],
   "paused-features": [
+    {
+      "feature-dir": "_reversa_forward/007-plugin-system",
+      "feature-id": "007",
+      "short-name": "plugin-system",
+      "started-at": "2026-08-25T18:00:00Z",
+      "current-stage": "requirements",
+      "stages-completed": [],
+      "paused-at": "2026-09-21T19:00:00Z",
+      "paused-from-stage": "requirements",
+      "reason": "Prioridade: refatoração alta coesão/baixo acoplamento + matriz rastreabilidade"
+    },
     {
       "feature-dir": "_reversa_forward/006-a2a-hub",
       "feature-id": "006",

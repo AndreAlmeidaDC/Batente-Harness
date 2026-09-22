@@ -345,6 +345,111 @@ A plataforma Django expõe uma seção administrativa de faturamento (*Billing H
     - Campo de URL de Endpoint (para redes privadas ou servidores locais Ollama).
 *   **Controle de Cotas em Tela:** Se o cliente usar chaves da plataforma, um medidor visual mostra em tempo real a quantidade de tokens consumida no período em relação ao limite total do plano [390].
 
+### 4.5 Chat com Agentes (Interface de Conversa)
+
+O chat é o ponto principal de interação entre o funcionário e os agentes de IA.
+
+**Componentes:**
+
+*   **Sidebar de Conversas:** Lista sessões recentes com ID truncado (`[:8]`), assunto e status colorido.
+*   **Campo de Assunto:** Campo opcional para identificar o tema da conversa, exibido na sidebar para facilitar localização com múltiplas sessões.
+*   **Área de Mensagens:** Renderização markdown completa (tabelas, listas, código, blockquotes, bold, italic) usando biblioteca `marked.js`.
+*   **Input Sempre Visível:** Habilitado quando sessão ativa, desabilitado (com aviso visual) quando agente processando.
+*   **Polling Inteligente:** Verifica status a cada 3 segundos com limite de 200 tentativas (~10 minutos).
+*   **Atalhos:** Enter para enviar, Shift+Enter para nova linha.
+*   **Anexos:** Upload de arquivos com preview antes do envio (PDF, DOCX, XLSX, CSV, imagens).
+
+**Modelo Estendido (`AgentSession`):**
+
+```python
+class AgentSession(models.Model):
+    # ... campos existentes
+    subject = models.CharField(
+        "Assunto", max_length=200, blank=True, default="",
+        help_text="Assunto da conversa para facilitar identificação"
+    )
+```
+
+**Fluxo de Status do Chat:**
+
+```
+RUNNING           → Input desabilitado + indicador de processamento animado
+WAITING_FOR_APPROVAL → Alerta amarelo + link para Inbox de aprovação
+COMPLETED         → Link para relatório final + botão limpar sessão
+FAILED            → Mensagem de erro + opção de nova tentativa
+```
+
+### 4.6 Dashboard Executivo (Métricas Macro)
+
+O dashboard principal exibe métricas de negócio em tempo real para o funcionário.
+
+**KPIs Implementados:**
+
+| KPI | Fonte de Dados | Atualização |
+|-----|----------------|-------------|
+| Sessões Ativas | `AgentSession` | Tempo real |
+| Agentes Ativos/Total | `AgentTemplate` | Estático |
+| Custo do Mês (R$) | `CustoRecurso` | Diário |
+| Tokens Consumidos | `CustoRecurso` | Diário |
+| Taxa de Conclusão (%) | `AgentSession` | Calculado |
+| Aprovações Pendentes | `ExecutionRequest` | Tempo real |
+
+**Gráfico de Tokens por Modelo (Últimos 7 Dias):**
+
+*   Barras verticais empilhadas por provedor de LLM.
+*   Cores dinâmicas por provedor: OpenAI (verde), Anthropic (roxo), Google (amarelo), DeepSeek (ciano), outros (cinza).
+*   Legenda automática baseada em `TenantModelConfig` configurado.
+*   Tooltip com detalhes por dia e provedor.
+
+**Atividades Recentes:**
+
+*   Últimas 10 atividades (passos de sessão + pedidos de aprovação).
+*   Status colorido: RUNNING (verde), COMPLETED (verde), FAILED (vermelho), PENDING (amarelo).
+*   Link rápido para Inbox quando há aprovações pendentes.
+
+### 4.7 Governança e Níveis de Permissão
+
+A governança controla o que os agentes podem fazer sem aprovação humana.
+
+**Componentes:**
+
+*   **Painel de Governança:** Visão geral com KPIs (departamentos, usuários, níveis, agentes, sessões) e caixa explicativa sobre como funciona.
+*   **Níveis de Governança:** Cards visuais com badges de permissões ativas (verde) e descrição de cada permissão.
+*   **Formulário de Nível:** Explicação contextual de cada permissão com descrição de impacto.
+
+**Permissões Disponíveis:**
+
+| Permissão | Descrição | Nível de Impacto |
+|-----------|-----------|------------------|
+| Criar agentes | Criação e configuração no designer | Alto |
+| Gerenciar departamentos | CRUD departamentos e presets | Alto |
+| Gerenciar usuários | CRUD funcionários e papéis | Alto |
+| Executar rotinas | Tarefas agendadas e temporizadas | Médio |
+| Ver auditoria | Acesso a traces e custos | Baixo |
+| Gerenciar billing | Configuração LLM/BYOK/planos | Crítico |
+
+**Fluxo de Aplicação:**
+
+```
+1. Admin cria Nível de Governança (define permissões)
+2. Admin atribui Nível ao Departamento (na tela de departamento)
+3. Agentes do departamento herdam permissões do nível
+4. Ações sem permissão → sessão entra em WAITING_FOR_APPROVAL
+5. Supervisor aprova/rejeita via Inbox
+```
+
+### 4.8 Conectores MCP (Plugins)
+
+A página de plugins gerencia servidores MCP externos integrados aos agentes.
+
+**Melhorias de UX:**
+
+*   Campo de pesquisa proporcional (max-w-2xl, padding reduzido).
+*   Cards com hover e animação de elevação.
+*   Badges de status (Ativo/Inativo) com cores semânticas.
+*   Paginação inteligente com navegação por página.
+*   Filtro por categoria com presets populares.
+
 ---
 
 ## 5. Matriz de Risco e Mitigações de Segurança de IA

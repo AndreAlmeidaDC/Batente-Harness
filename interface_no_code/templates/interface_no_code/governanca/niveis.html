@@ -2,37 +2,80 @@
 {% block titulo %}Níveis de governança{% endblock %}
 {% block header_titulo %}Governança · Níveis{% endblock %}
 {% block conteudo %}
-<div class="card__titulo" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--space-5);">
-    <h1 style="margin:0;">Níveis de governança</h1>
-    <a class="botao" href="{% url 'interface_no_code:nivel_novo' %}">+ Novo nível</a>
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Níveis de Governança</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Defina permissões e restrições para os agentes de IA.</p>
+    </div>
+    <a href="{% url 'interface_no_code:nivel_novo' %}" class="bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
+        <span class="material-symbols-outlined text-base">add</span> Novo Nível
+    </a>
 </div>
 
-<div class="tabela-wrapper">
-    <table class="tabela">
-        <thead>
-            <tr><th>Nome</th><th>Permissões</th><th class="acoes">Ações</th></tr>
-        </thead>
-        <tbody>
-            {% for nivel in niveis %}
-            <tr>
-                <td><strong>{{ nivel.name }}</strong></td>
-                <td>
-                    {% if nivel.permissoes_ativas %}
-                        {% for campo, label, desc in nivel.permissoes_ativas %}
-                        <span class="status status-OK" title="{{ desc }}">{{ label }}</span>
-                        {% endfor %}
-                    {% else %}
-                        <span class="meta">Nenhuma permissão — nível somente leitura</span>
-                    {% endif %}
-                </td>
-                <td class="acoes">
-                    <a class="botao botao--claro botao--sm" href="{% url 'interface_no_code:nivel_editar' nivel.id %}">Editar</a>
-                </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="3" class="meta" style="text-align:center;">Nenhum nível de governança criado.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<!-- Caixa Explicativa -->
+<div class="bg-primary/5 border border-primary/20 rounded-xl p-6 mb-6">
+    <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-primary text-2xl">shield</span>
+        <div class="flex-1">
+            <h4 class="font-bold text-on-surface text-sm mb-2">Como funcionam os Níveis de Governança</h4>
+            <p class="text-xs text-on-surface-variant mb-3">
+                Os níveis de governança controlam <strong>o que os agentes podem fazer</strong> sem necessidade de aprovação humana.
+                Cada departamento recebe um nível, e todos os agentes desse departamento herdam suas permissões.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-success-vibrant text-lg">check_circle</span>
+                    <div>
+                        <p class="text-xs font-bold text-on-surface m-0">Permissões Ativadas</p>
+                        <p class="text-[11px] text-on-surface-variant m-0">O agente executa a ação automaticamente, sem pedir aprovação.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span class="material-symbols-outlined text-warning-amber text-lg">gpp_maybe</span>
+                    <div>
+                        <p class="text-xs font-bold text-on-surface m-0">Permissões Desativadas</p>
+                        <p class="text-[11px] text-on-surface-variant m-0">O agente precisa de aprovação humana antes de executar a ação.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lista de Níveis -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+    {% if niveis %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for nivel in niveis %}
+        <div class="border border-border-muted rounded-xl p-5 hover:border-primary/50 transition-colors">
+            <div class="flex justify-between items-start mb-3">
+                <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-primary text-xl">admin_panel_settings</span>
+                </div>
+                <a href="{% url 'interface_no_code:nivel_editar' nivel.id %}" class="text-xs font-semibold text-primary hover:underline">Editar</a>
+            </div>
+            <h3 class="font-bold text-on-surface text-base mb-2">{{ nivel.name }}</h3>
+            <div class="flex flex-wrap gap-1.5">
+                {% if nivel.permissoes_ativas %}
+                    {% for campo, label, desc in nivel.permissoes_ativas %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-success-vibrant/10 text-success-vibrant" title="{{ desc }}">{{ label }}</span>
+                    {% endfor %}
+                {% else %}
+                <span class="text-xs text-on-surface-variant italic">Somente leitura</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="py-12 text-center">
+        <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2 block opacity-40">admin_panel_settings</span>
+        <h3 class="text-base font-bold text-on-surface mb-1">Nenhum nível criado</h3>
+        <p class="text-xs text-on-surface-variant mb-4">Crie o primeiro nível de governança para controlar as permissões dos agentes.</p>
+        <a href="{% url 'interface_no_code:nivel_novo' %}" class="inline-flex items-center gap-1 bg-primary text-on-primary px-4 py-2 rounded-lg text-xs font-semibold hover:bg-surface-deep transition-colors">
+            <span class="material-symbols-outlined text-sm">add</span> Criar Nível
+        </a>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
