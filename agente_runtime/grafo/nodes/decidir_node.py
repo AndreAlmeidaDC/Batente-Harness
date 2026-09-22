@@ -1,0 +1,23 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Node decidir: roteamento puro stateless | sha256:e5f6a7b8
+"""DecidirNode: Roteamento condicional puro (stateless)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from langchain_core.messages import AIMessage
+from langgraph.graph import END
+
+from agente_runtime.grafo.nodes.base import BaseNode
+from agente_runtime.grafo.react_loop_helpers import EstadoReact
+
+
+class DecidirNode(BaseNode):
+    """Node stateless que decide rota: 'gate' se há tool_calls e turno < max_turns, senão END."""
+
+    def __call__(self, estado: EstadoReact) -> str:
+        ultima = estado["messages"][-1]
+        tem_tools = bool(getattr(ultima, "tool_calls", None))
+        if tem_tools and estado["current_turn"] < estado["max_turns"]:
+            return "gate"
+        return END

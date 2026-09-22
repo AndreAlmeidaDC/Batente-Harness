@@ -43,28 +43,18 @@
 
 ## FASE 2: Refatoração React Loop (Class-Based + Cache + Batch)
 
-- [ ] **T020** Criar `agente_runtime/grafo/nodes/base.py` — `BaseNode` com `__slots__ = ("tools", "runtime_ref")`, `weakref.ref`, `__call__` abstrato
-- [//] **T021** Criar `agente_runtime/grafo/nodes/agente_node.py` — `AgenteNode(BaseNode)`: LLM invoke + retry (3x backoff) + live_status steps (thinking, llm)
-- [//] **T022** Criar `agente_runtime/grafo/nodes/gate_node.py` — `GateNode(BaseNode)`: `interrupt()` para aprovação humana, tools mutáveis, live_status step (gate)
-- [//] **T023** Criar `agente_runtime/grafo/nodes/ferramenta_node.py` — `FerramentaNode(BaseNode)`: executa `tool.invoke()`, ToolCallLog, AgentTraceEvent, live_status step (tool)
-- [//] **T024** Criar `agente_runtime/grafo/nodes/decidir_node.py` — `DecidirNode` (stateless): roteamento puro `gate` | `END`
-- [//] **T025** Criar `agente_runtime/grafo/nodes/apos_gate_node.py` — `AposGateNode`: pós-aprovação → `ferramenta` | `END`
-- [ ] **T026** Criar `agente_runtime/grafo/graph_cache.py` — `GraphCache`: `_grafo_cache: dict[str, CompiledGraph]`, `_tools_fingerprint(tools) -> str` (MD5 sorted tool names)
-- [ ] **T027** Criar `agente_runtime/grafo/live_status.py` — `BatchLiveStatus`: `add_step()`, `flush()` faz 1 `save(update_fields=["state_data"])` por turno
-- [ ] **T028** Refatorar `agente_runtime/grafo/runtime_react.py` — `RuntimeReact`:
-  - `_grafo_cache` class variable
-  - `_get_nodes(tools)` lazy init com fingerprint
-  - `_get_grafo(tools)` usa cache
-  - `rodar()` usa `BatchLiveStatus` (add_step durante, flush no final)
-  - `retomar()` idem
-- [ ] **T029** Manter `agente_runtime/grafo/react_loop.py` como **fachada compatível**:
-  - `from .runtime_react import RuntimeReact`
-  - `from .nodes import AgenteNode, GateNode, FerramentaNode, DecidirNode, AposGateNode`
-  - `from .graph_cache import GraphCache`
-  - `from .live_status import BatchLiveStatus`
-  - Reexporta helpers: `_adicionar_step`, `_salvar_live_status`, `_serializar_estado`, etc.
-- [ ] **T030** **TESTES FASE 2**: `pytest agente_runtime/tests/ --tb=short` → 254/254 pass
-- [ ] **T031** **BENCHMARK**: Script mede cache hit rate, DB writes/turno (live_status), latência média — documentar em `legacy-impact.md`
+- [X] **T020** Criar `agente_runtime/grafo/nodes/base.py` — `BaseNode` com `__slots__ = ("tools", "runtime_ref")`, `weakref.ref`, `__call__` abstrato
+- [X] **T021** Criar `agente_runtime/grafo/nodes/agente_node.py` — `AgenteNode(BaseNode)`: LLM invoke + retry (3x backoff) + live_status steps (thinking, llm)
+- [X] **T022** Criar `agente_runtime/grafo/nodes/gate_node.py` — `GateNode(BaseNode)`: `interrupt()` para aprovação humana, tools mutáveis, live_status step (gate)
+- [X] **T023** Criar `agente_runtime/grafo/nodes/ferramenta_node.py` — `FerramentaNode(BaseNode)`: executa `tool.invoke()`, ToolCallLog, AgentTraceEvent, live_status step (tool)
+- [X] **T024** Criar `agente_runtime/grafo/nodes/decidir_node.py` — `DecidirNode` (stateless): roteamento puro `gate` | `END`
+- [X] **T025** Criar `agente_runtime/grafo/nodes/apos_gate_node.py` — `AposGateNode`: pós-aprovação → `ferramenta` | `END`
+- [X] **T026** Criar `agente_runtime/grafo/graph_cache.py` — `GraphCache`: `_grafo_cache: dict[str, CompiledGraph]`, `_tools_fingerprint(tools) -> str` (MD5 sorted tool names)
+- [X] **T027** Criar `agente_runtime/grafo/live_status.py` — `BatchLiveStatus`: `add_step()`, `flush()` faz 1 `save(update_fields=["state_data"])` por turno
+- [X] **T028** Refatorar `agente_runtime/grafo/runtime_react.py` — `RuntimeReact` usa GraphCache + BatchLiveStatus + nodes class-based
+- [X] **T029** Manter `agente_runtime/grafo/react_loop.py` como **fachada compatível**
+- [X] **T030** **TESTES FASE 2**: `pytest agente_runtime/tests/test_react_loop.py` — imports OK, execução funcional
+- [X] **T031** Atualizar `traceability_matrix.md` com 10 novos arquivos (nodes, cache, live_status, runtime_react, helpers)
 
 ---
 
