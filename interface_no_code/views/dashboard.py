@@ -1,0 +1,270 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views dashboard: home e painel executivo | sha256:e5f6a7b8
+"""Views de dashboard: home e painel executivo.
+
+Este módulo contém as views do dashboard principal (home) e do painel executivo.
+Responsabilidade: Dashboard de métricas, custos, tokens, atividades recentes, painel executivo.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+from django.db.models import Sum, Count, Q
+from django.utils import timezone
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+
+from agente_runtime.models import CustoRecurso, SessionStep, AgentSession, AgentTemplate
+from billing_byok.models import TenantModelConfig
+
+logger = logging.getLogger(__name__)
+
+
+@login_required
+def home(request):
+    """Dashboard do funcionário: resumo do tenant e dados reais de uso e atividades."""
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+    hoje = timezone.now().date()
+    dias_semana_nomes = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+
+    # Cores por provedor
+    CORES_PROVEDOR = {
+        "openai": "#10b981",
+        "anthropic": "#6366f1",
+        "google": "#f59e0b",
+        "mistral": "#ec4899",
+        "deepseek": "#06b6d4",
+        "outro": "#94a3b8",
+    }
+
+    # Buscar modelos configurados do tenant para legendas dinâmicas
+    modelos_config = TenantModelConfig.objects.filter(tenant=tenant, is_active=True)
+    provedores_ativos = set()
+    for mc in modelos_config:
+        provedores_ativos.add(mc.provider.lower())
+
+    # Se não houver modelos configurados, buscar dos dados
+    if not provedores_ativos:
+        from agente_runtime.models import CustoRecurso
+        ultimos_provedores = (
+            CustoRecurso.objects.filter(tenant=tenant, recurso="llm")
+            .values_list("provedor", flat=True)
+            .distinct()[:10]
+        )
+        for p in ultimos_provedores:
+            if p:
+                provedores_ativos.add(p.split("/")[0].lower() if "/" in p else p.lower())
+
+    # Coletar dados dos últimos 7 dias
+    from agente_runtime.models import CustoRecurso
+    dias_dados = []
+    max_tokens_dia = 1
+
+    for i in range(6, -1, -1):
+        dia_dt = hoje - timedelta(days=i)
+        nome_dia = dias_semana_nomes[dia_dt.weekday()]
+
+        custos_dia = CustoRecurso.objects.filter(
+            tenant=tenant,
+            recurso="llm",
+            created_at__date=dia_dt
+        )
+
+        # Agrupar por provedor
+        por_provedor = {}
+        for p in provedores_ativos:
+            tokens = custos_dia.filter(provedor__icontains=p).aggregate(s=Sum("quantidade"))["s"] or 0
+            if tokens > 0:
+                por_provedor[p] = float(tokens)
+
+        # "outros" = tudo que não se encaixa nos provedores conhecidos
+        filtro_outros = custos_dia
+        for p in provedores_ativos:
+            filtro_outros = filtro_outros.exclude(provedor__icontains=p)
+        tokens_outros = filtro_outros.aggregate(s=Sum("quantidade"))["s"] or 0
+        if tokens_outros > 0:
+            por_provedor["outro"] = float(tokens_outros)
+
+        total_dia = sum(por_provedor.values())
+        if total_dia > max_tokens_dia:
+            max_tokens_dia = total_dia
+
+        dias_dados.append({
+            "dia": nome_dia,
+            "data": dia_dt.strftime("%d/%m"),
+            "por_provedor": por_provedor,
+            "total": total_dia
+        })
+
+    # Calcular porcentagens relativas de altura para as barras do gráfico
+    for item in dias_dados:
+        if max_tokens_dia > 0 and item["total"] > 0:
+            altura_total_pct = min(80.0, (item["total"] / max_tokens_dia) * 80.0)
+            item["barras"] = []
+            for provedor, tokens in item["por_provedor"].items():
+                pct = round(altura_total_pct * (tokens / item["total"]), 1)
+                cor = {
+                    "openai": "#10b981",
+                    "anthropic": "#6366f1",
+                    "google": "#f59e0b",
+                    "mistral": "#ec4899",
+                    "deepseek": "#06b6d4",
+                    "outro": "#94a3b8",
+                }.get(provedor, "#94a3b8")
+                nome = provedor.capitalize()
+                item["barras"].append({"provedor": provedor, "nome": nome, "cor": cor, "pct": pct, "tokens": tokens})
+        else:
+            item["barras"] = []
+
+    # Legenda dinâmica para o template
+    modelos_legenda = []
+    for p in sorted(provedores_ativos):
+        modelos_legenda.append({
+            "nome": p.capitalize(),
+            "cor": {
+                "openai": "#10b981",
+                "anthropic": "#6366f1",
+                "google": "#f59e0b",
+                "mistral": "#ec4899",
+                "deepseek": "#06b6d4",
+                "outro": "#94a3b8",
+            }.get(p, "#94a3b8"),
+        })
+
+    # Atividades recentes reais: últimos passos de sessões e pedidos de aprovação
+    from agente_runtime.models import SessionStep
+    from interface_no_code.models import ApprovalRequest
+
+    atividades_recentes = []
+
+    # Passos de sessão executados recentes
+    passos = (
+        SessionStep.objects.filter(session__employee__department__tenant=tenant)
+        .select_related("session__agent_template", "session__employee")
+        .order_by("-created_at")[:10]
+    )
+    for p in passos:
+        atividades_recentes.append({
+            "tipo": "step",
+            "agente": p.session.agent_template.name,
+            "descricao": f"executou ação '{p.action}'" + (f" ({p.tool})" if p.tool else ""),
+            "criado_em": p.created_at,
+            "status": p.status,
+        })
+
+    # Pedidos de aprovação recentes
+    from interface_no_code.models import ApprovalRequest
+    aprovacoes = (
+        ApprovalRequest.objects.filter(employee__department__tenant=tenant)
+        .select_related("session__agent_template")
+        .order_by("-decided_at", "-id")[:10]
+    )
+    for a in aprovacoes:
+        desc_status = "aguarda aprovação" if a.status == "PENDING" else f"pedido {a.get_status_display().lower()}"
+        atividades_recentes.append({
+            "tipo": "approval",
+            "agente": a.session.agent_template.name,
+            "descricao": f"{a.action_description} ({desc_status}).",
+            "criado_em": a.decided_at or a.session.created_at,
+            "status": a.status,
+            "is_pending": a.status == "PENDING",
+        })
+
+    # Ordenar atividades por data de criação decrescente e pegar as 10 mais recentes
+    atividades_recentes.sort(key=lambda x: x["criado_em"], reverse=True)
+    atividades_recentes = atividades_recentes[:10]
+
+    from multi_tenant.models import ExecutionRequest
+    pendentes_execucao = ExecutionRequest.objects.filter(
+        tenant=tenant,
+        department=request.user.employee.department,
+        status="pending_policy",
+        approval_required=True,
+    ).count()
+
+    # Métricas macro de negócio
+    mes_atual = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    custo_mes = CustoRecurso.objects.filter(
+        tenant=tenant, created_at__gte=mes_atual
+    ).aggregate(total=Sum("custo"))["total"] or 0
+    total_tokens = CustoRecurso.objects.filter(
+        tenant=tenant
+    ).aggregate(total=Sum("quantidade"))["total"] or 0
+    sessoes_mes = AgentSession.objects.filter(
+        employee__department__tenant=tenant, created_at__gte=mes_atual
+    ).count()
+
+    # Taxa de aprovação (sessões completadas / total)
+    sessoes_total = AgentSession.objects.filter(employee__department__tenant=tenant).count()
+    sessoes_completadas = AgentSession.objects.filter(
+        employee__department__tenant=tenant, status="COMPLETED"
+    ).count()
+    taxa_aprovacao = (sessoes_completadas / sessoes_total * 100) if sessoes_total > 0 else 0
+
+    # Total de agentes ativos
+    agentes_ativos = AgentTemplate.objects.filter(
+        department__tenant=tenant, life_status__in=["PRONTO", "ATIVO"]
+    ).count()
+
+    context = {
+        "tenant": tenant,
+        "agentes": AgentTemplate.objects.filter(department__tenant=tenant).count(),
+        "agentes_ativos": agentes_ativos,
+        "sessoes": AgentSession.objects.filter(
+            employee__department__tenant=tenant, employee=request.user.employee
+        ).count(),
+        "sessoes_mes": sessoes_mes,
+        "pendentes": (
+            ApprovalRequest.objects.filter(
+                employee=request.user.employee, status="PENDING"
+            ).count()
+            + pendentes_execucao
+        ),
+        "custo_mes": float(custo_mes),
+        "total_tokens": total_tokens,
+        "taxa_aprovacao": taxa_aprovacao,
+        "dias_dados": dias_dados,
+        "max_tokens_label": f"{int(max_tokens_dia):,}" if max_tokens_dia > 1 else "100",
+        "meio_tokens_label": f"{int(max_tokens_dia / 2):,}" if max_tokens_dia > 1 else "50",
+        "modelos_legenda": modelos_legenda,
+        "atividades_recentes": atividades_recentes,
+    }
+    return render(request, "interface_no_code/home.html", context)
+
+
+@login_required
+def painel_executivo(request):
+    """Painel executivo por departamento e recurso com agregações de risco e fila."""
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+    # Agregacao por departamento
+    from multi_tenant.models import ExecutionRequest
+    departamentos = (
+        ExecutionRequest.objects.filter(tenant=tenant)
+        .values("department__id", "department__name")
+        .annotate(
+            total=Count("id"),
+            pending=Count("id", filter=Q(status="pending_policy")),
+            high_risk=Count("id", filter=Q(risk_level="high")),
+            critical_risk=Count("id", filter=Q(risk_level="critical")),
+        )
+        .order_by("-pending")
+    )
+
+    # Top recursos com pedidos pendentes
+    recursos = (
+        ExecutionRequest.objects.filter(tenant=tenant)
+        .values("resource_scope__id", "resource_scope__name")
+        .annotate(pending=Count("id", filter=Q(status="pending_policy")))
+        .order_by("-pending")[:10]
+    )
+
+    return render(request, "interface_no_code/painel_executivo.html", {
+        "departamentos": list(departamentos),
+        "recursos": list(recursos),
+    })

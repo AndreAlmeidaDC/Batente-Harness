@@ -75,18 +75,18 @@
 
 ## FASE 4: Refatoração Views (30 views → 10 arquivos domínio)
 
-- [ ] **T050** Criar `interface_no_code/views/` directory
-- [//] **T051** Extrair `interface_no_code/views/auth.py` — `registro`
-- [//] **T052** Extrair `interface_no_code/views/chat.py` — `chat_agente`, `nova_sessao`, `retry_sessao`, `encerrar_sessao`, `chat_status_ajax`
-- [//] **T053** Extrair `interface_no_code/views/dashboard.py` — `home`, `painel_executivo`
-- [//] **T054** Extrair `interface_no_code/views/inbox.py` — `inbox_aprovacao`, `decidir_aprovacao`
-- [//] **T055** Extrair `interface_no_code/views/sessao.py` — `relatorio_sessao`
-- [//] **T056** Extrair `interface_no_code/views/admin.py` — `super_admin_portal`
-- [//] **T057** Extrair `interface_no_code/views/orquestracao.py` — `painel_orquestracao`
-- [//] **T058** Extrair `interface_no_code/views/conhecimento.py` — `listar_conhecimento`, `upload_conhecimento`, `melhorar_texto`
-- [ ] **T059** Criar `interface_no_code/views/utils.py` (helpers) + `__init__.py` (`from .auth import *; from .chat import *; ...`)
-- [ ] **T060** Atualizar `interface_no_code/views.py` raiz — **fachada**: `from .views import *` (compatibilidade total)
-- [ ] **T061** **TESTES FASE 4**: `pytest interface_no_code/tests/ --tb=short` → 100% pass
+- [X] **T050** Criar `interface_no_code/views/` directory
+- [X] **T051** Extrair `interface_no_code/views/auth.py` — `registro`
+- [X] **T052** Extrair `interface_no_code/views/chat.py` — `chat_agente`, `nova_sessao`, `retry_sessao`, `encerrar_sessao`, `chat_status_ajax`
+- [X] **T053** Extrair `interface_no_code/views/dashboard.py` — `home`, `painel_executivo`
+- [X] **T054** Extrair `interface_no_code/views/inbox.py` — `inbox_aprovacao`, `decidir_aprovacao`
+- [X] **T055** Extrair `interface_no_code/views/sessao.py` — `relatorio_sessao`
+- [X] **T056** Extrair `interface_no_code/views/admin.py` — `super_admin_portal`
+- [X] **T057** Extrair `interface_no_code/views/orquestracao.py` — `painel_orquestracao`
+- [X] **T058** Extrair `interface_no_code/views/conhecimento.py` — `listar_conhecimento`, `upload_conhecimento`, `melhorar_texto`
+- [X] **T059** Criar `interface_no_code/views/utils.py` (helpers) + `__init__.py` (`from .auth import *; from .chat import *; ...`)
+- [X] **T060** Atualizar `interface_no_code/views.py` raiz — **fachada**: `from .views import *` (compatibilidade total)
+- [X] **T061** **TESTES FASE 4**: `pytest interface_no_code/tests/ --tb=short` → 45/45 pass
 
 ---
 
