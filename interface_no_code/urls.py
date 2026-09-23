@@ -44,6 +44,7 @@ urlpatterns = [
     path("api/upload-conhecimento/", views.upload_conhecimento, name="upload_conhecimento"),
     # Configuracoes LLM (mantem para config BYOK global)
     path("config/byok/", views_config.configuracoes_byok, name="configuracoes_byok"),
+    path("billing/byok/", views_billing.byok, name="byok"),
     path("config/llm/", views_billing.llm_configs, name="llm_configs"),
     path("config/llm/novo/", views_billing.llm_config_form, name="llm_config_novo"),
     path("config/llm/<uuid:config_id>/editar/", views_billing.llm_config_form, name="llm_config_editar"),

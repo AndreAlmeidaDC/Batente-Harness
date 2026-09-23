@@ -385,13 +385,13 @@ def test_mcp_negado_funcionario_e_criado_por_supervisor():
     criar_usuario("funcionario", dept, username="joao")
     client = Client()
     assert client.login(username="joao", password="admin123")
-    resp = client.get(reverse("interface_no_code:mcp_lista"))
+    resp = client.get(reverse("mcp_hub:mcp_lista"))
     assert resp.status_code == 403
 
     criar_usuario("supervisor", dept, username="sup")
     client.login(username="sup", password="admin123")
     resp = client.post(
-        reverse("interface_no_code:mcp_novo"),
+        reverse("mcp_hub:mcp_novo"),
         {
             "name": "GitHub",
             "transport_type": "SSE",
@@ -465,9 +465,9 @@ def test_designer_editar_e_ativar_agente():
     resp = client.post(
         reverse("interface_no_code:editar_agente", args=[template.id]),
         {
-            "name": "Assistente v2",
+            "nome": "Assistente v2",
             "persona_prompt": "Voce e um analista.",
-            "tool_allowlist_text": "file_skill_office\nweb_skill",
+            "tool_allowlist": ["file_skill_office", "web_skill"],
             "blueprint": "react_loop",
         },
     )

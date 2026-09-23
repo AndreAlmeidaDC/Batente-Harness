@@ -28,11 +28,6 @@ def delegar_tarefa(card, mensagem_texto, employee=None):
 
     try:
         import httpx
-        from a2a.types import (
-            Message,
-            SendMessageRequest,
-            TextPart,
-        )
 
         endpoint = card.endpoint_url.rstrip("/")
         auth_headers = {}
@@ -45,13 +40,6 @@ def delegar_tarefa(card, mensagem_texto, employee=None):
             auth_headers["Authorization"] = (
                 f"Bearer {card.auth_config.get('key', '')}"
             )
-
-        request = SendMessageRequest(
-            message=Message(
-                role="user",
-                parts=[TextPart(text=mensagem_texto)],
-            ),
-        )
 
         with httpx.Client(timeout=30.0) as client:
             resp = client.post(

@@ -11,14 +11,14 @@ from a2a_hub.models import A2aAgentCard
 def tenant(db):
     from multi_tenant.models import Tenant
 
-    return Tenant.objects.create(nome="Tenant Teste", slug="tenant-teste")
+    return Tenant.objects.create(name="Tenant Teste")
 
 
 @pytest.fixture
 def department(db, tenant):
     from multi_tenant.models import Department
 
-    return Department.objects.create(tenant=tenant, nome="Depto Teste")
+    return Department.objects.create(tenant=tenant, name="Depto Teste")
 
 
 @pytest.fixture
@@ -30,8 +30,6 @@ def employee(db, department):
     return Employee.objects.create(
         user=user,
         department=department,
-        tenant=department.tenant,
-        cargo="Supervisor",
         is_department_admin=True,
     )
 
@@ -62,7 +60,7 @@ class TestA2aLista:
 
     def test_template(self, auth_client):
         resp = auth_client.get(reverse("a2a_hub:a2a_lista"))
-        assert "a2a_lista.html" in [t.name for t in resp.templates]
+        assert "a2a_hub/a2a_lista.html" in [t.name for t in resp.templates]
 
     def test_busca(self, auth_client, agent_card):
         resp = auth_client.get(reverse("a2a_hub:a2a_lista") + "?q=Agente")

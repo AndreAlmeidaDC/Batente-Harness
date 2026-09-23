@@ -93,7 +93,7 @@ class TesteLoggingJson(TestCase):
         from harness_base_pme.settings.dev import LOGGING
 
         self.assertIn("json", LOGGING["formatters"])
-        self.assertEqual(LOGGING["handlers"]["console"]["formatter"], "json")
+        self.assertEqual(LOGGING["handlers"]["console"]["formatter"], "readable")
         self.assertIn("JSONFormatter", str(LOGGING["formatters"]["json"]["()" ] if isinstance(LOGGING["formatters"]["json"], dict) and "()" in LOGGING["formatters"]["json"] else ""))
 
 

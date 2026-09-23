@@ -24,7 +24,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-border-muted">
-                {% for emp in usuarios %}
+                {% for emp in funcionarios %}
                 <tr class="hover:bg-surface transition-colors">
                     <td class="p-3">
                         <span class="font-bold text-on-surface block">{{ emp.user.get_full_name|default:emp.user.username }}</span>
@@ -37,7 +37,7 @@
                         </span>
                     </td>
                     <td class="p-3 text-right">
-                        <a class="text-xs font-semibold text-primary hover:underline" href="{% url 'interface_no_code:usuario_editar' emp.user.id %}">Editar</a>
+                        <a class="text-xs font-semibold text-primary hover:underline" href="{% url 'interface_no_code:usuario_editar' emp.id %}">Editar</a>
                     </td>
                 </tr>
                 {% empty %}

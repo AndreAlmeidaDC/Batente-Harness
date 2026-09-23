@@ -114,17 +114,22 @@ def test_retencao_cai_com_registro_fora_do_prazo():
 
 
 @pytest.mark.django_db
-def test_risco_cai_sem_classificacao_e_sobe_apos_classificar():
-    """Agente sem nivel_risco derruba; classificar_risco_tenant corrige."""
+def test_risco_cai_sem_classificacao_e_sobe_apos_classificar(monkeypatch):
+    """Agente sem nivel_risco derruba (sem auto-classify); classificar corrige."""
     from observabilidade.evals import classificar_risco_tenant
 
     tenant, dept = criar_empresa()
     criar_usuario("supervisor", dept, username="sup")
     _agente(dept)
 
+    # Desliga o auto-classify embutido em _calcular_score_conformidade
+    monkeypatch.setattr("auditoria.views.classificar_risco_tenant", lambda t: [])
+
     r = _calcular_score_conformidade(tenant)
     assert _criterio(r, "PL 2338 - Classificacao de risco")["valor"] == 0.0
 
+    # Restaura o comportamento real e classifica
+    monkeypatch.setattr("auditoria.views.classificar_risco_tenant", classificar_risco_tenant)
     classificar_risco_tenant(tenant)
 
     r = _calcular_score_conformidade(tenant)

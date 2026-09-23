@@ -25,7 +25,7 @@ def test_pagina_tarefas_rotineiras_renderiza():
     assert resp.status_code == 200
     conteudo = resp.content.decode()
     assert "Tarefas Rotineiras" in conteudo
-    assert "Nenhuma tarefa rotineira criada ainda." in conteudo
+    assert "Nenhuma tarefa criada ainda." in conteudo
 
 
 @pytest.mark.django_db

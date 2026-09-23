@@ -111,6 +111,12 @@ if (typeof marked !== 'undefined') {
 </style>
 {% endblock %}
 {% block conteudo %}
+{% if ia_nao_conectada %}
+<div class="p-3 mb-4 rounded-lg bg-warning-amber/10 border border-warning-amber/30 text-warning-amber text-xs flex items-center gap-2" role="alert">
+    <span class="material-symbols-outlined text-sm">warning</span>
+    <span>Nenhum modelo LLM configurado para este tenant. A IA <strong>ainda não está conectada</strong> — configure em Configurações → LLM.</span>
+</div>
+{% endif %}
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter h-[calc(100vh-140px)]">
     <!-- Sidebar -->
     <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 flex flex-col h-full overflow-hidden">

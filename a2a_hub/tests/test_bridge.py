@@ -11,14 +11,14 @@ from a2a_hub.services.bridge import delegar_tarefa
 def tenant(db):
     from multi_tenant.models import Tenant
 
-    return Tenant.objects.create(nome="Tenant Teste", slug="tenant-teste")
+    return Tenant.objects.create(name="Tenant Teste")
 
 
 @pytest.fixture
 def department(db, tenant):
     from multi_tenant.models import Department
 
-    return Department.objects.create(tenant=tenant, nome="Depto Teste")
+    return Department.objects.create(tenant=tenant, name="Depto Teste")
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def agent_card(db, tenant, department):
 
 @pytest.mark.django_db
 class TestDelegarTarefa:
-    @patch("a2a_hub.services.bridge.httpx.Client")
+    @patch("httpx.Client")
     def test_sucesso(self, MockClient, agent_card):
         mock_resp = MagicMock()
         mock_resp.status_code = 200
@@ -59,7 +59,7 @@ class TestDelegarTarefa:
         assert result["resultado"]["status"] == "TASK_STATE_COMPLETED"
         assert result["duracao_ms"] >= 0
 
-    @patch("a2a_hub.services.bridge.httpx.Client")
+    @patch("httpx.Client")
     def test_erro_http(self, MockClient, agent_card):
         mock_resp = MagicMock()
         mock_resp.status_code = 500
@@ -73,7 +73,7 @@ class TestDelegarTarefa:
         assert "erro" in result
         assert "500" in result["erro"]
 
-    @patch("a2a_hub.services.bridge.httpx.Client")
+    @patch("httpx.Client")
     def test_timeout(self, MockClient, agent_card):
         MockClient.return_value.__enter__ = MagicMock(return_value=MockClient)
         MockClient.return_value.__exit__ = MagicMock(return_value=False)
