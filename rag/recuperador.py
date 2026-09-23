@@ -6,7 +6,7 @@ resultados de baixa qualidade.
 
 import logging
 
-from rag.base_vetorial import consultar_vetores, consultar_vetores_escopos
+from rag.base_vetorial_pgvector import consultar_vetores, consultar_vetores_escopos
 
 logger = logging.getLogger(__name__)
 

@@ -16,7 +16,7 @@ from rag import embeddings
 from rag import leitura
 from rag.agregador import agregar_snapshot
 from rag.amostragem import amostrar_chunks
-from rag.base_vetorial import apagar_por_escopo, inserir_chunks
+from rag.base_vetorial_pgvector import apagar_por_escopo, inserir_chunks
 from rag.extracao import extrair_entidades_do_chunk
 from rag.indexacao_grafo import indexar_snapshot_no_grafo
 from rag.models import RagChunk, RagDocumento, TenantRagConfig

@@ -7,7 +7,7 @@ import pytest
 
 from agente_runtime.models import AgentTemplate
 from multi_tenant.models import Department, Employee, Tenant
-from rag.base_vetorial import consultar_vetores_escopos, inserir_chunks
+from rag.base_vetorial_pgvector import consultar_vetores_escopos, inserir_chunks
 from rag.models import RagDocumento
 from rag.recuperador import recuperar_chunks_agente
 
@@ -42,32 +42,16 @@ def ambiente_vetorial(monkeypatch):
     monkeypatch.setattr(mod_embeddings, "gerar_embedding", fake_embedding)
     monkeypatch.setattr(mod_embeddings, "gerar_embeddings", fake_embeddings)
 
-    import rag.base_vetorial as mod_bv
+    import rag.base_vetorial_pgvector as mod_bv
 
-    class EmbeddingPassthrough:
-        def name(self):
-            return "default"
+    def fake_embedding(textos, consulta=False, batch_size=32, **kwargs):
+        return [[0.0] * 1024 for _ in textos]
 
-        is_legacy = True
-
-        def __call__(self, input):
-            if isinstance(input, str):
-                input = [input]
-            return [[0.0] * 8 for _ in input]
-
-    def ephemeral_cliente():
-        import chromadb
-
-        return chromadb.EphemeralClient()
-
-    def colecao_teste():
-        return ephemeral_cliente().get_or_create_collection(
-            name="rag_camadas_teste", embedding_function=EmbeddingPassthrough()
-        )
-
-    monkeypatch.setattr(mod_bv, "obter_cliente", ephemeral_cliente)
-    monkeypatch.setattr(mod_bv, "obter_colecao", colecao_teste)
-    monkeypatch.setattr(mod_bv, "_colecao", None)
+    import rag.embeddings as mod_emb
+    monkeypatch.setattr(mod_bv, "obter_cliente", lambda: _get_pg_connection())
+    monkeypatch.setattr(mod_bv, "obter_colecao", lambda: "rag_embeddings")
+    monkeypatch.setattr(mod_emb, "gerar_embedding", lambda texto, consulta=False: [0.0] * 1024)
+    monkeypatch.setattr(mod_emb, "gerar_embeddings", lambda textos, **kw: [[0.0] * 1024 for _ in textos])
 
     return {"tenant": tenant, "dept": dept, "outro": outro, "employee": employee, "agente": agente}
 
@@ -83,16 +67,19 @@ def test_inserir_chunks_agente_grava_metadados_do_escopo(ambiente_vetorial):
         department_id=str(dept.id),
         escopo="agente",
         agent_template_id=str(ag.id),
-        chunks=[{"texto": "regra do agente", "chroma_id": "ag-1"}],
+        chunks=[{"texto": "regra do agente", "chroma_id": "00000000-0000-0000-0000-000000000005"}],
     )
 
-    from rag.base_vetorial import obter_colecao
+    from rag.base_vetorial_pgvector import _get_pg_connection
 
-    resultado = obter_colecao().get(ids=["ag-1"], include=["metadatas"])
-    meta = resultado["metadatas"][0]
-    assert meta["escopo"] == "agente"
-    assert meta["agent_template_id"] == str(ag.id)
-    assert meta["tenant_id"] == str(ag.department.tenant_id)
+    conn = _get_pg_connection()
+    with conn.cursor() as cur:
+        cur.execute("SELECT escopo, agent_template_id, tenant_id FROM rag_embeddings WHERE id = %s", ("00000000-0000-0000-0000-000000000005",))
+        row = cur.fetchone()
+        assert row is not None
+        assert row[0] == "agente"
+        assert str(row[1]) == str(ag.id)
+        assert str(row[2]) == str(ag.department.tenant_id)
 
 
 @pytest.mark.django_db
@@ -106,15 +93,15 @@ def test_union_retorna_camadas_empresa_departamento_e_agente(ambiente_vetorial):
 
     inserir_chunks(
         tenant_id=tid, escopo="empresa",
-        chunks=[{"texto": "política geral da empresa", "chroma_id": "emp-1"}],
+        chunks=[{"texto": "política geral da empresa", "chroma_id": "00000000-0000-0000-0000-000000000001"}],
     )
     inserir_chunks(
         tenant_id=tid, department_id=did, escopo="departamento",
-        chunks=[{"texto": "playbook comercial", "chroma_id": "dep-1"}],
+        chunks=[{"texto": "playbook comercial", "chroma_id": "00000000-0000-0000-0000-000000000002"}],
     )
     inserir_chunks(
         tenant_id=tid, department_id=did, escopo="agente", agent_template_id=aid,
-        chunks=[{"texto": "tom de voz do atendente", "chroma_id": "age-1"}],
+        chunks=[{"texto": "tom de voz do atendente", "chroma_id": "00000000-0000-0000-0000-000000000003"}],
     )
 
     resultado = consultar_vetores_escopos(
@@ -129,7 +116,11 @@ def test_union_retorna_camadas_empresa_departamento_e_agente(ambiente_vetorial):
     )
 
     ids = {r["chroma_id"] for r in resultado}
-    assert ids == {"emp-1", "dep-1", "age-1"}
+    assert ids == {
+        "00000000-0000-0000-0000-000000000001",
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000003",
+    }
 
 
 @pytest.mark.django_db
@@ -142,7 +133,7 @@ def test_union_isola_outro_tenant(ambiente_vetorial):
 
     inserir_chunks(
         tenant_id=str(tenant.id), department_id=str(dept.id),
-        chunks=[{"texto": "dado interno sigiloso", "chroma_id": "int-1"}],
+        chunks=[{"texto": "dado interno sigiloso", "chroma_id": "00000000-0000-0000-0000-000000000004"}],
     )
 
     resultado = consultar_vetores_escopos(
@@ -163,11 +154,11 @@ def test_recuperar_chunks_agente_respeita_camadas(ambiente_vetorial):
 
     inserir_chunks(
         tenant_id=tid, escopo="empresa",
-        chunks=[{"texto": "missão da empresa", "chroma_id": "emp-2"}],
+        chunks=[{"texto": "política geral da empresa", "chroma_id": "00000000-0000-0000-0000-000000000001"}],
     )
     inserir_chunks(
         tenant_id=tid, department_id=did, escopo="agente", agent_template_id=aid,
-        chunks=[{"texto": "conhecimento do atendente", "chroma_id": "age-2"}],
+        chunks=[{"texto": "conhecimento do atendente", "chroma_id": "00000000-0000-0000-0000-000000000002"}],
     )
 
     ag.rag_camadas = ["agente"]
@@ -175,12 +166,15 @@ def test_recuperar_chunks_agente_respeita_camadas(ambiente_vetorial):
 
     resultado = recuperar_chunks_agente(ag, consulta="conhecimento", top_k=10, threshold=0.0)
     ids = {r["chroma_id"] for r in resultado}
-    assert ids == {"age-2"}
+    assert ids == {"00000000-0000-0000-0000-000000000002"}
 
     resultado_todas = recuperar_chunks_agente(
         ag, consulta="missao e conhecimento", top_k=10, camadas=["agente", "empresa"], threshold=0.0,
     )
-    assert {r["chroma_id"] for r in resultado_todas} == {"emp-2", "age-2"}
+    assert {r["chroma_id"] for r in resultado_todas} == {
+        "00000000-0000-0000-0000-000000000001",
+        "00000000-0000-0000-0000-000000000002",
+    }
 
 
 @pytest.mark.django_db

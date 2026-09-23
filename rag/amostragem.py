@@ -6,9 +6,10 @@ de LLM mantendo representatividade do corpus.
 """
 
 import logging
+import uuid
 
 from rag import config
-from rag.base_vetorial import _filtro_escopo, obter_colecao
+from rag.base_vetorial_pgvector import _filtro_escopo, obter_cliente
 
 logger = logging.getLogger(__name__)
 
@@ -33,26 +34,29 @@ def amostrar_chunks(
     Returns:
         Lista de dicts com ``chroma_id``, ``texto`` e ``source``.
     """
-    colecao = obter_colecao()
-    resultado = colecao.get(
-        where=_filtro_escopo(tenant_id, department_id),
-        include=["documents", "metadatas"],
-    )
+    conn = obter_cliente()
+    where_clause = _filtro_escopo(tenant_id, department_id)
+    
+    with conn.cursor() as cur:
+        cur.execute(f"""
+            SELECT id, texto, source
+            FROM rag_embeddings
+            WHERE {where_clause}
+        """)
+        rows = cur.fetchall()
 
-    ids = resultado.get("ids", [])
-    if not ids:
+    if not rows:
         return []
 
-    documentos = resultado.get("documents", [])
-    metadados = resultado.get("metadatas", [])
-
+    total = len(rows)
     # Similaridade média entre amostras determinística: pontua cada chunk
     # pela combinação de posição (início/fim) e densidade de caracteres.
     pontuacoes = []
-    total = len(ids)
-    for i, doc in enumerate(documentos):
+    total = len(rows)
+    for i, row in enumerate(rows):
+        chroma_id, texto, source = row
         posicao = min(i, total - 1 - i) / max(total, 1)
-        densidade = min(len(doc) / max(config.CHUNK_TAMANHO, 1), 1.0)
+        densidade = min(len(texto) / max(config.CHUNK_TAMANHO, 1), 1.0)
         pontuacoes.append((posicao + densidade, i))
 
     pontuacoes.sort(reverse=True)
@@ -60,12 +64,12 @@ def amostrar_chunks(
 
     amostras = []
     for _, i in sorted(selecionados):
-        meta = metadados[i] or {}
+        chroma_id, texto, source = rows[i]
         amostras.append(
             {
-                "chroma_id": ids[i],
-                "texto": documentos[i],
-                "source": meta.get("source", ""),
+                "chroma_id": str(chroma_id),
+                "texto": texto,
+                "source": source or "",
             }
         )
     return amostras
