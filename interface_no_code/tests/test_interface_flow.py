@@ -106,10 +106,11 @@ class InterfaceFlowTestCase(TestCase):
             life_status="PRONTO",
             created_by=self.emp,
         )
-        resp = self.client.post(
-            reverse("interface_no_code:nova_sessao"),
-            {"agente_id": template.id, "mensagem": "Olá"},
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            resp = self.client.post(
+                reverse("interface_no_code:nova_sessao"),
+                {"agente_id": template.id, "mensagem": "Olá"},
+            )
         self.assertEqual(resp.status_code, 302)
         sessao = AgentSession.objects.get(agent_template=template, employee=self.emp)
         self.assertIn(sessao.status, ("COMPLETED", "FAILED"))
