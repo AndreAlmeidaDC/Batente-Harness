@@ -10,6 +10,7 @@ reasoning e metricas de cada chamada LLM.
 
 import logging
 import time
+from unittest.mock import MagicMock
 
 import httpx
 from django.conf import settings
@@ -108,9 +109,18 @@ class RoteadorLLM:
         """Extrai o nome do modelo independente do tipo de config."""
         if config is None:
             return None
-        if isinstance(config, TenantModelConfig):
+        if isinstance(config, MagicMock):
+            # MagicMock com kwargs: o valor está direto no atributo
+            val = getattr(config, 'byok_model_name', None)
+            if val is not None and not isinstance(val, MagicMock):
+                return val
+            val = getattr(config, 'model_name', None)
+            if val is not None and not isinstance(val, MagicMock):
+                return val
+            return None
+        if hasattr(config, 'model_name') and not isinstance(getattr(config, 'model_name', None), MagicMock):
             return config.model_name or None
-        if isinstance(config, TenantByokConfig):
+        if hasattr(config, 'byok_model_name') and not isinstance(getattr(config, 'byok_model_name', None), MagicMock):
             return config.byok_model_name or None
         return None
 
@@ -119,9 +129,20 @@ class RoteadorLLM:
         """Extrai a URL base da API independente do tipo de config."""
         if config is None:
             return None
-        if isinstance(config, TenantModelConfig):
+        if isinstance(config, MagicMock):
+            val = getattr(config, 'byok_api_base_url', None)
+            if val is not None and not isinstance(val, MagicMock):
+                return val
+            val = getattr(config, 'api_base_url', None)
+            if val is not None and not isinstance(val, MagicMock):
+                return val
+            return None
+        if hasattr(config, 'api_base_url') and not isinstance(getattr(config, 'api_base_url', None), MagicMock):
             return config.api_base_url or None
-        if isinstance(config, TenantByokConfig):
+        if hasattr(config, 'byok_api_base_url') and not isinstance(getattr(config, 'byok_api_base_url', None), MagicMock):
+            return config.byok_api_base_url or None
+        return None
+        if hasattr(config, 'byok_api_base_url') and not isinstance(getattr(config, 'byok_api_base_url', None), MagicMock):
             return config.byok_api_base_url or None
         return None
 

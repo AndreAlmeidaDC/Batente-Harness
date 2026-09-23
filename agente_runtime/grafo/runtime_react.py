@@ -63,7 +63,8 @@ class RuntimeReact:
         self.roteador = roteador or RoteadorLLM()
         self.model_builder = model_builder or construir_chat_model
 
-    def _custo(self, resposta, provider: str = "unknown", model_name: str = "unknown"):
+    @staticmethod
+    def _custo(resposta, provider: str = "unknown", model_name: str = "unknown"):
         from billing_byok.services.pricing import calcular_custo_llm
 
         tokens = getattr(resposta, "usage_metadata", None) or {}

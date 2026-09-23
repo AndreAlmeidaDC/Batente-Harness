@@ -117,7 +117,7 @@ def _por_provedor(provider, config, api_key):
     elif provider == "maritaca":
         base_url = custom_url or "https://chat.maritaca.ai/api"
     elif provider == "google":
-        base_url = custom_url or "https://generativelanguage.googleapis.com/v1beta/openai"
+        base_url = custom_url or "https://generativelanguage.googleapis.com/v1beta"
 
     return ChatOpenAI(
         model=modelo,
