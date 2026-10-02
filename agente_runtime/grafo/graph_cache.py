@@ -19,6 +19,7 @@ from agente_runtime.grafo.nodes import (
     FerramentaNode,
     DecidirNode,
     AposGateNode,
+    LimiteNode,
 )
 from agente_runtime.grafo.checkpointer import obter_checkpointer
 
@@ -40,7 +41,9 @@ class GraphCache:
         return hashlib.md5(f"{tools_part}::{builder_id}".encode()).hexdigest()[:16]
 
     @classmethod
-    def get_or_build(cls, tools: list[StructuredTool], runtime_ref, model_builder: Callable | None = None) -> Any:
+    def get_or_build(
+        cls, tools: list[StructuredTool], runtime_ref, model_builder: Callable | None = None
+    ) -> Any:
         """Retorna grafo compilado do cache ou cria novo.
 
         Armazena o weakref junto com o grafo para detectar se o runtime ainda está vivo.
@@ -69,16 +72,25 @@ class GraphCache:
         ferramenta_node = FerramentaNode(tools, runtime_ref)
         decidir_node = DecidirNode(tools, runtime_ref)
         apos_gate_node = AposGateNode(tools, runtime_ref)
+        limite_node = LimiteNode(tools, runtime_ref)
 
         builder = StateGraph(EstadoReact)
         builder.add_node("agente", agente_node)
         builder.add_node("gate", gate_node)
         builder.add_node("ferramenta", ferramenta_node)
+        builder.add_node("limite", limite_node)
 
         builder.add_edge("__start__", "agente")
-        builder.add_conditional_edges("agente", decidir_node, {"gate": "gate", "__end__": END})
-        builder.add_conditional_edges("gate", apos_gate_node, {"ferramenta": "ferramenta", "__end__": END})
+        builder.add_conditional_edges(
+            "agente",
+            decidir_node,
+            {"gate": "gate", "limite": "limite", "__end__": END},
+        )
+        builder.add_conditional_edges(
+            "gate", apos_gate_node, {"ferramenta": "ferramenta", "__end__": END}
+        )
         builder.add_edge("ferramenta", "agente")
+        builder.add_edge("limite", END)
 
         return builder.compile(checkpointer=obter_checkpointer())
 

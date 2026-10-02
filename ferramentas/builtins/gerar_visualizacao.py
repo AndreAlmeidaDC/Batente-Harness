@@ -32,7 +32,11 @@ def gerar_visualizacao(
 ):
     from ferramentas.visualizacao import gerar_html, normalizar_dados
 
-    norm = dados if dados and "_rotulo" in dados[0] else normalizar_dados(dados, coluna_rotulo or None, coluna_valor)
+    norm = (
+        dados
+        if dados and "_rotulo" in dados[0]
+        else normalizar_dados(dados, coluna_rotulo or None, coluna_valor)
+    )
     if not norm:
         return {"erro": "Sem dados suficientes para gerar o gráfico."}
     return {

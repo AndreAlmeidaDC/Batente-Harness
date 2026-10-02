@@ -109,7 +109,9 @@ class TestTratarNulos:
         """)
         resultado = cleaner.tratar_nulos("test_nulos", conexao, {"valor": "mediana"})
         cursor = conexao.cursor()
-        nulos = cursor.execute("SELECT COUNT(*) FROM test_nulos_limpa WHERE valor IS NULL").fetchone()[0]
+        nulos = cursor.execute(
+            "SELECT COUNT(*) FROM test_nulos_limpa WHERE valor IS NULL"
+        ).fetchone()[0]
         assert nulos == 0
 
     def test_preenche_nulos_texto_NAO_INFORMADO(self, cleaner, conexao):
@@ -121,7 +123,9 @@ class TestTratarNulos:
         """)
         resultado = cleaner.tratar_nulos("test_nulos_texto", conexao, {"estado": "constante"})
         cursor = conexao.cursor()
-        nulos = cursor.execute("SELECT COUNT(*) FROM test_nulos_texto_limpa WHERE estado IS NULL").fetchone()[0]
+        nulos = cursor.execute(
+            "SELECT COUNT(*) FROM test_nulos_texto_limpa WHERE estado IS NULL"
+        ).fetchone()[0]
         assert nulos == 0
 
     def test_remove_linhas_com_nulos(self, cleaner, conexao):

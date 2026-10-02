@@ -24,7 +24,10 @@ class AgentTemplate(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, related_name="agent_templates", verbose_name="Departamento"
+        Department,
+        on_delete=models.PROTECT,
+        related_name="agent_templates",
+        verbose_name="Departamento",
     )
     name = models.CharField("Nome do agente", max_length=200)
     role = models.CharField("Cargo", max_length=200, blank=True)
@@ -117,30 +120,38 @@ class AgentTemplate(models.Model):
         verbose_name="Criado por",
     )
     compiled_at = models.DateTimeField(
-        "Ultima compilacao", null=True, blank=True,
+        "Ultima compilacao",
+        null=True,
+        blank=True,
         help_text="Data/hora da ultima compilacao de skills",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     # Hiperparametros de criatividade
     temperature = models.FloatField(
-        "Temperature", default=0.7,
+        "Temperature",
+        default=0.7,
         help_text="Controla a aleatoriedade (0.0-2.0). Menor = mais deterministico.",
     )
     top_p = models.FloatField(
-        "Top P", default=1.0,
+        "Top P",
+        default=1.0,
         help_text="Nucleus sampling (0.0-1.0). Menor = respostas mais focadas.",
     )
     max_tokens = models.PositiveIntegerField(
-        "Max Tokens", default=4096, blank=True,
+        "Max Tokens",
+        default=4096,
+        blank=True,
         help_text="Limite maximo de tokens na resposta.",
     )
     frequency_penalty = models.FloatField(
-        "Frequency Penalty", default=0.0,
+        "Frequency Penalty",
+        default=0.0,
         help_text="Penaliza tokens repetidos (-2.0 a 2.0).",
     )
     presence_penalty = models.FloatField(
-        "Presence Penalty", default=0.0,
+        "Presence Penalty",
+        default=0.0,
         help_text="Penaliza tokens ja presentes no contexto (-2.0 a 2.0).",
     )
 
@@ -181,8 +192,10 @@ class AgentTemplate(models.Model):
             faltando.append("configurar um modelo LLM")
         if self.compiled_at:
             from skills.models import AgentSkill
+
             stale = AgentSkill.objects.filter(
-                agent_template=self, ativa=True,
+                agent_template=self,
+                ativa=True,
                 skill__updated_at__gt=self.compiled_at,
             ).exists()
             if stale:
@@ -240,16 +253,19 @@ class AgentSession(models.Model):
         help_text="Sessão pai quando esta é uma sub-sessão de workflow",
     )
     requirement_violations = models.PositiveIntegerField(
-        "Violações de requisitos", default=0,
-        help_text="Número de vezes que requisitos foram violados"
+        "Violações de requisitos",
+        default=0,
+        help_text="Número de vezes que requisitos foram violados",
     )
     usou_cache = models.BooleanField(
-        "Usou cache", default=False,
-        help_text="Se a sessão usou cache de LLM"
+        "Usou cache", default=False, help_text="Se a sessão usou cache de LLM"
     )
     subject = models.CharField(
-        "Assunto", max_length=200, blank=True, default="",
-        help_text="Assunto da conversa para facilitar identificação"
+        "Assunto",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Assunto da conversa para facilitar identificação",
     )
 
     class Meta:
@@ -316,9 +332,7 @@ class AgentTraceEvent(models.Model):
     tipo = models.CharField("Tipo", max_length=30, choices=TIPOS)
     no = models.CharField("Nó", max_length=100, blank=True)
     detalhe = models.JSONField("Detalhe", default=dict, blank=True)
-    custo = models.DecimalField(
-        "Custo do evento", max_digits=12, decimal_places=6, default=0
-    )
+    custo = models.DecimalField("Custo do evento", max_digits=12, decimal_places=6, default=0)
     duracao_ms = models.IntegerField("Duração (ms)", null=True, blank=True)
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
@@ -365,27 +379,31 @@ class CustoRecurso(models.Model):
         Department, on_delete=models.SET_NULL, null=True, blank=True, related_name="custos_recurso"
     )
     agent_template = models.ForeignKey(
-        AgentTemplate, on_delete=models.SET_NULL, null=True, blank=True, related_name="custos_recurso"
+        AgentTemplate,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="custos_recurso",
     )
     session = models.ForeignKey(
-        AgentSession, on_delete=models.SET_NULL, null=True, blank=True, related_name="custos_recurso"
+        AgentSession,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="custos_recurso",
     )
     momento = models.CharField("Momento", max_length=30, choices=MOMENTOS)
     recurso = models.CharField("Recurso", max_length=30, choices=RECURSOS)
     provedor = models.CharField("Provedor", max_length=50, blank=True)
     modelo = models.CharField("Modelo", max_length=200, blank=True)
-    quantidade = models.DecimalField(
-        "Quantidade", max_digits=16, decimal_places=4, default=0
-    )
+    quantidade = models.DecimalField("Quantidade", max_digits=16, decimal_places=4, default=0)
     unidade = models.CharField("Unidade", max_length=20, blank=True)
     custo = models.DecimalField("Custo (USD)", max_digits=12, decimal_places=6, default=0)
     cache_hit = models.BooleanField(
-        "Cache hit", default=False,
-        help_text="Se a resposta veio do cache de LLM"
+        "Cache hit", default=False, help_text="Se a resposta veio do cache de LLM"
     )
     tokens_economizados = models.IntegerField(
-        "Tokens economizados", default=0,
-        help_text="Número de tokens economizados via cache"
+        "Tokens economizados", default=0, help_text="Número de tokens economizados via cache"
     )
     evento = models.ForeignKey(
         AgentTraceEvent,
@@ -455,9 +473,7 @@ class Agendamento(models.Model):
     )
     hora = models.IntegerField("Hora", default=9, choices=[(h, f"{h:02d}") for h in range(24)])
     minuto = models.IntegerField("Minuto", default=0, choices=[(m, f"{m:02d}") for m in range(60)])
-    gatilho_config = models.JSONField(
-        "Configuração do gatilho", default=dict, blank=True
-    )
+    gatilho_config = models.JSONField("Configuração do gatilho", default=dict, blank=True)
     prompt = models.TextField("Tarefa (instrução para a sessão)", blank=True)
     is_active = models.BooleanField("Ativo", default=True)
     next_run_at = models.DateTimeField("Próxima execução", null=True, blank=True)

@@ -90,6 +90,7 @@ plugin/nativos/meu_plugin/
 ```python
 # plugin/nativos/meu_plugin/tools/minha_tool.py
 
+
 def minha_tool(parametro: str, limite: int = 10) -> dict:
     """Descrição da tool para o LLM.
 

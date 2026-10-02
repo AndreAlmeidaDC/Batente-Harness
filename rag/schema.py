@@ -44,9 +44,7 @@ def _carregar_schema():
 def salvar_schema(schema: dict):
     """Persiste o schema ontológico no arquivo do app."""
     SCHEMA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SCHEMA_PATH.write_text(
-        json.dumps(schema, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    SCHEMA_PATH.write_text(json.dumps(schema, ensure_ascii=False, indent=2), encoding="utf-8")
     logger.info("Schema ontológico salvo em %s", SCHEMA_PATH)
 
 

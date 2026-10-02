@@ -53,9 +53,7 @@ def base_fixture(db):
 def test_fluxo_hitl_aprova_e_conclui(base_fixture):
     """Sessão deve congelar em aprovação e concluir após a decisão humana."""
     tenant, dep, emp, template = base_fixture
-    sessao = AgentSession.objects.create(
-        agent_template=template, employee=emp, max_turns=15
-    )
+    sessao = AgentSession.objects.create(agent_template=template, employee=emp, max_turns=15)
 
     runtime = RuntimeDoAgente(
         roteador=RoteadorFake(
@@ -82,25 +80,21 @@ def test_fluxo_hitl_aprova_e_conclui(base_fixture):
     pedido.refresh_from_db()
     assert pedido.status == "APPROVED"
 
-    assert AgentTraceEvent.objects.filter(
-        session=sessao, tipo="llm"
-    ).count() == 2, "cada chamada de LLM deve gerar evento de rastreio"
-    assert AgentTraceEvent.objects.filter(
-        session=sessao, tipo="aprovacao"
-    ).count() == 1, "a decisão de aprovação deve gerar evento"
+    assert AgentTraceEvent.objects.filter(session=sessao, tipo="llm").count() == 2, (
+        "cada chamada de LLM deve gerar evento de rastreio"
+    )
+    assert AgentTraceEvent.objects.filter(session=sessao, tipo="aprovacao").count() == 1, (
+        "a decisão de aprovação deve gerar evento"
+    )
 
 
 @pytest.mark.django_db
 def test_fluxo_hitl_rejeita_e_conclui(base_fixture):
     """Rejeição deve encerrar a sessão sem executar a ação mutável."""
     tenant, dep, emp, template = base_fixture
-    sessao = AgentSession.objects.create(
-        agent_template=template, employee=emp, max_turns=15
-    )
+    sessao = AgentSession.objects.create(agent_template=template, employee=emp, max_turns=15)
 
-    runtime = RuntimeDoAgente(
-        roteador=RoteadorFake([f"Quero deletar. {MARCAR_APROVACAO}"])
-    )
+    runtime = RuntimeDoAgente(roteador=RoteadorFake([f"Quero deletar. {MARCAR_APROVACAO}"]))
 
     runtime.rodar(sessao, "Delete o registro")
 
@@ -122,13 +116,9 @@ def test_fluxo_hitl_rejeita_e_conclui(base_fixture):
 def test_custo_llm_medido_e_acumulado(base_fixture):
     """Cada chamada de LLM deve gerar CustoRecurso e acumular na sessão."""
     tenant, dep, emp, template = base_fixture
-    sessao = AgentSession.objects.create(
-        agent_template=template, employee=emp, max_turns=15
-    )
+    sessao = AgentSession.objects.create(agent_template=template, employee=emp, max_turns=15)
 
-    runtime = RuntimeDoAgente(
-        roteador=RoteadorFake([f"Resposta. {MARCAR_FINAL}"])
-    )
+    runtime = RuntimeDoAgente(roteador=RoteadorFake([f"Resposta. {MARCAR_FINAL}"]))
 
     runtime.rodar(sessao, "Pergunta simples")
 
@@ -147,13 +137,9 @@ def test_custo_llm_medido_e_acumulado(base_fixture):
 def test_replay_estado_persistido(base_fixture):
     """O estado do grafo deve ser persistido para replay e auditoria."""
     tenant, dep, emp, template = base_fixture
-    sessao = AgentSession.objects.create(
-        agent_template=template, employee=emp, max_turns=15
-    )
+    sessao = AgentSession.objects.create(agent_template=template, employee=emp, max_turns=15)
 
-    runtime = RuntimeDoAgente(
-        roteador=RoteadorFake([f"Resposta. {MARCAR_FINAL}"])
-    )
+    runtime = RuntimeDoAgente(roteador=RoteadorFake([f"Resposta. {MARCAR_FINAL}"]))
 
     runtime.rodar(sessao, "Pergunta")
 

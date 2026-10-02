@@ -36,24 +36,30 @@ class OnboardingForm(forms.Form):
 
     def clean(self):
         dados = super().clean()
-        if dados.get("senha") and dados.get("confirmar_senha") and dados["senha"] != dados["confirmar_senha"]:
+        if (
+            dados.get("senha")
+            and dados.get("confirmar_senha")
+            and dados["senha"] != dados["confirmar_senha"]
+        ):
             self.add_error("confirmar_senha", "As senhas não conferem.")
         return dados
 
     def executar(self):
         """Cria tenant, departamento inicial, usuário e super admin. Retorna o User."""
         dados = self.cleaned_data
-        tenant = Tenant.objects.create(name=dados["nome_empresa"], active_plan_status="ACTIVE")
-        departamento = Department.objects.create(
-            tenant=tenant, name=dados["nome_departamento"]
+        # Item 23: cadastro público nasce "aguardando pagamento"; o super admin
+        # do portal ativa (ACTIVE) depois da confirmação — gatekeeper bloqueia
+        # sessões de tenants não ativos.
+        tenant = Tenant.objects.create(
+            name=dados["nome_empresa"], active_plan_status=Tenant.PENDING
         )
+        departamento = Department.objects.create(tenant=tenant, name=dados["nome_departamento"])
         user = User.objects.create_user(
             username=dados["username"],
             email=dados["email"],
             password=dados["senha"],
             first_name=dados["nome_completo"],
         )
-        from multi_tenant.models import Employee
 
         Employee.objects.create(
             user=user, department=departamento, is_tenant_admin=True, is_department_admin=True
@@ -65,18 +71,30 @@ class OnboardingForm(forms.Form):
 class DepartamentoForm(forms.ModelForm):
     class Meta:
         model = Department
-        fields = ["name", "description", "supervisor_agent"]
+        fields = ["name", "description", "kind", "matriz", "supervisor_agent"]
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, tenant=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.tenant = tenant
+        self.fields["kind"].label = "Tipo de unidade"
+        # O modelo tem default (departamento): exigir a escolha no formulário
+        # quebrava o cadastro sem o campo e não acrescentava informação.
+        self.fields["kind"].required = False
+        self.fields["kind"].initial = Department.KIND_DEPARTAMENTO
+        self.fields["matriz"].label = "Matriz (obrigatório se for filial)"
+        self.fields["matriz"].required = False
         self.fields["supervisor_agent"].label = "Agente supervisor"
         self.fields["supervisor_agent"].required = False
-        self.fields["supervisor_agent"].help_text = "Agente que coordena os agentes do departamento (métricas e aprovações)."
+        self.fields[
+            "supervisor_agent"
+        ].help_text = "Agente que coordena os agentes do departamento (métricas e aprovações)."
         if tenant is not None:
             self.fields["supervisor_agent"].queryset = AgentTemplate.objects.filter(
                 department__tenant=tenant
+            )
+            self.fields["matriz"].queryset = Department.objects.filter(
+                tenant=tenant, kind=Department.KIND_MATRIZ
             )
 
     def save(self, commit=True):
@@ -94,6 +112,22 @@ class DepartamentoForm(forms.ModelForm):
         if qs.exists():
             raise forms.ValidationError("Já existe um departamento com este nome.")
         return nome
+
+    def clean(self):
+        dados = super().clean()
+        if not dados.get("kind"):
+            dados["kind"] = Department.KIND_DEPARTAMENTO
+        kind = dados.get("kind")
+        matriz = dados.get("matriz")
+        if kind == Department.KIND_FILIAL and matriz is None:
+            raise forms.ValidationError(
+                {"matriz": "Filial deve apontar para uma matriz do mesmo tenant."}
+            )
+        if kind in (Department.KIND_MATRIZ, Department.KIND_DEPARTAMENTO) and matriz:
+            raise forms.ValidationError({"matriz": "Apenas filiais podem ter matriz vinculada."})
+        if matriz is not None and self.tenant is not None and matriz.tenant_id != self.tenant.id:
+            raise forms.ValidationError({"matriz": "Matriz de outro tenant."})
+        return dados
 
 
 class NivelGovernancaForm(forms.ModelForm):
@@ -143,12 +177,12 @@ class UsuarioForm(forms.Form):
     email = forms.EmailField(label="E-mail")
     senha = forms.CharField(label="Senha", widget=forms.PasswordInput)
     papel = forms.ChoiceField(label="Papel", choices=PAPEIS)
-    departamento = forms.ModelChoiceField(
-        label="Departamento", queryset=Department.objects.none()
-    )
+    departamento = forms.ModelChoiceField(label="Departamento", queryset=Department.objects.none())
     governance_level = forms.ModelChoiceField(
-        label="Nível de governança", queryset=GovernanceLevel.objects.none(),
-        required=False, empty_label="— Sem nível —",
+        label="Nível de governança",
+        queryset=GovernanceLevel.objects.none(),
+        required=False,
+        empty_label="— Sem nível —",
     )
 
     def __init__(self, *args, tenant=None, **kwargs):
@@ -172,7 +206,6 @@ class UsuarioForm(forms.Form):
             password=dados["senha"],
             first_name=dados["nome_completo"],
         )
-        from multi_tenant.models import Employee
 
         papel = dados["papel"]
         Employee.objects.create(
@@ -198,7 +231,9 @@ class ModeloLLMForm(forms.ModelForm):
     class Meta:
         model = TenantModelConfig
         fields = ["provider", "model_name", "api_base_url", "is_active"]
-        widgets = {"api_base_url": forms.TextInput(attrs={"placeholder": "https://api.openai.com/v1"})}
+        widgets = {
+            "api_base_url": forms.TextInput(attrs={"placeholder": "https://api.openai.com/v1"})
+        }
 
     def __init__(self, *args, tenant=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -234,6 +269,12 @@ class ByokForm(forms.ModelForm):
         widget=forms.PasswordInput(render_value=False),
     )
 
+    platform_api_key = forms.CharField(
+        label="Chave da plataforma (opcional, gravada no Vault)",
+        required=False,
+        widget=forms.PasswordInput(render_value=False),
+    )
+
     class Meta:
         model = TenantByokConfig
         fields = [
@@ -253,17 +294,25 @@ class ByokForm(forms.ModelForm):
 
     def save(self, commit=True):
         instancia = super().save(commit=False)
-        if self.cleaned_data.get("byok_api_key"):
+        if self.cleaned_data.get("byok_api_key") or self.cleaned_data.get("platform_api_key"):
             from billing_byok.services.vault import obter_adaptador_vault
 
-            instancia.byok_api_key_vault_ref = obter_adaptador_vault().set_secret(
-                str(instancia.tenant_id), instancia.byok_provider or "byok",
-                self.cleaned_data["byok_api_key"],
-            )
+            vault = obter_adaptador_vault()
+            if self.cleaned_data.get("byok_api_key"):
+                instancia.byok_api_key_vault_ref = vault.set_secret(
+                    str(instancia.tenant_id),
+                    instancia.byok_provider or "byok",
+                    self.cleaned_data["byok_api_key"],
+                )
+            if self.cleaned_data.get("platform_api_key"):
+                instancia.platform_api_key_vault_ref = vault.set_secret(
+                    str(instancia.tenant_id),
+                    "platform",
+                    self.cleaned_data["platform_api_key"],
+                )
         if commit:
             instancia.save()
         return instancia
-
 
 
 class DocumentoForm(forms.Form):
@@ -276,9 +325,7 @@ class DocumentoForm(forms.Form):
     )
 
     arquivo = forms.FileField(label="Arquivo (PDF, DOCX, XLSX, PPTX, TXT, MD)")
-    descricao = forms.CharField(
-        label="Descrição (opcional)", max_length=255, required=False
-    )
+    descricao = forms.CharField(label="Descrição (opcional)", max_length=255, required=False)
     escopo = forms.ChoiceField(label="Camada de conhecimento", choices=ESCOPOS)
     agent_template = forms.ModelChoiceField(
         label="Agente",

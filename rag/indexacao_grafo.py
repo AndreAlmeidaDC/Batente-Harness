@@ -29,9 +29,7 @@ def indexar_snapshot_no_grafo(
         logger.warning("Neo4j indisponível; grafo não atualizado.")
         return 0
 
-    comandos = gerar_cypher_snapshot(
-        snapshot, tenant_id=tenant_id, department_id=department_id
-    )
+    comandos = gerar_cypher_snapshot(snapshot, tenant_id=tenant_id, department_id=department_id)
     if not comandos:
         return 0
     return executar_em_lote(comandos)

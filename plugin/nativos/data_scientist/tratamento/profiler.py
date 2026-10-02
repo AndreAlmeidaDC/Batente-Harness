@@ -11,6 +11,7 @@ from typing import Any
 
 import duckdb
 
+from ferramentas.sql_seguro import citar, validar_identificador
 from plugin.nativos.data_scientist.tratamento.patterns import (
     COLUNAS_CATEGORICAS,
     COLUNAS_ID,
@@ -46,8 +47,9 @@ class DataProfiler:
             Dict com relatório completo de qualidade.
 
         Raises:
-            ValueError: Se a tabela não existir.
+            ValueError: Se a tabela não existir ou o nome for inválido.
         """
+        nome_tabela = validar_identificador(nome_tabela)
         if conexao is None:
             from ferramentas.duckdb_engine import conexao as obter_conexao
 
@@ -72,30 +74,36 @@ class DataProfiler:
             # Coleta problemas
             if info["nulos_pct"] > 0.05:
                 severity = "HIGH" if info["nulos_pct"] > 0.2 else "MEDIUM"
-                problemas.append({
-                    "tipo": "nulos",
-                    "coluna": nome_col,
-                    "severity": severity,
-                    "detalhe": f"{info['nulos_pct']:.1%} de nulos ({info['nulos']}/{total_linhas})",
-                })
+                problemas.append(
+                    {
+                        "tipo": "nulos",
+                        "coluna": nome_col,
+                        "severity": severity,
+                        "detalhe": f"{info['nulos_pct']:.1%} de nulos ({info['nulos']}/{total_linhas})",
+                    }
+                )
 
             if info["pii_detectado"]:
-                problemas.append({
-                    "tipo": "pii",
-                    "coluna": nome_col,
-                    "severity": "CRITICAL",
-                    "detalhe": f"PII detectado: {', '.join(info['pii_detectado'])}",
-                })
+                problemas.append(
+                    {
+                        "tipo": "pii",
+                        "coluna": nome_col,
+                        "severity": "CRITICAL",
+                        "detalhe": f"PII detectado: {', '.join(info['pii_detectado'])}",
+                    }
+                )
 
         # Duplicatas
         duplicatas = self._contar_duplicatas(nome_tabela, conexao)
         if duplicatas > 0:
-            problemas.append({
-                "tipo": "duplicatas",
-                "coluna": None,
-                "severity": "HIGH",
-                "detalhe": f"{duplicatas} linhas completamente duplicadas",
-            })
+            problemas.append(
+                {
+                    "tipo": "duplicatas",
+                    "coluna": None,
+                    "severity": "HIGH",
+                    "detalhe": f"{duplicatas} linhas completamente duplicadas",
+                }
+            )
 
         qualidade = self._calcular_score(colunas_info, duplicatas, total_linhas)
 
@@ -122,7 +130,8 @@ class DataProfiler:
 
     def _contar_linhas(self, nome: str, conn: duckdb.DuckDBPyConnection) -> int:
         cursor = conn.cursor()
-        resultado = cursor.execute(f"SELECT COUNT(*) FROM {nome}").fetchone()
+        nome = validar_identificador(nome)
+        resultado = cursor.execute(f"SELECT COUNT(*) FROM {citar(nome)}").fetchone()
         return resultado[0]
 
     def _obter_colunas(self, nome: str, conn: duckdb.DuckDBPyConnection) -> list[str]:
@@ -144,21 +153,17 @@ class DataProfiler:
     ) -> dict[str, Any]:
         """Analisa uma coluna individual."""
         cursor = conn.cursor()
+        t = citar(validar_identificador(tabela))
+        c = citar(validar_identificador(coluna))
 
         # Nulos
-        nulos = cursor.execute(
-            f"SELECT COUNT(*) FROM {tabela} WHERE {coluna} IS NULL"
-        ).fetchone()[0]
+        nulos = cursor.execute(f"SELECT COUNT(*) FROM {t} WHERE {c} IS NULL").fetchone()[0]
 
         # Valores únicos
-        unicos = cursor.execute(
-            f"SELECT COUNT(DISTINCT {coluna}) FROM {tabela}"
-        ).fetchone()[0]
+        unicos = cursor.execute(f"SELECT COUNT(DISTINCT {c}) FROM {t}").fetchone()[0]
 
         # Amostra de valores para detecção de tipo e PII
-        amostra = cursor.execute(
-            f"SELECT {coluna} FROM {tabela} WHERE {coluna} IS NOT NULL LIMIT 50"
-        ).fetchall()
+        amostra = cursor.execute(f"SELECT {c} FROM {t} WHERE {c} IS NOT NULL LIMIT 50").fetchall()
         valores = [row[0] for row in amostra]
 
         # Detecção de tipo
@@ -242,9 +247,7 @@ class DataProfiler:
         limiar = max(1, len(valores[:30]) * 0.3)
         return [tipo for tipo, count in tipos_encontrados.items() if count >= limiar]
 
-    def _obter_tipo_duckdb(
-        self, tabela: str, coluna: str, conn: duckdb.DuckDBPyConnection
-    ) -> str:
+    def _obter_tipo_duckdb(self, tabela: str, coluna: str, conn: duckdb.DuckDBPyConnection) -> str:
         """Retorna o tipo da coluna no DuckDB."""
         cursor = conn.cursor()
         resultado = cursor.execute(
@@ -263,8 +266,7 @@ class DataProfiler:
 
         if tipo == "NUMERIC_BR" and duckdb_tipo == "VARCHAR":
             sugestoes.append(
-                "Converter para DOUBLE: "
-                "CAST(REPLACE(REPLACE(col, 'R$ ', ''), '.', '') AS DOUBLE)"
+                "Converter para DOUBLE: CAST(REPLACE(REPLACE(col, 'R$ ', ''), '.', '') AS DOUBLE)"
             )
 
         if tipo == "DATE" and duckdb_tipo == "VARCHAR":
@@ -275,14 +277,13 @@ class DataProfiler:
 
         return " | ".join(sugestoes) if sugestoes else "Sem tratamento necessário"
 
-    def _contar_duplicatas(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> int:
+    def _contar_duplicatas(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> int:
         """Conta linhas completamente duplicadas."""
         cursor = conn.cursor()
-        total = cursor.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+        t = citar(validar_identificador(tabela))
+        total = cursor.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
         distinctos = cursor.execute(
-            f"SELECT COUNT(*) FROM (SELECT DISTINCT * FROM {tabela})"
+            f"SELECT COUNT(*) FROM (SELECT DISTINCT * FROM {t})"
         ).fetchone()[0]
         return max(0, total - distinctos)
 
@@ -320,11 +321,6 @@ class DataProfiler:
         pii_score = 50 if tem_pii else 100
 
         # Média ponderada
-        score = (
-            completude * 0.40
-            + duplicidade * 0.25
-            + consistencia * 0.20
-            + pii_score * 0.15
-        )
+        score = completude * 0.40 + duplicidade * 0.25 + consistencia * 0.20 + pii_score * 0.15
 
         return min(100, max(0, round(score)))

@@ -12,14 +12,40 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, render
 
 from agente_runtime.models import AgentSession
+from interface_no_code.permissoes_ui import departments_no_escopo, employee_atual
 
 
 @login_required
 def relatorio_sessao(request, session_id):
-    """Relatório final da sessão (rastreio, passos, custo, decisões)."""
-    sessao = get_object_or_404(AgentSession, pk=session_id)
-    # Permitir acesso se é do próprio usuário OU se é sessão de sistema (agendamento)
-    if sessao.employee is not None and sessao.employee != request.user.employee:
+    """Relatório final da sessão (rastreio, passos, custo, decisões).
+
+    Sessão de funcionário: só o dono (mesmo tenant).
+    Sessão de sistema (agendamento): department do agente no escopo
+    do usuário (matriz/filial/departamento via T115).
+    """
+    tenant = getattr(request, "tenant", None)
+    employee = employee_atual(request)
+    if tenant is None or employee is None:
+        return HttpResponseForbidden("Acesso negado.")
+    sessao = get_object_or_404(
+        AgentSession.objects.select_related(
+            "employee__department__tenant",
+            "agent_template__department__tenant",
+        ),
+        pk=session_id,
+    )
+    if sessao.employee_id is not None:
+        permitido = (
+            sessao.employee_id == employee.id and sessao.employee.department.tenant_id == tenant.id
+        )
+    else:
+        depto_sessao = sessao.agent_template.department
+        permitido = (
+            depto_sessao is not None
+            and depto_sessao.tenant_id == tenant.id
+            and depto_sessao in departments_no_escopo(employee)
+        )
+    if not permitido:
         return HttpResponseForbidden("Acesso negado.")
     return render(
         request,

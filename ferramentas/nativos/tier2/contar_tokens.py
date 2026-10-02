@@ -20,6 +20,7 @@ class ContarTokens(BaseModel):
 def contar_tokens(texto: str, ctx: dict | None = None) -> dict:
     try:
         import tiktoken
+
         enc = tiktoken.get_encoding("cl100k_base")
         tokens = len(enc.encode(texto))
     except ImportError:

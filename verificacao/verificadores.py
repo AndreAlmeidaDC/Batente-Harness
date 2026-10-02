@@ -22,13 +22,20 @@ class VerificadorBase:
 
 
 def registrar_verificador(verificador):
-    """Registra um verificador pelo tipo de artefato."""
-    _VERIFICADORES[verificador.tipo] = verificador
+    """Registra um verificador pelo tipo de artefato.
+
+    Guarda a **instância**, não a classe: `ServicoDeVerificacao` chama
+    `verificador.verificar(artefato)`, e chamar o método não vinculado na
+    classe levanta TypeError — engolido pelo best-effort do runtime, o que
+    fazia a verificação nunca registrar `VerificationResult` (achado na
+    validação conjunta da fase 7).
+    """
+    _VERIFICADORES[verificador.tipo] = verificador()
     return verificador
 
 
 def obter_verificador(tipo):
-    """Retorna o verificador registrado para o tipo."""
+    """Retorna a instância do verificador registrado para o tipo."""
     return _VERIFICADORES.get(tipo)
 
 

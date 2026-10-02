@@ -16,7 +16,9 @@ urlpatterns = [
     path("<uuid:connector_id>/desinstalar/", views.mcp_desinstalar, name="mcp_desinstalar"),
     path("<uuid:connector_id>/testar/", views.mcp_testar_conexao, name="mcp_testar"),
     path("<uuid:connector_id>/rotacionar/", views.mcp_rotacionar_credencial, name="mcp_rotacionar"),
-    path("presets/<uuid:preset_id>/instalar/", views.mcp_instalar_preset, name="mcp_instalar_preset"),
+    path(
+        "presets/<uuid:preset_id>/instalar/", views.mcp_instalar_preset, name="mcp_instalar_preset"
+    ),
     path("presets/<uuid:preset_id>/ativar/", views.mcp_ativar_preset, name="mcp_ativar_preset"),
     path("testar-preview/", views.mcp_testar_preview, name="mcp_testar_preview"),
 ]

@@ -17,12 +17,14 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # HELPERS
 # ══════════════════════════════════════════════════════════════════════════════
+
 
 def _limpar_documento(doc: str) -> str:
     return re.sub(r"[^\d]", "", doc)
@@ -50,6 +52,7 @@ def _parsear_paginas(especificacao: str, total: int) -> list[int]:
 
 
 # ── validar_cpf_cnpj ────────────────────────────────────────────────────────
+
 
 def _validar_cpf(cpf: str) -> bool:
     if len(cpf) != 11 or cpf == cpf[0] * 11:
@@ -89,10 +92,16 @@ def validar_cpf_cnpj(documento: str, ctx: dict | None = None) -> dict:
         return {"documento": documento, "tipo": "CPF", "valido": _validar_cpf(doc)}
     if len(doc) == 14:
         return {"documento": documento, "tipo": "CNPJ", "valido": _validar_cnpj(doc)}
-    return {"documento": documento, "tipo": "desconhecido", "valido": False, "erro": "Tamanho inválido"}
+    return {
+        "documento": documento,
+        "tipo": "desconhecido",
+        "valido": False,
+        "erro": "Tamanho inválido",
+    }
 
 
 # ── formatar_cpf_cnpj ──────────────────────────────────────────────────────
+
 
 class FormatarDocumentoBR(BaseModel):
     documento: str = Field(description="CPF ou CNPJ para formatação")
@@ -117,6 +126,7 @@ def formatar_cpf_cnpj(documento: str, ctx: dict | None = None) -> dict:
 
 # ── formatar_moeda_br ──────────────────────────────────────────────────────
 
+
 class FormatarMoedaBR(BaseModel):
     valor: float = Field(description="Valor numérico")
     simbolo: bool = Field(default=True, description="Incluir símbolo R$")
@@ -134,13 +144,16 @@ def formatar_moeda_br(valor: float, simbolo: bool = True, ctx: dict | None = Non
     inteiro = int(v)
     centavos = int(round((v - inteiro) * 100))
     parte_inteira = f"{inteiro:,}".replace(",", ".")
-    resultado = f"R$ {parte_inteira},{centavos:02d}" if simbolo else f"{parte_inteira},{centavos:02d}"
+    resultado = (
+        f"R$ {parte_inteira},{centavos:02d}" if simbolo else f"{parte_inteira},{centavos:02d}"
+    )
     if negativo:
         resultado = f"-{resultado}"
     return {"valor": valor, "formatado": resultado}
 
 
 # ── converter_data_br ──────────────────────────────────────────────────────
+
 
 class ConverterDataBR(BaseModel):
     data: str = Field(description="Data (DD/MM/AAAA ou AAAA-MM-DD)")
@@ -179,6 +192,7 @@ def converter_data_br(data: str, formato_saida: str = "auto", ctx: dict | None =
 
 # ── validar_chave_nfe ─────────────────────────────────────────────────────
 
+
 class ValidarChaveNFe(BaseModel):
     chave: str = Field(description="Chave de acesso NF-e (44 dígitos)")
 
@@ -192,7 +206,11 @@ class ValidarChaveNFe(BaseModel):
 def validar_chave_nfe(chave: str, ctx: dict | None = None) -> dict:
     numeros = re.sub(r"\D", "", chave)
     if len(numeros) != 44:
-        return {"chave": chave, "valida": False, "erro": f"Deve ter 44 dígitos (encontrado {len(numeros)})"}
+        return {
+            "chave": chave,
+            "valida": False,
+            "erro": f"Deve ter 44 dígitos (encontrado {len(numeros)})",
+        }
 
     soma = 0
     peso = 2
@@ -217,6 +235,7 @@ def validar_chave_nfe(chave: str, ctx: dict | None = None) -> dict:
 
 
 # ── buscar_cep ─────────────────────────────────────────────────────────────
+
 
 class BuscarCEP(BaseModel):
     cep: str = Field(description="CEP para consulta (8 dígitos)")
@@ -255,6 +274,7 @@ def buscar_cep(cep: str, ctx: dict | None = None) -> dict:
 
 # ── ler_pdf ────────────────────────────────────────────────────────────────
 
+
 class LerPDF(BaseModel):
     caminho: str = Field(description="Caminho do arquivo PDF")
     paginas: str = Field(default="todas", description="todas, 1, 1-3, 1,3,5")
@@ -267,7 +287,10 @@ class LerPDF(BaseModel):
     esquema=LerPDF,
     categoria="nativo",
 )
-def ler_pdf(caminho: str, paginas: str = "todas", max_chars: int = 50000, ctx: dict | None = None) -> dict:
+@com_caminhos("caminho")
+def ler_pdf(
+    caminho: str, paginas: str = "todas", max_chars: int = 50000, ctx: dict | None = None
+) -> dict:
     try:
         import pymupdf
     except ImportError:
@@ -304,6 +327,7 @@ def ler_pdf(caminho: str, paginas: str = "todas", max_chars: int = 50000, ctx: d
 
 # ── ler_excel ─────────────────────────────────────────────────────────────
 
+
 class LerExcel(BaseModel):
     caminho: str = Field(description="Caminho .xlsx, .xls ou .csv")
     aba: str = Field(default="", description="Nome da aba (vazio = primeira)")
@@ -316,6 +340,7 @@ class LerExcel(BaseModel):
     esquema=LerExcel,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_excel(caminho: str, aba: str = "", limite: int = 1000, ctx: dict | None = None) -> dict:
     import pandas as pd
 
@@ -339,6 +364,7 @@ def ler_excel(caminho: str, aba: str = "", limite: int = 1000, ctx: dict | None 
 
 # ── gerar_excel ───────────────────────────────────────────────────────────
 
+
 class GerarExcel(BaseModel):
     caminho: str = Field(description="Caminho de saída (.xlsx)")
     dados: list[dict] = Field(description="Lista de registros")
@@ -351,7 +377,10 @@ class GerarExcel(BaseModel):
     esquema=GerarExcel,
     categoria="nativo",
 )
-def gerar_excel(caminho: str, dados: list[dict], nome_aba: str = "Dados", ctx: dict | None = None) -> dict:
+@com_caminhos("caminho")
+def gerar_excel(
+    caminho: str, dados: list[dict], nome_aba: str = "Dados", ctx: dict | None = None
+) -> dict:
     import pandas as pd
 
     try:
@@ -364,6 +393,7 @@ def gerar_excel(caminho: str, dados: list[dict], nome_aba: str = "Dados", ctx: d
 
 # ── converter_csv_excel ───────────────────────────────────────────────────
 
+
 class ConverterCSVExcel(BaseModel):
     entrada: str = Field(description="Arquivo de entrada")
     saida: str = Field(description="Arquivo de saída")
@@ -375,6 +405,7 @@ class ConverterCSVExcel(BaseModel):
     esquema=ConverterCSVExcel,
     categoria="nativo",
 )
+@com_caminhos("entrada", "saida")
 def converter_csv_excel(entrada: str, saida: str, ctx: dict | None = None) -> dict:
     import pandas as pd
 
@@ -401,6 +432,7 @@ def converter_csv_excel(entrada: str, saida: str, ctx: dict | None = None) -> di
 
 # ── ler_pdf_tabelas ───────────────────────────────────────────────────────
 
+
 class LerPDFTabelas(BaseModel):
     caminho: str = Field(description="Caminho do PDF")
     paginas: str = Field(default="todas", description="todas, 1, 1-3")
@@ -412,6 +444,7 @@ class LerPDFTabelas(BaseModel):
     esquema=LerPDFTabelas,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_pdf_tabelas(caminho: str, paginas: str = "todas", ctx: dict | None = None) -> dict:
     try:
         import pymupdf
@@ -432,17 +465,20 @@ def ler_pdf_tabelas(caminho: str, paginas: str = "todas", ctx: dict | None = Non
         pagina = doc[idx]
         for table in pagina.find_tables():
             df = table.to_pandas()
-            tabelas.append({
-                "pagina": idx + 1,
-                "colunas": df.columns.tolist(),
-                "dados": df.to_dict(orient="records"),
-            })
+            tabelas.append(
+                {
+                    "pagina": idx + 1,
+                    "colunas": df.columns.tolist(),
+                    "dados": df.to_dict(orient="records"),
+                }
+            )
 
     doc.close()
     return {"arquivo": caminho, "tabelas_encontradas": len(tabelas), "tabelas": tabelas}
 
 
 # ── gerar_pdf ─────────────────────────────────────────────────────────────
+
 
 class GerarPDF(BaseModel):
     caminho: str = Field(description="Caminho de saída (.pdf)")
@@ -456,6 +492,7 @@ class GerarPDF(BaseModel):
     esquema=GerarPDF,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def gerar_pdf(caminho: str, titulo: str = "", conteudo: str = "", ctx: dict | None = None) -> dict:
     try:
         import pymupdf
@@ -484,6 +521,7 @@ def gerar_pdf(caminho: str, titulo: str = "", conteudo: str = "", ctx: dict | No
 
 # ── criar_grafico ─────────────────────────────────────────────────────────
 
+
 class CriarGrafico(BaseModel):
     dados: list[dict] = Field(description="Dados: [{'label': 'A', 'valor': 10}, ...]")
     tipo: str = Field(default="barras", description="barras, pizza, linha, dispersao")
@@ -499,6 +537,7 @@ class CriarGrafico(BaseModel):
     esquema=CriarGrafico,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def criar_grafico(
     dados: list[dict],
     tipo: str = "barras",
@@ -510,6 +549,7 @@ def criar_grafico(
 ) -> dict:
     try:
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
@@ -544,6 +584,7 @@ def criar_grafico(
 
 # ── calcular_dias_uteis ───────────────────────────────────────────────────
 
+
 class CalcularDiasUteis(BaseModel):
     data_inicio: str = Field(description="Data inicial (DD/MM/AAAA ou AAAA-MM-DD)")
     data_fim: str = Field(description="Data final (DD/MM/AAAA ou AAAA-MM-DD)")
@@ -551,7 +592,14 @@ class CalcularDiasUteis(BaseModel):
 
 _FERIADOS_BR = {
     # Feriados fixos (mês-dia)
-    (1, 1), (4, 21), (5, 1), (6, 12), (9, 7), (11, 2), (11, 15), (12, 25),
+    (1, 1),
+    (4, 21),
+    (5, 1),
+    (6, 12),
+    (9, 7),
+    (11, 2),
+    (11, 15),
+    (12, 25),
 }
 
 
@@ -606,6 +654,7 @@ def calcular_dias_uteis(data_inicio: str, data_fim: str, ctx: dict | None = None
 
 # ── ler_xml_nf-e ──────────────────────────────────────────────────────────
 
+
 class LerXMLNFe(BaseModel):
     caminho: str = Field(description="Caminho do XML de NF-e")
 
@@ -616,6 +665,7 @@ class LerXMLNFe(BaseModel):
     esquema=LerXMLNFe,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_xml_nf_e(caminho: str, ctx: dict | None = None) -> dict:
     try:
         import xml.etree.ElementTree as ET
@@ -656,15 +706,17 @@ def ler_xml_nf_e(caminho: str, ctx: dict | None = None) -> dict:
     for item in root.findall(".//nfe:det", ns):
         prod = item.find("nfe:prod", ns)
         if prod is not None:
-            itens.append({
-                "numero": item.get("nItem"),
-                "codigo": _text_from(prod, "nfe:cProd"),
-                "descricao": _text_from(prod, "nfe:xProd"),
-                "ncm": _text_from(prod, "nfe:NCM"),
-                "quantidade": _text_from(prod, "nfe:qCom"),
-                "valor_unitario": _text_from(prod, "nfe:vUnCom"),
-                "valor_total": _text_from(prod, "nfe:vProd"),
-            })
+            itens.append(
+                {
+                    "numero": item.get("nItem"),
+                    "codigo": _text_from(prod, "nfe:cProd"),
+                    "descricao": _text_from(prod, "nfe:xProd"),
+                    "ncm": _text_from(prod, "nfe:NCM"),
+                    "quantidade": _text_from(prod, "nfe:qCom"),
+                    "valor_unitario": _text_from(prod, "nfe:vUnCom"),
+                    "valor_total": _text_from(prod, "nfe:vProd"),
+                }
+            )
 
     resultado["itens"] = itens
     resultado["total_itens"] = len(itens)
@@ -677,6 +729,7 @@ def _text_from(parent, tag: str) -> str:
 
 
 # ── hash_texto ────────────────────────────────────────────────────────────
+
 
 class HashTexto(BaseModel):
     texto: str = Field(description="Texto para gerar hash")
@@ -700,6 +753,7 @@ def hash_texto(texto: str, algoritmo: str = "sha256", ctx: dict | None = None) -
 
 # ── contar_tokens ─────────────────────────────────────────────────────────
 
+
 class ContarTokens(BaseModel):
     texto: str = Field(description="Texto para contar tokens")
 
@@ -713,6 +767,7 @@ class ContarTokens(BaseModel):
 def contar_tokens(texto: str, ctx: dict | None = None) -> dict:
     try:
         import tiktoken
+
         enc = tiktoken.get_encoding("cl100k_base")
         tokens = len(enc.encode(texto))
     except ImportError:
@@ -728,6 +783,7 @@ def contar_tokens(texto: str, ctx: dict | None = None) -> dict:
 
 # ── ler_docx ──────────────────────────────────────────────────────────────
 
+
 class LerDocx(BaseModel):
     caminho: str = Field(description="Caminho do arquivo Word (.docx)")
 
@@ -738,6 +794,7 @@ class LerDocx(BaseModel):
     esquema=LerDocx,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_docx(caminho: str, ctx: dict | None = None) -> dict:
     try:
         from docx import Document
@@ -753,6 +810,7 @@ def ler_docx(caminho: str, ctx: dict | None = None) -> dict:
 
 # ── gerar_docx ────────────────────────────────────────────────────────────
 
+
 class GerarDocx(BaseModel):
     caminho: str = Field(description="Caminho de saída (.docx)")
     titulo: str = Field(default="", description="Título do documento")
@@ -765,6 +823,7 @@ class GerarDocx(BaseModel):
     esquema=GerarDocx,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def gerar_docx(caminho: str, titulo: str = "", conteudo: str = "", ctx: dict | None = None) -> dict:
     try:
         from docx import Document
@@ -786,6 +845,7 @@ def gerar_docx(caminho: str, titulo: str = "", conteudo: str = "", ctx: dict | N
 
 # ── criar_pptx ────────────────────────────────────────────────────────────
 
+
 class CriarPPTX(BaseModel):
     caminho: str = Field(description="Caminho de saída (.pptx)")
     titulo: str = Field(description="Título da apresentação")
@@ -798,6 +858,7 @@ class CriarPPTX(BaseModel):
     esquema=CriarPPTX,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def criar_pptx(caminho: str, titulo: str, slides: list[dict], ctx: dict | None = None) -> dict:
     try:
         from pptx import Presentation
@@ -823,6 +884,7 @@ def criar_pptx(caminho: str, titulo: str, slides: list[dict], ctx: dict | None =
 
 # ── comprimir_pdf ─────────────────────────────────────────────────────────
 
+
 class ComprimirPDF(BaseModel):
     entrada: str = Field(description="PDF de entrada")
     saida: str = Field(description="PDF de saída")
@@ -834,6 +896,7 @@ class ComprimirPDF(BaseModel):
     esquema=ComprimirPDF,
     categoria="nativo",
 )
+@com_caminhos("entrada", "saida")
 def comprimir_pdf(entrada: str, saida: str, ctx: dict | None = None) -> dict:
     try:
         import pymupdf
@@ -850,6 +913,7 @@ def comprimir_pdf(entrada: str, saida: str, ctx: dict | None = None) -> dict:
 
 # ── juntar_pdfs ───────────────────────────────────────────────────────────
 
+
 class JuntarPDFs(BaseModel):
     arquivos: list[str] = Field(description="Lista de caminhos de PDFs")
     saida: str = Field(description="Caminho de saída")
@@ -861,6 +925,7 @@ class JuntarPDFs(BaseModel):
     esquema=JuntarPDFs,
     categoria="nativo",
 )
+@com_caminhos("arquivos", "saida")
 def juntar_pdfs(arquivos: list[str], saida: str, ctx: dict | None = None) -> dict:
     try:
         import pymupdf
@@ -881,6 +946,7 @@ def juntar_pdfs(arquivos: list[str], saida: str, ctx: dict | None = None) -> dic
 
 # ── dividir_pdf ───────────────────────────────────────────────────────────
 
+
 class DividirPDF(BaseModel):
     caminho: str = Field(description="PDF de entrada")
     paginas: str = Field(description="Páginas para extrair (ex: 1-3, 5, 7-9)")
@@ -892,6 +958,7 @@ class DividirPDF(BaseModel):
     esquema=DividirPDF,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def dividir_pdf(caminho: str, paginas: str, ctx: dict | None = None) -> dict:
     try:
         import pymupdf
@@ -913,6 +980,7 @@ def dividir_pdf(caminho: str, paginas: str, ctx: dict | None = None) -> dict:
 
 
 # ── resumo_texto ──────────────────────────────────────────────────────────
+
 
 class ResumoTexto(BaseModel):
     texto: str = Field(description="Texto para resumir")
@@ -939,10 +1007,47 @@ def resumo_texto(texto: str, max_frases: int = 5, ctx: dict | None = None) -> di
 
     # Conta frequência de palavras significativas
     stopwords = {
-        "o", "a", "os", "as", "um", "uma", "uns", "umas", "de", "do", "da",
-        "dos", "das", "em", "no", "na", "nos", "nas", "por", "para", "com",
-        "sem", "sob", "entre", "que", "se", "não", "mais", "ou", "e", "é",
-        "foi", "ser", "está", "tem", "sua", "seu", "ao", "aos", "à", "às",
+        "o",
+        "a",
+        "os",
+        "as",
+        "um",
+        "uma",
+        "uns",
+        "umas",
+        "de",
+        "do",
+        "da",
+        "dos",
+        "das",
+        "em",
+        "no",
+        "na",
+        "nos",
+        "nas",
+        "por",
+        "para",
+        "com",
+        "sem",
+        "sob",
+        "entre",
+        "que",
+        "se",
+        "não",
+        "mais",
+        "ou",
+        "e",
+        "é",
+        "foi",
+        "ser",
+        "está",
+        "tem",
+        "sua",
+        "seu",
+        "ao",
+        "aos",
+        "à",
+        "às",
     }
     palavras = re.findall(r"\w+", texto.lower())
     palavras = [p for p in palavras if p not in stopwords and len(p) > 3]
@@ -972,6 +1077,7 @@ def resumo_texto(texto: str, max_frases: int = 5, ctx: dict | None = None) -> di
 
 # ── validar_email ─────────────────────────────────────────────────────────
 
+
 class ValidarEmail(BaseModel):
     email: str = Field(description="Endereço de email para validar")
 
@@ -992,6 +1098,7 @@ def validar_email(email: str, ctx: dict | None = None) -> dict:
     dominio = email.split("@")[1]
     try:
         import dns.resolver
+
         registros = dns.resolver.resolve(dominio, "MX")
         mx_existe = len(registros) > 0
     except Exception:

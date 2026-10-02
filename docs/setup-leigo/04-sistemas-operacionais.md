@@ -79,6 +79,28 @@ Se preferir instalar o Docker no Windows, use Docker Desktop com WSL2 backend.
 
 > O fluxo do projeto foi pensado para bash. Em Windows puro, o ideal é usar WSL2 ou Git Bash.
 
+### Alternativa nativa (sem WSL2) — item 14
+
+Para quem prefere rodar direto no Windows:
+
+1. Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/) — no
+   PowerShell:
+   `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`.
+2. Clone o repositório e rode no prompt de comando (`cmd`):
+
+```bat
+scripts\iniciar.bat
+```
+
+O script (CRLF, sem acentos) confere o `uv`, cria o `.env` a partir do
+`.env.example` (padrão SQLite em `data\harness_dev.sqlite3`, dentro do projeto e
+fora do git), instala as dependências, cria o diretório `data\`, aplica as
+migrações, cria o super admin `demo` / `admin123` só na primeira vez, sobe o
+servidor em `http://127.0.0.1:8000/login/` e abre o navegador.
+
+> O modo dev nativo não precisa de Docker. O modo full (PostgreSQL+pgvector)
+> continua exigindo WSL2 ou Docker Desktop.
+
 ## 4) Clonando o projeto
 
 ```bash
@@ -141,6 +163,14 @@ Durante a instalação, o sistema pede usuário, e-mail e senha.
 ## 10) Resumo rápido
 
 ### Windows
+
+Nativo (sem WSL2), depois de instalar o uv:
+
+```bat
+scripts\iniciar.bat
+```
+
+Com WSL2:
 
 ```bash
 wsl --install

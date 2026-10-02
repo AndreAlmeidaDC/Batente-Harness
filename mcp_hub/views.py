@@ -4,6 +4,7 @@ import json
 import logging
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
@@ -19,6 +20,7 @@ from mcp_hub.services.credentials import credential_service
 logger = logging.getLogger(__name__)
 
 
+@login_required
 def mcp_ajuda(request):
     """Pagina de ajuda com guia de configuracao por padrao de autenticacao."""
     return render(request, "mcp_hub/mcp_ajuda.html")
@@ -59,7 +61,9 @@ def _humanize_mcp_error(exc: Exception) -> str:
         if status == 429:
             return "Limite de requisicoes atingido (erro 429). Aguarde alguns minutos e tente novamente."
         if status == 502:
-            return "Servidor MCP retornou erro de gateway (502). O servidor pode estar indisponivel."
+            return (
+                "Servidor MCP retornou erro de gateway (502). O servidor pode estar indisponivel."
+            )
         if status == 503:
             return "Servidor MCP indisponivel (503). Tente novamente em instantes."
         if status >= 500:
@@ -104,49 +108,58 @@ def _humanize_mcp_error(exc: Exception) -> str:
             "Verifique a documentacao do servidor MCP."
         )
     if "401" in raw or "403" in raw:
-        return (
-            "Autenticacao falhou. "
-            "Verifique sua chave de API ou token de acesso."
-        )
+        return "Autenticacao falhou. Verifique sua chave de API ou token de acesso."
     if "429" in raw:
         return "Limite de requisicoes atingido. Aguarde alguns minutos e tente novamente."
     if "Bad Request" in raw or "400" in raw:
         return "Servidor MCP retornou erro. Verifique a URL e as credenciais."
     if "Connection refused" in raw:
-        return (
-            "Servidor MCP indisponivel. "
-            "Verifique se esta em execucao."
-        )
+        return "Servidor MCP indisponivel. Verifique se esta em execucao."
     if "Timeout" in raw or "timed out" in raw:
         return (
             "Servidor MCP excedeu o tempo limite de resposta. "
             "Tente novamente ou verifique a conectividade de rede."
         )
     if "SSL" in raw or "TLS" in raw:
-        return (
-            "Erro de certificado SSL/TLS. "
-            "Verifique se o endpoint usa HTTPS valido."
-        )
+        return "Erro de certificado SSL/TLS. Verifique se o endpoint usa HTTPS valido."
     if "Name or service not known" in raw or "getaddrinfo" in raw:
         return (
-            "Nao foi possivel resolver o endereco do servidor MCP. "
-            "Verifique se a URL esta correta."
+            "Nao foi possivel resolver o endereco do servidor MCP. Verifique se a URL esta correta."
         )
 
     # ── fallback: messagem curta e segura ──
     return "Falha na conexao com o servidor MCP. Verifique a URL e as credenciais."
 
+
 PRESETS_POPULARES = [
-    "Google Gmail (Oficial)", "Google Drive (Oficial)", "Google Docs (Oficial)",
-    "Google Sheets (Oficial)", "Google Slides (Oficial)", "Google Calendar (Oficial)",
-    "Google Chat (Oficial)", "Google People (Oficial)",
-    "Microsoft 365 Mail (Oficial)", "Microsoft 365 Calendar (Oficial)",
-    "Microsoft 365 User (Oficial)", "Microsoft 365 Copilot Chat (Oficial)",
-    "Microsoft Admin Center (Oficial)", "Azure MCP (Oficial)", "Azure DevOps (Oficial)",
-    "Outlook", "Notion", "Slack", "Asaas", "HubSpot",
-    "Telegram", "WhatsApp (Evolution API)",
-    "Brave Search", "Tavily",
-    "GitHub", "Jira", "Stripe", "Linear",
+    "Google Gmail (Oficial)",
+    "Google Drive (Oficial)",
+    "Google Docs (Oficial)",
+    "Google Sheets (Oficial)",
+    "Google Slides (Oficial)",
+    "Google Calendar (Oficial)",
+    "Google Chat (Oficial)",
+    "Google People (Oficial)",
+    "Microsoft 365 Mail (Oficial)",
+    "Microsoft 365 Calendar (Oficial)",
+    "Microsoft 365 User (Oficial)",
+    "Microsoft 365 Copilot Chat (Oficial)",
+    "Microsoft Admin Center (Oficial)",
+    "Azure MCP (Oficial)",
+    "Azure DevOps (Oficial)",
+    "Outlook",
+    "Notion",
+    "Slack",
+    "Asaas",
+    "HubSpot",
+    "Telegram",
+    "WhatsApp (Evolution API)",
+    "Brave Search",
+    "Tavily",
+    "GitHub",
+    "Jira",
+    "Stripe",
+    "Linear",
 ]
 
 SEGMENTOS = {
@@ -189,6 +202,7 @@ def _identificar_preset_copilot(mensagem, presets_disponiveis):
     Retorna dict com preset_id e confidence, ou None se nao identificar.
     """
     import os
+
     if not os.environ.get("HARNESS_DEFAULT_PROVIDER"):
         return None
 
@@ -197,21 +211,27 @@ def _identificar_preset_copilot(mensagem, presets_disponiveis):
         f"O usuario quer conectar uma ferramenta externa. "
         f"Presets disponiveis: {', '.join(nomes)}. "
         f"Mensagem do usuario: '{mensagem}'. "
-        f"Retorne APENAS um JSON: {{\"preset\": \"<nome exato>\", \"confidence\": <0.0 a 1.0>}}"
+        f'Retorne APENAS um JSON: {{"preset": "<nome exato>", "confidence": <0.0 a 1.0>}}'
     )
 
     try:
         from billing_byok.services.roteador_llm import RoteadorLLM
+
         roteador = RoteadorLLM()
         resposta = roteador.completar(prompt, max_tokens=100, temperature=0.1)
         import json as _json
+
         dados = _json.loads(resposta.strip().strip("`").removeprefix("json").strip())
         preset_nome = dados.get("preset", "")
         confidence = float(dados.get("confidence", 0))
         if confidence >= 0.7 and preset_nome:
             preset = presets_disponiveis.filter(nome__iexact=preset_nome).first()
             if preset:
-                return {"preset_id": str(preset.id), "preset_nome": preset.nome, "confidence": confidence}
+                return {
+                    "preset_id": str(preset.id),
+                    "preset_nome": preset.nome,
+                    "confidence": confidence,
+                }
     except Exception:
         pass
     return None
@@ -263,8 +283,7 @@ def mcp_lista(request):
 
     if segmento_filter and segmento_filter in SEGMENTOS:
         categorias_segmento = [
-            cat for cat, seg in _CATEGORIA_PARA_SEGMENTO.items()
-            if seg == segmento_filter
+            cat for cat, seg in _CATEGORIA_PARA_SEGMENTO.items() if seg == segmento_filter
         ]
         presets = presets.filter(categoria__in=categorias_segmento)
 
@@ -278,12 +297,14 @@ def mcp_lista(request):
     for preset in presets:
         seg_key = _CATEGORIA_PARA_SEGMENTO.get(preset.categoria, "outros")
         seg_label = SEGMENTOS.get(seg_key, seg_key.title())
-        presets_com_segmento.append({
-            "preset": preset,
-            "segmento_key": seg_key,
-            "segmento_label": seg_label,
-            "instalado": preset.nome in instalados,
-        })
+        presets_com_segmento.append(
+            {
+                "preset": preset,
+                "segmento_key": seg_key,
+                "segmento_label": seg_label,
+                "instalado": preset.nome in instalados,
+            }
+        )
 
     paginator = Paginator(presets_com_segmento, 16)
     page_obj = paginator.get_page(page_num)
@@ -319,11 +340,26 @@ def mcp_form(request, mcp_id=None):
         connector.tenant = depto.tenant
         connector.department = depto
 
+        # STDIO preset-only (item 18): comando/args sempre resolvidos do preset
+        # aprovado no clean() do form — nunca do POST.
+        if connector.transport_type == "STDIO":
+            connector.command = form.cleaned_data.get("command", "")
+            connector.args = form.cleaned_data.get("args") or []
+            connector.preset_origin = form.cleaned_data.get("preset_stdio") or None
+        else:
+            connector.command = ""
+            connector.args = []
+            preset_atual = connector.preset_origin
+            if preset_atual and preset_atual.transport_type == "STDIO":
+                connector.preset_origin = None
+
         nova_api_key = form.cleaned_data.get("api_key", "")
         if nova_api_key:
             vault_ref = credential_service.salvar_credencial(
-                str(depto.tenant_id), connector.name or form.cleaned_data["name"],
-                "api_key", nova_api_key,
+                str(depto.tenant_id),
+                connector.name or form.cleaned_data["name"],
+                "api_key",
+                nova_api_key,
             )
             connector.api_key_vault_ref = vault_ref
         elif not servidor:
@@ -374,7 +410,10 @@ def mcp_instalar_preset(request, preset_id):
     )
     emp = employee_atual(request)
     McpActivationLog.objects.create(
-        employee=emp, preset=preset, connector_id=connector.id, metodo="wizard",
+        employee=emp,
+        preset=preset,
+        connector_id=connector.id,
+        metodo="wizard",
     )
     messages.success(request, f"MCP '{preset.nome}' instalado com sucesso.")
     return redirect("mcp_hub:mcp_lista")
@@ -417,7 +456,10 @@ def mcp_ativar_preset(request, preset_id):
         )
         emp = employee_atual(request)
         McpActivationLog.objects.create(
-            employee=emp, preset=preset, connector_id=connector.id, metodo="wizard",
+            employee=emp,
+            preset=preset,
+            connector_id=connector.id,
+            metodo="wizard",
         )
         messages.success(request, f"MCP '{preset.nome}' ativado com sucesso!")
         return redirect("mcp_hub:mcp_lista")
@@ -480,7 +522,10 @@ def mcp_ativar_preset(request, preset_id):
 
         emp = employee_atual(request)
         McpActivationLog.objects.create(
-            employee=emp, preset=preset, connector_id=connector.id, metodo="wizard",
+            employee=emp,
+            preset=preset,
+            connector_id=connector.id,
+            metodo="wizard",
         )
 
         messages.success(
@@ -548,8 +593,11 @@ def mcp_toggle(request, connector_id):
     estado = "ativado" if connector.is_active else "desativado"
     emp = employee_atual(request)
     McpActivationLog.objects.create(
-        employee=emp, preset=connector.preset_origin, connector_id=connector.id,
-        metodo="toggle", message_text=estado,
+        employee=emp,
+        preset=connector.preset_origin,
+        connector_id=connector.id,
+        metodo="toggle",
+        message_text=estado,
     )
     messages.success(request, f"MCP '{connector.name}' {estado}.")
     return redirect("mcp_hub:mcp_lista")
@@ -564,8 +612,11 @@ def mcp_desinstalar(request, connector_id):
     nome = connector.name
     emp = employee_atual(request)
     McpActivationLog.objects.create(
-        employee=emp, preset=connector.preset_origin, connector_id=connector.id,
-        metodo="desinstalar", message_text=f"Desinstalado do departamento {depto.name}",
+        employee=emp,
+        preset=connector.preset_origin,
+        connector_id=connector.id,
+        metodo="desinstalar",
+        message_text=f"Desinstalado do departamento {depto.name}",
     )
     connector.delete()
     messages.success(request, f"MCP '{nome}' removido do departamento.")
@@ -586,13 +637,51 @@ def mcp_testar_preview(request):
     endpoint_url = data.get("endpoint_url", "")
     command = data.get("command", "")
     args = data.get("args", [])
+    preset_id = data.get("preset_id") or data.get("preset_stdio") or ""
 
     if transport_type == "SSE" and not endpoint_url:
-        return JsonResponse({"status": "error", "error": "URL do endpoint obrigatoria para SSE."}, status=400)
-    if transport_type == "STDIO" and not command:
-        return JsonResponse({"status": "error", "error": "Comando obrigatorio para STDIO."}, status=400)
+        return JsonResponse(
+            {"status": "error", "error": "URL do endpoint obrigatoria para SSE."}, status=400
+        )
 
-    if isinstance(args, str):
+    from permissoes.mcp_stdio import ComandoMcpBloqueado, validar_comando_stdio
+
+    if transport_type == "STDIO":
+        # Item 18: STDIO preset-only — comando livre nunca chega ao spawn.
+        if command and not preset_id:
+            try:
+                validar_comando_stdio(command, args if isinstance(args, list) else [])
+            except ComandoMcpBloqueado as exc:
+                return JsonResponse({"status": "error", "error": str(exc)}, status=400)
+            return JsonResponse(
+                {
+                    "status": "error",
+                    "error": "Comando livre nao e aceito; use um preset aprovado.",
+                },
+                status=400,
+            )
+        if not preset_id:
+            return JsonResponse(
+                {
+                    "status": "error",
+                    "error": "STDIO exige um preset aprovado (comando livre nao e aceito).",
+                },
+                status=400,
+            )
+        preset = McpPreset.objects.filter(
+            pk=preset_id, transport_type="STDIO", is_active=True
+        ).first()
+        if not preset:
+            return JsonResponse(
+                {"status": "error", "error": "Preset STDIO invalido ou inativo."}, status=400
+            )
+        command = preset.command.strip()
+        args = list(preset.args or [])
+        try:
+            validar_comando_stdio(command, args)
+        except ComandoMcpBloqueado as exc:
+            return JsonResponse({"status": "error", "error": str(exc)}, status=400)
+    elif isinstance(args, str):
         try:
             args = json.loads(args) if args.strip() else []
         except (json.JSONDecodeError, ValueError):
@@ -614,22 +703,30 @@ def mcp_testar_preview(request):
         from mcp_hub.services.bridge import McpNaoPermitido, listar_ferramentas
 
         tools = listar_ferramentas(temp_connector, tenant_id=str(depto.tenant_id))
-        return JsonResponse({
-            "status": "ok",
-            "tools": tools,
-            "count": len(tools),
-        })
+        return JsonResponse(
+            {
+                "status": "ok",
+                "tools": tools,
+                "count": len(tools),
+            }
+        )
     except McpNaoPermitido as exc:
-        return JsonResponse({
-            "status": "error",
-            "error": f"Plano nao permite MCP externo: {exc}",
-        }, status=403)
+        return JsonResponse(
+            {
+                "status": "error",
+                "error": f"Plano nao permite MCP externo: {exc}",
+            },
+            status=403,
+        )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Teste preview falhou: %s", exc)
-        return JsonResponse({
-            "status": "error",
-            "error": _humanize_mcp_error(exc),
-        }, status=400)
+        return JsonResponse(
+            {
+                "status": "error",
+                "error": _humanize_mcp_error(exc),
+            },
+            status=400,
+        )
 
 
 @require_POST
@@ -648,31 +745,42 @@ def mcp_testar_conexao(request, connector_id):
         connector.save(update_fields=["health_status", "last_health_check"])
         emp = employee_atual(request)
         McpActivationLog.objects.create(
-            employee=emp, preset=connector.preset_origin, connector_id=connector.id,
-            metodo="teste", message_text=f"{len(tools)} ferramentas",
+            employee=emp,
+            preset=connector.preset_origin,
+            connector_id=connector.id,
+            metodo="teste",
+            message_text=f"{len(tools)} ferramentas",
         )
-        return JsonResponse({
-            "status": "ok",
-            "tools": tools,
-            "count": len(tools),
-        })
+        return JsonResponse(
+            {
+                "status": "ok",
+                "tools": tools,
+                "count": len(tools),
+            }
+        )
     except McpNaoPermitido as exc:
         connector.health_status = "error"
         connector.last_health_check = timezone.now()
         connector.save(update_fields=["health_status", "last_health_check"])
-        return JsonResponse({
-            "status": "error",
-            "error": f"Plano nao permite MCP externo: {exc}",
-        }, status=403)
+        return JsonResponse(
+            {
+                "status": "error",
+                "error": f"Plano nao permite MCP externo: {exc}",
+            },
+            status=403,
+        )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Teste de conexao falhou para %s: %s", connector.name, exc)
         connector.health_status = "error"
         connector.last_health_check = timezone.now()
         connector.save(update_fields=["health_status", "last_health_check"])
-        return JsonResponse({
-            "status": "error",
-            "error": _humanize_mcp_error(exc),
-        }, status=400)
+        return JsonResponse(
+            {
+                "status": "error",
+                "error": _humanize_mcp_error(exc),
+            },
+            status=400,
+        )
 
 
 @requerir_supervisor
@@ -694,8 +802,11 @@ def mcp_rotacionar_credencial(request, connector_id):
                 credential_service.rotacionar_credencial(connector.api_key_vault_ref, nova_key)
                 emp = employee_atual(request)
                 McpActivationLog.objects.create(
-                    employee=emp, preset=connector.preset_origin, connector_id=connector.id,
-                    metodo="rotacionar", message_text="credencial atualizada",
+                    employee=emp,
+                    preset=connector.preset_origin,
+                    connector_id=connector.id,
+                    metodo="rotacionar",
+                    message_text="credencial atualizada",
                 )
                 messages.success(request, f"Credencial do MCP '{connector.name}' atualizada.")
             except Exception as exc:  # noqa: BLE001

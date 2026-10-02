@@ -38,9 +38,7 @@ def sessao(tenant_dept, db):
         name="Agente Financeiro",
         tool_allowlist=["analise_sql", "file_skill_office"],
     )
-    return AgentSession.objects.create(
-        agent_template=agente, employee=emp, status="RUNNING"
-    )
+    return AgentSession.objects.create(agent_template=agente, employee=emp, status="RUNNING")
 
 
 def _contexto(sessao):
@@ -109,8 +107,9 @@ def test_analise_sql_executa_consulta_real(sessao, tmp_path):
     from ferramentas.duckdb_engine import registrar_arquivo
 
     tabela = f"vendas_{sessao.id.hex[:6]}"
-    registrar_arquivo(caminho=str(arquivo), nome_tabela=tabela)
-    bus = ToolBus(_contexto(sessao))
+    contexto = _contexto(sessao)
+    registrar_arquivo(caminho=str(arquivo), nome_tabela=tabela, tenant_id=contexto["tenant_id"])
+    bus = ToolBus(contexto)
     resultado = bus.executar(
         obter_ferramenta("analise_sql"),
         {"consulta": f"SELECT mes, total FROM {tabela} ORDER BY total DESC"},
@@ -121,9 +120,7 @@ def test_analise_sql_executa_consulta_real(sessao, tmp_path):
 
 def test_analise_sql_bloqueia_escrita(sessao):
     bus = ToolBus(_contexto(sessao))
-    resultado = bus.executar(
-        obter_ferramenta("analise_sql"), {"consulta": "DROP TABLE financeiro"}
-    )
+    resultado = bus.executar(obter_ferramenta("analise_sql"), {"consulta": "DROP TABLE financeiro"})
     assert "erro" in resultado
     assert "somente leitura" in resultado["erro"].lower()
 
@@ -151,9 +148,7 @@ def test_gerar_visualizacao_sem_dados(sessao):
 
 
 def test_visualizacao_normalizacao_e_html():
-    dados = normalizar_dados(
-        [{"mes": "jan", "total": 5}], "mes", "total"
-    )
+    dados = normalizar_dados([{"mes": "jan", "total": 5}], "mes", "total")
     assert dados == [{"_rotulo": "jan", "_valor": 5}]
     html = gerar_html(dados, tipo="pizza", titulo="Teste")
     assert "<svg" in html

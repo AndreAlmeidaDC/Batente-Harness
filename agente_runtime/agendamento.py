@@ -109,9 +109,7 @@ def executar_agendamentos_devidos(*, agora=None) -> list[AgendamentoExecucao]:
     for agendamento in devidos:
         if not agendamento_casa(agendamento, agora):
             continue
-        execucao = AgendamentoExecucao.objects.create(
-            agendamento=agendamento, status="RUNNING"
-        )
+        execucao = AgendamentoExecucao.objects.create(agendamento=agendamento, status="RUNNING")
         sessao = None
         try:
             sessao = _rodar(agendamento, execucao)
@@ -137,7 +135,9 @@ _MAPEAMENTO_CAMPOS = {
 }
 
 
-def executar_agendamentos_por_gatilho(gatilho_tipo: str, *, config=None) -> list[AgendamentoExecucao]:
+def executar_agendamentos_por_gatilho(
+    gatilho_tipo: str, *, config=None
+) -> list[AgendamentoExecucao]:
     """Executa as tarefas disparadas por um evento (e-mail, webhook).
 
     ``config`` traz os dados do evento (ex.: ``{"from": "...", "subject": "..."}``
@@ -150,9 +150,7 @@ def executar_agendamentos_por_gatilho(gatilho_tipo: str, *, config=None) -> list
     for agendamento in agendamentos:
         if not _config_casa(agendamento.gatilho_config or {}, config or {}, keymap):
             continue
-        execucao = AgendamentoExecucao.objects.create(
-            agendamento=agendamento, status="RUNNING"
-        )
+        execucao = AgendamentoExecucao.objects.create(agendamento=agendamento, status="RUNNING")
         sessao = None
         try:
             sessao = _rodar(agendamento, execucao)

@@ -1,8 +1,10 @@
 """Modelos de multi-tenancy e governança do Harness Base PME.
 
 Cada tenant (empresa) possui departamentos, funcionários e níveis de
-governança. Todo o isolamento do sistema é garantido pelo
-`TenantScopedManager`, que obriga o filtro por tenant/departamento.
+governança. O isolamento multi-tenant **não** é automático: toda query
+de negócio deve filtrar tenant (e, quando aplicável, department) de forma
+explícita — via `.tenant()`/`.department()` do `TenantScopedManager` ou
+via `filter(tenant=...)` no ponto de chamada.
 """
 
 import uuid
@@ -12,11 +14,22 @@ from django.db import models
 
 
 class TenantScopedManager(models.Manager):
-    """Manager que impõe o escopo multi-tenant.
+    """Manager com helpers de escopo multi-tenant.
 
-    Força que toda consulta seja filtrada por tenant (e, quando aplicável,
-    por departamento), evitando vazamento entre empresas.
+    **Não** filtra automaticamente: `get_queryset()` devolve o conjunto
+    completo. Use os helpers abaixo em toda query de negócio.
+
+    Leitura intencionalmente sem escopo (super_admin, seeds, migrações,
+    relatórios de plataforma) deve passar por `.unscoped()` e justificar
+    no comentário do ponto de chamada — nunca por "esquecer" o filtro.
     """
+
+    def unscoped(self):
+        """Query deliberadamente cross-tenant (super_admin/seeds/migrações).
+
+        Justifique o uso no ponto de chamada; não use em regra de negócio.
+        """
+        return super().get_queryset()
 
     def tenant(self, tenant_id):
         """Filtra queryset pelo tenant informado."""
@@ -31,6 +44,7 @@ class Tenant(models.Model):
     """Empresa cliente que opera seus próprios agentes."""
 
     PLAN_STATUS = (
+        ("PENDING", "Aguardando pagamento"),
         ("ACTIVE", "Ativo"),
         ("PAST_DUE", "Pagamento em atraso"),
         ("SUSPENDED", "Suspenso"),
@@ -38,6 +52,8 @@ class Tenant(models.Model):
     )
 
     ACTIVE = "ACTIVE"
+    #: Cadastro público nasce aqui até o pagamento confirmar (item 23).
+    PENDING = "PENDING"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField("Nome da empresa", max_length=200)
@@ -46,8 +62,9 @@ class Tenant(models.Model):
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
     llm_cache_enabled = models.BooleanField(
-        "Cache LLM habilitado", default=True,
-        help_text="Habilita cache de respostas LLM para economizar tokens"
+        "Cache LLM habilitado",
+        default=True,
+        help_text="Habilita cache de respostas LLM para economizar tokens",
     )
 
     objects = TenantScopedManager()
@@ -65,7 +82,16 @@ class Tenant(models.Model):
 
 
 class Department(models.Model):
-    """Departamento dentro de um tenant."""
+    """Departamento dentro de um tenant (matriz, filial ou setor)."""
+
+    KIND_MATRIZ = "matriz"
+    KIND_FILIAL = "filial"
+    KIND_DEPARTAMENTO = "departamento"
+    KIND_CHOICES = (
+        (KIND_MATRIZ, "Matriz"),
+        (KIND_FILIAL, "Filial"),
+        (KIND_DEPARTAMENTO, "Departamento"),
+    )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
@@ -73,6 +99,22 @@ class Department(models.Model):
     )
     name = models.CharField("Nome do departamento", max_length=200)
     description = models.TextField("Descrição", blank=True)
+    kind = models.CharField(
+        "Tipo de unidade",
+        max_length=20,
+        choices=KIND_CHOICES,
+        default=KIND_DEPARTAMENTO,
+        help_text="Matriz, filial ou departamento operacional da PME.",
+    )
+    matriz = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="filiais",
+        verbose_name="Matriz",
+        help_text="Para filiais: unidade matriz dona desta filial (mesmo tenant).",
+    )
     supervisor_agent = models.ForeignKey(
         "agente_runtime.AgentTemplate",
         on_delete=models.SET_NULL,
@@ -89,13 +131,28 @@ class Department(models.Model):
         verbose_name = "Departamento"
         verbose_name_plural = "Departamentos"
         constraints = [
-            models.UniqueConstraint(
-                fields=["tenant", "name"], name="unique_department_per_tenant"
-            )
+            models.UniqueConstraint(fields=["tenant", "name"], name="unique_department_per_tenant"),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind="filial", matriz__isnull=False)
+                    | models.Q(kind__in=["matriz", "departamento"], matriz__isnull=True)
+                ),
+                name="department_kind_matriz_consistente",
+            ),
         ]
 
     def __str__(self):
         return f"{self.tenant.name} / {self.name}"
+
+    @property
+    def e_matriz(self) -> bool:
+        """True se esta unidade é a matriz da PME."""
+        return self.kind == self.KIND_MATRIZ
+
+    @property
+    def e_filial(self) -> bool:
+        """True se esta unidade é filial vinculada a uma matriz."""
+        return self.kind == self.KIND_FILIAL
 
 
 class Employee(models.Model):
@@ -109,15 +166,23 @@ class Employee(models.Model):
         Department, on_delete=models.PROTECT, related_name="employees", verbose_name="Departamento"
     )
     governance_level = models.ForeignKey(
-        "GovernanceLevel", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="employees", verbose_name="Nível de governança",
+        "GovernanceLevel",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="employees",
+        verbose_name="Nível de governança",
         help_text="Nível de permissões deste funcionário.",
     )
     is_department_admin = models.BooleanField(
-        "Admin do departamento", default=False, help_text="Pode supervisionar agentes do departamento"
+        "Admin do departamento",
+        default=False,
+        help_text="Pode supervisionar agentes do departamento",
     )
     is_tenant_admin = models.BooleanField(
-        "Super Admin do tenant", default=False, help_text="Dono da empresa: governa departamentos, usuários e billing"
+        "Super Admin do tenant",
+        default=False,
+        help_text="Dono da empresa: governa departamentos, usuários e billing",
     )
 
     objects = TenantScopedManager()
@@ -142,12 +207,36 @@ class GovernanceLevel(models.Model):
     """
 
     PERMISSOES = (
-        ("pode_criar_agentes", "Criar agentes", "Permite criar e configurar novos agentes no designer."),
-        ("pode_gerenciar_departamentos", "Gerenciar departamentos", "Permite criar, editar e excluir departamentos e presets."),
-        ("pode_gerenciar_usuarios", "Gerenciar usuários", "Permite criar funcionários e definir seus papéis e permissões."),
-        ("pode_executar_rotinas", "Executar tarefas rotineiras", "Permite criar e executar tarefas rotineiras (temporizador e gatilhos)."),
-        ("pode_ver_auditoria", "Ver auditoria", "Permite consultar custos, trace e eventos de segurança dos agentes."),
-        ("pode_gerenciar_billing", "Gerenciar billing", "Permite configurar modelos LLM, chaves BYOK, planos e faturas."),
+        (
+            "pode_criar_agentes",
+            "Criar agentes",
+            "Permite criar e configurar novos agentes no designer.",
+        ),
+        (
+            "pode_gerenciar_departamentos",
+            "Gerenciar departamentos",
+            "Permite criar, editar e excluir departamentos e presets.",
+        ),
+        (
+            "pode_gerenciar_usuarios",
+            "Gerenciar usuários",
+            "Permite criar funcionários e definir seus papéis e permissões.",
+        ),
+        (
+            "pode_executar_rotinas",
+            "Executar tarefas rotineiras",
+            "Permite criar e executar tarefas rotineiras (temporizador e gatilhos).",
+        ),
+        (
+            "pode_ver_auditoria",
+            "Ver auditoria",
+            "Permite consultar custos, trace e eventos de segurança dos agentes.",
+        ),
+        (
+            "pode_gerenciar_billing",
+            "Gerenciar billing",
+            "Permite configurar modelos LLM, chaves BYOK, planos e faturas.",
+        ),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -156,27 +245,33 @@ class GovernanceLevel(models.Model):
     )
     name = models.CharField("Nome do nível", max_length=100)
     pode_criar_agentes = models.BooleanField(
-        "Criar agentes", default=False,
+        "Criar agentes",
+        default=False,
         help_text="Permite criar e configurar novos agentes no designer.",
     )
     pode_gerenciar_departamentos = models.BooleanField(
-        "Gerenciar departamentos", default=False,
+        "Gerenciar departamentos",
+        default=False,
         help_text="Permite criar, editar e excluir departamentos e presets.",
     )
     pode_gerenciar_usuarios = models.BooleanField(
-        "Gerenciar usuários", default=False,
+        "Gerenciar usuários",
+        default=False,
         help_text="Permite criar funcionários e definir seus papéis e permissões.",
     )
     pode_executar_rotinas = models.BooleanField(
-        "Executar tarefas rotineiras", default=False,
+        "Executar tarefas rotineiras",
+        default=False,
         help_text="Permite criar e executar tarefas rotineiras (temporizador e gatilhos).",
     )
     pode_ver_auditoria = models.BooleanField(
-        "Ver auditoria", default=False,
+        "Ver auditoria",
+        default=False,
         help_text="Permite consultar custos, trace e eventos de segurança dos agentes.",
     )
     pode_gerenciar_billing = models.BooleanField(
-        "Gerenciar billing", default=False,
+        "Gerenciar billing",
+        default=False,
         help_text="Permite configurar modelos LLM, chaves BYOK, planos e faturas.",
     )
     permission_scope = models.JSONField(
@@ -195,9 +290,7 @@ class GovernanceLevel(models.Model):
     def permissoes_ativas(self):
         """Lista de tuplas (label, descrição) das permissões habilitadas."""
         return [
-            (campo, label, desc)
-            for campo, label, desc in self.PERMISSOES
-            if getattr(self, campo)
+            (campo, label, desc) for campo, label, desc in self.PERMISSOES if getattr(self, campo)
         ]
 
     def can_approve_risk(self, risk_level):
@@ -410,6 +503,15 @@ class ExecutionRequest(models.Model):
         related_name="execution_requests",
         verbose_name="Escopo do recurso",
     )
+    session = models.ForeignKey(
+        "agente_runtime.AgentSession",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="execution_requests",
+        verbose_name="Sessão do agente",
+        help_text="Sessão que originou o pedido (ciclo de aprovação do agente).",
+    )
     action = models.CharField("Ação", max_length=50)
     payload = models.JSONField("Payload", default=dict, blank=True)
     status = models.CharField(
@@ -431,6 +533,10 @@ class ExecutionRequest(models.Model):
     class Meta:
         verbose_name = "Pedido de execução"
         verbose_name_plural = "Pedidos de execução"
+        indexes = [
+            models.Index(fields=["tenant", "status"], name="execreq_tenant_status_idx"),
+            models.Index(fields=["session", "status"], name="execreq_session_status_idx"),
+        ]
 
     def __str__(self):
         return f"{self.action} / {self.status}"

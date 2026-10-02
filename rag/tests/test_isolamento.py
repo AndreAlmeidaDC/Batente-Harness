@@ -17,15 +17,15 @@ def vetor_ficticio(monkeypatch):
     """Substitui a geração de embeddings por vetores determinísticos."""
     import rag.embeddings as mod_embeddings
 
-    def fake_embedding(texto, consulta=False):
+    def fake_embedding(texto, *, consulta=False, tenant=None):
         # Vetor estável por hash do texto — sem download de modelo.
         import hashlib
 
         digest = hashlib.sha256(texto.encode("utf-8")).digest()
         return [float(b) / 255.0 for b in digest[:8]]
 
-    def fake_embeddings(textos, consulta=False, batch_size=32):
-        return [fake_embedding(t, consulta=consulta) for t in textos]
+    def fake_embeddings(textos, *, consulta=False, batch_size=32, tenant=None):
+        return [fake_embedding(t, consulta=consulta, tenant=tenant) for t in textos]
 
     monkeypatch.setattr(mod_embeddings, "gerar_embedding", fake_embedding)
     monkeypatch.setattr(mod_embeddings, "gerar_embeddings", fake_embeddings)

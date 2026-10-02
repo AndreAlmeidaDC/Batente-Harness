@@ -34,9 +34,7 @@ class ModeloFakeSemTool(BaseChatModel):
             "output_tokens": 50,
             "total_tokens": 150,
         }
-        return ChatResult(
-            generations=[ChatGeneration(message=msg)]
-        )
+        return ChatResult(generations=[ChatGeneration(message=msg)])
 
 
 @pytest.fixture
@@ -69,7 +67,9 @@ def _sessao(ambiente):
 
 def _runtime():
     """Cria RuntimeReact com ModeloFakeSemTool."""
-    return RuntimeReact(model_builder=lambda t, tools=None: ModeloFakeSemTool())
+    return RuntimeReact(
+        model_builder=lambda t, tools=None, agent_template_id=None: ModeloFakeSemTool()
+    )
 
 
 # -- Testes do helper _adicionar_step ----------------------------------------
@@ -105,8 +105,13 @@ def test_adicionar_step_com_dados_extras():
     """T111: _adicionar_step aceita dados extras via kwargs."""
     live_status = {"phase": "idle", "steps": []}
     _adicionar_step(
-        live_status, "llm", "Chamada LLM",
-        model="gpt-4o", duration_ms=2100, input_tokens=1000, output_tokens=500,
+        live_status,
+        "llm",
+        "Chamada LLM",
+        model="gpt-4o",
+        duration_ms=2100,
+        input_tokens=1000,
+        output_tokens=500,
     )
 
     step = live_status["steps"][0]

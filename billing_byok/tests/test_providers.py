@@ -63,25 +63,29 @@ class TestProviderBaseUrls:
 
     def _get_roter(self):
         from billing_byok.services.roteador import RoteadorLLM
+
         return RoteadorLLM()
 
-    @pytest.mark.parametrize("provider,expected_url", [
-        ("openai", "https://api.openai.com"),
-        ("anthropic", "https://api.anthropic.com"),
-        ("deepseek", "https://api.deepseek.com"),
-        ("groq", "https://api.groq.com/openai"),
-        ("nvidia", "https://integrate.api.nvidia.com/v1"),
-        ("grok", "https://api.x.ai/v1"),
-        ("openrouter", "https://openrouter.ai/api/v1"),
-        ("together", "https://api.together.xyz/v1"),
-        ("fireworks", "https://api.fireworks.ai/inference/v1"),
-        ("perplexity", "https://api.perplexity.ai"),
-        ("deepinfra", "https://api.deepinfra.com/v1/openai"),
-        ("google", "https://generativelanguage.googleapis.com/v1beta"),
-        ("bedrock", "https://bedrock-runtime.us-east-1.amazonaws.com"),
-        ("alibaba", "https://dashscope-intl.aliyuncs.com/compatible-mode"),
-        ("maritaca", "https://chat.maritaca.ai/api"),
-    ])
+    @pytest.mark.parametrize(
+        "provider,expected_url",
+        [
+            ("openai", "https://api.openai.com"),
+            ("anthropic", "https://api.anthropic.com"),
+            ("deepseek", "https://api.deepseek.com"),
+            ("groq", "https://api.groq.com/openai"),
+            ("nvidia", "https://integrate.api.nvidia.com/v1"),
+            ("grok", "https://api.x.ai/v1"),
+            ("openrouter", "https://openrouter.ai/api/v1"),
+            ("together", "https://api.together.xyz/v1"),
+            ("fireworks", "https://api.fireworks.ai/inference/v1"),
+            ("perplexity", "https://api.perplexity.ai"),
+            ("deepinfra", "https://api.deepinfra.com/v1/openai"),
+            ("google", "https://generativelanguage.googleapis.com/v1beta"),
+            ("bedrock", "https://bedrock-runtime.us-east-1.amazonaws.com"),
+            ("alibaba", "https://dashscope-intl.aliyuncs.com/compatible-mode"),
+            ("maritaca", "https://chat.maritaca.ai/api"),
+        ],
+    )
     def test_base_url(self, provider, expected_url):
         roteador = self._get_roter()
         config = MagicMock(byok_api_base_url="")
@@ -104,23 +108,27 @@ class TestProviderChatPaths:
 
     def _get_roter(self):
         from billing_byok.services.roteador import RoteadorLLM
+
         return RoteadorLLM()
 
-    @pytest.mark.parametrize("provider,expected_path", [
-        ("openai", "v1/chat/completions"),
-        ("anthropic", "v1/messages"),
-        ("groq", "v1/chat/completions"),
-        ("nvidia", "v1/chat/completions"),
-        ("grok", "v1/chat/completions"),
-        ("openrouter", "v1/chat/completions"),
-        ("together", "v1/chat/completions"),
-        ("fireworks", "v1/chat/completions"),
-        ("perplexity", "v1/chat/completions"),
-        ("deepinfra", "v1/chat/completions"),
-        ("alibaba", "v1/chat/completions"),
-        ("maritaca", "v1/chat/completions"),
-        ("bedrock", "converse"),
-    ])
+    @pytest.mark.parametrize(
+        "provider,expected_path",
+        [
+            ("openai", "v1/chat/completions"),
+            ("anthropic", "v1/messages"),
+            ("groq", "v1/chat/completions"),
+            ("nvidia", "v1/chat/completions"),
+            ("grok", "v1/chat/completions"),
+            ("openrouter", "v1/chat/completions"),
+            ("together", "v1/chat/completions"),
+            ("fireworks", "v1/chat/completions"),
+            ("perplexity", "v1/chat/completions"),
+            ("deepinfra", "v1/chat/completions"),
+            ("alibaba", "v1/chat/completions"),
+            ("maritaca", "v1/chat/completions"),
+            ("bedrock", "converse"),
+        ],
+    )
     def test_chat_path(self, provider, expected_path):
         roteador = self._get_roter()
         config = MagicMock(byok_api_base_url="", byok_model_name="test-model")
@@ -145,13 +153,26 @@ class TestProviderHeaders:
 
     def _get_roter(self):
         from billing_byok.services.roteador import RoteadorLLM
+
         return RoteadorLLM()
 
-    @pytest.mark.parametrize("provider", [
-        "openai", "deepseek", "groq", "nvidia", "grok",
-        "openrouter", "together", "fireworks", "perplexity", "deepinfra",
-        "alibaba", "maritaca",
-    ])
+    @pytest.mark.parametrize(
+        "provider",
+        [
+            "openai",
+            "deepseek",
+            "groq",
+            "nvidia",
+            "grok",
+            "openrouter",
+            "together",
+            "fireworks",
+            "perplexity",
+            "deepinfra",
+            "alibaba",
+            "maritaca",
+        ],
+    )
     def test_bearer_auth(self, provider):
         roteador = self._get_roter()
         headers = roteador._headers(provider, "test-key-123")
@@ -175,7 +196,10 @@ class TestProviderHeaders:
     def test_bedrock_headers(self):
         roteador = self._get_roter()
         headers = roteador._headers("bedrock", "test-key-123")
-        assert headers == {"Authorization": "Bearer test-key-123", "Content-Type": "application/json"}
+        assert headers == {
+            "Authorization": "Bearer test-key-123",
+            "Content-Type": "application/json",
+        }
 
 
 class TestProviderDefaultModel:
@@ -183,6 +207,7 @@ class TestProviderDefaultModel:
 
     def _get_roter(self):
         from billing_byok.services.roteador import RoteadorLLM
+
         return RoteadorLLM()
 
     def test_config_model_overrides_default(self):
@@ -201,7 +226,20 @@ class TestProviderDefaultModel:
         """Novos providers devem resolver modelo (config ou fallback)."""
         roteador = self._get_roter()
         config = MagicMock(byok_model_name="custom-model")
-        for provider in ["groq", "nvidia", "grok", "openrouter", "together", "fireworks", "perplexity", "deepinfra", "google", "bedrock", "alibaba", "maritaca"]:
+        for provider in [
+            "groq",
+            "nvidia",
+            "grok",
+            "openrouter",
+            "together",
+            "fireworks",
+            "perplexity",
+            "deepinfra",
+            "google",
+            "bedrock",
+            "alibaba",
+            "maritaca",
+        ]:
             model = roteador.plan_model(provider, config)
             assert model == "custom-model", (
                 f"Provider '{provider}' deve usar config model, recebeu: {model}"
@@ -213,7 +251,21 @@ class TestProviderByokRegistry:
 
     def test_new_providers_in_byok(self):
         from billing_byok.services.roteador import PROVEDORES_BYOK
-        for provider in ["groq", "nvidia", "grok", "openrouter", "together", "fireworks", "perplexity", "deepinfra", "google", "bedrock", "alibaba", "maritaca"]:
+
+        for provider in [
+            "groq",
+            "nvidia",
+            "grok",
+            "openrouter",
+            "together",
+            "fireworks",
+            "perplexity",
+            "deepinfra",
+            "google",
+            "bedrock",
+            "alibaba",
+            "maritaca",
+        ]:
             assert provider in PROVEDORES_BYOK, f"Provider '{provider}' não está em PROVEDORES_BYOK"
 
 
@@ -222,21 +274,27 @@ class TestGraphModelProviderRouting:
 
     def _call_por_provedor(self, provider, config, api_key):
         from agente_runtime.grafo.modelo import _por_provedor
+
         return _por_provedor(provider, config, api_key)
 
-    @pytest.mark.parametrize("provider,expected_base", [
-        ("groq", "https://api.groq.com/openai"),
-        ("nvidia", "https://integrate.api.nvidia.com/v1"),
-        ("grok", "https://api.x.ai/v1"),
-        ("openrouter", "https://openrouter.ai/api/v1"),
-        ("together", "https://api.together.xyz/v1"),
-        ("fireworks", "https://api.fireworks.ai/inference/v1"),
-        ("perplexity", "https://api.perplexity.ai"),
-        ("deepinfra", "https://api.deepinfra.com/v1/openai"),
-        ("google", "https://generativelanguage.googleapis.com/v1beta"),
-        ("alibaba", "https://dashscope-intl.aliyuncs.com/compatible-mode"),
-        ("maritaca", "https://chat.maritaca.ai/api"),
-    ])
+    @pytest.mark.parametrize(
+        "provider,expected_base",
+        [
+            # ChatOpenAI acrescenta /chat/completions: a base precisa já
+            # incluir o prefixo de rotas OpenAI-compatível (item 9).
+            ("groq", "https://api.groq.com/openai/v1"),
+            ("nvidia", "https://integrate.api.nvidia.com/v1"),
+            ("grok", "https://api.x.ai/v1"),
+            ("openrouter", "https://openrouter.ai/api/v1"),
+            ("together", "https://api.together.xyz/v1"),
+            ("fireworks", "https://api.fireworks.ai/inference/v1"),
+            ("perplexity", "https://api.perplexity.ai"),
+            ("deepinfra", "https://api.deepinfra.com/v1/openai"),
+            ("google", "https://generativelanguage.googleapis.com/v1beta/openai"),
+            ("alibaba", "https://dashscope-intl.aliyuncs.com/compatible-mode"),
+            ("maritaca", "https://chat.maritaca.ai/api"),
+        ],
+    )
     @patch("langchain_openai.ChatOpenAI")
     def test_graph_model_base_url(self, mock_chat, provider, expected_base):
         config = MagicMock(byok_model_name="test-model", byok_api_base_url="")
@@ -244,12 +302,16 @@ class TestGraphModelProviderRouting:
         mock_chat.assert_called_once()
         call_kwargs = mock_chat.call_args
         actual_base = call_kwargs.kwargs.get("base_url") or call_kwargs[1].get("base_url")
-        assert actual_base == expected_base, f"Provider {provider}: expected {expected_base}, got {actual_base}"
+        assert actual_base == expected_base, (
+            f"Provider {provider}: expected {expected_base}, got {actual_base}"
+        )
 
     def test_graph_model_bedrock(self):
         langchain_aws = pytest.importorskip("langchain_aws", reason="langchain_aws não instalado")
         with patch.object(langchain_aws, "ChatBedrock") as mock_bedrock:
-            config = MagicMock(byok_model_name="anthropic.claude-3-5-haiku-20241022-v1:0", byok_api_base_url="")
+            config = MagicMock(
+                byok_model_name="anthropic.claude-3-5-haiku-20241022-v1:0", byok_api_base_url=""
+            )
             self._call_por_provedor("bedrock", config, "test-key")
             mock_bedrock.assert_called_once()
             call_kwargs = mock_bedrock.call_args

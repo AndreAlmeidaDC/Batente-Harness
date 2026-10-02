@@ -204,12 +204,14 @@ class ClaudeCodeAdapter:
 
                 for event, handlers in hooks_config.get("hooks", {}).items():
                     for handler in handlers:
-                        hooks.append({
-                            "event": event,
-                            "matcher": handler.get("matcher", ""),
-                            "type": handler.get("type", "command"),
-                            "command": handler.get("command", ""),
-                        })
+                        hooks.append(
+                            {
+                                "event": event,
+                                "matcher": handler.get("matcher", ""),
+                                "type": handler.get("type", "command"),
+                                "command": handler.get("command", ""),
+                            }
+                        )
             except Exception as e:
                 logger.error(f"Erro ao parsear hooks: {e}")
 
@@ -235,12 +237,14 @@ class ClaudeCodeAdapter:
                     mcp_config = json.load(f)
 
                 for server_name, server_config in mcp_config.get("mcpServers", {}).items():
-                    mcp_servers.append({
-                        "name": server_name,
-                        "command": server_config.get("command", ""),
-                        "args": server_config.get("args", []),
-                        "env": server_config.get("env", {}),
-                    })
+                    mcp_servers.append(
+                        {
+                            "name": server_name,
+                            "command": server_config.get("command", ""),
+                            "args": server_config.get("args", []),
+                            "env": server_config.get("env", {}),
+                        }
+                    )
             except Exception as e:
                 logger.error(f"Erro ao parsear .mcp.json: {e}")
 

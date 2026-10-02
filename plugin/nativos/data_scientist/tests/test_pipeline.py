@@ -51,6 +51,7 @@ class TestExecucaoPipeline:
         total = conexao.execute("SELECT COUNT(*) FROM vendas_raw").fetchone()[0]
         assert total == 5
 
+
 class TestRetornoPipeline:
     def test_retorno_dict(self, pipeline, conexao, tabela_suja):
         resultado = pipeline.executar(tabela_suja, conexao)
@@ -140,8 +141,6 @@ class TestErros:
         assert "erro" in resultado
 
     def test_pular_etapas(self, pipeline, conexao, tabela_suja):
-        resultado = pipeline.executar(
-            tabela_suja, conexao, etapas=["profiling", "limpeza"]
-        )
+        resultado = pipeline.executar(tabela_suja, conexao, etapas=["profiling", "limpeza"])
         etapas = [e["nome"] for e in resultado["etapas"]]
         assert etapas == ["profiling", "limpeza"]

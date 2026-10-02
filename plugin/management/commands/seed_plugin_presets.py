@@ -224,17 +224,9 @@ class Command(BaseCommand):
             )
             if was_created:
                 created += 1
-                self.stdout.write(
-                    self.style.SUCCESS(f"Criado: {obj.nome} ({obj.slug})")
-                )
+                self.stdout.write(self.style.SUCCESS(f"Criado: {obj.nome} ({obj.slug})"))
             else:
                 updated += 1
-                self.stdout.write(
-                    self.style.NOTICE(f"Atualizado: {obj.nome} ({obj.slug})")
-                )
+                self.stdout.write(self.style.NOTICE(f"Atualizado: {obj.nome} ({obj.slug})"))
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"\nTotal: {created} criados, {updated} atualizados"
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(f"\nTotal: {created} criados, {updated} atualizados"))

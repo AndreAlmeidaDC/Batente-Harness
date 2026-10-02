@@ -63,12 +63,8 @@ class TestA2aAgentCard:
         assert agent_card.skills_json[0]["id"] == "teste"
 
     def test_ordering(self, db, tenant, department):
-        A2aAgentCard.objects.create(
-            tenant=tenant, department=department, nome="Zulu"
-        )
-        A2aAgentCard.objects.create(
-            tenant=tenant, department=department, nome="Alpha"
-        )
+        A2aAgentCard.objects.create(tenant=tenant, department=department, nome="Zulu")
+        A2aAgentCard.objects.create(tenant=tenant, department=department, nome="Alpha")
         cards = list(A2aAgentCard.objects.filter(tenant=tenant).values_list("nome", flat=True))
         assert cards == ["Alpha", "Zulu"]
 

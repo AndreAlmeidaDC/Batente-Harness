@@ -1,0 +1,29 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "docs/standards/python.md",
+    "docs/standards/cicd.md"
+  ],
+  "formatter": {
+    "ruff": {
+      "command": ["ruff", "format", "$FILE"],
+      "extensions": [".py"]
+    }
+  },
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "ruff *": "allow",
+      "python -m pytest*": "allow",
+      "python manage.py check*": "allow",
+      "python manage.py makemigrations*": "allow",
+      "uv run *": "allow",
+      "uv sync*": "allow",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "grep *": "allow",
+      "ls *": "allow"
+    }
+  }
+}

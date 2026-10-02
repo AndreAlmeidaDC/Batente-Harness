@@ -18,10 +18,11 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# T143: cache SOMENTE de modelos locais (fastembed), chaveado por nome —
+# modelo local e puro/sem estado, seguro para compartilhar entre tenants.
+# Modelos de API nunca sao cacheados: o adaptador carrega a chave do
+# tenant na propria chamada (cachear cruzaria credenciais entre PMEs).
 _MODELO_CACHE: dict[str, object] = {}
-_E5_CACHE: dict[str, bool] = {}
-_MODELO_ATUAL: str | None = None
-_E5_ATUAL: bool = False
 
 _API_PROVIDERS = {
     "api_openai": "openai",
@@ -30,6 +31,59 @@ _API_PROVIDERS = {
     "api_anthropic": "anthropic",
     "api_cohere": "cohere",
 }
+
+# T142: dimensao que cada modelo do choices produz COMO CONFIGURADO.
+# e5/openai(truncado via "dimensions")/voyage/cohere = 1024 (igual ao indice);
+# google/huggingface sao fixos em 768/384 e por isso incompativeis.
+DIMENSOES_MODELOS: dict[str, int] = {
+    "intfloat/multilingual-e5-large": 1024,
+    "api_openai": 1024,
+    "api_anthropic": 1024,
+    "api_cohere": 1024,
+    "api_google": 768,
+    "api_huggingface": 384,
+}
+
+
+def erro_dimensao_modelo(modelo: str) -> str | None:
+    """Valida um modelo de embeddings contra a dimensao do indice (T142).
+
+    Fonte unica usada por ``TenantRagConfig.clean()`` e pela view de
+    configuracoes — uma validacao, dois portoes.
+
+    Args:
+        modelo: valor do campo ``modelo_embeddings``.
+
+    Returns:
+        Mensagem de erro pt-BR, ou None se o modelo for compativel.
+    """
+    dim = DIMENSOES_MODELOS.get(modelo)
+    if dim is None:
+        return f"Modelo de embeddings invalido: '{modelo}'."
+    if dim != config.DIMENSAO_VETORIAL:
+        return (
+            f"Modelo '{modelo}' gera {dim} dimensoes, mas o indice exige "
+            f"{config.DIMENSAO_VETORIAL}. Escolha outro modelo em Configuracoes RAG."
+        )
+    return None
+
+
+def _validar_dimensao(vetores: list[list[float]]) -> None:
+    """Garante que os vetores gerados casem com a dimensao do indice (T142).
+
+    Args:
+        vetores: embeddings gerados (todos do mesmo lote/modelo).
+
+    Raises:
+        DimensaoEmbeddingIncompativel: dimensao diferente da esperada.
+    """
+    if not vetores:
+        return
+    obtido = len(vetores[0])
+    if obtido != config.DIMENSAO_VETORIAL:
+        from rag.erros import DimensaoEmbeddingIncompativel
+
+        raise DimensaoEmbeddingIncompativel(esperado=config.DIMENSAO_VETORIAL, obtido=obtido)
 
 
 def _resolver_modelo(tenant: "Tenant | None" = None) -> tuple[str, str]:
@@ -41,11 +95,15 @@ def _resolver_modelo(tenant: "Tenant | None" = None) -> tuple[str, str]:
     if tenant is not None:
         try:
             from rag.models import TenantRagConfig
+
             rag_cfg = TenantRagConfig.objects.filter(tenant=tenant).first()
             if rag_cfg:
                 return rag_cfg.modelo_embeddings, rag_cfg.embedding_api_key
         except Exception:  # noqa: BLE001
-            pass
+            logger.warning(
+                "Falha ao ler TenantRagConfig; usando modelo global padrao",
+                exc_info=True,
+            )
 
     return config.MODELO_EMBEDDINGS, ""
 
@@ -71,6 +129,7 @@ def _obter_modelo_local(nome: str):
     except ValueError as exc:
         logger.error("Modelo de embeddings invalido: %s", nome)
         from rag.erros import ModeloEmbeddingInvalido
+
         raise ModeloEmbeddingInvalido(nome, nomes_suportados) from exc
 
 
@@ -79,59 +138,82 @@ def _obter_modelo_api(nome: str, api_key: str):
     provider = _API_PROVIDERS.get(nome)
     if not provider:
         from rag.erros import ModeloEmbeddingInvalido
+
         raise ModeloEmbeddingInvalido(nome)
 
     if not api_key:
         from rag.erros import ModeloEmbeddingInvalido
+
         raise ModeloEmbeddingInvalido(
             nome,
-            [f"Chave de API obrigatoria para o provedor {provider.upper()}. "
-             "Configure em Configuracoes RAG > Chave de API."],
+            [
+                f"Chave de API obrigatoria para o provedor {provider.upper()}. "
+                "Configure em Configuracoes RAG > Chave de API."
+            ],
         )
 
     return {"type": "api", "provider": provider, "api_key": api_key, "model_name": nome}
 
 
-def _obter_modelo(tenant: "Tenant | None" = None):
-    """Carrega o modelo de embeddings (lazy, com cache por nome).
+def _carregar_modelo(tenant: "Tenant | None" = None) -> tuple[str, object]:
+    """Resolve nome e modelo de embeddings (T143).
 
-    Suporta modelos locais (fastembed) e APIs (OpenAI, Google, etc).
+    Modelos locais (fastembed) entram no cache por nome (sem estado,
+    compartilhavel entre tenants). Modelos de API nunca sao cacheados —
+    o adaptador carrega a chave de API do tenant na propria chamada,
+    sem risco de uma PME receber a credencial de outra.
+
+    Args:
+        tenant: tenant dono da config (None = modelo global padrao).
+
+    Returns:
+        Tupla ``(nome, modelo)``.
     """
-    global _MODELO_ATUAL, _E5_ATUAL
-
     nome, api_key = _resolver_modelo(tenant)
-
-    if nome in _MODELO_CACHE and _MODELO_ATUAL == nome:
-        return _MODELO_CACHE[nome]
 
     if _is_api_model(nome):
         logger.info("Configurando modelo de API: %s", nome)
-        modelo = _obter_modelo_api(nome, api_key)
-        _E5 = False
-    else:
-        _E5 = "e5" in nome.lower() or "e5-" in nome.lower()
-        logger.info("Carregando modelo local: %s (e5=%s)", nome, _E5)
-        modelo = _obter_modelo_local(nome)
+        return nome, _obter_modelo_api(nome, api_key)
 
-    _MODELO_CACHE[nome] = modelo
-    _MODELO_ATUAL = nome
-    _E5_ATUAL = _E5
-    return modelo
+    if nome not in _MODELO_CACHE:
+        logger.info("Carregando modelo local: %s (e5=%s)", nome, _e5(nome))
+        _MODELO_CACHE[nome] = _obter_modelo_local(nome)
+    return nome, _MODELO_CACHE[nome]
+
+
+def _e5(nome: str) -> bool:
+    """True se o modelo local usa os prefixos e5 (query:/passage:)."""
+    return "e5" in nome.lower()
 
 
 def invalidar_cache(tenant: "Tenant | None" = None):
-    """Forca recarregamento do modelo na proxima chamada."""
-    global _MODELO_ATUAL
-    _MODELO_ATUAL = None
+    """Forca recarregamento dos modelos locais na proxima chamada.
+
+    Args:
+        tenant: aceito por compatibilidade — o cache e por nome de modelo
+            (sem estado), entao a invalidacao limpa todos os locais.
+    """
     _MODELO_CACHE.clear()
-    _E5_CACHE.clear()
     logger.info("Cache de embeddings invalidado")
 
 
-def _preparar(texto: str, consulta: bool = False) -> str:
-    """Aplica o prefixo recomendado pelo modelo."""
+def _preparar(texto: str, *, consulta: bool = False, e5: bool = False) -> str:
+    """Aplica o prefixo recomendado pelo modelo (funcao pura — T143).
+
+    O prefixo e decidido pelo modelo da chamada (parametro ``e5``), nunca
+    por estado global: duas PMEs com modelos diferentes nao contaminam
+    o preparo uma da outra.
+
+    Args:
+        texto: entrada.
+        consulta: True para o lado query (prefixo ``query:``).
+        e5: True se o modelo usa prefixos e5.
+
+    Returns:
+        Texto preparado.
+    """
     texto = texto.strip()
-    if _E5_ATUAL:
+    if e5:
         return f"query: {texto}" if consulta else f"passage: {texto}"
     return texto
 
@@ -153,7 +235,12 @@ async def _gerar_embeddings_api(
             resp = await client.post(
                 "https://api.openai.com/v1/embeddings",
                 headers={"Authorization": f"Bearer {api_key}"},
-                json={"input": textos, "model": "text-embedding-3-large"},
+                json={
+                    "input": textos,
+                    "model": "text-embedding-3-large",
+                    # T142: trunca 3072d para a dimensao unica do indice
+                    "dimensions": config.DIMENSAO_VETORIAL,
+                },
                 timeout=60.0,
             )
             resp.raise_for_status()
@@ -187,6 +274,7 @@ async def _gerar_embeddings_api(
 
     else:
         from rag.erros import ModeloEmbeddingInvalido
+
         raise ModeloEmbeddingInvalido(
             modelo["model_name"],
             [f"Provedor {provider} ainda nao implementado para embeddings."],
@@ -201,6 +289,7 @@ def _gerar_embeddings_api_sync(
 ) -> list[list[float]]:
     """Wrapper sincrono para APIs de embeddings."""
     import asyncio
+
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
@@ -208,6 +297,7 @@ def _gerar_embeddings_api_sync(
 
     if loop and loop.is_running():
         import concurrent.futures
+
         with concurrent.futures.ThreadPoolExecutor() as pool:
             future = pool.submit(
                 asyncio.run,
@@ -232,14 +322,18 @@ def gerar_embeddings(
     if not textos:
         return []
 
-    modelo = _obter_modelo(tenant)
+    nome, modelo = _carregar_modelo(tenant)
 
     if isinstance(modelo, dict) and modelo.get("type") == "api":
-        return _gerar_embeddings_api_sync(textos, modelo, batch_size=batch_size)
+        vetores = _gerar_embeddings_api_sync(textos, modelo, batch_size=batch_size)
+        _validar_dimensao(vetores)
+        return vetores
 
-    preparados = [_preparar(t, consulta=consulta) for t in textos]
-    vetores = list(modelo.embed(preparados, batch_size=batch_size))
-    return [v.tolist() for v in vetores]
+    e5 = _e5(nome)
+    preparados = [_preparar(t, consulta=consulta, e5=e5) for t in textos]
+    vetores = [v.tolist() for v in modelo.embed(preparados, batch_size=batch_size)]
+    _validar_dimensao(vetores)
+    return vetores
 
 
 def gerar_embedding(

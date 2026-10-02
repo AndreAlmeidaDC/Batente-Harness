@@ -16,9 +16,7 @@ def organograma(request):
     from agente_runtime.models import AgentTemplate
     from multi_tenant.models import Department
 
-    departamentos = list(
-        Department.objects.filter(tenant=tenant).order_by("name")
-    )
+    departamentos = list(Department.objects.filter(tenant=tenant).order_by("name"))
     agentes_por_depto = {}
     for template in AgentTemplate.objects.filter(department__tenant=tenant).order_by(
         "department_id", "name"

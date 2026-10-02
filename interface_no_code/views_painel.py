@@ -38,11 +38,7 @@ def painel_custos(request):
     total_tokens = custos.aggregate(total=Sum("quantidade"))["total"] or 0
     cache_hit_rate = 0
 
-    por_recurso = list(
-        custos.values("recurso")
-        .annotate(total=Sum("custo"))
-        .order_by("-total")
-    )
+    por_recurso = list(custos.values("recurso").annotate(total=Sum("custo")).order_by("-total"))
     por_departamento = list(
         CustoRecurso.objects.filter(tenant=tenant)
         .values("department__name")
@@ -57,9 +53,14 @@ def painel_custos(request):
 
     por_dia = []
     for dia in range(6, -1, -1):
-        inicio = (timezone.now() - timedelta(days=dia)).replace(hour=0, minute=0, second=0, microsecond=0)
+        inicio = (timezone.now() - timedelta(days=dia)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
         fim = inicio + timedelta(days=1)
-        total = custos.filter(created_at__gte=inicio, created_at__lt=fim).aggregate(t=Sum("custo"))["t"] or 0
+        total = (
+            custos.filter(created_at__gte=inicio, created_at__lt=fim).aggregate(t=Sum("custo"))["t"]
+            or 0
+        )
         por_dia.append({"dia": inicio.strftime("%d/%m"), "custo": float(total)})
 
     max_custo = max([float(d["custo"]) for d in por_dia] or [0]) or 1
@@ -89,7 +90,9 @@ def painel_seguranca(request):
     tenant = tenant_do(request)
     sessoes = AgentSession.objects.filter(employee__department__tenant=tenant)
     eventos = SecurityEvent.objects.filter(session__in=sessoes).order_by("-created_at")[:200]
-    sandboxes = SandboxInstance.objects.filter(session__in=sessoes).order_by("-provisioned_at")[:200]
+    sandboxes = SandboxInstance.objects.filter(session__in=sessoes).order_by("-provisioned_at")[
+        :200
+    ]
     return render(
         request,
         "interface_no_code/painel/seguranca.html",

@@ -50,4 +50,9 @@ def validar_cpf_cnpj(documento: str, ctx: dict | None = None) -> dict:
         return {"documento": documento, "tipo": "CPF", "valido": _validar_cpf(doc)}
     if len(doc) == 14:
         return {"documento": documento, "tipo": "CNPJ", "valido": _validar_cnpj(doc)}
-    return {"documento": documento, "tipo": "desconhecido", "valido": False, "erro": "Tamanho inválido"}
+    return {
+        "documento": documento,
+        "tipo": "desconhecido",
+        "valido": False,
+        "erro": "Tamanho inválido",
+    }

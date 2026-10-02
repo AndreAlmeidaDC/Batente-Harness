@@ -24,7 +24,9 @@ def formatar_moeda_br(valor: float, simbolo: bool = True, ctx: dict | None = Non
     inteiro = int(v)
     centavos = int(round((v - inteiro) * 100))
     parte_inteira = f"{inteiro:,}".replace(",", ".")
-    resultado = f"R$ {parte_inteira},{centavos:02d}" if simbolo else f"{parte_inteira},{centavos:02d}"
+    resultado = (
+        f"R$ {parte_inteira},{centavos:02d}" if simbolo else f"{parte_inteira},{centavos:02d}"
+    )
     if negativo:
         resultado = f"-{resultado}"
     return {"valor": valor, "formatado": resultado}

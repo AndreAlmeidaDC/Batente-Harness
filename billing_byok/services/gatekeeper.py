@@ -36,12 +36,27 @@ class Gatekeeper:
     def pode_iniciar_sessao(tenant_id):
         """Retorna True se o tenant pode iniciar sessao.
 
-        Verifica apenas se o tenant esta ativo. Configuracao de LLM
-        e validada durante a execucao da sessao (runtime).
+        Verifica tenant ativo + orçamento mensal (T147: gasto real do mês
+        contra ``max_monthly_budget``). Configuracao de LLM e validada
+        durante a execucao da sessao (runtime).
+
+        Args:
+            tenant_id: UUID do tenant.
+
+        Returns:
+            ``True`` quando o tenant está ativo e dentro do orçamento.
         """
         try:
             tenant = Tenant.objects.get(pk=tenant_id)
         except Tenant.DoesNotExist:
             return False
 
-        return tenant.is_active()
+        if not tenant.is_active():
+            return False
+
+        from billing_byok.services.orcamento import dentro_do_orcamento
+
+        if not dentro_do_orcamento(tenant_id):
+            logger.warning("Tenant %s bloqueado: orcamento mensal excedido (T147)", tenant_id)
+            return False
+        return True

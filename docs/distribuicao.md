@@ -18,6 +18,50 @@ O Harness Base PME é distribuído por dois canais principais, cobrindo os três
 
 ---
 
+## 0. Deploy de produção (Docker) — referência canônica
+
+Os dois instaladores acima são o caminho de **entrada** do produto. O deploy
+com Docker é o caminho de **operação** e o que a equipe de TI precisa conhecer
+para manter a instalação no ar. É o mesmo Compose validado no CI
+(job `deploy`, T190) e exercitado pelo smoke de release (T194).
+
+```bash
+# 0) configuração de produção (o guard T175 recusa chave/senha de exemplo)
+cp .env.example .env
+#    edite: DJANGO_SECRET_KEY (50+ chars), POSTGRES_PASSWORD, ALLOWED_HOSTS,
+#           DEBUG=False, HARNESS_VERSION=<mesma de pyproject.toml>
+$EDITOR .env
+
+# 1) build da imagem com a tag do release
+HARNESS_VERSION=0.2.0 docker compose build app
+
+# 2) banco + janela de migrations (serviço one-shot, antes de qualquer tráfego)
+docker compose up -d postgres
+docker compose run --rm migrate
+
+# 3) app + worker + beat dos agendamentos
+docker compose up -d app celery celery-beat
+
+# 4) verificação
+curl -s http://127.0.0.1:8000/health/   # {"status":"ok","versao":"0.2.0",...}
+```
+
+Regras que evitam susto em produção:
+
+| Tema | Regra |
+|------|-------|
+| Versão | `HARNESS_VERSION` no `.env` = `version` do `pyproject.toml` = tag `vX.Y.Z` do git. `/health/` devolve a versão para identificar o deploy. |
+| Config insegura | `SECRET_KEY` curta/placeholder, `ALLOWED_HOSTS` curinga, SQLite ou senha trivial derrubam o startup com mensagem explícita (T175). |
+| Ordem de subida | `migrate` roda e **precisa sair com 0**; `app`/`celery` só sobem com `service_completed_successfully` (T173). |
+| Agendamentos | `celery-beat` é quem roda `CELERY_BEAT_SCHEDULE` (agendamentos de agentes, sweeper, RAG, orçamento, compliance diária) (T174). |
+| Portas | Só o `app` publica porta. Para acessar banco/Redis/Neo4j/Phoenix do host em desenvolvimento: `-f docker-compose.dev.yml` (T177). |
+| Segredos | `VAULT_MODE=mock` fora de `DEBUG` é recusado; BYOK só funciona com adaptador real (T176). |
+| Backupe | Ver `docs/operacao.md` (T197) — `pg_dump` por tenant e por volume. |
+| Upgrade | Ver `docs/operacao.md` (T198) — ordem migrate → app, com rollback por tag. |
+| Smoke de release | `scripts/smoke_release.sh` (T194) valida build, migrate, health, estáticos e chat autenticado. |
+
+---
+
 ## 1. Instalador GUI — Windows (harness-setup.exe)
 
 ### Tecnologia
@@ -468,7 +512,7 @@ if [ "$MODE" = "full" ]; then
       install_docker_macos
     fi
   }
-  docker compose up -d postgres redis neo4j phoenix
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis neo4j phoenix
 fi
 
 # [4/6] Dependências

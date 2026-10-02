@@ -16,7 +16,7 @@ from rag import embeddings
 from rag import leitura
 from rag.agregador import agregar_snapshot
 from rag.amostragem import amostrar_chunks
-from rag.base_vetorial_pgvector import apagar_por_escopo, inserir_chunks
+from rag.backend_vetorial import apagar_por_escopo, inserir_chunks
 from rag.extracao import extrair_entidades_do_chunk
 from rag.indexacao_grafo import indexar_snapshot_no_grafo
 from rag.models import RagChunk, RagDocumento, TenantRagConfig
@@ -69,7 +69,9 @@ def indexar_documento(
         metadados_doc: dict com metadados do documento (titulo, autor, etc).
 
     Returns:
-        RagDocumento criado/atualizado.
+        RagDocumento em estado terminal: ``INDEXED`` em sucesso ou
+        ``FAILED`` com ``erro`` preenchido (T144 — nunca retorna
+        ``PENDING``; excecao so ocorre antes de criar o registro).
     """
     if escopo not in ESCOPOS_VALIDOS:
         raise ValueError(f"Escopo invalido: {escopo}")
@@ -139,6 +141,7 @@ def indexar_documento(
             chunks_db.append(
                 {
                     "texto": fatia.texto,
+                    "vetor": vetor,
                     "chroma_id": chroma_id,
                     "source_reference": fatia.origem,
                     "document_name": documento.document_name,
@@ -167,33 +170,51 @@ def indexar_documento(
             escopo=escopo,
             agent_template_id=agent_template_id,
             chunks=chunks_db,
+            tenant=tenant,
         )
 
         # Grafo: so executa se Neo4j estiver habilitado na config do tenant
         neo4j_habilitado = rag_cfg.neo4j_habilitado if rag_cfg else False
         if neo4j_habilitado:
-            amostras = amostrar_chunks(tenant_id=tenant_id, department_id=department_id)
-            schema = obter_schema()
-            if not schema.get("tipos_entidade") and amostras:
-                from rag.schema import construir_schema
-
-                construir_schema(
-                    tenant_id=tenant_id, department_id=department_id, amostras=amostras,
-                )
+            # Item 8: a etapa do grafo e opcional. Os vetores ja estao
+            # gravados — qualquer erro aqui (LLM de extracao, Cypher,
+            # amostragem) vira aviso e o documento segue INDEXED, nunca
+            # FAILED por causa do grafo.
+            try:
+                amostras = amostrar_chunks(tenant_id=tenant_id, department_id=department_id)
                 schema = obter_schema()
+                if not schema.get("tipos_entidade") and amostras:
+                    from rag.schema import construir_schema
 
-            extracoes = []
-            for amostra in amostras[:10]:
-                extracoes.append(
-                    extrair_entidades_do_chunk(
-                        tenant_id=tenant_id, texto=amostra["texto"], schema=schema,
+                    construir_schema(
+                        tenant_id=tenant_id,
+                        department_id=department_id,
+                        amostras=amostras,
                     )
-                )
+                    schema = obter_schema()
 
-            snapshot = agregar_snapshot(extracoes)
-            indexar_snapshot_no_grafo(
-                snapshot, tenant_id=tenant_id, department_id=department_id,
-            )
+                extracoes = []
+                for amostra in amostras[:10]:
+                    extracoes.append(
+                        extrair_entidades_do_chunk(
+                            tenant_id=tenant_id,
+                            texto=amostra["texto"],
+                            schema=schema,
+                        )
+                    )
+
+                snapshot = agregar_snapshot(extracoes)
+                indexar_snapshot_no_grafo(
+                    snapshot,
+                    tenant_id=tenant_id,
+                    department_id=department_id,
+                )
+            except Exception:  # noqa: BLE001
+                logger.warning(
+                    "Grafo nao indexado para o documento %s (vetores ja gravados):",
+                    caminho,
+                    exc_info=True,
+                )
         else:
             logger.info("Neo4j desabilitado para este tenant; grafo nao indexado.")
 
@@ -203,13 +224,13 @@ def indexar_documento(
         return documento
 
     except Exception as exc:  # noqa: BLE001
-        from rag.erros import ModeloEmbeddingInvalido, LeituraArquivoFalhou
+        from rag.erros import RagErro
 
         logger.exception("Falha ao indexar documento %s", caminho)
 
-        if isinstance(exc, ModeloEmbeddingInvalido):
-            erro_msg = str(exc)
-        elif isinstance(exc, LeituraArquivoFalhou):
+        if isinstance(exc, RagErro):
+            # ModeloEmbeddingInvalido, LeituraArquivoFalhou,
+            # DimensaoEmbeddingIncompativel, ... — mensagem pt-BR pronta.
             erro_msg = str(exc)
         elif isinstance(exc, FileNotFoundError):
             erro_msg = f"Arquivo nao encontrado: {caminho}"
@@ -219,11 +240,13 @@ def indexar_documento(
                 "Verifique se o formato e suportado (PDF, DOCX, XLSX, PPTX, CSV, TXT)."
             )
         else:
-            erro_msg = (
-                f"Erro durante a indexacao: {type(exc).__name__}: {exc}"
-            )
+            erro_msg = f"Erro durante a indexacao: {type(exc).__name__}: {exc}"
 
+        # T144: contrato terminal — sempre que o registro existe, ele
+        # termina em FAILED (com erro preenchido) e e retornado, nao
+        # levantado: o chamador precisa do doc id/status para informar
+        # o usuario. Falhas ANTES do create continuam levantando excecao.
         documento.status = "FAILED"
         documento.erro = erro_msg
         documento.save(update_fields=["status", "erro"])
-        raise
+        return documento

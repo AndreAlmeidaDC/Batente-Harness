@@ -51,7 +51,20 @@ def executar_transferencia(
         Dict com 'status' ('ok' ou 'erro') e 'resultado' ou 'erro'
     """
     from agente_runtime.models import AgentTemplate, AgentSession
-    from multi_tenant.models import Tenant
+
+    # Contrato do tool (T150): contexto incompleto é ERRO DE NEGÓCIO, não
+    # exceção. Sem esta guarda, `Employee.objects.get(id="")` estoura
+    # ValidationError/ValueError e derruba o turno do agente.
+    faltando = [
+        nome
+        for nome, valor in (("tenant_id", tenant_id), ("employee_id", employee_id))
+        if not valor
+    ]
+    if faltando:
+        return {
+            "status": "erro",
+            "erro": f"contexto incompleto para a transferência: {', '.join(faltando)} ausente(s)",
+        }
 
     # Verificar isolamento por tenant
     try:
@@ -66,13 +79,14 @@ def executar_transferencia(
             "erro": f"Agente '{destino}' não encontrado no tenant",
         }
 
-    # Buscar sessão pai se fornecida
+    # Buscar sessão pai se fornecida (T150: escopo por tenant via template —
+    # AgentSession não tem coluna tenant; o filtro direto derrubava com FieldError)
     sessao_pai = None
     if sessao_pai_id:
         try:
             sessao_pai = AgentSession.objects.get(
                 id=sessao_pai_id,
-                tenant_id=tenant_id,
+                agent_template__department__tenant_id=tenant_id,
             )
         except AgentSession.DoesNotExist:
             return {
@@ -84,7 +98,7 @@ def executar_transferencia(
     from multi_tenant.models import Employee
 
     try:
-        employee = Employee.objects.get(id=employee_id)
+        employee = Employee.objects.get(id=employee_id, department__tenant_id=tenant_id)
     except Employee.DoesNotExist:
         return {"status": "erro", "erro": "Employee não encontrado"}
 
@@ -120,7 +134,9 @@ def executar_transferencia(
             max_tokens=agente_destino.max_tokens or 4096,
         )
 
-        resultado_texto = resposta.get("resposta", "")
+        # T150: RoteadorLLM.chamar devolve {"content", "usage"} — a chave
+        # legada "resposta" é tolerada para contratos antigos de mock/teste.
+        resultado_texto = resposta.get("content") or resposta.get("resposta") or ""
 
         # Atualizar sub-sessão
         sub_sessao.status = "COMPLETED"
@@ -135,9 +151,10 @@ def executar_transferencia(
         }
 
     except Exception as e:
-        logger.error(f"Erro ao executar transferência: {e}")
+        logger.error("Erro ao executar transferência: %s", e)
         sub_sessao.status = "FAILED"
-        sub_sessao.save(update_fields=["status"])
+        sub_sessao.state_data["erro"] = str(e)
+        sub_sessao.save(update_fields=["status", "state_data"])
         return {
             "status": "erro",
             "erro": str(e),
@@ -150,6 +167,12 @@ def _registrar_no_toolbus():
     """Registra a ferramenta de transferência no ToolBus.
 
     Chamado na inicialização do app.
+
+    T150: o ToolBus chama ``funcao(**esquema, ctx=contexto)`` — o wrapper
+    precisa derivar ``tenant_id``/``department_id``/``employee_id`` e a
+    sessão pai do ``ctx`` (antes, ``executar_transferencia`` recebia
+    kwargs obrigatórios inexistentes e a tool SEMPRE falhava com
+    ``TypeError`` no caminho real do ToolBus).
     """
     try:
         from ferramentas.toolbus import registrar_tool
@@ -162,8 +185,15 @@ def _registrar_no_toolbus():
             requer_aprovacao=False,
             escopo=("tenant",),
         )
-        def _executar(**kwargs):
-            return executar_transferencia(**kwargs)
+        def _executar(ctx: dict | None = None, **kwargs):
+            contexto = ctx or {}
+            return executar_transferencia(
+                tenant_id=str(contexto.get("tenant_id") or ""),
+                department_id=str(contexto.get("department_id") or ""),
+                employee_id=str(contexto.get("employee_id") or ""),
+                sessao_pai_id=contexto.get("session_id") or None,
+                **kwargs,
+            )
 
     except Exception:
         logger.debug("ToolBus indisponível — transferência não registrada")

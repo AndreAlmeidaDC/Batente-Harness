@@ -10,7 +10,6 @@ from mcp_hub.services.credentials import (
 
 
 class TestMcpCredentialService:
-
     def test_is_not_singleton(self):
         s1 = McpCredentialService()
         s2 = McpCredentialService()
@@ -85,14 +84,21 @@ class TestMcpCredentialService:
         mock_v.get_secret.return_value = "my_api_key"
 
         preset = McpPreset.objects.create(
-            nome="Brave", descricao="d", categoria="busca",
-            transport_type="SSE", requires_api_key=True, api_key_env_var="BRAVE_API_KEY",
+            nome="Brave",
+            descricao="d",
+            categoria="busca",
+            transport_type="SSE",
+            requires_api_key=True,
+            api_key_env_var="BRAVE_API_KEY",
         )
         tenant = Tenant.objects.create(name="T")
         dept = Department.objects.create(name="D", tenant=tenant)
         conn = McpServerConnector.objects.create(
-            tenant=tenant, department=dept, name="Brave",
-            transport_type="SSE", api_key_vault_ref="vault:brave_ref",
+            tenant=tenant,
+            department=dept,
+            name="Brave",
+            transport_type="SSE",
+            api_key_vault_ref="vault:brave_ref",
             preset_origin=preset,
         )
 
@@ -109,7 +115,9 @@ class TestMcpCredentialService:
         tenant = Tenant.objects.create(name="T2")
         dept = Department.objects.create(name="D2", tenant=tenant)
         conn = McpServerConnector.objects.create(
-            tenant=tenant, department=dept, name="NoKey",
+            tenant=tenant,
+            department=dept,
+            name="NoKey",
             transport_type="STDIO",
         )
 
@@ -186,11 +194,13 @@ class TestOAuthCredentials:
             "ya29.token",
         ]
 
-        compound = _build_vault_refs({
-            "client_id": "vault:ref1",
-            "client_secret": "vault:ref2",
-            "access_token": "vault:ref3",
-        })
+        compound = _build_vault_refs(
+            {
+                "client_id": "vault:ref1",
+                "client_secret": "vault:ref2",
+                "access_token": "vault:ref3",
+            }
+        )
 
         svc = McpCredentialService()
         creds = svc.obter_oauth_credentials(compound)
@@ -214,14 +224,18 @@ class TestOAuthCredentials:
 
         tenant = Tenant.objects.create(name="T3")
         dept = Department.objects.create(name="D3", tenant=tenant)
-        compound = _build_vault_refs({
-            "client_id": "vault:ref1",
-            "client_secret": "vault:ref2",
-            "access_token": "vault:ref3",
-            "token_expiry": "vault:ref4",
-        })
+        compound = _build_vault_refs(
+            {
+                "client_id": "vault:ref1",
+                "client_secret": "vault:ref2",
+                "access_token": "vault:ref3",
+                "token_expiry": "vault:ref4",
+            }
+        )
         conn = McpServerConnector.objects.create(
-            tenant=tenant, department=dept, name="Google Sheets",
+            tenant=tenant,
+            department=dept,
+            name="Google Sheets",
             transport_type="STREAMABLE_HTTP",
             endpoint_url="https://sheetsmcp.googleapis.com/mcp/v1",
             api_key_vault_ref=compound,
@@ -239,7 +253,9 @@ class TestOAuthCredentials:
         tenant = Tenant.objects.create(name="T4")
         dept = Department.objects.create(name="D4", tenant=tenant)
         conn = McpServerConnector.objects.create(
-            tenant=tenant, department=dept, name="GitHub",
+            tenant=tenant,
+            department=dept,
+            name="GitHub",
             transport_type="STDIO",
             api_key_vault_ref="vault:ref",
         )
@@ -273,12 +289,14 @@ class TestTokenRefresh:
         mock_resp.raise_for_status = MagicMock()
         mock_post.return_value = mock_resp
 
-        compound = _build_vault_refs({
-            "client_id": "vault:ref1",
-            "client_secret": "vault:ref2",
-            "refresh_token": "vault:ref3",
-            "token_expiry": "vault:ref4",
-        })
+        compound = _build_vault_refs(
+            {
+                "client_id": "vault:ref1",
+                "client_secret": "vault:ref2",
+                "refresh_token": "vault:ref3",
+                "token_expiry": "vault:ref4",
+            }
+        )
 
         svc = McpCredentialService()
         new_token = svc._refresh_google_token(compound)

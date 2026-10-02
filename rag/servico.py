@@ -67,9 +67,7 @@ def recuperar_contexto_agente(
         entidades = consultar_entidades(
             tenant_id=tenant_id, department_id=department_id, termo=consulta, limite=10
         )
-        relacoes = consultar_relacoes(
-            tenant_id=tenant_id, department_id=department_id, limite=10
-        )
+        relacoes = consultar_relacoes(tenant_id=tenant_id, department_id=department_id, limite=10)
     if not chunks and not entidades:
         modo = "grafo" if entidades or relacoes else "vetor"
 
@@ -94,7 +92,10 @@ def recuperar_contexto_agente(
         "contexto": contexto,
         "etapas": {
             "vetor": {"contagem": len(chunks), "amostras": chunks[:3]},
-            "grafo": {"contagem": len(entidades) + len(relacoes), "amostras": (entidades + relacoes)[:3]},
+            "grafo": {
+                "contagem": len(entidades) + len(relacoes),
+                "amostras": (entidades + relacoes)[:3],
+            },
             "duracao_ms": duracao,
         },
         "fontes": _montar_fontes(chunks, entidades, relacoes),
@@ -138,9 +139,7 @@ def recuperar_contexto(
         entidades = consultar_entidades(
             tenant_id=tenant_id, department_id=department_id, termo=consulta, limite=10
         )
-        relacoes = consultar_relacoes(
-            tenant_id=tenant_id, department_id=department_id, limite=10
-        )
+        relacoes = consultar_relacoes(tenant_id=tenant_id, department_id=department_id, limite=10)
     if not chunks and not entidades:
         modo = "grafo" if entidades or relacoes else "vetor"
 
@@ -165,7 +164,10 @@ def recuperar_contexto(
         "contexto": contexto,
         "etapas": {
             "vetor": {"contagem": len(chunks), "amostras": chunks[:3]},
-            "grafo": {"contagem": len(entidades) + len(relacoes), "amostras": (entidades + relacoes)[:3]},
+            "grafo": {
+                "contagem": len(entidades) + len(relacoes),
+                "amostras": (entidades + relacoes)[:3],
+            },
             "duracao_ms": duracao,
         },
         "fontes": _montar_fontes(chunks, entidades, relacoes),

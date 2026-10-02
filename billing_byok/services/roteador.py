@@ -45,6 +45,32 @@ PROVEDORES_PLATAFORMA = {
 }
 
 
+def extrair_vault_ref(provider, config) -> str | None:
+    """Extrai a referencia de Vault para o provedor/config resolvidos.
+
+    Com ``TenantByokConfig``, a chave BYOK so vale quando o proprio BYOK
+    resolveu o provedor (habilitado e mesmo provedor); no fallback para o
+    provedor padrao usa-se apenas a chave da plataforma — nunca a de outro
+    provedor (item 4).
+
+    Args:
+        provider: Provedor resolvido pelo roteador.
+        config: ``TenantByokConfig`` ou ``TenantModelConfig`` (ou None).
+
+    Returns:
+        A referencia de Vault ou ``None``.
+    """
+    if config is None:
+        return None
+    if isinstance(config, TenantModelConfig):
+        return config.api_key_vault_ref or None
+    if isinstance(config, TenantByokConfig):
+        if config.byok_enabled and config.byok_provider and config.byok_provider == provider:
+            return config.byok_api_key_vault_ref or None
+        return config.platform_api_key_vault_ref or None
+    return None
+
+
 class RoteadorLLM:
     """Roteia a chamada para o provedor correto e calcula custo."""
 
@@ -57,6 +83,7 @@ class RoteadorLLM:
         if self._cache is None:
             try:
                 from billing_byok.services.cache import LLMCache
+
                 self._cache = LLMCache()
             except Exception:
                 logger.debug("Cache indisponível — desabilitado")
@@ -82,9 +109,7 @@ class RoteadorLLM:
             return config.byok_provider, config
 
         # Fallback: usar TenantModelConfig ativo do tenant
-        model_config = TenantModelConfig.objects.filter(
-            tenant_id=tenant_id, is_active=True
-        ).first()
+        model_config = TenantModelConfig.objects.filter(tenant_id=tenant_id, is_active=True).first()
         if model_config:
             return model_config.provider, model_config
 
@@ -93,16 +118,8 @@ class RoteadorLLM:
 
     @staticmethod
     def _extract_vault_ref(provider, config):
-        """Extrai a referencia do vault independente do tipo de config."""
-        if config is None:
-            return None
-        if isinstance(config, TenantModelConfig):
-            return config.api_key_vault_ref or None
-        if isinstance(config, TenantByokConfig):
-            if provider in PROVEDORES_BYOK:
-                return config.byok_api_key_vault_ref or None
-            return config.platform_api_key_vault_ref or None
-        return None
+        """Encaminha para a funcao unica ``extrair_vault_ref`` (item 4)."""
+        return extrair_vault_ref(provider, config)
 
     @staticmethod
     def _extract_model_name(config):
@@ -111,16 +128,20 @@ class RoteadorLLM:
             return None
         if isinstance(config, MagicMock):
             # MagicMock com kwargs: o valor está direto no atributo
-            val = getattr(config, 'byok_model_name', None)
+            val = getattr(config, "byok_model_name", None)
             if val is not None and not isinstance(val, MagicMock):
                 return val
-            val = getattr(config, 'model_name', None)
+            val = getattr(config, "model_name", None)
             if val is not None and not isinstance(val, MagicMock):
                 return val
             return None
-        if hasattr(config, 'model_name') and not isinstance(getattr(config, 'model_name', None), MagicMock):
+        if hasattr(config, "model_name") and not isinstance(
+            getattr(config, "model_name", None), MagicMock
+        ):
             return config.model_name or None
-        if hasattr(config, 'byok_model_name') and not isinstance(getattr(config, 'byok_model_name', None), MagicMock):
+        if hasattr(config, "byok_model_name") and not isinstance(
+            getattr(config, "byok_model_name", None), MagicMock
+        ):
             return config.byok_model_name or None
         return None
 
@@ -130,19 +151,25 @@ class RoteadorLLM:
         if config is None:
             return None
         if isinstance(config, MagicMock):
-            val = getattr(config, 'byok_api_base_url', None)
+            val = getattr(config, "byok_api_base_url", None)
             if val is not None and not isinstance(val, MagicMock):
                 return val
-            val = getattr(config, 'api_base_url', None)
+            val = getattr(config, "api_base_url", None)
             if val is not None and not isinstance(val, MagicMock):
                 return val
             return None
-        if hasattr(config, 'api_base_url') and not isinstance(getattr(config, 'api_base_url', None), MagicMock):
+        if hasattr(config, "api_base_url") and not isinstance(
+            getattr(config, "api_base_url", None), MagicMock
+        ):
             return config.api_base_url or None
-        if hasattr(config, 'byok_api_base_url') and not isinstance(getattr(config, 'byok_api_base_url', None), MagicMock):
+        if hasattr(config, "byok_api_base_url") and not isinstance(
+            getattr(config, "byok_api_base_url", None), MagicMock
+        ):
             return config.byok_api_base_url or None
         return None
-        if hasattr(config, 'byok_api_base_url') and not isinstance(getattr(config, 'byok_api_base_url', None), MagicMock):
+        if hasattr(config, "byok_api_base_url") and not isinstance(
+            getattr(config, "byok_api_base_url", None), MagicMock
+        ):
             return config.byok_api_base_url or None
         return None
 
@@ -214,8 +241,11 @@ class RoteadorLLM:
     def _tokens_body(self, provider, messages, max_tokens):
         if provider == "anthropic":
             system_msgs = [m for m in messages if m.get("role") == "system"]
-            non_system = [{"role": m["role"], "content": m.get("content", "")}
-                          for m in messages if m.get("role") in ("user", "assistant")]
+            non_system = [
+                {"role": m["role"], "content": m.get("content", "")}
+                for m in messages
+                if m.get("role") in ("user", "assistant")
+            ]
             body = {
                 "model": self.plan_model(provider, None),
                 "max_tokens": max_tokens,
@@ -244,7 +274,10 @@ class RoteadorLLM:
             non_system = [m for m in messages if m.get("role") != "system"]
             body = {
                 "modelId": self.plan_model(provider, None),
-                "messages": [{"role": m.get("role", "user"), "content": [{"text": m.get("content", "")}]} for m in non_system],
+                "messages": [
+                    {"role": m.get("role", "user"), "content": [{"text": m.get("content", "")}]}
+                    for m in non_system
+                ],
                 "inferenceConfig": {"maxTokens": max_tokens},
             }
             if system_msgs:
@@ -253,11 +286,18 @@ class RoteadorLLM:
         if provider == "ollama":
             return {
                 "model": self.plan_model(provider, None),
-                "messages": [{"role": m.get("role", "user"), "content": m.get("content", "")} for m in messages],
+                "messages": [
+                    {"role": m.get("role", "user"), "content": m.get("content", "")}
+                    for m in messages
+                ],
                 "options": {"num_predict": max_tokens},
                 "stream": False,
             }
-        return {"model": self.plan_model(provider, None), "messages": messages, "max_tokens": max_tokens}
+        return {
+            "model": self.plan_model(provider, None),
+            "messages": messages,
+            "max_tokens": max_tokens,
+        }
 
     def plan_model(self, provider, config):
         """Resolve o nome do modelo para o provedor.
@@ -301,8 +341,8 @@ class RoteadorLLM:
 
         if not vault_ref:
             raise RoteamentoError(
-                f"Sem chave de API configurada para {provider}. "
-                "Configure no painel de billing ou defina HARNESS_DEFAULT_PROVIDER no .env."
+                f"Configure um provedor de IA: sem chave de API para {provider}. "
+                "Escolha um provedor no billing ou defina HARNESS_DEFAULT_PROVIDER no .env."
             )
 
         # Verificar cache antes de chamar API

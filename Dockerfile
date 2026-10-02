@@ -57,8 +57,12 @@ COPY --from=builder /app/.venv /app/.venv
 # Copia código da aplicação
 COPY . .
 
-# Coleta estáticos
-RUN python manage.py collectstatic --noinput 2>/dev/null || true
+# Coleta estáticos para o WhiteNoise servir em produção (T172).
+# collectstatic não toca banco nem segredos, então roda com o perfil dev:
+# o backend de estáticos (whitenoise/storage.py) é o mesmo em base/prod e
+# o build não precisa de credenciais. Sem `|| true`: build quebrado é build errado.
+RUN DJANGO_SETTINGS_MODULE=harness_base_pme.settings.dev \
+    python manage.py collectstatic --noinput
 
 # Ajusta permissões
 RUN chown -R harness:harness /app

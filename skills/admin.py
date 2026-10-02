@@ -27,6 +27,7 @@ class SkillAdmin(admin.ModelAdmin):
 
     def ativa(self, obj):
         return obj.agent_links.filter(ativa=True).exists()
+
     ativa.short_description = "Ativa"
 
 
@@ -48,4 +49,11 @@ class SkillAuditEventAdmin(admin.ModelAdmin):
     list_display = ("skill_id", "action", "employee", "created_at")
     list_filter = ("action",)
     search_fields = ("skill_id",)
-    readonly_fields = ("skill_id", "action", "before_snapshot", "after_snapshot", "employee", "created_at")
+    readonly_fields = (
+        "skill_id",
+        "action",
+        "before_snapshot",
+        "after_snapshot",
+        "employee",
+        "created_at",
+    )

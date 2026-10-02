@@ -10,38 +10,24 @@ import re
 # ── PII (Dados Pessoais) ─────────────────────────────────────────────
 
 CPF_SEM_MASCARA = re.compile(r"(?<!\d)(\d{11})(?!\d)")
-CPF_COM_MASCARA = re.compile(
-    r"(?<!\d)(\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)"
-)
-CPF_QUALQUER = re.compile(
-    r"(?<!\d)(\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?!\d)"
-)
+CPF_COM_MASCARA = re.compile(r"(?<!\d)(\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)")
+CPF_QUALQUER = re.compile(r"(?<!\d)(\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?!\d)")
 
-CNPJ = re.compile(
-    r"(?<!\d)(\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2})(?!\d)"
-)
+CNPJ = re.compile(r"(?<!\d)(\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2})(?!\d)")
 
-EMAIL = re.compile(
-    r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
-)
+EMAIL = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
 
 TELEFONE_BR = re.compile(
     r"(?<!\d)(\(\d{2}\)\s?\d{4,5}-?\d{4}|\d{2}\s?\d{4,5}-?\d{4}|\d{10,11})(?!\d)"
 )
 
-CEP = re.compile(
-    r"(?<!\d)(\d{2}\.?\d{3}-?\d{3})(?!\d)"
-)
+CEP = re.compile(r"(?<!\d)(\d{2}\.?\d{3}-?\d{3})(?!\d)")
 
 # ── Datas ────────────────────────────────────────────────────────────
 
-DATA_ISO = re.compile(
-    r"\d{4}[-/]\d{1,2}[-/]\d{1,2}"
-)
+DATA_ISO = re.compile(r"\d{4}[-/]\d{1,2}[-/]\d{1,2}")
 
-DATA_BR = re.compile(
-    r"\d{1,2}[-/]\d{1,2}[-/]\d{4}"
-)
+DATA_BR = re.compile(r"\d{1,2}[-/]\d{1,2}[-/]\d{4}")
 
 DATA_MES_ANO = re.compile(
     r"(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)"
@@ -56,61 +42,113 @@ DATA_TRIMESTRE = re.compile(
 
 # ── Números ──────────────────────────────────────────────────────────
 
-NUMERO_BR = re.compile(
-    r"^\s*-?\d{1,3}(\.\d{3})+,\d{1,4}\s*$"
-)
+NUMERO_BR = re.compile(r"^\s*-?\d{1,3}(\.\d{3})+,\d{1,4}\s*$")
 
-NUMERO_US = re.compile(
-    r"^\s*-?\d{1,3}(,\d{3})+\.\d{1,4}\s*$"
-)
+NUMERO_US = re.compile(r"^\s*-?\d{1,3}(,\d{3})+\.\d{1,4}\s*$")
 
-NUMERO_SIMPLES = re.compile(
-    r"^\s*-?\d+([.,]\d+)?\s*$"
-)
+NUMERO_SIMPLES = re.compile(r"^\s*-?\d+([.,]\d+)?\s*$")
 
-MOEDA = re.compile(
-    r"(R\$|\$|€|£|USD|BRL|EUR)"
-)
+MOEDA = re.compile(r"(R\$|\$|€|£|USD|BRL|EUR)")
 
-PORCENTAGEM = re.compile(
-    r"[\d.,]+\s*%"
-)
+PORCENTAGEM = re.compile(r"[\d.,]+\s*%")
 
 # ── Colunas de data conhecidas ───────────────────────────────────────
 
 COLUNAS_TEMPORAIS = {
-    "data", "date", "dt", "data_venda", "data_compra", "data_pedido",
-    "data_pagamento", "data_vencimento", "data_criacao", "data_atualizacao",
-    "mes", "month", "ano", "year", "trimestre", "quarter",
-    "semana", "week", "dia", "day", "timestamp", "created_at", "updated_at",
+    "data",
+    "date",
+    "dt",
+    "data_venda",
+    "data_compra",
+    "data_pedido",
+    "data_pagamento",
+    "data_vencimento",
+    "data_criacao",
+    "data_atualizacao",
+    "mes",
+    "month",
+    "ano",
+    "year",
+    "trimestre",
+    "quarter",
+    "semana",
+    "week",
+    "dia",
+    "day",
+    "timestamp",
+    "created_at",
+    "updated_at",
 }
 
 # ── Colunas de valor conhecidas ──────────────────────────────────────
 
 COLUNAS_VALOR = {
-    "valor", "preco", "price", "total", "amount", "custo", "cost",
-    "receita", "revenue", "faturamento", "pagamento", "payment",
-    "frete", "desconto", "imposto", "tax", "fee", "rate",
+    "valor",
+    "preco",
+    "price",
+    "total",
+    "amount",
+    "custo",
+    "cost",
+    "receita",
+    "revenue",
+    "faturamento",
+    "pagamento",
+    "payment",
+    "frete",
+    "desconto",
+    "imposto",
+    "tax",
+    "fee",
+    "rate",
 }
 
 # ── Colunas de identificador conhecidas ──────────────────────────────
 
 COLUNAS_ID = {
-    "id", "codigo", "code", "uuid", "chave", "key",
-    "cliente_id", "customer_id", "usuario_id", "user_id",
-    "produto_id", "product_id", "pedido_id", "order_id",
+    "id",
+    "codigo",
+    "code",
+    "uuid",
+    "chave",
+    "key",
+    "cliente_id",
+    "customer_id",
+    "usuario_id",
+    "user_id",
+    "produto_id",
+    "product_id",
+    "pedido_id",
+    "order_id",
 }
 
 # ── Colunas de texto/categoria conhecidas ────────────────────────────
 
 COLUNAS_CATEGORICAS = {
-    "status", "tipo", "type", "categoria", "category", "estado", "state",
-    "cidade", "city", "pais", "country", "regiao", "region",
-    "canal", "channel", "origem", "source", "grupo", "group",
+    "status",
+    "tipo",
+    "type",
+    "categoria",
+    "category",
+    "estado",
+    "state",
+    "cidade",
+    "city",
+    "pais",
+    "country",
+    "regiao",
+    "region",
+    "canal",
+    "channel",
+    "origem",
+    "source",
+    "grupo",
+    "group",
 }
 
 
 # ── Funções auxiliares ───────────────────────────────────────────────
+
 
 def detectar_pii(texto: str) -> list[str]:
     """Detecta tipos de PII em um string.

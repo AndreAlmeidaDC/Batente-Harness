@@ -31,7 +31,7 @@ def _mascarar_cpf(valor: str) -> str:
     """Mascara CPF em texto preservando apenas os dois últimos dígitos."""
     if not isinstance(valor, str):
         return valor
-    return _CPF_RE.sub(lambda m: f"***.***.***-{re.sub(r"\D", '', m.group(0))[-2:]}", valor)
+    return _CPF_RE.sub(lambda m: f"***.***.***-{re.sub(r'\D', '', m.group(0))[-2:]}", valor)
 
 
 def _contém_cpf_em_claro(valor):
@@ -83,9 +83,7 @@ def anonymizar_logs(tenant_id: str, dias: int = 90) -> int:
         # Anonimizar employee_id
         if "employee_id" in detalhe:
             eid = detalhe.pop("employee_id")
-            detalhe["employee_id_hash"] = hashlib.sha256(
-                str(eid).encode()
-            ).hexdigest()[:16]
+            detalhe["employee_id_hash"] = hashlib.sha256(str(eid).encode()).hexdigest()[:16]
             alterado = True
 
         # Anonimizar prompt e metadados sensíveis em qualquer profundidade
@@ -130,9 +128,7 @@ def exportar_dados(tenant_id: str) -> dict:
         "trace_events": list(
             AgentTraceEvent.objects.filter(
                 session__employee__department__tenant_id=tenant_id
-            ).values(
-                "id", "turn", "tipo", "no", "detalhe", "custo", "created_at"
-            )
+            ).values("id", "turn", "tipo", "no", "detalhe", "custo", "created_at")
         ),
         "custos": list(
             CustoRecurso.objects.filter(tenant_id=tenant_id).values(
@@ -150,27 +146,115 @@ def exportar_dados(tenant_id: str) -> dict:
     }
 
 
-def limpar_retidos(dias: int = 90) -> int:
-    """Remove dados alem do periodo de retencao.
+def _consultas_retencao(tenant_id: str, *, corte_operacional, corte_auditoria) -> dict:
+    """Querysets vencidos **sempre** filtrados por tenant.
+
+    Cada queryset é escopado ao tenant: a rotina de conformidade de uma
+    empresa nunca toca dados de outra (T181). As tabelas de auditoria
+    (PL 2338) usam o prazo de retenção completa, não o operacional.
+    """
+    from agente_runtime.models import AgentSession, AgentTraceEvent, CustoRecurso, SessionStep
+    from auditoria.models import SessionIO
+    from multi_tenant.models import ApprovalRecord, ExecutionAuditRecord
+
+    caminho_tenant = "session__employee__department__tenant_id"
+    return {
+        "trace_events": AgentTraceEvent.objects.filter(
+            **{caminho_tenant: tenant_id},
+            created_at__lt=corte_operacional,
+        ),
+        "custos": CustoRecurso.objects.filter(
+            tenant_id=tenant_id,
+            created_at__lt=corte_operacional,
+        ),
+        "passos_sessao": SessionStep.objects.filter(
+            session__employee__department__tenant_id=tenant_id,
+            created_at__lt=corte_operacional,
+        ),
+        # Item 32: a conversa integral (IOs de sessao) segue o prazo
+        # operacional — dado sensivel sai o antes possivel (LGPD).
+        "session_io": SessionIO.objects.filter(
+            session__employee__department__tenant_id=tenant_id,
+            created_at__lt=corte_operacional,
+        ),
+        "sessoes": AgentSession.objects.filter(
+            employee__department__tenant_id=tenant_id,
+            created_at__lt=corte_operacional,
+        ),
+        "auditoria_execucao": ExecutionAuditRecord.objects.filter(
+            execution_request__tenant_id=tenant_id,
+            created_at__lt=corte_auditoria,
+        ),
+        "aprovacoes": ApprovalRecord.objects.filter(
+            execution_request__tenant_id=tenant_id,
+            created_at__lt=corte_auditoria,
+        ),
+    }
+
+
+def limpar_retidos(
+    tenant_id: str,
+    *,
+    dias: int | None = None,
+    dias_auditoria: int | None = None,
+    dry_run: bool = False,
+) -> dict[str, int]:
+    """Remove dados do tenant fora do prazo de retenção.
+
+    Todo recorte é escopado ao ``tenant_id``: um tenant nunca apaga dados de
+    outro (T181). Cobre as tabelas operacionais (traces, custos, passos,
+    sessões e IOs de sessão) e as de auditoria (registro de execução e
+    aprovações), que
+    seguem o prazo completo da PL 2338.
 
     Args:
-        dias: Periodo de retencao em dias (padrao: 90)
+        tenant_id: tenant dono dos dados a eliminar.
+        dias: prazo operacional; quando ``None``, usa
+            ``settings.OBSERVABILIDADE_RETENCAO_TOTAL_DIAS``.
+        dias_auditoria: prazo da trilha de auditoria; quando ``None``, usa
+            ``settings.OBSERVABILIDADE_RETENCAO_COMPLETA_DIAS``.
+        dry_run: quando ``True``, apenas conta o que seria removido.
 
     Returns:
-        Numero de registros eliminados
+        Dicionário ``{tabela: quantidade}`` (quantidades efetivamente
+        removidas, ou contagem quando ``dry_run``).
     """
-    from agente_runtime.models import AgentTraceEvent, CustoRecurso
+    from django.conf import settings
 
-    cutoff = timezone.now() - timedelta(days=dias)
+    if not tenant_id:
+        raise ValueError("tenant_id é obrigatório: retenção nunca roda cross-tenant")
 
-    trace_count = AgentTraceEvent.objects.filter(created_at__lt=cutoff).delete()[0]
-    custo_count = CustoRecurso.objects.filter(created_at__lt=cutoff).delete()[0]
-
-    total = trace_count + custo_count
-    logger.info(
-        "Limpeza de retencao: %d registros eliminados (retidos %d+ dias)", total, dias
+    dias_operacional = dias if dias is not None else settings.OBSERVABILIDADE_RETENCAO_TOTAL_DIAS
+    dias_completos = (
+        dias_auditoria
+        if dias_auditoria is not None
+        else settings.OBSERVABILIDADE_RETENCAO_COMPLETA_DIAS
     )
-    return total
+    agora = timezone.now()
+    consultas = _consultas_retencao(
+        tenant_id,
+        corte_operacional=agora - timedelta(days=dias_operacional),
+        corte_auditoria=agora - timedelta(days=dias_completos),
+    )
+
+    removidos: dict[str, int] = {}
+    for tabela, queryset in consultas.items():
+        if dry_run:
+            removidos[tabela] = queryset.count()
+            continue
+        # Cascata do Django cuida dos dependents (steps ao apagar a sessão).
+        total, _detalhes = queryset.delete()
+        removidos[tabela] = total
+
+    logger.info(
+        "Retencao tenant=%s operacional=%dd auditoria=%dd dry_run=%s removidos=%s",
+        str(tenant_id)[:8],
+        dias_operacional,
+        dias_completos,
+        dry_run,
+        removidos,
+    )
+    return removidos
 
 
 def gerar_dpia(tenant_id: str) -> dict:
@@ -273,9 +357,7 @@ def pct_logs_vencidos_anonimizados(tenant_id: str, dias: int = 90) -> float:
     total = vencidos.count()
     if total == 0:
         return 1.0
-    anonimizados = sum(
-        1 for e in vencidos.iterator() if _detalhe_anonimizado(e.detalhe or {})
-    )
+    anonimizados = sum(1 for e in vencidos.iterator() if _detalhe_anonimizado(e.detalhe or {}))
     return anonimizados / total
 
 

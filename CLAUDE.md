@@ -17,9 +17,10 @@ Use o fluxo adequado no chat:
 
 Quando o usuário digitar `/reversa` ou a palavra `reversa` sozinha em uma mensagem:
 
-1. Ative o skill `reversa` disponível em `.claude/skills/reversa/SKILL.md`
-2. Se não encontrar em `.claude/skills/`, tente `.agents/skills/reversa/SKILL.md`
-3. Leia o SKILL.md na íntegra e siga exatamente as instruções do Reversa
+1. Ative o skill `reversa` disponível em `.agents/skills/reversa/SKILL.md`
+2. Leia o SKILL.md na íntegra e siga exatamente as instruções do Reversa
+
+> Skills do Reversa vivem **apenas** em `.agents/skills/` (a cópia em `.claude/skills/` foi removida para evitar duplicidade).
 
 ## Regra não-negociável
 

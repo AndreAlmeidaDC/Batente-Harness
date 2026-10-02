@@ -32,6 +32,22 @@ class ArquivoNaoEncontrado(RagErro):
         super().__init__(f"Arquivo nao encontrado: {caminho}")
 
 
+class BackendVetorialFalhou(RagErro):
+    """Falha de infraestrutura do backend vetorial (conexão ou schema).
+
+    Sinaliza que o Postgres/pgvector está inacessível ou que o DDL não
+    pôde ser criado (permissão/estado). A mensagem nunca contém senha.
+    """
+
+    def __init__(self, detalhe: str = ""):
+        msg = "Backend vetorial (Postgres pgvector) indisponivel"
+        if detalhe:
+            msg = f"{msg}: {detalhe}"
+        else:
+            msg = f"{msg}."
+        super().__init__(msg)
+
+
 class LeituraArquivoFalhou(RagErro):
     """Falha ao ler/converter o arquivo para texto."""
 
@@ -58,7 +74,26 @@ class IndexacaoFalhou(RagErro):
     def __init__(self, documento: str, detalhe: str = ""):
         msg = f"Falha ao indexar o documento '{documento}'"
         if detalhe:
-            msg += f": {detalhe}"
+            msg = f"{msg}: {detalhe}"
         else:
             msg += ". Verifique o formato do arquivo e tente novamente."
+        super().__init__(msg)
+
+
+class DimensaoEmbeddingIncompativel(RagErro):
+    """Modelo gerou vetor com dimensao diferente da exigida pelo indice.
+
+    Evita o erro cryptico do pgvector ("expected N dimensions") com uma
+    mensagem pt-BR acionavel: o usuario deve trocar o modelo em
+    Configuracoes RAG.
+    """
+
+    def __init__(self, esperado: int, obtido: int):
+        self.esperado = esperado
+        self.obtido = obtido
+        msg = (
+            f"Dimensao de embedding incompativel: o modelo gerou {obtido} dimensoes, "
+            f"mas o indice exige {esperado}. "
+            "Configure um modelo compativel em Configuracoes RAG."
+        )
         super().__init__(msg)

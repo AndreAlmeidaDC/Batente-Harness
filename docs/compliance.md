@@ -49,6 +49,7 @@
 def anonymizar_logs(tenant_id):
     """Anonimiza dados pessoais dos logs (Art. 15 LGPD)."""
     import hashlib
+
     for evento in AgentTraceEvent.objects.filter(
         session__employee__department__tenant_id=tenant_id
     ):
@@ -61,11 +62,10 @@ def anonymizar_logs(tenant_id):
             evento.detalhe = detalhe
             evento.save(update_fields=["detalhe"])
 
+
 def eliminar_dados(tenant_id):
     """Elimina todos os dados do tenant (Art. 15 LGPD)."""
-    AgentTraceEvent.objects.filter(
-        session__employee__department__tenant_id=tenant_id
-    ).delete()
+    AgentTraceEvent.objects.filter(session__employee__department__tenant_id=tenant_id).delete()
     CustoRecurso.objects.filter(tenant_id=tenant_id).delete()
     SecurityEvent.objects.filter(tenant_id=tenant_id).delete()
 ```
@@ -94,8 +94,15 @@ def exportar_dados(tenant_id):
         ),
         "custos": list(
             CustoRecurso.objects.filter(tenant_id=tenant_id).values(
-                "id", "momento", "recurso", "provedor", "modelo",
-                "quantidade", "unidade", "custo", "created_at"
+                "id",
+                "momento",
+                "recurso",
+                "provedor",
+                "modelo",
+                "quantidade",
+                "unidade",
+                "custo",
+                "created_at",
             )
         ),
         "security_events": list(
@@ -230,6 +237,7 @@ def classificar_risco(agente):
 | Latencia | Performance | 90 dias |
 | employee_id | Auditoria | 90 dias (depois hash) |
 | tenant_id | Isolamento | Nunca (chave de-partition) |
+| Texto da conversa (INPUT/OUTPUT) | Diagnostico local — **apenas** com `LOG_CONTEUDO_CONVERSA=True` (dev) | **nao vai para log** em producao (so `chars=N`) |
 
 ## 5. O que NAO e Logado
 
@@ -240,6 +248,7 @@ def classificar_risco(agente):
 | Dados de saude | Nao aplicavel |
 | Biometria | Nao aplicavel |
 | Dados de menores | Nao aplicavel |
+| Texto da conversa em log (producao) | `LOG_CONTEUDO_CONVERSA=False` (default): log so metadados (chars, custo, status) |
 
 ## 6. Retencao e Anonimizacao
 
@@ -250,6 +259,7 @@ def classificar_risco(agente):
 | **0-90 dias** | Dados completos | Prompt, resposta, reasoning, tokens, custo |
 | **90-180 dias** | Anonimizados | prompt -> [DADOS PESSOAIS REMOVIDOS], employee -> hash |
 | **180+ dias** | Eliminados | Todos os dados removidos |
+| **0-180 dias** | IOs de sessao (conversa integral) | Tabela `session_io` de `limpar_retidos` — eliminada no prazo operacional (item 32) |
 
 ### Execucao Automatica
 
@@ -259,6 +269,7 @@ def classificar_risco(agente):
 def executar_retencao():
     """Executa retencao de dados conforme politica LGPD."""
     from observabilidade.compliance import limpar_retidos, anonymizar_90_dias
+
     anonymizar_90_dias()
     limpar_retidos(dias=180)
 ```
@@ -326,19 +337,14 @@ Relatorio obrigatorio (Art. 26 LGPD) que documenta quais dados sao processados, 
 ```python
 # Todas as decisoes de um tenant
 AgentTraceEvent.objects.filter(
-    session__employee__department__tenant_id=tenant_id,
-    tipo="llm"
+    session__employee__department__tenant_id=tenant_id, tipo="llm"
 ).order_by("-created_at")
 
 # Violacoes de requisitos
-AgentTraceEvent.objects.filter(
-    tipo="verificacao",
-    session__requirement_violations__gt=0
-)
+AgentTraceEvent.objects.filter(tipo="verificacao", session__requirement_violations__gt=0)
 
 # Custo por modelo
-CustoRecurso.objects.filter(
-    tenant_id=tenant_id,
-    recurso="llm"
-).values("modelo").annotate(total=Sum("custo"))
+CustoRecurso.objects.filter(tenant_id=tenant_id, recurso="llm").values("modelo").annotate(
+    total=Sum("custo")
+)
 ```

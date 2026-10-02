@@ -58,13 +58,15 @@ def _obter_schema_caminas(tool_spec) -> list[dict]:
     if hasattr(tool_spec.esquema, "model_fields"):
         for nome, field in tool_spec.esquema.model_fields.items():
             campo_tipo = getattr(field.annotation, "__name__", str(field.annotation))
-            campos.append({
-                "nome": nome,
-                "tipo": campo_tipo,
-                "obrigatorio": field.is_required(),
-                "default": str(field.default) if field.default is not None else "",
-                "descricao": field.description or "",
-            })
+            campos.append(
+                {
+                    "nome": nome,
+                    "tipo": campo_tipo,
+                    "obrigatorio": field.is_required(),
+                    "default": str(field.default) if field.default is not None else "",
+                    "descricao": field.description or "",
+                }
+            )
     return campos
 
 
@@ -78,9 +80,7 @@ def ferramenta_lista(request):
 
     if busca:
         tools = tools.filter(
-            Q(nome__icontains=busca)
-            | Q(descricao__icontains=busca)
-            | Q(url__icontains=busca)
+            Q(nome__icontains=busca) | Q(descricao__icontains=busca) | Q(url__icontains=busca)
         )
 
     ativas = tools.filter(is_active=True)
@@ -89,15 +89,16 @@ def ferramenta_lista(request):
     # ── Agentes que usam ferramentas ────────────────────────────────────
     from agente_runtime.models import AgentTemplate
     from ferramentas.toolbus import listar_ferramentas
+
     agentes = AgentTemplate.objects.filter(department__tenant=depto.tenant)
     # Mapeia tool_name -> [agente1, agente2, ...]
     uso_por_tool: dict[str, list] = {}
     for ag in agentes:
-        for tool_name in (ag.tool_allowlist or []):
+        for tool_name in ag.tool_allowlist or []:
             if tool_name not in uso_por_tool:
                 uso_por_tool[tool_name] = []
         # Registra todos de uma vez
-        for tool_name in (ag.tool_allowlist or []):
+        for tool_name in ag.tool_allowlist or []:
             if ag.id not in [a.id for a in uso_por_tool.get(tool_name, [])]:
                 uso_por_tool.setdefault(tool_name, []).append(ag)
 
@@ -117,11 +118,13 @@ def ferramenta_lista(request):
         if hasattr(tool_spec.esquema, "model_fields"):
             for nome, field in tool_spec.esquema.model_fields.items():
                 campo_tipo = getattr(field.annotation, "__name__", str(field.annotation))
-                campos.append({
-                    "nome": nome,
-                    "tipo": campo_tipo,
-                    "obrigatorio": field.is_required(),
-                })
+                campos.append(
+                    {
+                        "nome": nome,
+                        "tipo": campo_tipo,
+                        "obrigatorio": field.is_required(),
+                    }
+                )
         # Agentes usando esta tool
         agentes_uso = uso_por_tool.get(tool_spec.nome, [])
         return {
@@ -281,6 +284,7 @@ def ferramenta_deletar(request, tool_id):
 
 # ── Biblioteca de Ferramentas Nativas ──────────────────────────────────────
 
+
 @requerir_supervisor
 def biblioteca_tools(request):
     """Biblioteca de ferramentas nativas do ToolBus."""
@@ -294,9 +298,9 @@ def biblioteca_tools(request):
     # Filtra por busca
     if busca:
         todas = [
-            t for t in todas
-            if busca.lower() in t.nome.lower()
-            or busca.lower() in t.descricao.lower()
+            t
+            for t in todas
+            if busca.lower() in t.nome.lower() or busca.lower() in t.descricao.lower()
         ]
 
     # Separa nativas de built-in

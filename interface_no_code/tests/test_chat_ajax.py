@@ -102,6 +102,7 @@ def test_chat_ajax_contem_status_sessao(cliente_autenticado):
 def test_chat_ajax_sessao_inexistente_retorna_404(cliente_autenticado):
     """T108: Sessao inexistente deve retornar 404."""
     import uuid
+
     client, _, _, _, _ = cliente_autenticado
 
     response = client.get(

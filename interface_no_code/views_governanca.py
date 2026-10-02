@@ -56,9 +56,7 @@ def presets(request):
     from interface_no_code.presets import PRESETS
 
     tenant = tenant_do(request)
-    existentes = set(
-        Department.objects.filter(tenant=tenant).values_list("name", flat=True)
-    )
+    existentes = set(Department.objects.filter(tenant=tenant).values_list("name", flat=True))
     itens = []
     for slug, preset in PRESETS.items():
         itens.append({"slug": slug, **preset, "ja_criado": preset["nome"] in existentes})
@@ -158,29 +156,32 @@ def usuario_form(request, user_id=None):
             form.executar()
             messages.success(request, "Usuário criado com sucesso.")
             return redirect("interface_no_code:usuarios")
-        return render(
-            request, "interface_no_code/governanca/usuario_form.html", {"form": form}
-        )
+        return render(request, "interface_no_code/governanca/usuario_form.html", {"form": form})
 
     if usuario:
-        form = UsuarioForm(tenant=tenant, initial={
-            "username": usuario.user.username,
-            "nome_completo": usuario.user.get_full_name() or usuario.user.username,
-            "email": usuario.user.email,
-            "departamento": usuario.department_id,
-            "governance_level": usuario.governance_level_id,
-            "papel": (
-                "admin"
-                if usuario.is_tenant_admin
-                else "supervisor"
-                if usuario.is_department_admin
-                else "funcionario"
-            ),
-        })
+        form = UsuarioForm(
+            tenant=tenant,
+            initial={
+                "username": usuario.user.username,
+                "nome_completo": usuario.user.get_full_name() or usuario.user.username,
+                "email": usuario.user.email,
+                "departamento": usuario.department_id,
+                "governance_level": usuario.governance_level_id,
+                "papel": (
+                    "admin"
+                    if usuario.is_tenant_admin
+                    else "supervisor"
+                    if usuario.is_department_admin
+                    else "funcionario"
+                ),
+            },
+        )
     else:
         form = UsuarioForm(tenant=tenant)
     return render(
-        request, "interface_no_code/governanca/usuario_form.html", {"form": form, "usuario": usuario}
+        request,
+        "interface_no_code/governanca/usuario_form.html",
+        {"form": form, "usuario": usuario},
     )
 
 

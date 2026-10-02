@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db import transaction
+
 from multi_tenant.models import (
     ApprovalRecord,
     Employee,
@@ -12,6 +14,9 @@ from multi_tenant.models import (
     PolicyRule,
     ResourceScope,
 )
+
+# T125: estados terminais — reenvio não redecide nem duplica auditoria
+_STATUS_TERMINAL = frozenset({"approved", "denied", "completed", "failed"})
 
 
 class AccessPolicyService:
@@ -49,6 +54,22 @@ class AccessPolicyService:
                 "reason": "Recurso não pertence ao mesmo tenant da operação atual.",
             }
 
+        if department.tenant_id != tenant.id:
+            return {
+                "decision": "deny",
+                "require_approval": False,
+                "risk_level": "critical",
+                "reason": "Departamento não pertence ao mesmo tenant da operação atual.",
+            }
+
+        if machine.tenant_id != tenant.id:
+            return {
+                "decision": "deny",
+                "require_approval": False,
+                "risk_level": "critical",
+                "reason": "Instância local não pertence ao mesmo tenant da operação atual.",
+            }
+
         if department.name not in (resource_scope.allowed_departments or []):
             return {
                 "decision": "deny",
@@ -74,7 +95,21 @@ class AccessPolicyService:
                 "reason": f"Leitura não autorizada para o escopo '{resource_scope.name}'.",
             }
 
-        if action_name in {"write", "create", "update", "delete", "append", "modify", "upload", "move", "rename"} and not resource_scope.allow_write:
+        if (
+            action_name
+            in {
+                "write",
+                "create",
+                "update",
+                "delete",
+                "append",
+                "modify",
+                "upload",
+                "move",
+                "rename",
+            }
+            and not resource_scope.allow_write
+        ):
             return {
                 "decision": "deny",
                 "require_approval": False,
@@ -139,8 +174,14 @@ class ExecutionBroker:
         action: str,
         resource_scope: ResourceScope,
         payload: dict[str, Any] | None = None,
+        session=None,
     ) -> dict[str, Any]:
-        """Cria o pedido de execução local e decide se precisa de aprovação."""
+        """Cria o pedido de execução local e decide se precisa de aprovação.
+
+        Args:
+            session: ``AgentSession`` (ou pk) que originou o pedido — T120.
+        """
+        session_obj = self._resolver_sessao(session, payload)
 
         policy = AccessPolicyService().evaluate(
             tenant=tenant,
@@ -157,6 +198,7 @@ class ExecutionBroker:
             department=department,
             machine=machine,
             resource_scope=resource_scope,
+            session=session_obj,
             action=action,
             payload=payload or {},
             status="pending_policy",
@@ -164,12 +206,17 @@ class ExecutionBroker:
             approval_required=policy.get("require_approval", False),
         )
 
+        resultado_base = {
+            "request_id": str(request.id),
+            "session_id": str(session_obj.id) if session_obj else None,
+        }
+
         if policy["decision"] == "deny":
             request.status = "denied"
             request.save(update_fields=["status"])
             return {
+                **resultado_base,
                 "status": "denied",
-                "request_id": str(request.id),
                 "approval_required": False,
                 "reason": policy["reason"],
             }
@@ -184,8 +231,8 @@ class ExecutionBroker:
                 masked_data={"user": str(user.id), "machine": str(machine.id)},
             )
             return {
+                **resultado_base,
                 "status": "pending_approval",
-                "request_id": str(request.id),
                 "approval_required": True,
                 "reason": policy["reason"],
             }
@@ -199,11 +246,28 @@ class ExecutionBroker:
             masked_data={"user": str(user.id), "machine": str(machine.id)},
         )
         return {
+            **resultado_base,
             "status": "approved",
-            "request_id": str(request.id),
             "approval_required": False,
             "reason": policy["reason"],
         }
+
+    @staticmethod
+    def _resolver_sessao(session, payload: dict[str, Any] | None):
+        """Resolve o AgentSession a partir do arg ou do payload.session_id (T120)."""
+        from agente_runtime.models import AgentSession
+
+        candidato = session
+        if candidato is None and payload:
+            candidato = payload.get("session_id")
+        if candidato is None:
+            return None
+        if isinstance(candidato, AgentSession):
+            return candidato
+        try:
+            return AgentSession.objects.filter(pk=candidato).first()
+        except (TypeError, ValueError):
+            return None
 
     def approve_request(
         self,
@@ -213,80 +277,155 @@ class ExecutionBroker:
         approved: bool,
         reason: str = "",
     ) -> dict[str, Any]:
-        """Aprova ou rejeita um pedido pendente de aprovação, mantendo a trilha de auditoria."""
+        """Aprova ou rejeita um pedido pendente de aprovação.
 
-        try:
-            request = ExecutionRequest.objects.get(pk=execution_request_id)
-        except ExecutionRequest.DoesNotExist:
-            return {
-                "status": "not_found",
-                "request_id": execution_request_id,
-                "approval_required": False,
-                "reason": "Pedido de execução não encontrado.",
-            }
+        Idempotente (T125): reenvio sobre pedido já decidido não cria novo
+        ``ApprovalRecord``/``ExecutionAuditRecord`` nem altera o status.
+        """
+        with transaction.atomic():
+            try:
+                request = ExecutionRequest.objects.select_for_update().get(pk=execution_request_id)
+            except ExecutionRequest.DoesNotExist:
+                return {
+                    "status": "not_found",
+                    "request_id": execution_request_id,
+                    "approval_required": False,
+                    "reason": "Pedido de execução não encontrado.",
+                    "idempotent": False,
+                }
 
-        if approved:
-            required_permission = {
-                "low": None,
-                "medium": "pode_executar_rotinas",
-                "high": "pode_executar_rotinas",
-                "critical": "pode_gerenciar_usuarios",
-            }.get((request.risk_level or "low").lower())
+            session_id = str(request.session_id) if request.session_id else None
 
-            if required_permission is not None:
-                employee = Employee.objects.select_related("governance_level").filter(user_id=approver.id).first()
-                if employee is not None:
-                    governance_level = getattr(employee, "governance_level", None)
-                    if governance_level is None or not getattr(governance_level, required_permission, False):
+            # T125: terminal state wins — retry/reenvio devolve o resultado já gravado
+            if request.status in _STATUS_TERMINAL:
+                ultima = (
+                    ApprovalRecord.objects.filter(execution_request=request)
+                    .order_by("-created_at")
+                    .first()
+                )
+                return {
+                    "status": request.status,
+                    "request_id": str(request.id),
+                    "session_id": session_id,
+                    "approval_required": request.approval_required,
+                    "reason": "Pedido já decidido; reenvio não altera o resultado.",
+                    "idempotent": True,
+                    "approval_record_id": str(ultima.id) if ultima else None,
+                }
+
+            if approver is None or not getattr(approver, "is_authenticated", False):
+                return {
+                    "status": "forbidden",
+                    "request_id": str(request.id),
+                    "session_id": session_id,
+                    "approval_required": True,
+                    "reason": "Aprovador não identificado.",
+                    "idempotent": False,
+                }
+
+            aprovador = (
+                Employee.objects.select_related("department", "governance_level")
+                .filter(user_id=approver.id)
+                .first()
+            )
+            if aprovador is None:
+                return {
+                    "status": "forbidden",
+                    "request_id": str(request.id),
+                    "session_id": session_id,
+                    "approval_required": True,
+                    "reason": "Aprovador sem vínculo de funcionário.",
+                    "idempotent": False,
+                }
+
+            if aprovador.department.tenant_id != request.tenant_id:
+                return {
+                    "status": "forbidden",
+                    "request_id": str(request.id),
+                    "session_id": session_id,
+                    "approval_required": True,
+                    "reason": "Aprovador pertence a outro tenant.",
+                    "idempotent": False,
+                }
+
+            if aprovador.department_id != request.department_id:
+                return {
+                    "status": "forbidden",
+                    "request_id": str(request.id),
+                    "session_id": session_id,
+                    "approval_required": True,
+                    "reason": "Aprovador pertence a outro departamento.",
+                    "idempotent": False,
+                }
+
+            if approved:
+                required_permission = {
+                    "low": None,
+                    "medium": "pode_executar_rotinas",
+                    "high": "pode_executar_rotinas",
+                    "critical": "pode_gerenciar_usuarios",
+                }.get((request.risk_level or "low").lower())
+
+                if required_permission is not None:
+                    governance_level = getattr(aprovador, "governance_level", None)
+                    if governance_level is None or not getattr(
+                        governance_level, required_permission, False
+                    ):
                         return {
                             "status": "forbidden",
                             "request_id": str(request.id),
+                            "session_id": session_id,
                             "approval_required": True,
                             "reason": (
                                 f"Aprovador sem nível de governança suficiente para risco '{request.risk_level}'. "
                                 f"Permissão necessária: {required_permission}."
                             ),
+                            "idempotent": False,
                         }
 
-        approval = ApprovalRecord.objects.create(
-            execution_request=request,
-            approver=approver,
-            approved=approved,
-            reason=reason,
-        )
+            approval = ApprovalRecord.objects.create(
+                execution_request=request,
+                approver=approver,
+                approved=approved,
+                reason=reason,
+            )
 
-        if not approved:
-            request.status = "denied"
+            if not approved:
+                request.status = "denied"
+                request.approval_required = False
+                request.save(update_fields=["status", "approval_required"])
+                return {
+                    "status": "denied",
+                    "request_id": str(request.id),
+                    "session_id": session_id,
+                    "approval_required": False,
+                    "reason": reason or "Solicitação rejeitada por aprovação humana.",
+                    "approval_record_id": str(approval.id),
+                    "idempotent": False,
+                }
+
+            request.status = "approved"
             request.approval_required = False
             request.save(update_fields=["status", "approval_required"])
+            ExecutionAuditRecord.objects.create(
+                execution_request=request,
+                outcome="approved",
+                details={
+                    "policy_decision": "approved_by_human",
+                    "approver_id": str(approver.id),
+                    "reason": reason,
+                },
+                masked_data={"user": str(request.user_id), "machine": str(request.machine_id)},
+            )
             return {
-                "status": "denied",
+                "status": "approved",
                 "request_id": str(request.id),
+                "session_id": session_id,
                 "approval_required": False,
-                "reason": reason or "Solicitação rejeitada por aprovação humana.",
+                "reason": reason or "Pedido aprovado por aprovação humana.",
                 "approval_record_id": str(approval.id),
+                "idempotent": False,
             }
-
-        request.status = "approved"
-        request.approval_required = False
-        request.save(update_fields=["status", "approval_required"])
-        ExecutionAuditRecord.objects.create(
-            execution_request=request,
-            outcome="approved",
-            details={
-                "policy_decision": "approved_by_human",
-                "approver_id": str(approver.id),
-                "reason": reason,
-            },
-            masked_data={"user": str(request.user_id), "machine": str(request.machine_id)},
-        )
-        return {
-            "status": "approved",
-            "request_id": str(request.id),
-            "approval_required": False,
-            "reason": reason or "Pedido aprovado por aprovação humana.",
-            "approval_record_id": str(approval.id),
-        }
 
     def list_pending_requests(
         self,
@@ -312,6 +451,7 @@ class ExecutionBroker:
             itens.append(
                 {
                     "request_id": str(request.id),
+                    "session_id": str(request.session_id) if request.session_id else None,
                     "user_id": str(request.user_id),
                     "department_id": str(request.department_id),
                     "machine_id": str(request.machine_id),

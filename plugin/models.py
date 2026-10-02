@@ -34,11 +34,15 @@ class PluginPreset(models.Model):
 
     # Componentes que o plugin fornece
     tools = models.JSONField(
-        "Tools", default=list, blank=True,
+        "Tools",
+        default=list,
+        blank=True,
         help_text="Lista de nomes de tools que o plugin fornece",
     )
     skills = models.JSONField(
-        "Skills", default=list, blank=True,
+        "Skills",
+        default=list,
+        blank=True,
         help_text="Lista de nomes de skills que o plugin fornece",
     )
     config_fields = models.JSONField(
@@ -46,7 +50,7 @@ class PluginPreset(models.Model):
         default=list,
         blank=True,
         help_text=(
-            'Campos para ativação dinâmica. '
+            "Campos para ativação dinâmica. "
             'Ex: [{"name": "api_key", "label": "Chave API", "type": "password", "required": true}]'
         ),
     )
@@ -54,7 +58,8 @@ class PluginPreset(models.Model):
     # Metadados
     is_active = models.BooleanField("Ativo", default=True)
     is_system_base = models.BooleanField(
-        "Base do sistema", default=False,
+        "Base do sistema",
+        default=False,
         help_text="Plugins marcados como base são instalados automaticamente para todos os tenants.",
     )
     is_featured = models.BooleanField("Destaque", default=False)
@@ -95,9 +100,7 @@ class Plugin(models.Model):
     )
 
     # Manifest original do Claude Code (JSON completo)
-    manifest_json = models.JSONField(
-        default=dict, help_text="Manifest.json original do plugin"
-    )
+    manifest_json = models.JSONField(default=dict, help_text="Manifest.json original do plugin")
 
     # Status e controle
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="INSTALLED")
@@ -141,9 +144,7 @@ class PluginComponent(models.Model):
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plugin = models.ForeignKey(
-        Plugin, on_delete=models.CASCADE, related_name="components"
-    )
+    plugin = models.ForeignKey(Plugin, on_delete=models.CASCADE, related_name="components")
     component_type = models.CharField(max_length=20, choices=COMPONENT_TYPES)
     name = models.CharField(max_length=255, help_text="Nome do componente")
     description = models.TextField(blank=True, help_text="Descrição do componente")
@@ -162,7 +163,8 @@ class PluginComponent(models.Model):
 
     # Para tools: configuração da ferramenta (function_path, schema, etc.)
     tool_config = models.JSONField(
-        default=dict, blank=True,
+        default=dict,
+        blank=True,
         help_text="Config da tool: {'module': 'plugins.foo.tools.bar', 'function': 'baz', 'schema': {...}}",
     )
 
@@ -182,9 +184,7 @@ class PluginTenantConfig(models.Model):
     """Configuração de um plugin por tenant (ativação, config custom)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    plugin = models.ForeignKey(
-        Plugin, on_delete=models.CASCADE, related_name="tenant_configs"
-    )
+    plugin = models.ForeignKey(Plugin, on_delete=models.CASCADE, related_name="tenant_configs")
     tenant = models.ForeignKey(
         "multi_tenant.Tenant", on_delete=models.CASCADE, related_name="plugin_configs"
     )
@@ -280,7 +280,8 @@ class PluginActivation(models.Model):
     tenant = models.ForeignKey(
         "multi_tenant.Tenant",
         on_delete=models.PROTECT,
-        null=True, blank=True,
+        null=True,
+        blank=True,
         related_name="plugin_activations",
         verbose_name="Tenant",
     )
@@ -305,7 +306,8 @@ class PluginActivation(models.Model):
     preset_origin = models.ForeignKey(
         PluginPreset,
         on_delete=models.SET_NULL,
-        null=True, blank=True,
+        null=True,
+        blank=True,
         related_name="activations",
         verbose_name="Preset de origem",
     )
@@ -314,7 +316,8 @@ class PluginActivation(models.Model):
     plugin = models.ForeignKey(
         Plugin,
         on_delete=models.SET_NULL,
-        null=True, blank=True,
+        null=True,
+        blank=True,
         related_name="activations",
         verbose_name="Plugin Django",
     )
@@ -343,21 +346,24 @@ class PluginActivationLog(models.Model):
     employee = models.ForeignKey(
         "multi_tenant.Employee",
         on_delete=models.SET_NULL,
-        null=True, blank=True,
+        null=True,
+        blank=True,
         related_name="plugin_activation_logs",
         verbose_name="Funcionário",
     )
     preset = models.ForeignKey(
         PluginPreset,
         on_delete=models.SET_NULL,
-        null=True, blank=True,
+        null=True,
+        blank=True,
         related_name="activation_logs",
         verbose_name="Preset",
     )
     activation_id = models.UUIDField("Activation ID", null=True, blank=True)
     metodo = models.CharField("Método", max_length=10, choices=METODOS)
     message_text = models.TextField(
-        "Mensagem do usuário", blank=True,
+        "Mensagem do usuário",
+        blank=True,
         help_text="Mensagem natural digitada no copilot (vazio se wizard)",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)

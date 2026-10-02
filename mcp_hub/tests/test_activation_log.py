@@ -41,7 +41,6 @@ def preset(db):
 
 
 class TestMcpActivationLog:
-
     def test_creation_wizard(self, preset, employee):
         log = McpActivationLog.objects.create(
             employee=employee,

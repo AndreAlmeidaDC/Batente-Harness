@@ -21,7 +21,11 @@ class ValidarChaveNFe(BaseModel):
 def validar_chave_nfe(chave: str, ctx: dict | None = None) -> dict:
     numeros = re.sub(r"\D", "", chave)
     if len(numeros) != 44:
-        return {"chave": chave, "valida": False, "erro": f"Deve ter 44 dígitos (encontrado {len(numeros)})"}
+        return {
+            "chave": chave,
+            "valida": False,
+            "erro": f"Deve ter 44 dígitos (encontrado {len(numeros)})",
+        }
 
     soma = 0
     peso = 2

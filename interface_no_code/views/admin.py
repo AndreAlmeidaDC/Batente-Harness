@@ -30,15 +30,18 @@ def super_admin_portal(request):
         dept_count = Department.objects.filter(tenant=t).count()
         user_count = Employee.objects.filter(department__tenant=t).count()
         from agente_runtime.models import AgentTemplate, AgentSession
+
         agent_count = AgentTemplate.objects.filter(department__tenant=t).count()
         session_count = AgentSession.objects.filter(employee__department__tenant=t).count()
-        tenants_com_stats.append({
-            "tenant": t,
-            "dept_count": dept_count,
-            "user_count": user_count,
-            "agent_count": agent_count,
-            "session_count": session_count,
-        })
+        tenants_com_stats.append(
+            {
+                "tenant": t,
+                "dept_count": dept_count,
+                "user_count": user_count,
+                "agent_count": agent_count,
+                "session_count": session_count,
+            }
+        )
 
     return render(
         request,

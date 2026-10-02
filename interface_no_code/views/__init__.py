@@ -1,7 +1,7 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Views package: re-exporta views modulares | sha256:c9d0e1f2
 """Pacote de views da interface no-code: re-exporta módulos para compatibilidade."""
 
-from .auth import registro
+from .auth import LoginComLimite, registro
 from .chat import (
     chat_agente,
     nova_sessao,
@@ -18,6 +18,7 @@ from .conhecimento import listar_conhecimento, upload_conhecimento, melhorar_tex
 from .sequence import sequence
 
 __all__ = [
+    "LoginComLimite",
     "registro",
     "chat_agente",
     "nova_sessao",

@@ -17,8 +17,8 @@ class TenantAdmin(admin.ModelAdmin):
 class DepartmentAdmin(admin.ModelAdmin):
     """Administração de departamentos."""
 
-    list_display = ("name", "tenant")
-    list_filter = ("tenant",)
+    list_display = ("name", "tenant", "kind", "matriz")
+    list_filter = ("tenant", "kind")
 
 
 @admin.register(Employee)

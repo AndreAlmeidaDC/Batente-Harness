@@ -107,14 +107,30 @@ class A2aAgentCardForm(forms.ModelForm):
             ),
         }
 
+    def clean_auth_config(self):
+        """Rejeita segredo em texto plano no JSON de auth (T137).
+
+        O segredo só entra pelo campo dedicado `api_key`, que vai ao Vault;
+        `auth_config` aceita apenas metadados (`header`, `prefix`, `vault_ref`).
+
+        Returns:
+            Dict validado de config de auth.
+
+        Raises:
+            ValidationError: se o JSON contiver o campo `key`.
+        """
+        valor = self.cleaned_data.get("auth_config") or {}
+        if isinstance(valor, dict) and "key" in valor:
+            raise forms.ValidationError(
+                "Chave em texto plano não é permitida em auth_config. "
+                "Use o campo 'Chave de API' (guardada no Vault)."
+            )
+        return valor
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
             if self.instance.auth_config:
-                self.fields["auth_config"].initial = json.dumps(
-                    self.instance.auth_config, indent=2
-                )
+                self.fields["auth_config"].initial = json.dumps(self.instance.auth_config, indent=2)
             if self.instance.skills_json:
-                self.fields["skills_json"].initial = json.dumps(
-                    self.instance.skills_json, indent=2
-                )
+                self.fields["skills_json"].initial = json.dumps(self.instance.skills_json, indent=2)

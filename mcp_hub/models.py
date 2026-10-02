@@ -44,19 +44,22 @@ class McpPreset(models.Model):
     endpoint_url = models.URLField("URL do endpoint (SSE)", blank=True)
     icon = models.CharField("Icone (emoji)", max_length=10, blank=True, default="plug")
     requires_api_key = models.BooleanField("Requer API key", default=False)
-    api_key_env_var = models.CharField("Variavel de ambiente da API key", max_length=100, blank=True)
+    api_key_env_var = models.CharField(
+        "Variavel de ambiente da API key", max_length=100, blank=True
+    )
     config_fields = models.JSONField(
         "Campos de configuracao",
         default=list,
         blank=True,
         help_text=(
-            'Lista de campos para ativação dinâmica. '
+            "Lista de campos para ativação dinâmica. "
             'Ex: [{"name": "api_key", "label": "Chave da API", "type": "password", "required": true}]'
         ),
     )
     is_active = models.BooleanField("Ativo", default=True)
     is_system_base = models.BooleanField(
-        "Base do sistema", default=False,
+        "Base do sistema",
+        default=False,
         help_text=(
             "Presets marcados como base do sistema sao instalados "
             "automaticamente para todos os tenants (ativa ao criar tenant)."
@@ -97,7 +100,10 @@ class McpServerConnector(models.Model):
         verbose_name="Tenant",
     )
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, related_name="mcp_connectors", verbose_name="Departamento"
+        Department,
+        on_delete=models.PROTECT,
+        related_name="mcp_connectors",
+        verbose_name="Departamento",
     )
     name = models.CharField("Nome do servidor", max_length=200)
     transport_type = models.CharField("Transporte", max_length=20, choices=TRANSPORTE)
@@ -156,19 +162,26 @@ class McpActivationLog(models.Model):
 
     id = models.BigAutoField(primary_key=True)
     employee = models.ForeignKey(
-        Employee, on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="mcp_activation_logs", verbose_name="Funcionario",
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="mcp_activation_logs",
+        verbose_name="Funcionario",
     )
     preset = models.ForeignKey(
-        McpPreset, on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="activation_logs", verbose_name="Preset",
+        McpPreset,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="activation_logs",
+        verbose_name="Preset",
     )
     connector_id = models.UUIDField("Connector ID", null=True, blank=True)
     metodo = models.CharField("Metodo", max_length=10, choices=METODOS)
     message_text = models.TextField(
-        "Mensagem do usuario", blank=True,
+        "Mensagem do usuario",
+        blank=True,
         help_text="Mensagem natural digitada no copilot (vazio se wizard)",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)

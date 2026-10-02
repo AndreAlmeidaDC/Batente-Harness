@@ -23,12 +23,8 @@ class TesteModeloWorkflow(TestCase):
         from agente_runtime.models import AgentTemplate
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.department = Department.objects.create(
-            tenant=self.tenant, name="Dept Teste"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user,
             department=self.department,
@@ -102,9 +98,7 @@ class TesteModeloWorkflow(TestCase):
             created_by=self.employee,
             tenant=self.tenant,
         )
-        ativos = AgentWorkflow.objects.filter(
-            tenant=self.tenant, is_active=True
-        )
+        ativos = AgentWorkflow.objects.filter(tenant=self.tenant, is_active=True)
         self.assertEqual(ativos.count(), 1)
         self.assertEqual(ativos.first().nome, "Ativo")
 
@@ -119,12 +113,8 @@ class TesteRuntimeMultiAgente(TestCase):
         from agente_runtime.models import AgentTemplate, AgentWorkflow, WorkflowAgent
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.department = Department.objects.create(
-            tenant=self.tenant, name="Dept Teste"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user,
             department=self.department,
@@ -220,12 +210,8 @@ class TesteSubSessoes(TestCase):
         tenant = Tenant.objects.create(name="Tenant Teste")
         dept = Department.objects.create(tenant=tenant, name="Dept")
         user = User.objects.create_user(username="teste", password="teste123")
-        employee = Employee.objects.create(
-            user=user, department=dept, is_tenant_admin=True
-        )
-        agente = AgentTemplate.objects.create(
-            name="Agente", department=dept, gates_config={}
-        )
+        employee = Employee.objects.create(user=user, department=dept, is_tenant_admin=True)
+        agente = AgentTemplate.objects.create(name="Agente", department=dept, gates_config={})
 
         sessao_pai = AgentSession.objects.create(
             agent_template=agente,

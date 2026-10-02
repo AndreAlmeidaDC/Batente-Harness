@@ -79,6 +79,11 @@
             <p class="text-[11px] text-on-surface-variant mt-1">Cifrada e salva com segurança no Vault. Deixe em branco para manter a atual.</p>
         </div>
         <div>
+            <label for="id_platform_api_key" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1">Chave da Plataforma</label>
+            {{ form.platform_api_key }}
+            <p class="text-[11px] text-on-surface-variant mt-1">Usada quando o provedor padrão da plataforma resolve a chamada. Deixe em branco para manter a atual.</p>
+        </div>
+        <div>
             <label for="id_max_monthly_budget" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1">Orçamento Mensal Máximo ($)</label>
             {{ form.max_monthly_budget }}
         </div>

@@ -75,25 +75,32 @@ def client_logged(employee):
 
 
 class TestObtentionUrl:
-
     def test_renderiza_link_obtention(self, client_logged, preset_with_obtention):
-        resp = client_logged.get(reverse("mcp_hub:mcp_ativar_preset", args=[preset_with_obtention.id]))
+        resp = client_logged.get(
+            reverse("mcp_hub:mcp_ativar_preset", args=[preset_with_obtention.id])
+        )
         assert resp.status_code == 200
         content = resp.content.decode()
         assert "https://console.cloud.google.com/apis/credentials" in content
         assert "Como obter esta chave" in content
 
     def test_renderiza_help_text(self, client_logged, preset_with_obtention):
-        resp = client_logged.get(reverse("mcp_hub:mcp_ativar_preset", args=[preset_with_obtention.id]))
+        resp = client_logged.get(
+            reverse("mcp_hub:mcp_ativar_preset", args=[preset_with_obtention.id])
+        )
         assert resp.status_code == 200
         content = resp.content.decode()
         assert "Acesse o Console do Google Cloud" in content
 
     def test_preset_sem_obtention_nao_mostra_link(self, client_logged, preset_without_obtention):
-        resp = client_logged.get(reverse("mcp_hub:mcp_instalar_preset", args=[preset_without_obtention.id]))
+        resp = client_logged.get(
+            reverse("mcp_hub:mcp_instalar_preset", args=[preset_without_obtention.id])
+        )
         assert resp.status_code in [200, 302]
 
     def test_obtention_e_link_clicavel(self, client_logged, preset_with_obtention):
-        resp = client_logged.get(reverse("mcp_hub:mcp_ativar_preset", args=[preset_with_obtention.id]))
+        resp = client_logged.get(
+            reverse("mcp_hub:mcp_ativar_preset", args=[preset_with_obtention.id])
+        )
         content = resp.content.decode()
         assert '<a href="https://console.cloud.google.com/apis/credentials"' in content

@@ -178,8 +178,11 @@ def test_gatilho_email_filtra_remetente():
         config={"from": "notas@fornecedor.com", "subject": "Fatura 1234"},
     )
     assert len(executadas) == 1
-    assert executar_agendamentos_por_gatilho(
-        "EMAIL",
-        config={"from": "marketing@outra.com", "subject": "Promoção"},
-    ) == []
+    assert (
+        executar_agendamentos_por_gatilho(
+            "EMAIL",
+            config={"from": "marketing@outra.com", "subject": "Promoção"},
+        )
+        == []
+    )
     assert AgendamentoExecucao.objects.filter(agendamento=tarefa).count() == 1

@@ -6,10 +6,9 @@ de LLM mantendo representatividade do corpus.
 """
 
 import logging
-import uuid
 
 from rag import config
-from rag.base_vetorial_pgvector import _filtro_escopo, obter_cliente
+from rag.backend_vetorial import listar_chunks_departamento
 
 logger = logging.getLogger(__name__)
 
@@ -34,27 +33,17 @@ def amostrar_chunks(
     Returns:
         Lista de dicts com ``chroma_id``, ``texto`` e ``source``.
     """
-    conn = obter_cliente()
-    where_clause = _filtro_escopo(tenant_id, department_id)
-    
-    with conn.cursor() as cur:
-        cur.execute(f"""
-            SELECT id, texto, source
-            FROM rag_embeddings
-            WHERE {where_clause}
-        """)
-        rows = cur.fetchall()
+    linhas = listar_chunks_departamento(tenant_id=tenant_id, department_id=department_id)
 
-    if not rows:
+    if not linhas:
         return []
 
-    total = len(rows)
+    total = len(linhas)
     # Similaridade média entre amostras determinística: pontua cada chunk
     # pela combinação de posição (início/fim) e densidade de caracteres.
     pontuacoes = []
-    total = len(rows)
-    for i, row in enumerate(rows):
-        chroma_id, texto, source = row
+    for i, item in enumerate(linhas):
+        texto = item["texto"] or ""
         posicao = min(i, total - 1 - i) / max(total, 1)
         densidade = min(len(texto) / max(config.CHUNK_TAMANHO, 1), 1.0)
         pontuacoes.append((posicao + densidade, i))
@@ -64,12 +53,12 @@ def amostrar_chunks(
 
     amostras = []
     for _, i in sorted(selecionados):
-        chroma_id, texto, source = rows[i]
+        item = linhas[i]
         amostras.append(
             {
-                "chroma_id": str(chroma_id),
-                "texto": texto,
-                "source": source or "",
+                "chroma_id": item["chroma_id"],
+                "texto": item["texto"],
+                "source": item["source"] or "",
             }
         )
     return amostras

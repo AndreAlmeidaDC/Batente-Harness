@@ -17,15 +17,18 @@ def onboarding_checklist(user):
         return {"items": [], "completou": False}
 
     from agente_runtime.models import AgentTemplate
-    from ferramentas.models import RestToolConfig
     from billing_byok.models import TenantModelConfig
+    from django.db.models import Q
+    from ferramentas.models import RestToolConfig
     from rag.models import RagDocumento
 
     tem_depto = employee.department is not None
     tem_llm = TenantModelConfig.objects.filter(tenant=tenant).exists()
     tem_agente = AgentTemplate.objects.filter(department__tenant=tenant).exists()
     tem_tool = RestToolConfig.objects.filter(tenant=tenant).exists()
-    tem_rag = RagDocumento.objects.filter(tenant=tenant).exists()
+    # Empresa carrega tenant proprio; departamento/agente nascem com
+    # tenant=NULL no pipeline (escopo via department FK) — T144.
+    tem_rag = RagDocumento.objects.filter(Q(tenant=tenant) | Q(department__tenant=tenant)).exists()
 
     items = [
         {"label": "Departamento criado", "ok": tem_depto, "url": "/governanca/departamentos/novo/"},

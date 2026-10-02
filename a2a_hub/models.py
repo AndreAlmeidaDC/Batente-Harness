@@ -43,9 +43,7 @@ class A2aAgentCard(models.Model):
         blank=True,
         help_text="URL externa (/.well-known/agent-card.json)",
     )
-    card_type = models.CharField(
-        "Tipo", max_length=10, choices=CARD_TYPES, default="local"
-    )
+    card_type = models.CharField("Tipo", max_length=10, choices=CARD_TYPES, default="local")
     skills_json = models.JSONField(
         "Skills",
         default=list,
@@ -74,9 +72,7 @@ class A2aAgentCard(models.Model):
     health_status = models.CharField(
         "Status", max_length=10, choices=HEALTH_STATUS, default="unknown"
     )
-    last_health_check = models.DateTimeField(
-        "Ultimo Health Check", null=True, blank=True
-    )
+    last_health_check = models.DateTimeField("Ultimo Health Check", null=True, blank=True)
     is_active = models.BooleanField("Ativo", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -109,9 +105,7 @@ class A2aConnector(models.Model):
         on_delete=models.PROTECT,
         related_name="conexoes",
     )
-    api_key_vault_ref = models.CharField(
-        "Referencia Vault (API Key)", max_length=255, blank=True
-    )
+    api_key_vault_ref = models.CharField("Referencia Vault (API Key)", max_length=255, blank=True)
     is_active = models.BooleanField("Ativo", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -161,14 +155,10 @@ class A2aDelegationLog(models.Model):
         blank=True,
         related_name="delegation_logs",
     )
-    operacao = models.CharField(
-        "Operacao", max_length=20, choices=OPERACOES, default="SendMessage"
-    )
+    operacao = models.CharField("Operacao", max_length=20, choices=OPERACOES, default="SendMessage")
     message_text = models.TextField("Mensagem", blank=True)
     result_summary = models.CharField("Resumo do Resultado", max_length=500, blank=True)
-    status = models.CharField(
-        "Status", max_length=20, choices=STATUS_CHOICES, default="ok"
-    )
+    status = models.CharField("Status", max_length=20, choices=STATUS_CHOICES, default="ok")
     duration_ms = models.PositiveIntegerField("Duracao (ms)", default=0)
     task_id_a2a = models.CharField("Task ID A2A", max_length=100, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

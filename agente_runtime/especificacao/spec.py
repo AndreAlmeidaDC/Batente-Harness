@@ -10,9 +10,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field, field_validator
 
-BLUEPRINTS = frozenset(
-    {"react_loop", "vision_loop", "spec_loop", "geracao_loop", "analista_dados"}
-)
+BLUEPRINTS = frozenset({"react_loop", "vision_loop", "spec_loop", "geracao_loop", "analista_dados"})
 
 GATES_TIPOS = frozenset({"aprovacao", "clarificacao", "checklist"})
 
@@ -25,9 +23,7 @@ class LimiteEspec(BaseModel):
     """Limites de execução da sessão."""
 
     max_turns: int = Field(default=15, ge=1, le=200, description="Máximo de turnos")
-    budget_limit: float = Field(
-        default=10.0, ge=0, description="Orçamento da sessão em USD"
-    )
+    budget_limit: float = Field(default=10.0, ge=0, description="Orçamento da sessão em USD")
     max_correcoes: int = Field(
         default=3, ge=0, description="Máximo de ciclos de correção por verificação"
     )

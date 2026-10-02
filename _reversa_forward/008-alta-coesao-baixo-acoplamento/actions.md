@@ -1,7 +1,7 @@
 # Actions — Alta Coesão / Baixo Acoplamento + Matriz de Rastreabilidade
 
 > Feature: `008-alta-coesao-baixo-acoplamento`
-> Total: **47 ações** | Paralelismo: `[//]` = independente, pode rodar junto
+> Total: **47 ações originais + 71 ações de hardening** | Paralelismo: `[//]` = independente, pode rodar junto
 
 ---
 
@@ -132,3 +132,89 @@
 - [ ] Suite completa: 254/254 testes
 - [ ] `legacy-impact.md` + `regression-watch.md` gerados
 - [ ] Benchmarks documentados
+
+---
+
+## FASE 6: Hardening para produção multi-tenant
+
+> Escopo detalhado, dependências, critérios e portões: `production-hardening.md`
+> Regra: uma ação por vez, em sequência; a validação de testes é conjunta ao final, sob comando do responsável.
+> Status: `[ ]` pendente · `[~]` implementada (aguardando validação) · `[X]` testada (verde)
+
+| ID | Ação | Dependências | Paralelismo | Arquivo alvo | Prioridade | Status |
+|---|---|---|---|---|---|---|
+| T100 | Formalizar Tenant/PME, matriz, filial e Department | - | - | requirements.md | P0 | [X] |
+| T101 | Inventariar escopo de todos os endpoints por tenant/department | T100 | - | production-hardening.md | P0 | [X] |
+| T102 | Criar baseline reproduzível de dependências e infraestrutura | T100 | - | production-hardening.md | P0 | [~] |
+| T103 | Corrigir claims conflitantes de versão, testes e apps | - | - | README.md, AGENTS.md, pyproject.toml | P1 | [~] |
+| T104 | Definir seeds internos sem credenciais ou estado externo | T100 | - | billing_byok, interface_no_code | P0 | [~] |
+| T110 | Validar ownership e tenant no POST do chat | T100 | - | interface_no_code/views/chat.py | P0 | [X] |
+| T111 | Validar ownership em relatório, AJAX, retry e encerramento | T100 | - | interface_no_code/views/chat.py | P0 | [X] |
+| T112 | Restringir ExecutionRequest por tenant, department e approver | T100 | - | multi_tenant/services.py | P0 | [~] |
+| T113 | Corrigir escopo de skills, designer, RAG, auditoria e agendamentos | T101 | - | views e apps relacionados | P0 | [~] |
+| T114 | Tornar explícito o comportamento do TenantScopedManager | T101 | - | multi_tenant/models.py | P0 | [~] |
+| T115 | Validar papéis de matriz, filial, supervisor e funcionário | T100 | - | permissoes e governança | P0 | [~] |
+| T116 | Corrigir permissão de exportação de auditoria | T113 | - | auditoria/views.py | P0 | [~] |
+| T117 | Corrigir escopo de sessões de sistema e agendamentos | T113 | - | agente_runtime | P1 | [~] |
+| T120 | Unificar contrato entre ExecutionRequest e AgentSession | T110, T112 | - | multi_tenant, agente_runtime | P0 | [~] |
+| T121 | Agendar retomada da mesma sessão após decisão do Inbox | T120 | - | interface_no_code/views/inbox.py | P0 | [~] |
+| T122 | Bloquear execução após forbidden ou denied | T120 | - | gate_node.py, runtime_react.py | P0 | [~] |
+| T123 | Fechar resposta e estado após rejeição | T121 | - | gate_node.py, react_loop_helpers.py | P0 | [~] |
+| T124 | Aplicar payload editado na execução aprovada | T121 | - | ExecutionRequest, GateNode | P0 | [~] |
+| T125 | Tornar aprovação idempotente e resistente a retry | T121 | - | ExecutionBroker, tasks | P0 | [~] |
+| T126 | Corrigir estados de retry, cancelamento e timeout | T121, T125 | - | tasks, views, runtime | P0 | [~] |
+| T127 | Corrigir limite de turnos com tool call pendente | T126 | - | decidir_node.py, react_loop_helpers.py | P1 | [~] |
+| T130 | Criar catálogo único de ferramentas built-in, REST, MCP e plugins | T113 | - | ferramentas | P0 | [~] |
+| T131 | Aplicar allowlist e gate a todas as fontes | T130 | - | toolbus, gate_node | P0 | [~] |
+| T132 | Tornar decisão do broker obrigatória antes da execução | T122, T130 | - | graph_cache, gate_node | P0 | [~] |
+| T133 | Restringir MCP STDIO e isolar comandos | T130 | - | mcp_hub, ferramentas | P0 | [~] |
+| T134 | Aplicar filtro de egress a integrações externas | T130 | - | REST, MCP, A2A, web | P0 | [~] |
+| T135 | Isolar filesystem e DuckDB por tenant/department | T113 | - | ferramentas | P0 | [~] |
+| T136 | Integrar sandbox real ao runtime | T133, T135 | - | permissoes, runtime | P0 | [~] |
+| T137 | Remover segredos plaintext de integrações e RAG | T104 | - | MCP, RAG, A2A, plugins | P0 | [~] |
+| T138 | Implementar ou declarar claramente o stub comm_skill | T120 | - | tools_builtin.py | P1 | [~] |
+| T140 | Tornar RAG opt-in e informar seu estado de saúde | T102, T130 | - | agente_runtime, RAG | P1 | [~] |
+| T141 | Corrigir pacote, conexão e schema de embeddings | T102 | - | RAG, pyproject, Docker | P1 | [~] |
+| T142 | Resolver modelo e dimensão por tenant/department | T141 | - | RAG, billing_byok | P1 | [~] |
+| T143 | Isolar cache e busca de embeddings por tenant | T141 | - | rag/embeddings.py | P0 | [~] |
+| T144 | Processar documentos RAG em estado PENDING | T140 | - | RAG, interface_no_code | P1 | [~] |
+| T145 | Respeitar modelo configurado no AgentTemplate | T130 | - | modelo, nodes | P1 | [~] |
+| T146 | Persistir trace e custo de chamadas LLM reais | T145 | - | AgenteNode, auditoria | P1 | [~] |
+| T147 | Aplicar orçamento e gasto mensal do tenant | T146 | - | billing_byok, tasks | P1 | [~] |
+| T148 | Integrar requirements, anti-runaway e output schema | T127, T146 | - | agente_runtime | P1 | [~] |
+| T149 | Integrar verificação de artefato ao pós-processo | T148 | - | verificacao, runtime | P1 | [~] |
+| T150 | Corrigir contratos de A2A e multiagente | T148 | - | a2a_hub, runtime | P1 | [~] |
+| T160 | Permitir continuação após sessão concluída | T127 | - | chat template/view | P1 | [~] |
+| T161 | Corrigir polling de aprovação, falha e retry | T121 | - | chat template | P1 | [~] |
+| T162 | Tornar polling relativo ao path da instalação | T161 | - | chat template | P2 | [~] |
+| T163 | Sanitizar Markdown e HTML do chat | T160 | - | chat template | P0 | [~] |
+| T164 | Exibir erro real e sanitizado no template | T126 | - | chat view/template | P1 | [~] |
+| T165 | Corrigir sanfona e trace por mensagem | T146 | - | chat template | P1 | [~] |
+| T166 | Corrigir rotas de chat-teste do designer | T100 | - | interface_no_code/urls.py | P1 | [~] |
+| T167 | Corrigir logs do designer para SessionStep real | T166 | - | views_chat_teste.py | P1 | [~] |
+| T170 | Declarar gunicorn e pgvector em dependências e lock | - | - | pyproject.toml, uv.lock | P0 | [~] |
+| T171 | Adicionar endpoint de health da aplicação | T170 | - | harness_base_pme/urls.py | P0 | [~] |
+| T172 | Configurar STATIC_ROOT e serving de estáticos | T170 | - | settings, Docker, wsgi | P0 | [~] |
+| T173 | Adicionar etapa de migrations no deploy | T171 | - | Docker, Compose, scripts | P0 | [~] |
+| T174 | Adicionar celery-beat e scheduler | T171 | - | Docker Compose, settings | P1 | [~] |
+| T175 | Falhar no startup com configuração de produção insegura | T170 | - | settings/prod.py | P0 | [~] |
+| T176 | Implementar Vault ou bloquear mock em produção | T137 | - | billing_byok/services/vault.py | P0 | [~] |
+| T177 | Remover exposição pública de serviços internos | T170 | - | docker-compose.yml | P0 | [~] |
+| T178 | Alinhar Compose, env e settings de rede | T134, T175 | - | Docker, env, settings | P0 | [~] |
+| T179 | Remover estado runtime do Git e da imagem | T102 | - | .gitignore, .dockerignore | P0 | [~] |
+| T180 | Corrigir seeds e onboarding interno | T104 | - | billing, interface_no_code | P1 | [~] |
+| T181 | Tornar retenção estritamente tenant-scoped | T116 | - | observabilidade | P1 | [~] |
+| T182 | Ativar e validar observabilidade/auditoria | T146, T174 | - | observabilidade | P1 | [~] |
+| T190 | Adicionar CI com checks, migrations, testes e lint | T170, T173 | - | GitHub Actions ou CI local | P0 | [~] |
+| T191 | Adicionar typecheck/lint ou registrar decisão | T190 | - | tooling | P1 | [~] |
+| T192 | Criar teste E2E completo do agente | T121, T131, T146 | - | interface_no_code/tests | P0 | [~] |
+| T193 | Criar testes cross-tenant e matriz/filial | T113, T133, T135 | - | testes de segurança | P0 | [~] |
+| T194 | Criar smoke test de Docker, migrations, health e chat | T171, T173, T192 | - | scripts de release | P0 | [~] |
+| T195 | Corrigir versão, metadata, pacote e distribuição | T103, T170 | - | pyproject, egg-info, docs | P1 | [~] |
+| T196 | Atualizar documentação e claims de conformidade | T181, T182, T195 | - | README, AGENTS, docs | P1 | [~] |
+| T197 | Definir e testar backup, restore e rollback | T171, T173, T179 | - | docs/scripts | P0 | [~] |
+| T198 | Definir upgrade e retenção de dados | T197 | - | docs/scripts | P1 | [~] |
+
+### Portão da primeira correção
+
+A ação `T110` é a primeira correção de código autorizada após aprovação do documento. Ela deve ser implementada isoladamente, testada com um caso de sessão de usuário A contra sessão de usuário B e só então submetida à aprovação. Nenhuma ação `T111` ou posterior deve começar antes disso.

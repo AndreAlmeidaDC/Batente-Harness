@@ -68,9 +68,7 @@ def test_registrar_uso_llm_atribui_agent_template():
 def test_pagina_auditoria_mostra_trace_custos_e_tools():
     _, dept = criar_empresa()
     criar_usuario("supervisor", dept, username="sup")
-    agente = AgentTemplate.objects.create(
-        department=dept, name="Financeiro", life_status="ATIVO"
-    )
+    agente = AgentTemplate.objects.create(department=dept, name="Financeiro", life_status="ATIVO")
     user = criar_usuario("funcionario", dept, username="cli")
     sessao = AgentSession.objects.create(
         agent_template=agente, employee=user.employee, status="COMPLETED"

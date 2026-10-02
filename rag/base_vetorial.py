@@ -29,9 +29,7 @@ def _condicao_escopo(*, tenant_id: str, tipo: str, **filtros) -> dict:
 
 def _filtro_escopo(tenant_id: str, department_id: str) -> dict:
     """Monta o filtro `where` do ChromaDB para a camada de departamento."""
-    return _condicao_escopo(
-        tenant_id=tenant_id, tipo="departamento", department_id=department_id
-    )
+    return _condicao_escopo(tenant_id=tenant_id, tipo="departamento", department_id=department_id)
 
 
 def _filtro_escopos(*, tenant_id: str, camadas: list[dict]) -> dict:
@@ -107,6 +105,20 @@ def obter_cliente():
     return _client
 
 
+def _tenant_por_id(tenant_id: str):
+    """Resolve a instancia Tenant p/ embeddings com o modelo do tenant (T142).
+
+    Args:
+        tenant_id: UUID do tenant (string).
+
+    Returns:
+        Instancia de ``multi_tenant.Tenant`` ou None (fallback global).
+    """
+    from multi_tenant.models import Tenant
+
+    return Tenant.objects.filter(id=tenant_id).first()
+
+
 def obter_colecao():
     """Retorna a coleção vetorial principal (lazy singleton)."""
     global _colecao
@@ -125,6 +137,7 @@ def inserir_chunks(
     escopo: str = "departamento",
     agent_template_id: str | None = None,
     chunks: list[dict],
+    tenant=None,
 ) -> list[str]:
     """Insere chunks na coleção vetorial com metadados de escopo.
 
@@ -134,7 +147,9 @@ def inserir_chunks(
         escopo: camada do chunk (``empresa``, ``departamento`` ou ``agente``).
         agent_template_id: UUID do agente (camada ``agente``).
         chunks: lista de dicts com ``texto``, ``chroma_id`` e
-            ``source_reference``.
+            ``source_reference``. Opcionalmente ``vetor`` pronto (pipeline
+            T142); sem vetor, os embeddings são gerados aqui.
+        tenant: instância ``Tenant`` para o modelo de embeddings (T142).
 
     Returns:
         Lista de IDs gerados no ChromaDB.
@@ -166,7 +181,16 @@ def inserir_chunks(
             )
         )
 
-    colecao.upsert(ids=ids, documents=documentos, metadatas=metadados)
+    # Item 6: o upsert precisa dos embeddings EXPLICITAMENTE — sem eles o
+    # Chroma aplica o próprio modelo (384 dims) e a busca com o modelo do
+    # app (1024) falha. Usa o vetor pronto do pipeline quando existir.
+    vetores = [chunk.get("vetor") for chunk in chunks]
+    if any(vetor is None for vetor in vetores):
+        from rag import embeddings
+
+        vetores = embeddings.gerar_embeddings(documentos, tenant=tenant)
+
+    colecao.upsert(ids=ids, documents=documentos, metadatas=metadados, embeddings=vetores)
     return ids
 
 
@@ -217,7 +241,8 @@ def consultar_vetores(
     colecao = obter_colecao()
     from rag import embeddings
 
-    vetor = embeddings.gerar_embedding(consulta, consulta=True)
+    # T142: embedding da consulta com o MESMO modelo do tenant que indexou
+    vetor = embeddings.gerar_embedding(consulta, consulta=True, tenant=_tenant_por_id(tenant_id))
 
     resultado = colecao.query(
         query_embeddings=[vetor],
@@ -254,7 +279,8 @@ def consultar_vetores_escopos(
     colecao = obter_colecao()
     from rag import embeddings
 
-    vetor = embeddings.gerar_embedding(consulta, consulta=True)
+    # T142: embedding da consulta com o MESMO modelo do tenant que indexou
+    vetor = embeddings.gerar_embedding(consulta, consulta=True, tenant=_tenant_por_id(tenant_id))
 
     resultado = colecao.query(
         query_embeddings=[vetor],
@@ -306,3 +332,31 @@ def apagar_por_escopo(
     if ids:
         colecao.delete(ids=ids)
     return len(ids)
+
+
+def listar_chunks_departamento(*, tenant_id: str, department_id: str) -> list[dict]:
+    """Lista os chunks da camada de departamento (amostragem/schema).
+
+    Args:
+        tenant_id: UUID do tenant (filtro obrigatório).
+        department_id: UUID do departamento.
+
+    Returns:
+        Lista de dicts com ``chroma_id``, ``texto`` e ``source``.
+    """
+    colecao = obter_colecao()
+    resultado = colecao.get(
+        where=_filtro_escopo(tenant_id, department_id),
+        include=["documents", "metadatas"],
+    )
+    ids = resultado.get("ids", [])
+    documentos = resultado.get("documents") or []
+    metadatas = resultado.get("metadatas") or []
+    return [
+        {
+            "chroma_id": ids[i],
+            "texto": documentos[i] or "",
+            "source": (metadatas[i] or {}).get("source", ""),
+        }
+        for i in range(len(ids))
+    ]

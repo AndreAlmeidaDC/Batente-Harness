@@ -87,10 +87,12 @@ def melhorar_texto(request):
             ],
             max_tokens=2048,
         )
-        return JsonResponse({
-            "texto_melhorado": resultado["content"],
-            "tokens": resultado.get("usage", {}),
-        })
+        return JsonResponse(
+            {
+                "texto_melhorado": resultado["content"],
+                "tokens": resultado.get("usage", {}),
+            }
+        )
     except RoteamentoError as exc:
         return JsonResponse({"error": str(exc)}, status=502)
     except Exception as exc:
@@ -158,11 +160,13 @@ def upload_conhecimento(request):
 
     doc = RagDocumento.objects.create(**kwargs)
 
-    return JsonResponse({
-        "id": str(doc.id),
-        "document_name": doc.document_name,
-        "status": doc.status,
-    })
+    return JsonResponse(
+        {
+            "id": str(doc.id),
+            "document_name": doc.document_name,
+            "status": doc.status,
+        }
+    )
 
 
 @login_required
@@ -215,17 +219,17 @@ def home(request):
     for i in range(6, -1, -1):
         dia_dt = hoje - timedelta(days=i)
         nome_dia = dias_semana_nomes[dia_dt.weekday()]
-        
+
         custos_dia = CustoRecurso.objects.filter(
-            tenant=tenant,
-            recurso="llm",
-            created_at__date=dia_dt
+            tenant=tenant, recurso="llm", created_at__date=dia_dt
         )
 
         # Agrupar por provedor
         por_provedor = {}
         for p in provedores_ativos:
-            tokens = custos_dia.filter(provedor__icontains=p).aggregate(s=Sum("quantidade"))["s"] or 0
+            tokens = (
+                custos_dia.filter(provedor__icontains=p).aggregate(s=Sum("quantidade"))["s"] or 0
+            )
             if tokens > 0:
                 por_provedor[p] = float(tokens)
 
@@ -241,12 +245,14 @@ def home(request):
         if total_dia > max_tokens_dia:
             max_tokens_dia = total_dia
 
-        dias_dados.append({
-            "dia": nome_dia,
-            "data": dia_dt.strftime("%d/%m"),
-            "por_provedor": por_provedor,
-            "total": total_dia
-        })
+        dias_dados.append(
+            {
+                "dia": nome_dia,
+                "data": dia_dt.strftime("%d/%m"),
+                "por_provedor": por_provedor,
+                "total": total_dia,
+            }
+        )
 
     # Calcular porcentagens relativas de altura para as barras do gráfico
     for item in dias_dados:
@@ -257,21 +263,25 @@ def home(request):
                 pct = round(altura_total_pct * (tokens / item["total"]), 1)
                 cor = CORES_PROVEDOR.get(provedor, CORES_PROVEDOR["outro"])
                 nome = provedor.capitalize()
-                item["barras"].append({"provedor": provedor, "nome": nome, "cor": cor, "pct": pct, "tokens": tokens})
+                item["barras"].append(
+                    {"provedor": provedor, "nome": nome, "cor": cor, "pct": pct, "tokens": tokens}
+                )
         else:
             item["barras"] = []
 
     # Legenda dinâmica para o template
     modelos_legenda = []
     for p in sorted(provedores_ativos):
-        modelos_legenda.append({
-            "nome": p.capitalize(),
-            "cor": CORES_PROVEDOR.get(p, CORES_PROVEDOR["outro"]),
-        })
+        modelos_legenda.append(
+            {
+                "nome": p.capitalize(),
+                "cor": CORES_PROVEDOR.get(p, CORES_PROVEDOR["outro"]),
+            }
+        )
 
     # Atividades recentes reais: ultimos passos de sessões e pedidos de aprovação
     atividades_recentes = []
-    
+
     # Passos de sessão executados recentes
     passos = (
         SessionStep.objects.filter(session__employee__department__tenant=tenant)
@@ -279,13 +289,15 @@ def home(request):
         .order_by("-created_at")[:10]
     )
     for p in passos:
-        atividades_recentes.append({
-            "tipo": "step",
-            "agente": p.session.agent_template.name,
-            "descricao": f"executou ação '{p.action}'" + (f" ({p.tool})" if p.tool else ""),
-            "criado_em": p.created_at,
-            "status": p.status,
-        })
+        atividades_recentes.append(
+            {
+                "tipo": "step",
+                "agente": p.session.agent_template.name,
+                "descricao": f"executou ação '{p.action}'" + (f" ({p.tool})" if p.tool else ""),
+                "criado_em": p.created_at,
+                "status": p.status,
+            }
+        )
 
     # Pedidos de aprovação recentes
     aprovacoes = (
@@ -294,15 +306,21 @@ def home(request):
         .order_by("-decided_at", "-id")[:10]
     )
     for a in aprovacoes:
-        desc_status = "aguarda aprovação" if a.status == "PENDING" else f"pedido {a.get_status_display().lower()}"
-        atividades_recentes.append({
-            "tipo": "approval",
-            "agente": a.session.agent_template.name,
-            "descricao": f"{a.action_description} ({desc_status}).",
-            "criado_em": a.decided_at or a.session.created_at,
-            "status": a.status,
-            "is_pending": a.status == "PENDING",
-        })
+        desc_status = (
+            "aguarda aprovação"
+            if a.status == "PENDING"
+            else f"pedido {a.get_status_display().lower()}"
+        )
+        atividades_recentes.append(
+            {
+                "tipo": "approval",
+                "agente": a.session.agent_template.name,
+                "descricao": f"{a.action_description} ({desc_status}).",
+                "criado_em": a.decided_at or a.session.created_at,
+                "status": a.status,
+                "is_pending": a.status == "PENDING",
+            }
+        )
 
     # Ordenar atividades por data de criação decrescente e pegar as 10 mais recentes
     atividades_recentes.sort(key=lambda x: x["criado_em"], reverse=True)
@@ -317,12 +335,15 @@ def home(request):
 
     # Métricas macro de negócio
     mes_atual = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    custo_mes = CustoRecurso.objects.filter(
-        tenant=tenant, created_at__gte=mes_atual
-    ).aggregate(total=Sum("custo"))["total"] or 0
-    total_tokens = CustoRecurso.objects.filter(
-        tenant=tenant
-    ).aggregate(total=Sum("quantidade"))["total"] or 0
+    custo_mes = (
+        CustoRecurso.objects.filter(tenant=tenant, created_at__gte=mes_atual).aggregate(
+            total=Sum("custo")
+        )["total"]
+        or 0
+    )
+    total_tokens = (
+        CustoRecurso.objects.filter(tenant=tenant).aggregate(total=Sum("quantidade"))["total"] or 0
+    )
     sessoes_mes = AgentSession.objects.filter(
         employee__department__tenant=tenant, created_at__gte=mes_atual
     ).count()
@@ -348,9 +369,7 @@ def home(request):
         ).count(),
         "sessoes_mes": sessoes_mes,
         "pendentes": (
-            ApprovalRequest.objects.filter(
-                employee=request.user.employee, status="PENDING"
-            ).count()
+            ApprovalRequest.objects.filter(employee=request.user.employee, status="PENDING").count()
             + pendentes_execucao
         ),
         "custo_mes": float(custo_mes),
@@ -404,10 +423,14 @@ def painel_executivo(request):
         .order_by("-pending")[:10]
     )
 
-    return render(request, "interface_no_code/painel_executivo.html", {
-        "departamentos": list(departamentos),
-        "recursos": list(recursos),
-    })
+    return render(
+        request,
+        "interface_no_code/painel_executivo.html",
+        {
+            "departamentos": list(departamentos),
+            "recursos": list(recursos),
+        },
+    )
 
 
 @login_required
@@ -434,7 +457,10 @@ def chat_agente(request, session_id=None):
                 import tempfile
                 from pathlib import Path
                 from rag.leitura import ler_arquivo
-                with tempfile.NamedTemporaryFile(delete=False, suffix=Path(anexo.name).suffix) as tmp:
+
+                with tempfile.NamedTemporaryFile(
+                    delete=False, suffix=Path(anexo.name).suffix
+                ) as tmp:
                     for chunk in anexo.chunks():
                         tmp.write(chunk)
                     tmp_path = tmp.name
@@ -451,9 +477,14 @@ def chat_agente(request, session_id=None):
         return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
     from interface_no_code.permissoes_ui import scoped_templates
-    agentes = scoped_templates(request).filter(
-        life_status__in=["PRONTO", "ATIVO"],
-    ).order_by("name")
+
+    agentes = (
+        scoped_templates(request)
+        .filter(
+            life_status__in=["PRONTO", "ATIVO"],
+        )
+        .order_by("name")
+    )
     sessions = AgentSession.objects.filter(
         employee__department__tenant=tenant, employee=request.user.employee
     ).order_by("-created_at")
@@ -468,14 +499,17 @@ def chat_agente(request, session_id=None):
             "active_session": active,
             "agentes": agentes,
             "historico": [
-                m for m in (active.state_data or {}).get("messages", [])
+                m
+                for m in (active.state_data or {}).get("messages", [])
                 if m.get("role") in ("user", "assistant")
-            ] if active else [],
+            ]
+            if active
+            else [],
             "live_status": (active.state_data or {}).get("live_status", {}) if active else {},
-            "ia_nao_conectada": not tem_modelo and (
-                config is None or not (
-                    config.byok_api_key_vault_ref or config.platform_api_key_vault_ref
-                )
+            "ia_nao_conectada": not tem_modelo
+            and (
+                config is None
+                or not (config.byok_api_key_vault_ref or config.platform_api_key_vault_ref)
             ),
         },
     )
@@ -580,11 +614,13 @@ def chat_status_ajax(request, session_id):
         employee=request.user.employee,
     )
     state_data = sessao.state_data or {}
-    return JsonResponse({
-        "status": sessao.status,
-        "current_turn": sessao.current_turn,
-        "live_status": state_data.get("live_status", {"phase": "idle", "steps": []}),
-    })
+    return JsonResponse(
+        {
+            "status": sessao.status,
+            "current_turn": sessao.current_turn,
+            "live_status": state_data.get("live_status", {"phase": "idle", "steps": []}),
+        }
+    )
 
 
 @login_required
@@ -657,7 +693,10 @@ def decidir_aprovacao(request, request_id, acao):
                 execution_request_id=str(execution_request.id),
                 approver=request.user,
                 approved=True,
-                reason=(request.POST.get("feedback", "") or "Payload ajustado e aprovado pelo supervisor."),
+                reason=(
+                    request.POST.get("feedback", "")
+                    or "Payload ajustado e aprovado pelo supervisor."
+                ),
             )
         return redirect("interface_no_code:inbox_aprovacao")
 
@@ -681,6 +720,7 @@ def relatorio_sessao(request, session_id):
     # Permitir acesso se e do proprio usuario OU se e sessao de sistema (agendamento)
     if sessao.employee is not None and sessao.employee != request.user.employee:
         from django.http import HttpResponseForbidden
+
         return HttpResponseForbidden("Acesso negado.")
     return render(
         request,
@@ -699,9 +739,10 @@ def super_admin_portal(request):
     """Portal do Super Admin para gerenciar todos os tenants."""
     if not request.user.is_superuser:
         from django.http import HttpResponseForbidden
+
         return HttpResponseForbidden("Acesso restrito a super administradores.")
 
-    from multi_tenant.models import Tenant, Department, Employee
+    from multi_tenant.models import Tenant
 
     tenants = Tenant.objects.all().order_by("-created_at")
     total_tenants = tenants.count()
@@ -713,15 +754,18 @@ def super_admin_portal(request):
         dept_count = Department.objects.filter(tenant=t).count()
         user_count = Employee.objects.filter(department__tenant=t).count()
         from agente_runtime.models import AgentTemplate, AgentSession
+
         agent_count = AgentTemplate.objects.filter(department__tenant=t).count()
         session_count = AgentSession.objects.filter(employee__department__tenant=t).count()
-        tenants_com_stats.append({
-            "tenant": t,
-            "dept_count": dept_count,
-            "user_count": user_count,
-            "agent_count": agent_count,
-            "session_count": session_count,
-        })
+        tenants_com_stats.append(
+            {
+                "tenant": t,
+                "dept_count": dept_count,
+                "user_count": user_count,
+                "agent_count": agent_count,
+                "session_count": session_count,
+            }
+        )
 
     return render(
         request,
@@ -753,11 +797,13 @@ def painel_orquestracao(request):
         sessoes = AgentSession.objects.filter(
             agent_template__in=[a.template for a in agents]
         ).order_by("-created_at")[:5]
-        workflows_com_status.append({
-            "workflow": wf,
-            "agents": agents,
-            "sessoes_recentes": sessoes,
-        })
+        workflows_com_status.append(
+            {
+                "workflow": wf,
+                "agents": agents,
+                "sessoes_recentes": sessoes,
+            }
+        )
 
     return render(
         request,

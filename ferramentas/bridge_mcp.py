@@ -23,6 +23,9 @@ from mcp.client.sse import sse_client
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
 
+from permissoes.filtro_saida import validar_egress
+from permissoes.mcp_stdio import env_mcp_isolado, validar_comando_stdio
+
 logger = logging.getLogger(__name__)
 
 
@@ -56,7 +59,13 @@ def slugificar(nome: str) -> str:
 
 
 def _parametros_stdio(connector) -> StdioServerParameters:
-    return StdioServerParameters(command=connector.command, args=connector.args or [])
+    """T133: valida o binário (allowlist) e isola o ambiente antes do spawn."""
+    validar_comando_stdio(connector.command, connector.args or [])
+    return StdioServerParameters(
+        command=connector.command,
+        args=connector.args or [],
+        env=env_mcp_isolado(),
+    )
 
 
 def _montar_auth_headers(connector) -> dict[str, str]:
@@ -86,6 +95,7 @@ def _montar_auth_headers(connector) -> dict[str, str]:
 async def _com_sessao(connector):
     """Abre uma sessao MCP inicializada (STDIO, SSE ou Streamable HTTP) como context manager."""
     if connector.transport_type == "SSE":
+        validar_egress(connector.endpoint_url)
         headers = _montar_auth_headers(connector)
         async with sse_client(connector.endpoint_url, headers=headers or None) as (read, write):
             async with ClientSession(read, write) as session:
@@ -95,6 +105,7 @@ async def _com_sessao(connector):
         from mcp_hub.services.credentials import credential_service
 
         url = credential_service.resolver_endpoint_url(connector)
+        validar_egress(url)
         headers = _montar_auth_headers(connector)
         async with streamablehttp_client(url, headers=headers) as (
             read,

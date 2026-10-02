@@ -13,11 +13,14 @@ from agente_runtime.grafo.react_loop_helpers import EstadoReact
 
 
 class DecidirNode(BaseNode):
-    """Node stateless que decide rota: 'gate' se há tool_calls e turno < max_turns, senão END."""
+    """Node stateless que decide rota: 'gate', 'limite' ou END (T127)."""
 
     def __call__(self, estado: EstadoReact) -> str:
         ultima = estado["messages"][-1]
         tem_tools = bool(getattr(ultima, "tool_calls", None))
         if tem_tools and estado["current_turn"] < estado["max_turns"]:
             return "gate"
+        if tem_tools:
+            # T127: limite estourado com tool_calls pendentes → fecha no node
+            return "limite"
         return END

@@ -111,6 +111,7 @@
         .sidebar-item:hover { transform: translateX(1px); }
     </style>
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    {% block head_extra %}{% endblock %}
 </head>
 <body class="flex h-screen overflow-hidden">
 {% if request.user.is_authenticated %}

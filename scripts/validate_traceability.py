@@ -9,15 +9,22 @@ from pathlib import Path
 # Configuração
 MATRIX_FILE = Path("_reversa_forward/008-alta-coesao-baixo-acoplamento/traceability_matrix.md")
 PROJECT_ROOT = Path(".")
-EXCLUDE_DIRS = {".venv", "__pycache__", ".git", "node_modules", "data", "logs", "staticfiles", "media"}
+EXCLUDE_DIRS = {
+    ".venv",
+    "__pycache__",
+    ".git",
+    "node_modules",
+    "data",
+    "logs",
+    "staticfiles",
+    "media",
+}
 EXCLUDE_PATTERNS = ["migrations", "*.pyc", "*.pyo"]
 
 TRACE_PATTERN = re.compile(
     r"^# TRACE: 008-alta-coesao-baixo-acoplamento \| ([^|]+) \| sha256:([a-f0-9]{8})"
 )
-MATRIX_ENTRY_PATTERN = re.compile(
-    r"\|\s*`([^`]+)`\s*\|\s*([^|]+)\s*\|"
-)
+MATRIX_ENTRY_PATTERN = re.compile(r"\|\s*`([^`]+)`\s*\|\s*([^|]+)\s*\|")
 
 
 def extract_matrix_entries() -> dict[str, str]:
@@ -94,12 +101,11 @@ def validate_file(py_file: Path, matrix: dict[str, str]) -> list[str]:
     # Verifica hash (SHA256 dos primeiros 800 chars do arquivo sem a linha TRACE)
     content_for_hash = "\n".join(lines[1:])[:800]
     import hashlib
+
     expected_hash = hashlib.sha256(content_for_hash.encode("utf-8")).hexdigest()[:8]
     if file_hash != expected_hash:
         errors.append(
-            f"{py_file}: Hash diverge\n"
-            f"  Arquivo:  {file_hash}\n"
-            f"  Esperado: {expected_hash}"
+            f"{py_file}: Hash diverge\n  Arquivo:  {file_hash}\n  Esperado: {expected_hash}"
         )
 
     return errors
@@ -118,6 +124,7 @@ def add_trace_to_file(py_file: Path, responsibility: str) -> bool:
 
     # Calcula hash do conteúdo (sem a linha TRACE) - mesmo método do validador
     import hashlib
+
     if lines and TRACE_PATTERN.match(lines[0].strip()):
         # Se já tem TRACE, pula a primeira linha para calcular hash do conteúdo original
         content_for_hash = "\n".join(lines[1:])[:800]
@@ -125,7 +132,9 @@ def add_trace_to_file(py_file: Path, responsibility: str) -> bool:
         content_for_hash = "\n".join(lines)[:800]
     file_hash = hashlib.sha256(content_for_hash.encode("utf-8")).hexdigest()[:8]
 
-    trace_line = f"# TRACE: 008-alta-coesao-baixo-acoplamento | {responsibility} | sha256:{file_hash}"
+    trace_line = (
+        f"# TRACE: 008-alta-coesao-baixo-acoplamento | {responsibility} | sha256:{file_hash}"
+    )
 
     # Se já tem TRACE na linha 1, substitui; senão insere no topo
     if lines and TRACE_PATTERN.match(lines[0].strip()):
@@ -144,8 +153,12 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(description="Valida rastreabilidade do projeto")
-    parser.add_argument("--inject", action="store_true", help="Injeta # TRACE: em arquivos que não têm")
-    parser.add_argument("--fix-hash", action="store_true", help="Recalcula hash nos TRACE existentes")
+    parser.add_argument(
+        "--inject", action="store_true", help="Injeta # TRACE: em arquivos que não têm"
+    )
+    parser.add_argument(
+        "--fix-hash", action="store_true", help="Recalcula hash nos TRACE existentes"
+    )
     args = parser.parse_args()
 
     print("🔍 Validando rastreabilidade...")

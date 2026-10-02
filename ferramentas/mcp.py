@@ -16,6 +16,8 @@ from mcp.client.streamable_http import streamablehttp_client
 
 from billing_byok.models import TenantByokConfig
 
+from permissoes.mcp_stdio import env_mcp_isolado, validar_comando_stdio
+
 logger = logging.getLogger(__name__)
 
 
@@ -37,18 +39,20 @@ class ConectorMcp:
         try:
             config = TenantByokConfig.objects.select_related("plan").get(tenant_id=tenant_id)
         except TenantByokConfig.DoesNotExist:
-            logger.info("Tenant %s sem TenantByokConfig — permitindo MCP (default aberto).", tenant_id)
+            logger.info(
+                "Tenant %s sem TenantByokConfig — permitindo MCP (default aberto).", tenant_id
+            )
             return
         if not config.plan.allow_external_mcp:
-            raise McpNaoPermitido(
-                "O plano do tenant nao permite integracao com MCP externo."
-            )
+            raise McpNaoPermitido("O plano do tenant nao permite integracao com MCP externo.")
 
     def _parametros(self):
         if self.connector.transport_type == "STDIO":
+            validar_comando_stdio(self.connector.command, self.connector.args or [])
             return StdioServerParameters(
                 command=self.connector.command,
-                args=self.connector.args,
+                args=self.connector.args or [],
+                env=env_mcp_isolado(),
             )
         return None
 

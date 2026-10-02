@@ -31,7 +31,7 @@ def ambiente(db):
 
 def _montar_system_msg(agente, employee=None):
     """Monta o system message via RuntimeReact sem executar o grafo."""
-    runtime = RuntimeReact(model_builder=lambda t, tools=None: None)
+    runtime = RuntimeReact(model_builder=lambda t, tools=None, agent_template_id=None: None)
     emp = employee or agente.employee
     if emp is None:
         emp = Employee.objects.first()
@@ -52,9 +52,7 @@ def test_system_prompt_nao_contem_agendamentos(ambiente):
     assert "tarefas rotineiras" not in system_msg.lower(), (
         "System prompt nao deve conter 'tarefas rotineiras'"
     )
-    assert "agendamento" not in system_msg.lower(), (
-        "System prompt nao deve conter 'agendamento'"
-    )
+    assert "agendamento" not in system_msg.lower(), "System prompt nao deve conter 'agendamento'"
 
 
 def test_system_prompt_ignora_agendamentos_criados(ambiente):
@@ -115,9 +113,7 @@ def test_system_prompt_mantem_objetivos(ambiente):
 
     system_msg = _montar_system_msg(agente)
 
-    assert "objetivos" in system_msg.lower(), (
-        "System prompt deve conter a secao de objetivos"
-    )
+    assert "objetivos" in system_msg.lower(), "System prompt deve conter a secao de objetivos"
     assert "perguntas tecnicas" in system_msg.lower(), (
         "System prompt deve conter o objetivo do agente"
     )
@@ -135,3 +131,74 @@ def test_system_prompt_mantem_tools(ambiente):
     # O teste verifica que a secao NAO foi removida (so agendamentos)
     # Se nao houver tools ativas, a secao nao aparece - isso e esperado
     assert "agendamento" not in system_msg.lower()
+
+
+def test_system_prompt_respeita_regra_unica_de_allowlist(ambiente):
+    """T131: prompt lista apenas ferramentas que o bind realmente vincula."""
+    from ferramentas.models import RestToolConfig
+
+    tenant, _, _, agente = ambiente
+    RestToolConfig.objects.create(
+        tenant=tenant,
+        nome="API Leitura",
+        method="GET",
+        url="https://httpbin.org/get",
+        auth_type="none",
+    )
+
+    # allowlist vazia => so HARNESS (REST fora do prompt, como no bind)
+    agente.tool_allowlist = []
+    agente.save(update_fields=["tool_allowlist"])
+    system_msg = _montar_system_msg(agente)
+    assert "rest_api_leitura" not in system_msg, (
+        "REST fora da allowlist nao pode aparecer no prompt"
+    )
+    assert "analise_sql" in system_msg, "HARNESS_TOOLS sempre no prompt"
+
+    # allowlist com a REST tool => aparece (mesma regra do bind)
+    agente.tool_allowlist = ["rest_api_leitura"]
+    agente.save(update_fields=["tool_allowlist"])
+    system_msg2 = _montar_system_msg(agente)
+    assert "rest_api_leitura" in system_msg2
+
+
+def _runtime():
+    return RuntimeReact(model_builder=lambda t, tools=None, agent_template_id=None: None)
+
+
+def test_system_prompt_presente_no_turno_1(ambiente):
+    """Item 13: a partir da 2ª mensagem a persona continua no contexto."""
+    _, _, emp, agente = ambiente
+    sessao = AgentSession.objects.create(
+        agent_template=agente,
+        employee=emp,
+        status="RUNNING",
+        current_turn=1,
+        state_data={
+            "messages": [
+                {"role": "user", "content": "primeira pergunta", "msg_id": "h1"},
+                {"role": "assistant", "content": "primeira resposta", "msg_id": "a1"},
+            ]
+        },
+    )
+    estado = _runtime()._estado_inicial(sessao, "segunda pergunta")
+
+    system = estado["messages"][0]
+    assert system.type == "system"
+    assert system.id == "system-prompt"  # id fixo: o reducer substitui o anterior
+    assert "assistente de testes" in system.content.lower()  # persona intacta
+    # histórico restaurado + pergunta atual
+    assert any(m.type == "human" and m.content == "primeira pergunta" for m in estado["messages"])
+    assert estado["messages"][-1].content == "segunda pergunta"
+
+
+def test_system_prompt_no_turno_zero_tem_id_fixo(ambiente):
+    """Item 13: o turno 0 também nasce com o id fixo do reducer."""
+    _, _, emp, agente = ambiente
+    sessao = AgentSession.objects.create(
+        agent_template=agente, employee=emp, status="RUNNING", current_turn=0
+    )
+    estado = _runtime()._estado_inicial(sessao, "ola")
+
+    assert estado["messages"][0].type == "system"
+    assert estado["messages"][0].id == "system-prompt"

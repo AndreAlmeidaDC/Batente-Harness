@@ -10,7 +10,9 @@ urlpatterns = [
     # Lista principal
     path("", views.plugin_lista, name="plugin_lista"),
     path("ativar/<uuid:preset_id>/", views.plugin_ativar, name="plugin_ativar"),
-    path("ativar/<uuid:preset_id>/submit/", views.plugin_ativar_submit, name="plugin_ativar_submit"),
+    path(
+        "ativar/<uuid:preset_id>/submit/", views.plugin_ativar_submit, name="plugin_ativar_submit"
+    ),
     path("detalhe/<uuid:activation_id>/", views.plugin_detalhe, name="plugin_detalhe"),
     path("toggle/<uuid:activation_id>/", views.plugin_toggle, name="plugin_toggle"),
     path("desativar/<uuid:activation_id>/", views.plugin_desativar, name="plugin_desativar"),

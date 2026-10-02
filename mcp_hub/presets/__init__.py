@@ -23,21 +23,21 @@ from .verticais_brasil import PRESETS as VERTICAIS_BR_PRESETS
 
 # Merge ordenado por categoria para facilitar manutencao
 PRESETS = (
-    GOOGLE_PRESETS +
-    M365_PRESETS +
-    AZURE_PRESETS +
-    MS_TOOLS_PRESETS +
-    DOCS_PRESETS +
-    MESSAGING_PRESETS +
-    GESTAO_PRESETS +
-    CODE_PRESETS +
-    FINANCEIRO_PRESETS +
-    CRM_PRESETS +
-    BUSCA_PRESETS +
-    DADOS_PRESETS +
-    INFRA_PRESETS +
-    MONITOR_PRESETS +
-    VERTICAIS_BR_PRESETS
+    GOOGLE_PRESETS
+    + M365_PRESETS
+    + AZURE_PRESETS
+    + MS_TOOLS_PRESETS
+    + DOCS_PRESETS
+    + MESSAGING_PRESETS
+    + GESTAO_PRESETS
+    + CODE_PRESETS
+    + FINANCEIRO_PRESETS
+    + CRM_PRESETS
+    + BUSCA_PRESETS
+    + DADOS_PRESETS
+    + INFRA_PRESETS
+    + MONITOR_PRESETS
+    + VERTICAIS_BR_PRESETS
 )
 
 # Presets que usam campos customizados (fora dos helpers base)
@@ -45,9 +45,12 @@ PRESETS = (
 MERCADO_ELETRONICO_PRESET = {
     "nome": "Mercado Eletronico (OData)",
     "descricao": "Procurement: requisicoes, pedidos, cotacoes, contratos, NF-e, ordens de servico e rastreamento via OData Connect do Mercado Eletronico.",
-    "categoria": "crm", "icon": "🛒",
-    "transport_type": "SSE", "endpoint_url": "https://mcp.mercadoe.rocks/mcp/sse",
-    "requires_api_key": False, "api_key_env_var": "",
+    "categoria": "crm",
+    "icon": "🛒",
+    "transport_type": "SSE",
+    "endpoint_url": "https://mcp.mercadoe.rocks/mcp/sse",
+    "requires_api_key": False,
+    "api_key_env_var": "",
     "config_fields": [
         {
             "name": "x-client-id",

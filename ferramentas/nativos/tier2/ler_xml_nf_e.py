@@ -63,15 +63,17 @@ def ler_xml_nf_e(caminho: str, ctx: dict | None = None) -> dict:
     for item in root.findall(".//nfe:det", ns):
         prod = item.find("nfe:prod", ns)
         if prod is not None:
-            itens.append({
-                "numero": item.get("nItem"),
-                "codigo": _text_from(prod, "nfe:cProd"),
-                "descricao": _text_from(prod, "nfe:xProd"),
-                "ncm": _text_from(prod, "nfe:NCM"),
-                "quantidade": _text_from(prod, "nfe:qCom"),
-                "valor_unitario": _text_from(prod, "nfe:vUnCom"),
-                "valor_total": _text_from(prod, "nfe:vProd"),
-            })
+            itens.append(
+                {
+                    "numero": item.get("nItem"),
+                    "codigo": _text_from(prod, "nfe:cProd"),
+                    "descricao": _text_from(prod, "nfe:xProd"),
+                    "ncm": _text_from(prod, "nfe:NCM"),
+                    "quantidade": _text_from(prod, "nfe:qCom"),
+                    "valor_unitario": _text_from(prod, "nfe:vUnCom"),
+                    "valor_total": _text_from(prod, "nfe:vProd"),
+                }
+            )
 
     resultado["itens"] = itens
     resultado["total_itens"] = len(itens)

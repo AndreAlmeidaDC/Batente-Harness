@@ -24,7 +24,10 @@ class ApprovalRequest(models.Model):
         AgentSession, on_delete=models.CASCADE, related_name="approvals", verbose_name="Sessão"
     )
     employee = models.ForeignKey(
-        Employee, on_delete=models.PROTECT, related_name="approval_requests", verbose_name="Funcionário"
+        Employee,
+        on_delete=models.PROTECT,
+        related_name="approval_requests",
+        verbose_name="Funcionário",
     )
     action_description = models.CharField("Descrição da ação", max_length=255)
     proposed_payload = models.JSONField("Payload proposto", default=dict)

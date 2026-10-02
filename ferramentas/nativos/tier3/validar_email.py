@@ -28,6 +28,7 @@ def validar_email(email: str, ctx: dict | None = None) -> dict:
     dominio = email.split("@")[1]
     try:
         import dns.resolver
+
         registros = dns.resolver.resolve(dominio, "MX")
         mx_existe = len(registros) > 0
     except Exception:

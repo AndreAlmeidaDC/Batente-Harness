@@ -12,7 +12,10 @@ class ContextProfile(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     agent_template = models.ForeignKey(
-        AgentTemplate, on_delete=models.CASCADE, related_name="context_profiles", verbose_name="Agente"
+        AgentTemplate,
+        on_delete=models.CASCADE,
+        related_name="context_profiles",
+        verbose_name="Agente",
     )
     provider = models.CharField("Provedor", max_length=50)
     stable_hash = models.CharField("Hash estável", max_length=64)

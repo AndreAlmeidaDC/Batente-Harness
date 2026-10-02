@@ -10,7 +10,9 @@ from ferramentas.toolbus import registrar_tool
 
 class FileSkillOfficeSchema(BaseModel):
     acao: str = Field(description="'criar' ou 'editar' o arquivo")
-    caminho: str = Field(description="Caminho relativo dentro da sandbox (ex.: relatorios/vendas.txt)")
+    caminho: str = Field(
+        description="Caminho relativo dentro da sandbox (ex.: relatorios/vendas.txt)"
+    )
     conteudo: str = Field(default="", description="Conteúdo do arquivo")
 
 

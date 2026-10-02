@@ -2,22 +2,63 @@
 
 > Plataforma multi-tenant de agentes no-code.
 
+## Padrões de código e CI/CD
+
+Obrigatório para toda alteração:
+
+- `docs/standards/python.md` — coesão, acoplamento, OO, Python, ecossistema de agentes
+- `docs/standards/cicd.md` — gates de PR, pipeline, branches, segredos
+- Gates locais: `ruff check .` e `python -m pytest -q` (escopo do PR)
+
+Agentes/comandos/skills globais do opencode: `~/.config/opencode/` (persona, `/revisar`, `/arquitetura-ia`, `/refatorar`, skills `python-oo`, `rag-patterns`, `mcp-patterns`, `cicd-python`).
+
+## Produção, operação e qualidade (features 008, fases 6-7)
+
+Implementado e coberto por teste/gate — ao mexer em qualquer item, preserve a garantia:
+
+| Item | Onde | Garantia |
+|------|------|----------|
+| Healthcheck com versão | `harness_base_pme/views.py` | `GET /health/` → 200 com `status`/`versao`; Docker e Compose consultam |
+| Estáticos em produção | `harness_base_pme/settings/base.py` | WhiteNoise + `STATIC_ROOT`; sem collectstatic mascarado no Dockerfile |
+| Migrations antes do tráfego | `docker-compose.yml` | serviço one-shot `migrate`; app/celery com `service_completed_successfully` |
+| Agendamentos | `docker-compose.yml` | serviço `celery-beat` (sem ele, nada do `CELERY_BEAT_SCHEDULE` roda) |
+| Config insegura derruba o boot | `harness_base_pme/settings/_producao.py` | chave/hosts/banco/SQLite/senha trivial → `ImproperlyConfigured` |
+| Segredo de tenant | `billing_byok/services/vault.py` | `VAULT_MODE` desconhecido falha alto; mock recusado fora de `DEBUG` |
+| Isolamento de rede | `docker-compose.yml` | só o app publica porta; dados em rede `backend` sem egress |
+| Estado runtime fora do Git/imagem | `.gitignore`, `.dockerignore` | `data/` (checkpointer, Chroma, sandbox, beat) ignorado nos dois |
+| Retenção por tenant | `observabilidade/compliance.py` | `limpar_retidos(tenant_id, ...)` obrigatório; 7 tabelas (incl. `SessionIO`/`session_io`); `dry_run` |
+| Observabilidade | `observabilidade/apps.py` | `ready()` instrumenta OTEL; span sem prompt/resposta |
+| CI | `.github/workflows/ci.yml` | jobs `lint` (+ratchet), `deploy` (compose/Dockerfile), `test` (check/migrations/pytest) |
+| Dívida de lint | `scripts/lint_ratchet.py` | `E,F,W,B,UP,I` pode cair, nunca subir (`--update` só no PR que reduz) |
+| E2E e isolamento | `interface_no_code/tests/test_e2e_chat.py`, `test_isolamento.py` | caminho completo + vazamento probado como falha |
+| Release | `scripts/smoke_release.sh` | build → migrate → health → estáticos → chat autenticado (fora do PR) |
+| Backup/upgrade | `docs/operacao.md` | pg_dump, restore verificado, rollback por tag, retenção pós-upgrade |
+
+Dívidas conhecidas (não "resolva" sem ação própria): adaptador HashiCorp do vault (T010),
+`chromadb` no build, `interface_no_code/views.py` (arquivo morto), scripts fora do format do CI,
+`traceability_matrix.md` sem os arquivos novos.
+
 ## Feature 003: Motor de Agentes
 
-**Status:** Fase 8 em andamento (Trace Completo + Sanfona + Logs de Auditoria)
-**Testes:** 254/254 passando
-**Migrations:** Todas aplicadas (incl. 0016_add_subject_to_session)
+**Status:** 003 em standby (ações em aberto) · feature **008-alta-coesao-baixo-acoplamento concluída** (hardening de produção + correções 2.0 — 36/36 em `docs/melhorias-e-correcoes-2.0.md`)
+**Testes:** pytest (escopo PR) · gates `ruff check` + `ruff format --check`
+**Migrations:** `makemigrations --check` limpo (incl. `rag/0007_alter_tenantragconfig_modelo_embeddings`)
+**RAG local:** `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres` (pgvector, overlay de dev) antes de rodar testes de `rag/`
 
 ### Apps
 
 - `agente_runtime/` — Grafo de execucao, sessions, especificacao
-- `billing_byok/` — Provedores LLM (13), BYOK, billing
+- `billing_byok/` — Provedores LLM (17), BYOK, billing
 - `ferramentas/` — MCP, ToolBus, RestToolConfig, MCP Presets
 - `interface_no_code/` — UI no-code, designer, wizard, configuracoes
+- `agent_designer/` — Telas de agendamento/auditoria/chat-teste
 - `multi_tenant/` — Tenant, Department, Employee, GovernanceLevel
 - `skills/` — Skills reutilizaveis, analyzer, creator, bundles
-- `context_pipeline/` — RAG e contexto
-- `memory_rag/` — Memoria e vetores
+- `contexto/` — Pipeline e compactacao de contexto
+- `memoria/` — Memoria de sessao/agente
+- `rag/` — Recuperacao hibrida (vetor + grafo)
+- `mcp_hub/`, `a2a_hub/` — Bridges MCP e A2A
+- `permissoes/`, `verificacao/`, `super_admin/`, `plugin/` — Governance e plugins
 - `auditoria/` — Dashboard de auditoria, timeline, grafo, score de conformidade (LGPD + PL 2338)
 - `observabilidade/` — Metricas, compliance (anonimizacao/retencao), evals, classificacao de risco
 
@@ -25,13 +66,13 @@
 
 | Modulo | Acoes | Status |
 |--------|-------|--------|
-| 7.1 LLM Providers | T046-T050 | 13 providers, 51 testes |
-| 7.2 GovernanceLevel | T051-T055 | FK Employee, 11 testes |
-| 7.3 MCP Presets | T056-T061 | 42 presets (incl. 3 verticais BR), 11 testes |
+| 7.1 LLM Providers | T046-T050 | 16 provedores BYOK + 3 de plataforma (`billing_byok/services/roteador.py`) |
+| 7.2 GovernanceLevel | T051-T055 | FK Employee + papéis derivados (`multi_tenant/papeis.py`) |
+| 7.3 MCP Presets | T056-T061 | 60 presets em `mcp_hub/presets/` (incl. verticais BR) |
 | 7.4 Tools REST | T062-T067 | CRUD + teste, 7 testes |
-| 7.5 Wizard Agente | T068-T073 | 4 etapas, 6 testes |
-| 7.6 Skills Invisiveis | T074-T079 | Wizard creator, 6 testes |
-| 7.7 Configuracoes | T080-T084 | Pagina consolidada, 5 testes |
+| 7.5 Wizard Agente | T068-T073 | 4 etapas (`interface_no_code/tests/test_wizard.py`) |
+| 7.6 Skills Invisiveis | T074-T079 | Wizard creator (`skills/tests/test_analyzer.py`) |
+| 7.7 Configuracoes | T080-T084 | Pagina consolidada (`interface_no_code/tests/test_configuracoes.py`) |
 | 7.8 UX Melhorias | T091-T098 | Chat, Dashboard, Governanca, MCP |
 | 7.9 Chat Profissional | T099-T105 | Retry, RAG, Logs, Input fluido |
 
@@ -149,10 +190,10 @@ O sistema de logs usa cores ANSI e icones para facilitar a leitura:
 LOGGING = {
     "formatters": {
         "readable": {"()": ReadableFormatter},  # Cores + icones
-        "json": {"()": JSONFormatter},          # Para auditoria
+        "json": {"()": JSONFormatter},  # Para auditoria
     },
     "loggers": {
-        "httpx": {"level": "WARNING"},      # Reduzir ruido HTTP
+        "httpx": {"level": "WARNING"},  # Reduzir ruido HTTP
         "django.server": {"level": "WARNING"},
         "celery.app.trace": {"level": "WARNING"},
     },
@@ -171,6 +212,9 @@ LOGGING = {
 ```bash
 # Testes
 python -m pytest agente_runtime/tests/ auditoria/tests/ observabilidade/tests/ interface_no_code/tests/ --tb=short
+
+# RAG local (limpeza de embeddings órfãos)
+uv run python manage.py rag_limpar_orfaos --dry-run
 
 # Migrations
 python manage.py makemigrations

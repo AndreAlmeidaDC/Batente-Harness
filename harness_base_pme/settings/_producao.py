@@ -1,0 +1,124 @@
+"""Regras de endurecimento e validação do perfil de produção (T175).
+
+Módulo sem efeito colateral: define os flags de HTTP/TLS usados pelo
+``prod.py`` e a validação que **recusa** configuração insegura. Fica
+separado de ``prod.py`` para ser testável sem subir o ambiente de produção
+(importar ``prod.py`` executa o guard).
+"""
+
+from django.core.exceptions import ImproperlyConfigured
+
+__all__ = [
+    "CHAVE_EXEMPLO",
+    "CHAVE_MINIMA",
+    "CSRF_COOKIE_SECURE",
+    "CSP",
+    "SENHAS_FRACAS",
+    "SECURE_CONTENT_TYPE_NOSNIFF",
+    "SECURE_HSTS_INCLUDE_SUBDOMAINS",
+    "SECURE_HSTS_SECONDS",
+    "SECURE_PROXY_SSL_HEADER",
+    "SECURE_REDIRECT_EXEMPT",
+    "SECURE_SSL_REDIRECT",
+    "SESSION_COOKIE_SECURE",
+    "X_FRAME_OPTIONS",
+    "checar_producao",
+]
+
+# ── Endurecimento HTTP/TLS ───────────────────────────────────────────────
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# O healthcheck interno fala HTTP puro dentro do container (o TLS fica no
+# proxy de borda); sem a isenção o Docker marca o container como unhealthy.
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
+
+# ── Content-Security-Policy (item 25 da auditoria 2.0) ───────────────────
+# Enviada pelo harness_base_pme.middleware.CabecalhoCSPMiddleware (só este
+# perfil define a constante). O base.html tem scripts inline próprios
+# (config do Tailwind e app) por isso 'unsafe-inline' em script-src — trocar
+# por nonce/hash é dívida conhecida; as origens externas são exatamente as
+# que o template carrega (Tailwind CDN, htmx em unpkg, fontes Google).
+CSP = (
+    "default-src 'self'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'; "
+    "object-src 'none'; "
+    "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' data: https://fonts.gstatic.com; "
+    "img-src 'self' data: blob:; "
+    "connect-src 'self'; "
+    "upgrade-insecure-requests"
+)
+
+# ── Recusas de configuração insegura ─────────────────────────────────────
+CHAVE_MINIMA = 50
+CHAVE_EXEMPLO = "troque-por-uma-chave-secreta-forte"
+SENHAS_FRACAS = {"harness", "postgres", "admin", "changeme", "senha", "password", "123456"}
+
+
+def checar_producao(
+    *, secret_key, allowed_hosts, databases, debug_ambiente, sandbox_provider: str = ""
+) -> None:
+    """Recusa configurações inseguras no startup do servidor de produção.
+
+    Args:
+        secret_key: valor de ``SECRET_KEY``.
+        allowed_hosts: lista de hosts aceitos.
+        databases: dict da conexão ``default`` já parseada.
+        debug_ambiente: valor de ``DEBUG`` vindo do ambiente (antes do override).
+        sandbox_provider: valor de ``SANDBOX_PROVIDER`` (vazio = não checado).
+
+    Raises:
+        ImproperlyConfigured: com a lista de problemas encontrados.
+    """
+    problemas: list[str] = []
+
+    if debug_ambiente:
+        problemas.append("DEBUG=True no ambiente: em produção o Django serve traceback e segredos.")
+
+    if not secret_key or secret_key == CHAVE_EXEMPLO or len(secret_key) < CHAVE_MINIMA:
+        problemas.append(
+            f"SECRET_KEY insegura: use uma chave aleatória com {CHAVE_MINIMA}+ caracteres "
+            '(gere com `python -c "import secrets; print(secrets.token_urlsafe(64))"`).'
+        )
+
+    hosts = [str(h).strip() for h in (allowed_hosts or [])]
+    if not hosts:
+        problemas.append("ALLOWED_HOSTS vazio: defina os domínios que podem servir a aplicação.")
+    elif any(h == "*" or h.startswith("*") for h in hosts):
+        problemas.append("ALLOWED_HOSTS com curinga: '*' permite Host header de qualquer origem.")
+
+    engine = str(databases.get("ENGINE", ""))
+    if "sqlite" in engine.lower():
+        problemas.append("Banco SQLite em produção: configure DATABASE_URL PostgreSQL.")
+    else:
+        if not databases.get("HOST"):
+            problemas.append("Banco sem HOST: configure o host do PostgreSQL.")
+        senha = str(databases.get("PASSWORD") or "")
+        if not senha:
+            problemas.append("Banco sem senha: configure POSTGRES_PASSWORD/DATABASE_URL com senha.")
+        elif senha.lower() in SENHAS_FRACAS:
+            problemas.append(
+                f"Senha de banco-trivial ({senha!r}): troque por uma senha forte antes de subir."
+            )
+
+    if str(sandbox_provider or "").strip().lower() == "docker":
+        problemas.append(
+            "SANDBOX_PROVIDER=docker fora de DEBUG: o sandbox de container não é aceito em "
+            "produção (risco de escape). Configure um provedor efêmero (e2b/daytona) ou "
+            "desative o sandbox."
+        )
+
+    if problemas:
+        raise ImproperlyConfigured(
+            "Configuração de produção insegura:\n- " + "\n- ".join(problemas)
+        )

@@ -16,38 +16,79 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.types import Command
 
 from agente_runtime.grafo.checkpointer import configuracao_thread, obter_checkpointer
-from agente_runtime.grafo.modelo import construir_chat_model
 from agente_runtime.grafo.graph_cache import GraphCache
 from agente_runtime.grafo.live_status import BatchLiveStatus
+from agente_runtime.grafo.modelo import construir_chat_model
 from agente_runtime.grafo.nodes import (
     AgenteNode,
-    GateNode,
-    FerramentaNode,
-    DecidirNode,
     AposGateNode,
+    DecidirNode,
+    FerramentaNode,
+    GateNode,
 )
 from agente_runtime.grafo.react_loop_helpers import (
     EstadoReact,
-    _extrair_raciocinio,
-    _extrair_prompt,
-    _montar_system_message,
-    _persistir,
-    _recuperar_rag_se_aplicavel,
-    _registrar_io,
-    _serializar_estado,
-    _verificar_artifacto,
-    _registrar_io_por_id,
-    _registrar_execucao_aprovacao,
     _adicionar_step,
-    _salvar_live_status,
-    _para_mensagem,
     _debitar,
     _estimar_custo,
+    _extrair_prompt,
+    _extrair_raciocinio,
+    _montar_system_message,
+    _para_mensagem,
+    _persistir,
+    _recuperar_rag_se_aplicavel,
+    _registrar_execucao_aprovacao,
+    _registrar_io,
+    _registrar_io_por_id,
     _requer_aprovacao,
+    _salvar_live_status,
+    _serializar_estado,
+    _verificar_artifacto,
+    logar_io,
 )
 from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
 
 logger = logging.getLogger(__name__)
+
+
+def regras_configuradas(sessao) -> dict:
+    """Regras do template transportadas no estado do grafo (T148).
+
+    Lê a forma dict de ``gates_config`` (formato único: ``{"gates": [...]}``
+    com chaves próprias como ``requirement``/``verificacao``/``max_turns``;
+    a forma lista legada não tem regras declaradas) e devolve os
+    limites/regras que o grafo real passa a aplicar: ``max_turns`` efetivo,
+    orçamento da sessão, requirements e ``output_schema``.
+
+    Args:
+        sessao: ``AgentSession`` com ``agent_template`` carregado.
+
+    Returns:
+        Dict com ``max_turns``, ``budget_limit``, ``regras_requisitos``,
+        ``acao_requisito`` e ``output_schema``.
+    """
+    from agente_runtime.requisitos import extrair_requisitos
+
+    template = sessao.agent_template
+    cfg = template.gates_config if isinstance(template.gates_config, dict) else {}
+
+    max_turns = int(sessao.max_turns or 15)
+    max_cfg = cfg.get("max_turns")
+    if isinstance(max_cfg, (int, float)) and int(max_cfg) >= 1:
+        max_turns = min(max_turns, int(max_cfg))
+
+    requisito = cfg.get("requirement")
+    acao = requisito.get("acao_se_violar", "avisar") if isinstance(requisito, dict) else "avisar"
+
+    return {
+        "max_turns": max_turns,
+        "budget_limit": float(sessao.budget_limit),
+        "regras_requisitos": extrair_requisitos(cfg),
+        "acao_requisito": str(acao),
+        "output_schema": template.output_schema
+        if isinstance(template.output_schema, dict)
+        else None,
+    }
 
 
 class RuntimeReact:
@@ -76,7 +117,9 @@ class RuntimeReact:
         return calcular_custo_llm(provider, model_name, usage)
 
     def _contexto(self, sessao):
-        departamento = sessao.employee.department if sessao.employee else sessao.agent_template.department
+        departamento = (
+            sessao.employee.department if sessao.employee else sessao.agent_template.department
+        )
         return {
             "session": sessao,
             "session_id": str(sessao.id),
@@ -88,59 +131,88 @@ class RuntimeReact:
 
     def _estado_inicial(self, sessao, mensagem_inicial, live_status=None):
         estado = dict(sessao.state_data or {})
-        mensagens = list(estado.pop("messages", [])) if isinstance(estado.get("messages"), list) else []
+        mensagens = (
+            list(estado.pop("messages", [])) if isinstance(estado.get("messages"), list) else []
+        )
         objetos = [_para_mensagem(m) for m in mensagens if isinstance(m, dict)]
 
         live = live_status if live_status is not None else {"phase": "idle", "steps": []}
 
-        if sessao.current_turn == 0:
-            system_msg = self._montar_system_message(sessao)
-            rag_ctx, rag_info = self._recuperar_rag_se_aplicavel(sessao, mensagem_inicial)
+        # Item 13: persona e RAG em TODO turno (antes só no turno 0 — a partir
+        # da 2ª mensagem o agente perdia persona e documentos). O id fixo faz o
+        # reducer add_messages substituir o system prompt anterior (item 12).
+        system_msg = self._montar_system_message(sessao)
+        rag_ctx, rag_info = self._recuperar_rag_se_aplicavel(sessao, mensagem_inicial)
 
-            if rag_info:
-                from agente_runtime.grafo.react_loop import _adicionar_step, _salvar_live_status
-                _adicionar_step(
-                    live, "rag",
-                    f"Recuperou contexto RAG ({rag_info['chars']} chars)",
-                    phase="rag",
-                    duration_ms=rag_info["duration_ms"],
-                    chars=rag_info["chars"],
-                    result="ok" if rag_info["chars"] > 0 else "vazio",
-                )
-                _salvar_live_status(str(sessao.id), live)
-
-            if rag_ctx:
-                system_msg = (system_msg or "") + "\n\n" + rag_ctx
-            if system_msg:
-                objetos.insert(0, SystemMessage(content=system_msg))
-
-            from agente_runtime.grafo.react_loop import _adicionar_step, _salvar_live_status
+        if rag_info:
+            estado_rag = rag_info.get("estado", "ok")
+            if estado_rag == "desligado":
+                mensagem_rag = "RAG desligado (habilitar com RAG_HABILITADO=True)"
+            elif estado_rag == "indisponivel":
+                mensagem_rag = "RAG indisponivel: " + rag_info.get("erro", "erro desconhecido")
+            elif rag_info["chars"] > 0:
+                mensagem_rag = f"Recuperou contexto RAG ({rag_info['chars']} chars)"
+            else:
+                mensagem_rag = "RAG sem contexto relevante"
+            if estado_rag in ("desligado", "indisponivel"):
+                resultado_rag = estado_rag
+            else:
+                resultado_rag = "ok" if rag_info["chars"] > 0 else "vazio"
             _adicionar_step(
-                live, "prompt_assembly",
-                "System prompt montado",
-                phase="prompt_assembly",
-                total_chars=len(system_msg) if system_msg else 0,
-                has_rag=bool(rag_ctx),
+                live,
+                "rag",
+                mensagem_rag,
+                phase="rag",
+                duration_ms=rag_info["duration_ms"],
+                chars=rag_info["chars"],
+                result=resultado_rag,
             )
             _salvar_live_status(str(sessao.id), live)
+
+        if rag_ctx:
+            system_msg = (system_msg or "") + "\n\n" + rag_ctx
+        if system_msg:
+            objetos.insert(0, SystemMessage(id="system-prompt", content=system_msg))
+
+        _adicionar_step(
+            live,
+            "prompt_assembly",
+            "System prompt montado",
+            phase="prompt_assembly",
+            total_chars=len(system_msg) if system_msg else 0,
+            has_rag=bool(rag_ctx),
+        )
+        _salvar_live_status(str(sessao.id), live)
 
         estado["live_status"] = live
 
         objetos.append(HumanMessage(content=mensagem_inicial))
-        departamento = sessao.employee.department if sessao.employee else sessao.agent_template.department
+        departamento = (
+            sessao.employee.department if sessao.employee else sessao.agent_template.department
+        )
+        # T148: limites e regras do template aplicados no grafo real
+        regras = regras_configuradas(sessao)
         estado.update(
             {
                 "session_id": str(sessao.id),
                 "tenant_id": str(departamento.tenant_id),
                 "department_id": str(departamento.id),
                 "employee_id": str(sessao.employee_id) if sessao.employee_id else "",
+                "agent_template_id": (
+                    str(sessao.agent_template_id) if sessao.agent_template_id else None
+                ),
                 "messages": objetos,
                 "current_turn": sessao.current_turn,
-                "max_turns": sessao.max_turns,
+                "max_turns": regras["max_turns"],
+                "budget_limit": regras["budget_limit"],
                 "accumulated_cost": float(sessao.accumulated_cost),
                 "status": "RUNNING",
                 "pending_approval": False,
                 "aprovacao": None,
+                "terminal_motivo": None,
+                "regras_requisitos": regras["regras_requisitos"],
+                "acao_requisito": regras["acao_requisito"],
+                "output_schema": regras["output_schema"],
                 "live_status": estado.get("live_status", {"phase": "idle", "steps": []}),
             }
         )
@@ -163,11 +235,13 @@ class RuntimeReact:
         live_status_fresh = BatchLiveStatus(str(sessao.id))
 
         # Carrega estado anterior mas com live_status limpo
-        estado = self._estado_inicial(sessao, mensagem_inicial, live_status=live_status_fresh.get_live_status())
+        estado = self._estado_inicial(
+            sessao, mensagem_inicial, live_status=live_status_fresh.get_live_status()
+        )
 
         _registrar_io(sessao, estado["current_turn"], "input", mensagem_inicial)
 
-        logger.info("[S:%s] INPUT | %s", str(sessao.id)[:8], mensagem_inicial[:200])
+        logar_io(logger, sessao, "input", mensagem_inicial)
 
         # Live status: input step
         live_status_fresh.add_step("input", mensagem_inicial[:200], phase="input")
@@ -209,16 +283,74 @@ class RuntimeReact:
         """Retoma uma sessão congelada em aprovação com a decisão humana."""
         from agente_runtime.ferramentas import montar_tools
 
-        if decisao.get("execution_request_id"):
-            from multi_tenant.services import ExecutionBroker
+        # T121: se o pedido já foi decidido no Inbox, não re-aprova (só resume).
+        # execution_request_id só é reprocessado quando ainda pendente (fluxo gate).
+        er_id = decisao.get("execution_request_id")
+        if er_id:
+            from multi_tenant.models import ExecutionRequest
 
-            request = ExecutionBroker().approve_request(
-                execution_request_id=str(decisao["execution_request_id"]),
-                approver=sessao.employee.user if sessao.employee else sessao.agent_template.employee.user if sessao.agent_template.employee else None,
-                approved=bool(decisao.get("aprovado")),
-                reason=str(decisao.get("motivo") or "Aprovação humana registrada."),
-            )
-            decisao = {**decisao, "status": request.get("status"), "reason": request.get("reason")}
+            pedido = ExecutionRequest.objects.filter(pk=er_id).first()
+            ja_decidido = pedido is not None and pedido.status in {
+                "approved",
+                "denied",
+                "completed",
+                "failed",
+            }
+            if not ja_decidido:
+                from multi_tenant.services import ExecutionBroker
+
+                request = ExecutionBroker().approve_request(
+                    execution_request_id=str(er_id),
+                    approver=sessao.employee.user
+                    if sessao.employee
+                    else sessao.agent_template.employee.user
+                    if sessao.agent_template.employee
+                    else None,
+                    approved=bool(decisao.get("aprovado")),
+                    reason=str(decisao.get("motivo") or "Aprovação humana registrada."),
+                )
+                # T122: broker forbidden/denied vence o clique humano
+                status_broker = str(request.get("status") or "").lower()
+                if status_broker in {"denied", "forbidden", "not_found"}:
+                    decisao = {
+                        **decisao,
+                        "aprovado": False,
+                        "executar": False,
+                        "status": request.get("status"),
+                        "reason": request.get("reason"),
+                    }
+                else:
+                    decisao = {
+                        **decisao,
+                        "status": request.get("status"),
+                        "reason": request.get("reason"),
+                        "executar": bool(decisao.get("aprovado")),
+                    }
+            else:
+                # Pedido já decidido no Inbox: status do banco prevalece
+                assert pedido is not None
+                if pedido.status in {"denied"}:
+                    decisao = {
+                        **decisao,
+                        "aprovado": False,
+                        "executar": False,
+                        "status": "denied",
+                        "reason": str(decisao.get("motivo") or "Pedido negado."),
+                    }
+                elif pedido.status == "approved":
+                    decisao = {
+                        **decisao,
+                        "status": "approved",
+                        "executar": bool(decisao.get("aprovado", True)),
+                    }
+
+        # T124: payload editado no Inbox substitui o proposto original
+        if decisao.get("edited_payload") and isinstance(decisao.get("edited_payload"), dict):
+            decisao = {
+                **decisao,
+                "payload": decisao["edited_payload"],
+                "args": decisao["edited_payload"].get("args", decisao["edited_payload"]),
+            }
 
         contexto = self._contexto(sessao)
         tools = montar_tools(sessao.agent_template, contexto)
@@ -240,7 +372,35 @@ class RuntimeReact:
 
     # --- auditoria ---
 
-    def _registrar_uso(self, estado, resposta, duracao_ms):
+    def registrar_chamada_llm(
+        self,
+        *,
+        estado,
+        resposta,
+        duracao_ms,
+        provider,
+        modelo,
+        custo,
+        usage,
+    ):
+        """Persiste traço, IO e custo da chamada LLM real (T146).
+
+        Fonte da verdade: ``provider``/``modelo`` vêm do próprio nó com o
+        ``response_metadata`` da resposta (cobre o modelo do agente — T145)
+        em vez da resolução de tenant. Alimenta ``CustoRecurso`` e
+        ``AgentTraceEvent`` (fontes do dashboard) e debita o custo na
+        sessão. Best-effort: falha de auditoria nunca derruba a sessão
+        (padrão T133).
+
+        Args:
+            estado: estado do grafo (session_id, tenant_id, current_turn...).
+            resposta: ``AIMessage`` retornada pelo modelo.
+            duracao_ms: duração da chamada em milissegundos.
+            provider: provedor real da chamada.
+            modelo: nome real do modelo da chamada.
+            custo: custo em dólares calculado pelo pricing.
+            usage: contadores ``prompt_tokens``/``completion_tokens``.
+        """
         from agente_runtime.auditoria.registro import registrar_uso_llm
         from agente_runtime.models import AgentSession
 
@@ -249,23 +409,28 @@ class RuntimeReact:
         except AgentSession.DoesNotExist:
             return
 
-        uso = getattr(resposta, "usage_metadata", None) or {}
-        provider, config = self.roteador.resolver_provedor(estado["tenant_id"])
-        modelo = RoteadorLLM._extract_model_name(config) if config else (provider or "desconhecido")
-
-        raciocinio = _extrair_raciocinio(resposta)
-        prompt_texto = _extrair_prompt(estado)
-        resposta_texto = getattr(resposta, "content", "")
-        if isinstance(resposta_texto, list):
-            resposta_texto = " ".join(
-                str(b.get("text", "")) if isinstance(b, dict) else str(b)
-                for b in resposta_texto
-            )
+        prompt_tokens = int(usage.get("prompt_tokens", 0) or 0)
+        completion_tokens = int(usage.get("completion_tokens", 0) or 0)
+        raciocinio = None
+        prompt_texto = ""
+        resposta_texto = ""
 
         try:
+            # Dinheiro primeiro: débito sobrevive a falha de traço.
+            _debitar(sessao, custo)
+
+            raciocinio = _extrair_raciocinio(resposta)
+            prompt_texto = _extrair_prompt(estado)
+            resposta_texto = getattr(resposta, "content", "")
+            if isinstance(resposta_texto, list):
+                resposta_texto = " ".join(
+                    str(b.get("text", "")) if isinstance(b, dict) else str(b)
+                    for b in resposta_texto
+                )
+
             texto_intermediario = raciocinio or (
                 f"Modelo {modelo} respondeu no turno {estado['current_turn']}: "
-                f"{resposta_texto[:200]}"
+                f"{str(resposta_texto)[:200]}"
             )
             _registrar_io(
                 sessao,
@@ -275,34 +440,36 @@ class RuntimeReact:
                 metadata={
                     "modelo": modelo,
                     "provedor": provider,
-                    "tokens_input": uso.get("input_tokens", 0),
-                    "tokens_output": uso.get("output_tokens", 0),
+                    "tokens_input": prompt_tokens,
+                    "tokens_output": completion_tokens,
                     "duracao_ms": duracao_ms,
                     "tem_raciocinio": bool(raciocinio),
                 },
             )
-        except Exception:  # noqa: BLE001
-            logger.debug("Falha ao registrar SessionIO intermediate", exc_info=True)
 
-        registrar_uso_llm(
-            session=sessao,
-            turn=estado["current_turn"],
-            no="agente",
-            tenant_id=estado["tenant_id"],
-            department_id=estado.get("department_id"),
-            provider=provider or "desconhecido",
-            modelo=modelo or provider or "desconhecido",
-            prompt_tokens=uso.get("input_tokens", 0),
-            completion_tokens=uso.get("output_tokens", 0),
-            custo=self._custo(uso, provider, modelo),
-            detalhe={
-                "duracao_ms": duracao_ms,
-                "prompt": prompt_texto,
-                "resposta": resposta_texto,
-                "raciocinio": raciocinio,
-            },
-        )
-        _debitar(sessao, self._custo(uso, provider, modelo))
+            registrar_uso_llm(
+                session=sessao,
+                turn=estado["current_turn"],
+                no="agente",
+                tenant_id=estado["tenant_id"],
+                department_id=estado.get("department_id"),
+                provider=provider,
+                modelo=modelo,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                custo=custo,
+                detalhe={
+                    "duracao_ms": duracao_ms,
+                    "prompt": prompt_texto,
+                    "resposta": resposta_texto,
+                    "raciocinio": raciocinio,
+                },
+            )
+        except Exception:  # noqa: BLE001
+            logger.exception(
+                "[S:%s] Falha ao persistir chamada LLM (auditoria best-effort)",
+                str(estado.get("session_id", ""))[:8],
+            )
 
     def _registrar_execucao_aprovacao(self, estado, exigidas):
         from multi_tenant.models import MachineInstance, PolicyRule, ResourceScope
@@ -313,18 +480,21 @@ class RuntimeReact:
         user = None
         if estado.get("department_id"):
             from multi_tenant.models import Department
+
             try:
                 departamento = Department.objects.get(pk=estado["department_id"])
             except Department.DoesNotExist:
                 departamento = None
         if estado.get("tenant_id"):
             from multi_tenant.models import Tenant
+
             try:
                 tenant = Tenant.objects.get(pk=estado["tenant_id"])
             except Tenant.DoesNotExist:
                 tenant = None
         if estado.get("employee_id"):
             from multi_tenant.models import Employee
+
             try:
                 employee = Employee.objects.get(pk=estado["employee_id"])
                 user = employee.user
@@ -341,13 +511,46 @@ class RuntimeReact:
             defaults={"name": f"Runtime {user.username}"},
         )
 
-        from ferramentas.toolbus import obter_ferramenta
-
         registros = []
         for chamada in exigidas:
             nome = chamada.get("name", "")
             args = chamada.get("args", {}) or {}
-            tool_spec = obter_ferramenta(nome)
+
+            # T132 no resume: o gate é re-executado com a decisão humana, mas o
+            # pedido do ciclo interrompido NÃO pode ser duplicado — um pedido
+            # novo ficaria `pending_policy` e o gate bloquearia a execução que o
+            # humano acabou de aprovar. Reaproveita o pedido pendente da sessão.
+            pendente = None
+            if estado.get("session_id"):
+                from multi_tenant.models import ExecutionRequest
+
+                pendente = (
+                    ExecutionRequest.objects.filter(
+                        session_id=estado["session_id"],
+                        action=nome,
+                        # `approved` entra porque o `retomar` registra a decisão
+                        # no broker ANTES de re-invocar o grafo: o pedido do ciclo
+                        # já está decidido e deve ser reaproveitado, não duplicado.
+                        status__in=["pending_policy", "pending_human", "approved"],
+                    )
+                    .order_by("-created_at")
+                    .first()
+                )
+            if pendente is not None:
+                registros.append(
+                    {
+                        "tool": nome,
+                        "status": pendente.status,
+                        "request_id": str(pendente.id),
+                        "reason": str(getattr(pendente, "decision_reason", "") or ""),
+                        "reaproveitado": True,
+                    }
+                )
+                continue
+
+            # T131: gate unico (registry + REST/plugins); obter_ferramenta()
+            # quebraria com FerramentaNaoEncontrada para fontes dinâmicas.
+            requer = _requer_aprovacao(nome, estado)
             scope, _ = ResourceScope.objects.get_or_create(
                 tenant=tenant,
                 resource_id=f"tool:{nome}:{tenant.id}",
@@ -368,11 +571,11 @@ class RuntimeReact:
                 machine=machine,
                 action=nome,
                 defaults={
-                    "decision": "require_approval" if tool_spec.requer_aprovacao else "allow",
-                    "risk_level": "high" if tool_spec.requer_aprovacao else "low",
+                    "decision": "require_approval" if requer else "allow",
+                    "risk_level": "high" if requer else "low",
                     "reason": (
                         "Ação mutável que exige aprovação humana."
-                        if tool_spec.requer_aprovacao
+                        if requer
                         else "Ação permitida dentro do escopo local do departamento."
                     ),
                 },
@@ -385,6 +588,14 @@ class RuntimeReact:
                 action=nome,
                 resource_scope=scope,
                 payload={"tool": nome, "args": args, "session_id": estado.get("session_id")},
+                session=estado.get("session_id"),
             )
-            registros.append({"tool": nome, "status": resposta.get("status"), "request_id": resposta.get("request_id"), "reason": resposta.get("reason")})
+            registros.append(
+                {
+                    "tool": nome,
+                    "status": resposta.get("status"),
+                    "request_id": resposta.get("request_id"),
+                    "reason": resposta.get("reason"),
+                }
+            )
         return registros

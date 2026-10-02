@@ -7,6 +7,7 @@ from .gate_node import GateNode
 from .ferramenta_node import FerramentaNode
 from .decidir_node import DecidirNode
 from .apos_gate_node import AposGateNode
+from .limite_node import LimiteNode
 
 __all__ = [
     "BaseNode",
@@ -15,4 +16,5 @@ __all__ = [
     "FerramentaNode",
     "DecidirNode",
     "AposGateNode",
+    "LimiteNode",
 ]

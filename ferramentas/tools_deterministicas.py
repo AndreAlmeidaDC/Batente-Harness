@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
 
+from ferramentas.avaliador_expressao import avaliar_expressao
 from ferramentas.toolbus import registrar_tool
 
 
@@ -87,7 +88,7 @@ def calcular(expressao: str, ctx: dict | None = None) -> dict:
         return {"erro": "Expressao contem caracteres nao permitidos."}
 
     try:
-        resultado = eval(expressao, {"__builtins__": {}}, {})
+        resultado = avaliar_expressao(expressao.strip())
         return {"expressao": expressao, "resultado": resultado}
     except Exception as e:
         return {"erro": f"Erro ao calcular: {e}"}

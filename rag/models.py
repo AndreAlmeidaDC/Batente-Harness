@@ -153,6 +153,21 @@ class TenantRagConfig(models.Model):
         verbose_name = "Configuracao RAG"
         verbose_name_plural = "Configuracoes RAG"
 
+    def clean(self):
+        """Valida que o modelo escolhido casa com a dimensao do indice (T142).
+
+        Raises:
+            ValidationError: modelo desconhecido ou com dimensao
+                incompativel com ``rag.config.DIMENSAO_VETORIAL``.
+        """
+        from django.core.exceptions import ValidationError
+
+        from rag.embeddings import erro_dimensao_modelo
+
+        erro = erro_dimensao_modelo(self.modelo_embeddings)
+        if erro:
+            raise ValidationError({"modelo_embeddings": erro})
+
     def __str__(self):
         return f"RAG {self.tenant.name}: {self.modelo_embeddings}"
 
@@ -201,15 +216,35 @@ class RagDocumento(models.Model):
     document_name = models.CharField("Nome do documento", max_length=255)
     titulo = models.CharField("Titulo", max_length=500, blank=True, default="")
     autor = models.CharField("Autor", max_length=255, blank=True, default="")
-    fonte = models.CharField("Fonte", max_length=255, blank=True, default="",
-        help_text="Ex: URL, caminho original, sistema de origem.")
-    idioma = models.CharField("Idioma", max_length=10, blank=True, default="",
-        help_text="Codigo ISO 639-1 (ex: pt, en, es).")
+    fonte = models.CharField(
+        "Fonte",
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Ex: URL, caminho original, sistema de origem.",
+    )
+    idioma = models.CharField(
+        "Idioma",
+        max_length=10,
+        blank=True,
+        default="",
+        help_text="Codigo ISO 639-1 (ex: pt, en, es).",
+    )
     total_paginas = models.PositiveIntegerField("Total de paginas", null=True, blank=True)
-    data_criacao_doc = models.CharField("Data de criacao do documento", max_length=30, blank=True,
-        default="", help_text="Data original do documento (ex: 2024-01-15).")
-    tags = models.CharField("Tags", max_length=500, blank=True, default="",
-        help_text="Tags separadas por virgula para classificacao.")
+    data_criacao_doc = models.CharField(
+        "Data de criacao do documento",
+        max_length=30,
+        blank=True,
+        default="",
+        help_text="Data original do documento (ex: 2024-01-15).",
+    )
+    tags = models.CharField(
+        "Tags",
+        max_length=500,
+        blank=True,
+        default="",
+        help_text="Tags separadas por virgula para classificacao.",
+    )
     status = models.CharField("Status", max_length=20, choices=STATUS, default="PENDING")
     mime_type = models.CharField("Tipo MIME", max_length=50, blank=True)
     chunk_total = models.PositiveIntegerField("Total de chunks", default=0)
@@ -238,7 +273,9 @@ class RagChunk(models.Model):
     document = models.ForeignKey(
         RagDocumento, on_delete=models.CASCADE, related_name="rag_chunks", verbose_name="Documento"
     )
-    escopo = models.CharField("Escopo", max_length=20, choices=RagDocumento.ESCOPOS, default="departamento")
+    escopo = models.CharField(
+        "Escopo", max_length=20, choices=RagDocumento.ESCOPOS, default="departamento"
+    )
     tenant = models.ForeignKey(
         "multi_tenant.Tenant",
         on_delete=models.PROTECT,
@@ -267,8 +304,9 @@ class RagChunk(models.Model):
     content = models.TextField("Conteudo")
     chroma_id = models.CharField("ID no ChromaDB", max_length=64, unique=True)
     source_reference = models.CharField("Referencia de origem", max_length=255, blank=True)
-    pagina = models.PositiveIntegerField("Pagina", null=True, blank=True,
-        help_text="Numero da pagina de origem (se aplicavel).")
+    pagina = models.PositiveIntegerField(
+        "Pagina", null=True, blank=True, help_text="Numero da pagina de origem (se aplicavel)."
+    )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     objects = models.Manager()
@@ -296,7 +334,10 @@ class RagQueryLog(models.Model):
 
     id = models.BigAutoField(primary_key=True)
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, related_name="rag_queries", verbose_name="Departamento"
+        Department,
+        on_delete=models.PROTECT,
+        related_name="rag_queries",
+        verbose_name="Departamento",
     )
     query = models.TextField("Consulta")
     modo = models.CharField("Modo", max_length=20, choices=MODO, default="hibrido")

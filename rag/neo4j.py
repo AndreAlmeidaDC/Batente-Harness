@@ -35,6 +35,34 @@ def verificar_conexao() -> bool:
         return False
 
 
+def verificar_conexao_parametros(uri: str, username: str, password: str) -> str | None:
+    """Testa a conectividade com URI/credenciais informados pelo usuario (item 8).
+
+    Diferente de :func:`verificar_conexao` (driver global de env), usa os
+    parametros que o supervisor acabou de digitar na tela de configuracao
+    RAG — ligar o Neo4j sem servidor rodando e recusado ali mesmo.
+
+    Args:
+        uri: URI Bolt informada (ex.: ``neo4j://localhost:7687``).
+        username: usuario informado.
+        password: senha informada.
+
+    Returns:
+        ``None`` quando conecta; senao o motivo (pt-BR) para a mensagem.
+    """
+    driver = None
+    try:
+        driver = GraphDatabase.driver(uri, auth=(username, password))
+        driver.verify_connectivity()
+        return None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Neo4j (%s) indisponivel: %s", uri, exc)
+        return str(exc) or type(exc).__name__
+    finally:
+        if driver is not None:
+            driver.close()
+
+
 def executar_cypher(cypher: str, parametros: dict | None = None) -> list[dict]:
     """Executa um comando Cypher e retorna os registros."""
     driver = obter_driver()

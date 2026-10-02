@@ -2,6 +2,7 @@
 
 import logging
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 
@@ -31,19 +32,22 @@ def chat_teste(request, template_id):
         )
 
         from agente_runtime.tasks import executar_sessao
+
         executar_sessao(str(sessao.id), mensagem)
 
         sessao.refresh_from_db()
         historico = (sessao.state_data or {}).get("messages", [])
         ultima_resposta = historico[-1].get("content", "") if historico else "Sem resposta"
 
-        return JsonResponse({
-            "status": "ok",
-            "session_id": str(sessao.id),
-            "resposta": ultima_resposta,
-            "historico": historico,
-            "life_status": template.life_status,
-        })
+        return JsonResponse(
+            {
+                "status": "ok",
+                "session_id": str(sessao.id),
+                "resposta": ultima_resposta,
+                "historico": historico,
+                "life_status": template.life_status,
+            }
+        )
     except Exception as e:
         logger.exception("Erro no chat teste")
         return JsonResponse({"error": str(e)}, status=500)
@@ -69,21 +73,32 @@ def chat_teste_logs(request, template_id):
         )
 
         from agente_runtime.tasks import executar_sessao
+
         executar_sessao(str(sessao.id), mensagem)
 
         sessao.refresh_from_db()
         historico = (sessao.state_data or {}).get("messages", [])
-        steps = list(sessao.steps.values("turn", "tool_name", "tool_input", "tool_output", "created_at"))
-        trace = list(sessao.trace_events.values("tipo", "detalhe", "created_at"))
+        # T167: campos reais de SessionStep/AgentTraceEvent (tool_name/
+        # tool_input/tool_output não existiam → FieldError → 500 sempre);
+        # DjangoJSONEncoder para datetime/Decimal de created_at/cost.
+        steps = list(sessao.steps.values("turn", "action", "tool", "status", "cost", "created_at"))
+        trace = list(
+            sessao.trace_events.values(
+                "turn", "tipo", "no", "detalhe", "custo", "duracao_ms", "created_at"
+            )
+        )
 
-        return JsonResponse({
-            "status": "ok",
-            "session_id": str(sessao.id),
-            "resposta": historico[-1].get("content", "") if historico else "Sem resposta",
-            "historico": historico,
-            "steps": steps,
-            "trace": trace,
-        })
+        return JsonResponse(
+            {
+                "status": "ok",
+                "session_id": str(sessao.id),
+                "resposta": historico[-1].get("content", "") if historico else "Sem resposta",
+                "historico": historico,
+                "steps": steps,
+                "trace": trace,
+            },
+            encoder=DjangoJSONEncoder,
+        )
     except Exception as e:
         logger.exception("Erro no chat teste com logs")
         return JsonResponse({"error": str(e)}, status=500)

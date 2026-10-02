@@ -45,9 +45,7 @@ class RegistryDeBlueprints:
         try:
             construtor = self.obter(nome)
         except BlueprintDesconhecido:
-            logger.warning(
-                "Blueprint '%s' não registrado; usando react_loop.", nome
-            )
+            logger.warning("Blueprint '%s' não registrado; usando react_loop.", nome)
             construtor = RuntimeReact
         return construtor()
 

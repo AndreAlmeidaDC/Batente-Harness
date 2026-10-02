@@ -1,0 +1,22 @@
+# Baseline do ratchet de lint (T191) — gerado por scripts/lint_ratchet.py --update
+# seleção: E,F,W,B,UP,I · comando: ruff check --select E,F,W,B,UP,I --statistics .
+# Formato: CODIGO QUANTIDADE
+B017 4
+B904 1
+B905 2
+E501 174
+E741 2
+F401 212
+F403 3
+F405 6
+F541 4
+F841 21
+I001 196
+UP006 3
+UP012 1
+UP015 4
+UP017 4
+UP035 6
+UP043 1
+W291 10
+W292 3

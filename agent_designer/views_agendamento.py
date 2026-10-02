@@ -97,9 +97,8 @@ def agendamento_status(request, template_id, agendamento_id):
     from agente_runtime.agendamento import atualizar_proxima_execucao
     from agente_runtime.models import Agendamento
 
-    agendamento = get_object_or_404(
-        Agendamento, pk=agendamento_id, agent_template_id=template_id
-    )
+    template = get_object_or_404(scoped_templates(request), pk=template_id)
+    agendamento = get_object_or_404(Agendamento, pk=agendamento_id, agent_template=template)
     agendamento.is_active = not agendamento.is_active
     if agendamento.is_active:
         atualizar_proxima_execucao(agendamento)
@@ -115,12 +114,9 @@ def agendamento_executar(request, template_id, agendamento_id):
     from agente_runtime.agendamento import _rodar
     from agente_runtime.models import Agendamento, AgendamentoExecucao
 
-    agendamento = get_object_or_404(
-        Agendamento, pk=agendamento_id, agent_template_id=template_id
-    )
-    execucao = AgendamentoExecucao.objects.create(
-        agendamento=agendamento, status="RUNNING"
-    )
+    template = get_object_or_404(scoped_templates(request), pk=template_id)
+    agendamento = get_object_or_404(Agendamento, pk=agendamento_id, agent_template=template)
+    execucao = AgendamentoExecucao.objects.create(agendamento=agendamento, status="RUNNING")
     try:
         _rodar(agendamento, execucao)
         messages.success(request, f"Tarefa '{agendamento.nome}' executada.")

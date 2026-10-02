@@ -41,7 +41,46 @@ Sessão, custo e auditoria ficam registrados
 - Segurança com sandbox, RBAC e governança
 - Rastreamento de uso, custo e decisão
 - Integração com MCP, plugins e agentes A2A
-- Observabilidade e conformidade LGPD/PL 2338
+- Observabilidade (OpenTelemetry → Phoenix) e rotina de conformidade LGPD/PL 2338 **assistida por ferramenta, não certificada**
+
+### Status de conformidade (o que é e o que não é)
+
+Esta seção existe para que ninguém leia capacidades como garantias. O que o
+produto **faz** é verificável no código e nos testes; o que ele **não** faz é
+certificação externa.
+
+| Capacidade | Estado real | Onde conferir |
+|------------|-------------|----------------|
+| Isolamento por tenant | Implementado, com testes negativos (vazamento probado como falha) | `interface_no_code/tests/test_isolamento.py` |
+| Retenção e anonimização LGPD | Implementado, estritamente por tenant, com `--dry-run` | `observabilidade/compliance.py`, `observabilidade/tests/test_retencao_tenant.py` |
+| DPIA (Art. 26) | Gerador de relatório com base legal e riscos **declarados pelo controlador** | `observabilidade/compliance.py::gerar_dpia` |
+| Trilha de auditoria (PL 2338) | Registros de execução/aprovação com prazo de retenção próprio | `observabilidade/compliance.py` |
+| **Certificação LGPD/PL 2338** | **Não há** — não existe auditoria externa, selo ou laudo | — |
+| **Sandbox de execução** | Implementado para provider `docker`; exige daemon no host | `permissoes/sandbox.py` |
+| **BYOK com Vault de produção** | Modo `mock` é bloqueado fora de `DEBUG`; adaptador HashiCorp é pendência conhecida (T010) | `billing_byok/services/vault.py` |
+
+O relatório de DPIA é um **modelo** para o controlador adaptar com o DPO da
+empresa; o "risco geral BAIXO" que ele imprime é um valor de exemplo, não uma
+avaliação jurídica.
+
+### Operação de referência
+
+```bash
+# produção: build → migrate → app/celery/beat → health (com versão)
+HARNESS_VERSION=0.2.0 docker compose build app
+docker compose run --rm migrate
+docker compose up -d app celery celery-beat
+curl -s http://127.0.0.1:8000/health/     # {"status":"ok","versao":"0.2.0"}
+
+# smoke de release (build + migrate + health + estáticos + chat autenticado)
+scripts/smoke_release.sh
+
+# backup/restore, upgrade e rollback: docs/operacao.md
+```
+
+- `docs/distribuicao.md` — seção 0: deploy de produção (Docker)
+- `docs/operacao.md` — backup, restore, rollback, upgrade e retenção
+- `docs/standards/cicd.md` — o que o CI de PR exige (e o que ele não faz)
 
 ---
 
@@ -216,8 +255,8 @@ Acesse:
 | Vetores | ChromaDB |
 | LLM | múltiplos provedores com BYOK |
 | Ferramentas | MCP + REST + plugins |
-| Observabilidade | OpenTelemetry + Phoenix |
-| Compliance | LGPD + PL 2338 + auditoria |
+| Observabilidade | OpenTelemetry + Phoenix (traces de LLM sem prompt/resposta) |
+| Compliance | Rotinas LGPD/PL 2338 (anonimização, retenção por tenant, DPIA) — **sem certificação externa** |
 
 ---
 
@@ -240,7 +279,7 @@ uv run python manage.py createsuperuser
 uv run python manage.py runserver 127.0.0.1:8000
 
 # subir stack completa (Docker)
-docker compose up -d postgres redis neo4j phoenix
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis neo4j phoenix
 ```
 
 ---
@@ -307,6 +346,7 @@ harness_base_pme/
 ├── contexto/                  # pipeline de contexto e compactacao
 ├── a2a_hub/                   # Agent-to-Agent protocol
 ├── interface_no_code/         # designer no-code, chat, inbox
+├── agent_designer/            # agendamento, auditoria, chat-teste
 ├── auditoria/                 # dashboard de auditoria, timeline, score
 ├── permissoes/                # sandbox, RBAC, eventos de seguranca
 ├── verificacao/               # verificacao de artefatos
@@ -315,7 +355,7 @@ harness_base_pme/
 ├── super_admin/               # gerenciamento de tenants
 ├── harness_base_pme/          # nucleo Django (settings, urls, celery)
 ├── docs/                      # documentacao adicional
-├── docker-compose.yml         # Neo4j + Phoenix
+├── docker-compose.yml         # Postgres, Redis, Neo4j, Phoenix, Celery
 ├── pyproject.toml             # dependencias (uv)
 └── .env.example               # template de variaveis
 ```
@@ -331,4 +371,4 @@ harness_base_pme/
 
 ---
 
-**Estado atual:** 16 apps | 174+ testes | 17 provedores LLM | 42 presets MCP | Feature 007 em progresso
+**Estado atual:** 18 apps | 1.380+ testes | 17 provedores LLM | 42 presets MCP | Feature 008 concluída (correções 2.0: 36/36)

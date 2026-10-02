@@ -53,7 +53,9 @@ def consultar(*, department_id: str, metrica: str) -> dict:
             .values("recurso")
             .annotate(total=Sum("custo"))
         )
-        custos_lista = [{"recurso": c["recurso"], "custo_total": float(c["total"] or 0)} for c in custos]
+        custos_lista = [
+            {"recurso": c["recurso"], "custo_total": float(c["total"] or 0)} for c in custos
+        ]
         total = sum(c["custo_total"] for c in custos_lista)
         return {"total_usd": total, "por_recurso": custos_lista}
 

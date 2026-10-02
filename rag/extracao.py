@@ -33,7 +33,9 @@ def extrair_entidades_do_chunk(*, tenant_id, texto: str, schema: dict | None = N
     if schema is None:
         schema = obter_schema()
 
-    tipos_entidade = ", ".join(sorted((schema.get("tipos_entidade") or {}).keys())) or "DESCONHECIDO"
+    tipos_entidade = (
+        ", ".join(sorted((schema.get("tipos_entidade") or {}).keys())) or "DESCONHECIDO"
+    )
     tipos_relacao = (
         ", ".join(sorted((schema.get("tipos_relacionamento") or {}).keys())) or "RELACIONADO_A"
     )

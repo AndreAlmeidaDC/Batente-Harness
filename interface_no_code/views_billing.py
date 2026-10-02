@@ -52,9 +52,12 @@ def byok(request):
     - `remover` — revoga a chave no Vault e limpa a referência.
     """
     tenant = tenant_do(request)
-    config, _criado = TenantByokConfig.objects.get_or_create(tenant=tenant, defaults={
-        "plan": BillingPlan.objects.first(),
-    })
+    config, _criado = TenantByokConfig.objects.get_or_create(
+        tenant=tenant,
+        defaults={
+            "plan": BillingPlan.objects.first(),
+        },
+    )
 
     if request.method == "POST":
         acao = request.POST.get("acao")
@@ -78,7 +81,9 @@ def byok(request):
 
     form = ByokForm(instance=config)
     return render(
-        request, "interface_no_code/billing/byok.html", {"form": form, "config": config, "tenant": tenant}
+        request,
+        "interface_no_code/billing/byok.html",
+        {"form": form, "config": config, "tenant": tenant},
     )
 
 
@@ -144,9 +149,12 @@ def _remover_chave(request, config):
 def planos(request):
     """Catálogo de planos (leitura) e plano assinado pelo tenant."""
     tenant = tenant_do(request)
-    config, _ = TenantByokConfig.objects.get_or_create(tenant=tenant, defaults={
-        "plan": BillingPlan.objects.first(),
-    })
+    config, _ = TenantByokConfig.objects.get_or_create(
+        tenant=tenant,
+        defaults={
+            "plan": BillingPlan.objects.first(),
+        },
+    )
     return render(
         request,
         "interface_no_code/billing/planos.html",
@@ -163,7 +171,9 @@ def faturas(request):
     """Lista de faturas do tenant."""
     tenant = tenant_do(request)
     lista = Invoice.objects.filter(tenant=tenant).order_by("-billing_period_start")
-    return render(request, "interface_no_code/billing/faturas.html", {"faturas": lista, "tenant": tenant})
+    return render(
+        request, "interface_no_code/billing/faturas.html", {"faturas": lista, "tenant": tenant}
+    )
 
 
 @requerir_tenant_admin

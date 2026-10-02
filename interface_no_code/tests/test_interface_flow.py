@@ -1,5 +1,7 @@
 """Testes de fluxo da interface no-code (usabilidade básica)."""
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -42,7 +44,9 @@ class InterfaceFlowTestCase(TestCase):
         TenantByokConfig.objects.create(tenant=self.tenant, plan=plano, max_monthly_budget=500)
         self.dep = Department.objects.create(tenant=self.tenant, name="Financeiro")
         user = User.objects.create_user(username="demo", password="admin123")
-        self.emp = Employee.objects.create(user=user, department=self.dep)
+        # Compilar SKILL.md é ação de supervisor (`@requerir_supervisor`, T115):
+        # o employee do fluxo do designer é admin do departamento.
+        self.emp = Employee.objects.create(user=user, department=self.dep, is_department_admin=True)
         self.client.login(username="demo", password="admin123")
 
     def test_login_e_home_autenticada(self):
@@ -68,7 +72,11 @@ class InterfaceFlowTestCase(TestCase):
         resp = self.client.get(reverse("interface_no_code:designer"))
         self.assertEqual(resp.status_code, 200)
 
-        resp = self.client.post(reverse("interface_no_code:criar_agente"), {"nome": "Assistente", "persona_prompt": "oi"}, follow=True)
+        resp = self.client.post(
+            reverse("interface_no_code:criar_agente"),
+            {"nome": "Assistente", "persona_prompt": "oi"},
+            follow=True,
+        )
         self.assertEqual(resp.status_code, 200)
         template = AgentTemplate.objects.get(name="Assistente")
         self.assertEqual(template.life_status, "RASCUNHO")
@@ -117,6 +125,215 @@ class InterfaceFlowTestCase(TestCase):
 
         resp = self.client.get(reverse("interface_no_code:chat_agente_sessao", args=[sessao.id]))
         self.assertEqual(resp.status_code, 200)
+
+    def test_chat_post_nao_aceita_sessao_fora_do_escopo(self):
+        filial = Department.objects.create(tenant=self.tenant, name="Filial")
+        usuario_filial = User.objects.create_user(username="filial", password="x")
+        employee_filial = Employee.objects.create(user=usuario_filial, department=filial)
+        agente_filial = AgentTemplate.objects.create(
+            department=filial,
+            name="Agente Filial",
+            life_status="PRONTO",
+        )
+        sessao_filial = AgentSession.objects.create(
+            agent_template=agente_filial,
+            employee=employee_filial,
+        )
+
+        outro_tenant = Tenant.objects.create(name="Outra Empresa", active_plan_status="ACTIVE")
+        outro_departamento = Department.objects.create(tenant=outro_tenant, name="Matriz")
+        outro_usuario = User.objects.create_user(username="outro", password="x")
+        outro_employee = Employee.objects.create(user=outro_usuario, department=outro_departamento)
+        outro_agente = AgentTemplate.objects.create(
+            department=outro_departamento,
+            name="Agente Outra Empresa",
+            life_status="PRONTO",
+        )
+        sessao_outro_tenant = AgentSession.objects.create(
+            agent_template=outro_agente,
+            employee=outro_employee,
+        )
+
+        with patch("agente_runtime.tasks.executar_sessao.delay") as delay:
+            for sessao in (sessao_filial, sessao_outro_tenant):
+                with self.subTest(session_id=sessao.id):
+                    response = self.client.post(
+                        reverse("interface_no_code:chat_agente_sessao", args=[sessao.id]),
+                        {"mensagem": "mensagem indevida"},
+                    )
+                    self.assertEqual(response.status_code, 404)
+
+        delay.assert_not_called()
+
+    def test_endpoints_de_sessao_bloqueiam_fora_do_escopo(self):
+        filial = Department.objects.create(tenant=self.tenant, name="Filial")
+        usuario_filial = User.objects.create_user(username="filial_rel", password="x")
+        employee_filial = Employee.objects.create(user=usuario_filial, department=filial)
+        agente_filial = AgentTemplate.objects.create(
+            department=filial,
+            name="Agente Filial Relatorio",
+            life_status="PRONTO",
+        )
+        sessao_filial = AgentSession.objects.create(
+            agent_template=agente_filial,
+            employee=employee_filial,
+        )
+
+        outro_tenant = Tenant.objects.create(name="Outra Empresa Rel", active_plan_status="ACTIVE")
+        outro_departamento = Department.objects.create(tenant=outro_tenant, name="Matriz")
+        outro_usuario = User.objects.create_user(username="outro_rel", password="x")
+        outro_employee = Employee.objects.create(user=outro_usuario, department=outro_departamento)
+        outro_agente = AgentTemplate.objects.create(
+            department=outro_departamento,
+            name="Agente Outra Empresa Rel",
+            life_status="PRONTO",
+        )
+        sessao_outro = AgentSession.objects.create(
+            agent_template=outro_agente,
+            employee=outro_employee,
+        )
+        sessao_sistema_outro = AgentSession.objects.create(
+            agent_template=outro_agente,
+            employee=None,
+        )
+
+        for sessao in (sessao_filial, sessao_outro, sessao_sistema_outro):
+            with self.subTest(endpoint="relatorio", session_id=sessao.id):
+                response = self.client.get(
+                    reverse("interface_no_code:relatorio_sessao", args=[sessao.id])
+                )
+                self.assertEqual(response.status_code, 403)
+
+        agente_sistema = AgentTemplate.objects.create(
+            department=self.dep,
+            name="Agente Sistema",
+            life_status="PRONTO",
+        )
+        sessao_sistema = AgentSession.objects.create(
+            agent_template=agente_sistema,
+            employee=None,
+        )
+        response = self.client.get(
+            reverse("interface_no_code:relatorio_sessao", args=[sessao_sistema.id])
+        )
+        self.assertEqual(response.status_code, 200)
+
+        agente_sistema_filial = AgentTemplate.objects.create(
+            department=filial,
+            name="Agente Sistema Filial",
+            life_status="PRONTO",
+        )
+        sessao_sistema_filial = AgentSession.objects.create(
+            agent_template=agente_sistema_filial,
+            employee=None,
+        )
+        response = self.client.get(
+            reverse("interface_no_code:relatorio_sessao", args=[sessao_sistema_filial.id])
+        )
+        self.assertEqual(response.status_code, 403)
+
+        for sessao in (sessao_filial, sessao_outro):
+            with self.subTest(endpoint="ajax", session_id=sessao.id):
+                response = self.client.get(
+                    reverse("interface_no_code:chat_status_ajax", args=[sessao.id])
+                )
+                self.assertEqual(response.status_code, 404)
+            with self.subTest(endpoint="retry", session_id=sessao.id):
+                response = self.client.post(
+                    reverse("interface_no_code:retry_sessao", args=[sessao.id])
+                )
+                self.assertEqual(response.status_code, 404)
+            with self.subTest(endpoint="encerrar", session_id=sessao.id):
+                response = self.client.post(
+                    reverse("interface_no_code:encerrar_sessao", args=[sessao.id])
+                )
+                self.assertEqual(response.status_code, 404)
+
+    def test_decidir_aprovacao_bloqueia_fora_do_escopo(self):
+        outro_tenant = Tenant.objects.create(
+            name="Outra Empresa Inbox", active_plan_status="ACTIVE"
+        )
+        outro_dep = Department.objects.create(tenant=outro_tenant, name="Matriz")
+        outro_user = User.objects.create_user(username="outro_inbox", password="x")
+        Employee.objects.create(user=outro_user, department=outro_dep)
+        machine_outro = MachineInstance.objects.create(
+            tenant=outro_tenant,
+            user=outro_user,
+            instance_key="pc-outro-inbox",
+            name="PC Outro",
+        )
+        scope_outro = ResourceScope.objects.create(
+            tenant=outro_tenant,
+            name="Escopo outro",
+            scope_type="local",
+            resource_id="local-outro-inbox",
+            path="/srv/outro",
+            allowed_departments=["Matriz"],
+            allowed_actions=["write"],
+            allow_read=True,
+            allow_write=True,
+        )
+        pedido_outro = ExecutionRequest.objects.create(
+            tenant=outro_tenant,
+            user=outro_user,
+            department=outro_dep,
+            machine=machine_outro,
+            resource_scope=scope_outro,
+            action="write",
+            payload={"origem": "original"},
+            status="pending_policy",
+            risk_level="high",
+            approval_required=True,
+        )
+
+        response = self.client.post(
+            reverse("interface_no_code:decidir_aprovacao", args=[pedido_outro.id, "aprovar"]),
+        )
+        self.assertEqual(response.status_code, 302)
+        pedido_outro.refresh_from_db()
+        self.assertEqual(pedido_outro.status, "pending_policy")
+
+        outra_dep = Department.objects.create(tenant=self.tenant, name="RH")
+        dono_rh = User.objects.create_user(username="dono_rh", password="x")
+        Employee.objects.create(user=dono_rh, department=outra_dep)
+        machine_rh = MachineInstance.objects.create(
+            tenant=self.tenant,
+            user=dono_rh,
+            instance_key="pc-rh-inbox",
+            name="PC RH",
+        )
+        scope_rh = ResourceScope.objects.create(
+            tenant=self.tenant,
+            name="Escopo RH",
+            scope_type="local",
+            resource_id="local-rh-inbox",
+            path="/srv/rh",
+            allowed_departments=["RH"],
+            allowed_actions=["write"],
+            allow_read=True,
+            allow_write=True,
+        )
+        pedido_rh = ExecutionRequest.objects.create(
+            tenant=self.tenant,
+            user=dono_rh,
+            department=outra_dep,
+            machine=machine_rh,
+            resource_scope=scope_rh,
+            action="write",
+            payload={"origem": "original"},
+            status="pending_policy",
+            risk_level="high",
+            approval_required=True,
+        )
+
+        response = self.client.post(
+            reverse("interface_no_code:decidir_aprovacao", args=[pedido_rh.id, "editar"]),
+            {"novo_payload": '{"origem": "hackeado"}'},
+        )
+        self.assertEqual(response.status_code, 302)
+        pedido_rh.refresh_from_db()
+        self.assertEqual(pedido_rh.status, "pending_policy")
+        self.assertEqual(pedido_rh.payload, {"origem": "original"})
 
     def test_inbox_e_relatorio_renderizam(self):
         """Inbox vazio e relatório de sessão renderizam sem erro."""
@@ -167,7 +384,11 @@ class InterfaceFlowTestCase(TestCase):
             machine=machine,
             action="comm_skill",
             resource_scope=scope,
-            payload={"destinatarios": ["financeiro@empresa.com"], "assunto": "Aviso", "corpo": "Teste"},
+            payload={
+                "destinatarios": ["financeiro@empresa.com"],
+                "assunto": "Aviso",
+                "corpo": "Teste",
+            },
         )
 
         resp = self.client.get(reverse("interface_no_code:inbox_aprovacao"))
@@ -248,6 +469,7 @@ class InterfaceFlowTestCase(TestCase):
 
         # criar pedidos pendentes
         from multi_tenant.models import ExecutionRequest
+
         ExecutionRequest.objects.create(
             tenant=self.tenant,
             user=user,
@@ -287,6 +509,7 @@ class InterfaceFlowTestCase(TestCase):
         )
 
         from multi_tenant.models import ExecutionRequest
+
         ExecutionRequest.objects.create(
             tenant=self.tenant,
             user=user,

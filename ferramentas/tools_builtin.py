@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from pathlib import Path
 
 import httpx
 from pydantic import BaseModel, Field
@@ -22,12 +21,6 @@ logger = logging.getLogger(__name__)
 _PREVIEW_LIMITE = 3000
 
 
-def _sandbox_raiz() -> Path:
-    from django.conf import settings
-
-    return Path(settings.BASE_DIR) / "data" / "sandbox"
-
-
 # ---------------------------------------------------------------------------
 # file_skill_office — escrita de arquivos na sandbox (leitura/escrita segura)
 # ---------------------------------------------------------------------------
@@ -35,7 +28,9 @@ def _sandbox_raiz() -> Path:
 
 class FileSkillOfficeSchema(BaseModel):
     acao: str = Field(description="'criar' ou 'editar' o arquivo")
-    caminho: str = Field(description="Caminho relativo dentro da sandbox (ex.: relatorios/vendas.txt)")
+    caminho: str = Field(
+        description="Caminho relativo dentro da sandbox (ex.: relatorios/vendas.txt)"
+    )
     conteudo: str = Field(default="", description="Conteúdo do arquivo")
 
 
@@ -47,11 +42,14 @@ class FileSkillOfficeSchema(BaseModel):
     requer_aprovacao=False,
 )
 def file_skill_office(acao: str, caminho: str, conteudo: str = "", ctx: dict | None = None):
-    raiz = _sandbox_raiz() / str(ctx.get("tenant_id", "anon"))
-    alvo = (raiz / caminho).resolve()
-    if not str(alvo).startswith(str(raiz.resolve())):
-        return {"erro": "Caminho fora da sandbox permitida."}
-    alvo.parent.mkdir(parents=True, exist_ok=True)
+    from ferramentas.caminhos import CaminhoBloqueado, raiz_sandbox, resolver_caminho
+
+    contexto = ctx or {}
+    raiz = raiz_sandbox(contexto.get("tenant_id"), contexto.get("department_id")).resolve()
+    try:
+        alvo = resolver_caminho(caminho, contexto)
+    except CaminhoBloqueado as exc:
+        return {"erro": str(exc)}
     if acao == "criar" and alvo.exists():
         return {"erro": "Arquivo já existe; use acao='editar'."}
     alvo.write_text(conteudo or "", encoding="utf-8")
@@ -75,18 +73,23 @@ class WebSkillSchema(BaseModel):
     requer_aprovacao=False,
 )
 def web_skill(url: str, ctx: dict | None = None):
-    from permissoes.filtro_saida import FiltroDeSaida, SaidaBloqueada
+    from permissoes.filtro_saida import SaidaBloqueada, requisicao_egress
 
+    session_id = (ctx or {}).get("session_id") or None
     try:
-        FiltroDeSaida().validar(url, session_id=str(ctx.get("session_id", "")))
+        resp = requisicao_egress(
+            "GET",
+            url,
+            exigir_dominio=True,
+            session_id=str(session_id) if session_id else None,
+            timeout=15,
+        )
+        resp.raise_for_status()
     except SaidaBloqueada as exc:
         return {"erro": str(exc)}
-    try:
-        resp = httpx.get(url, timeout=15, follow_redirects=True)
-        resp.raise_for_status()
     except httpx.HTTPError as exc:
         return {"erro": f"Falha ao consultar {url}: {exc}"}
-    texto = resp.text[: _PREVIEW_LIMITE]
+    texto = resp.text[:_PREVIEW_LIMITE]
     return {"url": url, "status": resp.status_code, "preview": texto}
 
 
@@ -103,18 +106,41 @@ class CommSkillSchema(BaseModel):
 
 @registrar_tool(
     nome="comm_skill",
-    descricao="Envia comunicados e mensagens internos; ação mutável que exige aprovação humana.",
+    descricao=(
+        "STUB declarado (T138): prepara o rascunho de um comunicado para "
+        "aprovação humana. NÃO envia — a plataforma ainda não possui canal "
+        "de comunicação (e-mail/Slack/etc.)."
+    ),
     esquema=CommSkillSchema,
     categoria="builtin",
     requer_aprovacao=True,
 )
 def comm_skill(destinatarios: list, assunto: str, corpo: str, ctx: dict | None = None):
+    """Rascunho de comunicado — stub declarado (T138).
+
+    Não existe canal de envio na plataforma: a tool apenas devolve o
+    preview do comunicado e sinaliza explicitamente que nada foi enviado.
+    O fluxo de aprovação (ação mutável) segue intacto.
+
+    Args:
+        destinatarios: Lista de destinatários (e-mails ou cargos).
+        assunto: Assunto do comunicado.
+        corpo: Corpo do comunicado.
+        ctx: Contexto de execução da sessão (não utilizado pelo stub).
+
+    Returns:
+        Dict com o preview do comunicado, `enviado: False` e aviso do stub.
+    """
     return {
         "destinatarios": destinatarios,
         "assunto": assunto,
         "corpo_preview": corpo[:500],
-        "status": "preparado_para_envio",
+        "status": "stub_nao_implementado",
+        "enviado": False,
         "requer_aprovacao": True,
+        "aviso": (
+            "comm_skill é um stub: nada foi enviado (canal de comunicação não implementado)."
+        ),
     }
 
 
@@ -138,10 +164,11 @@ class AnaliseSqlSchema(BaseModel):
 def analise_sql(consulta: str, limite: int = 100, ctx: dict | None = None):
     from ferramentas.duckdb_engine import SqlSomenteLeitura, executar_sql, listar_tabelas
 
+    tenant_id = str((ctx or {}).get("tenant_id") or "default")
     if consulta.strip().upper().startswith("SHOW TABLES"):
-        return {"tabelas": listar_tabelas()}
+        return {"tabelas": listar_tabelas(tenant_id=tenant_id)}
     try:
-        return executar_sql(consulta, limite=limite)
+        return executar_sql(consulta, limite=limite, tenant_id=tenant_id)
     except SqlSomenteLeitura as exc:
         return {"erro": str(exc)}
 
@@ -176,7 +203,11 @@ def gerar_visualizacao(
 ):
     from ferramentas.visualizacao import gerar_html, normalizar_dados
 
-    norm = dados if dados and "_rotulo" in dados[0] else normalizar_dados(dados, coluna_rotulo or None, coluna_valor)
+    norm = (
+        dados
+        if dados and "_rotulo" in dados[0]
+        else normalizar_dados(dados, coluna_rotulo or None, coluna_valor)
+    )
     if not norm:
         return {"erro": "Sem dados suficientes para gerar o gráfico."}
     return {
@@ -191,9 +222,7 @@ def gerar_visualizacao(
 
 
 class SupervisaoSchema(BaseModel):
-    metrica: str = Field(
-        description="Métrica: sessoes, custos, aprovacoes ou agentes"
-    )
+    metrica: str = Field(description="Métrica: sessoes, custos, aprovacoes ou agentes")
 
 
 @registrar_tool(

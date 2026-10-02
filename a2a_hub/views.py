@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from interface_no_code.permissoes_ui import departamento_do, requerir_supervisor
+from permissoes.filtro_saida import validar_egress
 
 from .forms import A2aAgentCardForm
 from .models import A2aAgentCard, A2aConnector, A2aDelegationLog
@@ -77,22 +78,31 @@ def a2a_form(request, card_id=None):
                     card.auth_config = json.loads(auth_raw)
                 except json.JSONDecodeError:
                     card.auth_config = {}
+            if isinstance(card.auth_config, dict):
+                card.auth_config.pop("key", None)
+
+            card.save()
 
             api_key = form.cleaned_data.get("api_key", "")
             if api_key:
+                from billing_byok.services.vault import VaultIndisponivel
                 from mcp_hub.services.credentials import credential_service
 
-                ref = credential_service.salvar_credencial(
-                    tenant_id=str(depto.tenant_id),
-                    chave=f"a2a_{card.id or 'new'}",
-                    valor=api_key,
-                )
-                card.auth_config["vault_ref"] = ref
+                try:
+                    ref = credential_service.salvar_credencial(
+                        tenant_id=str(depto.tenant_id),
+                        preset_nome=f"a2a_{card.pk}",
+                        campo_nome="key",
+                        valor=api_key,
+                    )
+                except (VaultIndisponivel, OSError):
+                    logger.exception("Vault indisponivel ao guardar chave A2A | card=%s", card.pk)
+                    messages.error(request, "Chave não guardada: vault indisponível.")
+                else:
+                    card.auth_config = {**(card.auth_config or {}), "vault_ref": ref}
+                    card.save(update_fields=["auth_config"])
 
-            card.save()
-            messages.success(
-                request, f"Agent Card '{card.nome}' salva com sucesso."
-            )
+            messages.success(request, f"Agent Card '{card.nome}' salva com sucesso.")
             return redirect("a2a_hub:a2a_lista")
     else:
         form = A2aAgentCardForm(instance=card)
@@ -139,18 +149,19 @@ def a2a_testar(request, card_id):
     card = get_object_or_404(A2aAgentCard, pk=card_id, tenant=depto.tenant)
 
     if not card.endpoint_url:
-        return JsonResponse(
-            {"status": "error", "message": "Endpoint URL nao configurado."}
-        )
+        return JsonResponse({"status": "error", "message": "Endpoint URL nao configurado."})
 
     inicio = time.monotonic()
     try:
         import httpx
 
+        # A2A aceita topologia local (LAN/loopback); metadata nunca (T134).
+        validar_egress(
+            f"{card.endpoint_url.rstrip('/')}/.well-known/agent-card.json",
+            permitir_rede_local=True,
+        )
         with httpx.Client(timeout=10.0) as client:
-            resp = client.get(
-                f"{card.endpoint_url.rstrip('/')}/.well-known/agent-card.json"
-            )
+            resp = client.get(f"{card.endpoint_url.rstrip('/')}/.well-known/agent-card.json")
             duracao_ms = int((time.monotonic() - inicio) * 1000)
 
             if resp.status_code == 200:
@@ -189,9 +200,7 @@ def a2a_testar(request, card_id):
             duracao_ms,
             exc,
         )
-        return JsonResponse(
-            {"status": "error", "message": f"Erro de conexao: {exc}"}
-        )
+        return JsonResponse({"status": "error", "message": f"Erro de conexao: {exc}"})
 
 
 @requerir_supervisor
@@ -208,6 +217,9 @@ def a2a_importar(request):
         try:
             import httpx
 
+            # Card externo pode apontar para agente na LAN do PME; metadata
+            # e link-local continuam bloqueados (T134).
+            validar_egress(url, permitir_rede_local=True)
             with httpx.Client(timeout=10.0) as client:
                 resp = client.get(url)
                 resp.raise_for_status()

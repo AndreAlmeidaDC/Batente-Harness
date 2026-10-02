@@ -19,7 +19,9 @@ class BillingPlan(models.Model):
     name = models.CharField("Nome do plano", max_length=100)
     price_monthly = models.DecimalField("Preço mensal", max_digits=10, decimal_places=2)
     max_departments = models.PositiveIntegerField("Máximo de departamentos", default=1)
-    max_agents_per_dept = models.PositiveIntegerField("Máximo de agentes por departamento", default=1)
+    max_agents_per_dept = models.PositiveIntegerField(
+        "Máximo de agentes por departamento", default=1
+    )
     max_monthly_tokens = models.PositiveBigIntegerField(
         "Máximo de tokens mensais", default=1_000_000
     )
@@ -78,9 +80,11 @@ class TenantByokConfig(models.Model):
         max_length=100,
         blank=True,
         help_text="ID do modelo no provedor (ex: gpt-4o, claude-sonnet-4-20250514, gemini-2.5-flash). "
-                  "Deixe vazio para usar o modelo padrão do provedor.",
+        "Deixe vazio para usar o modelo padrão do provedor.",
     )
-    byok_api_key_vault_ref = models.CharField("Referência Vault da chave BYOK", max_length=255, blank=True)
+    byok_api_key_vault_ref = models.CharField(
+        "Referência Vault da chave BYOK", max_length=255, blank=True
+    )
     byok_api_base_url = models.URLField("URL base da API BYOK", blank=True)
     platform_api_key_vault_ref = models.CharField(
         "Referência Vault da chave da plataforma", max_length=255, blank=True
@@ -140,18 +144,14 @@ class TenantModelConfig(models.Model):
     tenant = models.ForeignKey(
         Tenant, on_delete=models.PROTECT, related_name="model_configs", verbose_name="Tenant"
     )
-    provider = models.CharField(
-        "Provedor", max_length=30, choices=PROVIDER_CHOICES
-    )
+    provider = models.CharField("Provedor", max_length=30, choices=PROVIDER_CHOICES)
     model_name = models.CharField(
         "Modelo",
         max_length=200,
         help_text="ID do modelo no provedor (ex: gpt-4o, claude-sonnet-4-20250514, gemini-2.5-flash, qwen-plus, sabia-4-thinking). "
-                  "Consulte a documentação do provedor para IDs válidos.",
+        "Consulte a documentação do provedor para IDs válidos.",
     )
-    api_key_vault_ref = models.CharField(
-        "Referência Vault da chave", max_length=255, blank=True
-    )
+    api_key_vault_ref = models.CharField("Referência Vault da chave", max_length=255, blank=True)
     api_base_url = models.CharField("URL base da API", max_length=255, blank=True)
     is_active = models.BooleanField("Ativo", default=True)
     created_at = models.DateTimeField("Criado em", auto_now_add=True)

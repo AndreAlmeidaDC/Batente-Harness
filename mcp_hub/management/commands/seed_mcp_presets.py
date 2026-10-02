@@ -12,7 +12,9 @@ from mcp_hub.presets import PRESETS
 
 
 class Command(BaseCommand):
-    help = "Cria presets MCP para PMEs (Google Workspace Oficiais, Outlook, Asaas, RD Station, etc.)"
+    help = (
+        "Cria presets MCP para PMEs (Google Workspace Oficiais, Outlook, Asaas, RD Station, etc.)"
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -42,16 +44,20 @@ class Command(BaseCommand):
                 atualizados += 1
                 self.stdout.write(f"  [~] Atualizado: {obj}")
 
-        desativados = McpPreset.objects.filter(is_active=True).exclude(
-            nome__in=nomes_validos
-        ).update(is_active=False)
+        desativados = (
+            McpPreset.objects.filter(is_active=True)
+            .exclude(nome__in=nomes_validos)
+            .update(is_active=False)
+        )
         if desativados:
             self.stdout.write(f"  [-] Desativados {desativados} presets obsoletos")
 
-        self.stdout.write(self.style.SUCCESS(
-            f"\nPresets MCP: {criados} criados, {atualizados} atualizados, "
-            f"{desativados} desativados (total ativo: {McpPreset.objects.filter(is_active=True).count()})"
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"\nPresets MCP: {criados} criados, {atualizados} atualizados, "
+                f"{desativados} desativados (total ativo: {McpPreset.objects.filter(is_active=True).count()})"
+            )
+        )
 
         if options["preinstall"]:
             self._preinstall_connectors()
@@ -66,9 +72,9 @@ class Command(BaseCommand):
         try:
             tenant = Tenant.objects.get(name="Empresa Demo")
         except Tenant.DoesNotExist:
-            self.stdout.write(self.style.WARNING(
-                "  Tenant 'Empresa Demo' nao encontrado. Pulando pre-install."
-            ))
+            self.stdout.write(
+                self.style.WARNING("  Tenant 'Empresa Demo' nao encontrado. Pulando pre-install.")
+            )
             return
 
         depto, _ = Department.objects.get_or_create(
@@ -78,9 +84,7 @@ class Command(BaseCommand):
         presets = McpPreset.objects.filter(is_active=True)
         criados = 0
         for preset in presets:
-            exists = McpServerConnector.objects.filter(
-                department=depto, name=preset.nome
-            ).exists()
+            exists = McpServerConnector.objects.filter(department=depto, name=preset.nome).exists()
             if not exists:
                 McpServerConnector.objects.create(
                     tenant=tenant,
@@ -97,10 +101,12 @@ class Command(BaseCommand):
                 criados += 1
                 self.stdout.write(f"  [PRE-INSTALL] {preset.nome}")
 
-        self.stdout.write(self.style.SUCCESS(
-            f"\nPre-install: {criados} conectores criados no departamento Demo "
-            f"(total: {McpServerConnector.objects.filter(department=depto).count()})"
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"\nPre-install: {criados} conectores criados no departamento Demo "
+                f"(total: {McpServerConnector.objects.filter(department=depto).count()})"
+            )
+        )
 
     def _install_system_base(self):
         """Instala presets is_system_base para todos os tenants ativos."""
@@ -119,8 +125,9 @@ class Command(BaseCommand):
         total_instalados = 0
         for tenant in tenants:
             depto, _ = Department.objects.get_or_create(
-                tenant=tenant, name="Geral",
-                defaults={"description": "Departamento geral do tenant"}
+                tenant=tenant,
+                name="Geral",
+                defaults={"description": "Departamento geral do tenant"},
             )
             for preset in system_presets:
                 exists = McpServerConnector.objects.filter(
@@ -142,7 +149,9 @@ class Command(BaseCommand):
                     total_instalados += 1
                     self.stdout.write(f"  [BASE] {preset.nome} -> {tenant.name}")
 
-        self.stdout.write(self.style.SUCCESS(
-            f"\nSystem base: {total_instalados} conectores instalados em "
-            f"{tenants.count()} tenants"
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"\nSystem base: {total_instalados} conectores instalados em "
+                f"{tenants.count()} tenants"
+            )
+        )

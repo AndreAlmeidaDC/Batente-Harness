@@ -146,9 +146,7 @@ class ControleRateLimit:
             tenant_id: ID do tenant
         """
         with self._lock:
-            self._contadores[tenant_id] = (
-                self._contadores.get(tenant_id, 0) + 1
-            )
+            self._contadores[tenant_id] = self._contadores.get(tenant_id, 0) + 1
 
     def registrar_fechamento(self, tenant_id: str) -> None:
         """Registra fechamento de stream.

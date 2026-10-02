@@ -38,8 +38,26 @@ htmlcov/
 
 # ── Django ───────────────────────────────────────────────────────
 db.sqlite3
+db.sqlite3-*
 staticfiles/
 media/
+
+# ── Estado runtime: NUNCA entra na imagem (T179) ─────────────────
+# data/ carrega o checkpointer LangGraph (sqlite + WAL/SHM com conteúdo de
+# sessão), o banco vetorial ChromaDB, as sandboxes e o schedule do beat.
+# Em runtime o volume ./data monta por cima; na imagem não há nada disso.
+data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+celerybeat-schedule*
+backups/
+.upgrade-estado
+
+# ── Junk de execução ─────────────────────────────────────────────
+_tmp_*
+=*
 
 # ── Docker ───────────────────────────────────────────────────────
 docker-compose.yml

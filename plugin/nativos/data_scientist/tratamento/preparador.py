@@ -11,22 +11,23 @@ from typing import Any
 
 import duckdb
 
+from ferramentas.sql_seguro import citar, validar_identificador
+
 logger = logging.getLogger(__name__)
 
 
 class PreparadorDados:
     """Gera resumo natural (textual + estruturado) de tabelas DuckDB."""
 
-    def resumir_tabela(
-        self, nome_tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> dict[str, Any]:
+    def resumir_tabela(self, nome_tabela: str, conn: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         """Gera resumo completo de uma tabela.
 
         Returns:
             Dict com colunas, texto_resumo e metadados gerais.
         """
+        nome_tabela = validar_identificador(nome_tabela)
         colunas = self._analisar_colunas(nome_tabela, conn)
-        total_linhas = conn.execute(f"SELECT COUNT(*) FROM {nome_tabela}").fetchone()[0]
+        total_linhas = conn.execute(f"SELECT COUNT(*) FROM {citar(nome_tabela)}").fetchone()[0]
         tem_nulos = any(c["nulos"] > 0 for c in colunas)
 
         texto = self._gerar_texto(nome_tabela, colunas, total_linhas, tem_nulos)
@@ -52,18 +53,18 @@ class PreparadorDados:
             nome = col_info[0]
             tipo_raw = col_info[1]
 
-            colunas.append({
-                "nome": nome,
-                "tipo": self._simplificar_tipo(tipo_raw),
-                "tipo_raw": tipo_raw,
-                **self._metricas_coluna(nome, tabela, conn),
-            })
+            colunas.append(
+                {
+                    "nome": nome,
+                    "tipo": self._simplificar_tipo(tipo_raw),
+                    "tipo_raw": tipo_raw,
+                    **self._metricas_coluna(nome, tabela, conn),
+                }
+            )
 
         return colunas
 
-    def _obter_schema(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> list[tuple]:
+    def _obter_schema(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> list[tuple]:
         """Obtém schema via information_schema."""
         return conn.execute(
             "SELECT column_name, data_type FROM information_schema.columns "
@@ -76,13 +77,11 @@ class PreparadorDados:
         self, coluna: str, tabela: str, conn: duckdb.DuckDBPyConnection
     ) -> dict[str, Any]:
         """Calcula métricas básicas de uma coluna."""
-        total = conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
-        nulos = conn.execute(
-            f"SELECT COUNT(*) FROM {tabela} WHERE {coluna} IS NULL"
-        ).fetchone()[0]
-        unicos = conn.execute(
-            f"SELECT COUNT(DISTINCT {coluna}) FROM {tabela}"
-        ).fetchone()[0]
+        t = citar(validar_identificador(tabela))
+        c = citar(validar_identificador(coluna))
+        total = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+        nulos = conn.execute(f"SELECT COUNT(*) FROM {t} WHERE {c} IS NULL").fetchone()[0]
+        unicos = conn.execute(f"SELECT COUNT(DISTINCT {c}) FROM {t}").fetchone()[0]
 
         resultado: dict[str, Any] = {
             "total": total,
@@ -94,12 +93,12 @@ class PreparadorDados:
         if self._eh_numerico(coluna, tabela, conn):
             stats = conn.execute(f"""
                 SELECT
-                    AVG({coluna}),
-                    MEDIAN({coluna}),
-                    STDDEV({coluna}),
-                    MIN({coluna}),
-                    MAX({coluna})
-                FROM {tabela} WHERE {coluna} IS NOT NULL
+                    AVG({c}),
+                    MEDIAN({c}),
+                    STDDEV({c}),
+                    MIN({c}),
+                    MAX({c})
+                FROM {t} WHERE {c} IS NOT NULL
             """).fetchone()
             if stats and stats[0] is not None:
                 resultado["media"] = round(float(stats[0]), 2)
@@ -111,23 +110,24 @@ class PreparadorDados:
         # Frequência para categóricos com poucos valores
         elif unicos <= 20:
             freq = conn.execute(f"""
-                SELECT {coluna}, COUNT(*) as cnt
-                FROM {tabela} WHERE {coluna} IS NOT NULL
-                GROUP BY {coluna} ORDER BY cnt DESC LIMIT 5
+                SELECT {c}, COUNT(*) as cnt
+                FROM {t} WHERE {c} IS NOT NULL
+                GROUP BY {c} ORDER BY cnt DESC LIMIT 5
             """).fetchall()
-            resultado["frequencia_top"] = [
-                {"valor": str(r[0]), "count": r[1]} for r in freq
-            ]
+            resultado["frequencia_top"] = [{"valor": str(r[0]), "count": r[1]} for r in freq]
 
         return resultado
 
     def _eh_numerico(self, coluna: str, tabela: str, conn: duckdb.DuckDBPyConnection) -> bool:
         """Verifica se a coluna é numérica."""
-        tipo = conn.execute(
-            f"SELECT typeof({coluna}) FROM {tabela} WHERE {coluna} IS NOT NULL LIMIT 1"
-        ).fetchone()
+        t = citar(validar_identificador(tabela))
+        c = citar(validar_identificador(coluna))
+        tipo = conn.execute(f"SELECT typeof({c}) FROM {t} WHERE {c} IS NOT NULL LIMIT 1").fetchone()
         if tipo:
-            return tipo[0] in ("INTEGER", "BIGINT", "DOUBLE", "FLOAT", "DECIMAL", "SMALLINT") or "DECIMAL" in tipo[0]
+            return (
+                tipo[0] in ("INTEGER", "BIGINT", "DOUBLE", "FLOAT", "DECIMAL", "SMALLINT")
+                or "DECIMAL" in tipo[0]
+            )
         return False
 
     def _simplificar_tipo(self, tipo: str) -> str:

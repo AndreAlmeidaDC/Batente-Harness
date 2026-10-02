@@ -96,9 +96,8 @@ class ServicoDeModelos:
     def modelo_do_agente(self, agent_template):
         """Retorna o chat model do agente (via `model_config`) ou o padrão do tenant."""
         if agent_template.model_config_id:
-            config = (
-                TenantModelConfig.objects.select_related("tenant")
-                .get(pk=agent_template.model_config_id)
+            config = TenantModelConfig.objects.select_related("tenant").get(
+                pk=agent_template.model_config_id
             )
             api_key = self.vault.get_secret(config.api_key_vault_ref)
             return self.criar_modelo(
@@ -113,23 +112,22 @@ class ServicoDeModelos:
         """Fallback: modelo padrão do tenant resolvido pelo RoteadorLLM."""
         provider, config = self.roteador.resolver_provedor(tenant_id)
         if provider is None or config is None:
-            raise ModeloNaoConfigurado(
-                f"Tenant {tenant_id} sem plano/configuração de provedor."
-            )
+            raise ModeloNaoConfigurado(f"Tenant {tenant_id} sem plano/configuração de provedor.")
         vault_ref = RoteadorLLM._extract_vault_ref(provider, config)
-        model_name = RoteadorLLM._extract_model_name(config) or self.roteador.plan_model(provider, config)
+        model_name = RoteadorLLM._extract_model_name(config) or self.roteador.plan_model(
+            provider, config
+        )
         base_url = RoteadorLLM._extract_base_url(config)
         if not vault_ref:
-            raise ModeloNaoConfigurado(f"Sem chave de API configurada para {provider}.")
+            raise ModeloNaoConfigurado(
+                f"Configure um provedor de IA: sem chave de API para {provider}."
+            )
         api_key = self.vault.get_secret(vault_ref)
         return self.criar_modelo(provider, model_name, api_key, base_url=base_url)
 
     def _vault_ref_por_provider(self, tenant_id: str, provider: str, base_url: str) -> str:
         """Resolve a referência de Vault do provedor na configuração do tenant."""
-        config = (
-            TenantByokConfig.objects.select_related("tenant")
-            .get(tenant_id=tenant_id)
-        )
+        config = TenantByokConfig.objects.select_related("tenant").get(tenant_id=tenant_id)
         if provider == "openai" and not config.byok_enabled:
             return config.platform_api_key_vault_ref
         return config.byok_api_key_vault_ref

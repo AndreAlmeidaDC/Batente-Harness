@@ -40,8 +40,14 @@ def gmail_preset(db):
         args=["-y", "@modelcontextprotocol/server-gmail"],
         requires_api_key=True,
         config_fields=[
-            {"name": "api_key", "label": "Chave API", "type": "password", "required": True,
-             "help_text": "Acesse o Console Google Cloud", "obtention_url": "https://console.cloud.google.com/apis/credentials"}
+            {
+                "name": "api_key",
+                "label": "Chave API",
+                "type": "password",
+                "required": True,
+                "help_text": "Acesse o Console Google Cloud",
+                "obtention_url": "https://console.cloud.google.com/apis/credentials",
+            }
         ],
     )
 
@@ -58,8 +64,14 @@ def slack_preset(db):
         args=["-y", "@modelcontextprotocol/server-slack"],
         requires_api_key=True,
         config_fields=[
-            {"name": "api_key", "label": "Token Slack", "type": "password", "required": True,
-             "help_text": "Crie um app no Slack", "obtention_url": "https://api.slack.com/apps"}
+            {
+                "name": "api_key",
+                "label": "Token Slack",
+                "type": "password",
+                "required": True,
+                "help_text": "Crie um app no Slack",
+                "obtention_url": "https://api.slack.com/apps",
+            }
         ],
     )
 
@@ -72,7 +84,6 @@ def client_logged(employee):
 
 
 class TestBuscaPorNome:
-
     def test_busca_por_nome(self, client_logged, gmail_preset):
         resp = client_logged.get(reverse("mcp_hub:mcp_lista") + "?q=gmail")
         assert resp.status_code == 200
@@ -92,7 +103,6 @@ class TestBuscaPorNome:
 
 
 class TestCopilotPreview:
-
     def test_mensagem_linguagem_natural_renderiza_preview(self, client_logged, gmail_preset):
         resp = client_logged.get(reverse("mcp_hub:mcp_lista") + "?q=quero+conectar+meu+gmail")
         assert resp.status_code == 200
@@ -112,7 +122,6 @@ class TestCopilotPreview:
 
 
 class TestAuditLog:
-
     def test_wizard_log_criado(self, client_logged, gmail_preset):
         resp = client_logged.post(
             reverse("mcp_hub:mcp_instalar_preset", args=[gmail_preset.id]),

@@ -65,7 +65,12 @@ class RuntimeDoAgente:
             else provider
         )
         self._registrar_uso_llm(
-            estado, provider=provider or "desconhecido", modelo=modelo, uso=resposta["usage"], custo=custo, duracao_ms=duracao_ms
+            estado,
+            provider=provider or "desconhecido",
+            modelo=modelo,
+            uso=resposta["usage"],
+            custo=custo,
+            duracao_ms=duracao_ms,
         )
         return {
             "messages": [
@@ -146,23 +151,34 @@ class RuntimeDoAgente:
             sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
             sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
             sessao.state_data = {k: v for k, v in resultado.items() if k != "__interrupt__"}
-            sessao.save(
-                update_fields=["status", "current_turn", "accumulated_cost", "state_data"]
+            sessao.save(update_fields=["status", "current_turn", "accumulated_cost", "state_data"])
+            logger.info(
+                "Sessão %s congelada para aprovação no turno %s", sessao.id, sessao.current_turn
             )
-            logger.info("Sessão %s congelada para aprovação no turno %s", sessao.id, sessao.current_turn)
             return sessao.state_data
 
         sessao.status = resultado.get("status", "COMPLETED")
         sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
         sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
         sessao.state_data = dict(resultado)
-        sessao.finished_at = None if sessao.status == "RUNNING" else sessao.finished_at or timezone_now()
+        sessao.finished_at = (
+            None if sessao.status == "RUNNING" else sessao.finished_at or timezone_now()
+        )
         sessao.save(
-            update_fields=["status", "current_turn", "accumulated_cost", "state_data", "finished_at"]
+            update_fields=[
+                "status",
+                "current_turn",
+                "accumulated_cost",
+                "state_data",
+                "finished_at",
+            ]
         )
         logger.info(
             "Sessão %s finalizada com status %s no turno %s (custo %.6f)",
-            sessao.id, sessao.status, sessao.current_turn, sessao.accumulated_cost,
+            sessao.id,
+            sessao.status,
+            sessao.current_turn,
+            sessao.accumulated_cost,
         )
         return sessao.state_data
 

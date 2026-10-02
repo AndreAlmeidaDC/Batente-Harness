@@ -25,9 +25,7 @@ def _escape_texto(valor: str) -> str:
 def cypher_merge_entidade(entidade: dict, *, tenant_id: str, department_id: str) -> str:
     """Gera o Cypher de MERGE de um nó de entidade."""
     nome = entidade.get("nome", "")
-    ent_id = id_entidade(
-        tenant_id=tenant_id, department_id=department_id, nome=nome
-    )
+    ent_id = id_entidade(tenant_id=tenant_id, department_id=department_id, nome=nome)
     tipo = entidade.get("tipo", "DESCONHECIDO")
     descricao = entidade.get("descricao", "")
     freq = int(entidade.get("freq", 1))

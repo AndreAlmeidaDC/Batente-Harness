@@ -10,6 +10,8 @@ from typing import Any
 
 import duckdb
 
+from ferramentas.sql_seguro import citar, validar_identificador
+
 logger = logging.getLogger(__name__)
 
 EXTENSOES_PERMITIDAS = {".csv", ".parquet", ".json", ".jsonl"}
@@ -44,7 +46,10 @@ def ingestir_dados(
 
     tamanho_mb = os.path.getsize(caminho_arquivo) / (1024 * 1024)
     if tamanho_mb > MAX_TAMANHO_MB:
-        return {"sucesso": False, "erro": f"Arquivo muito grande ({tamanho_mb:.1f}MB). Máximo: {MAX_TAMANHO_MB}MB"}
+        return {
+            "sucesso": False,
+            "erro": f"Arquivo muito grande ({tamanho_mb:.1f}MB). Máximo: {MAX_TAMANHO_MB}MB",
+        }
 
     if conexao is None:
         conexao = duckdb.connect()
@@ -54,20 +59,27 @@ def ingestir_dados(
 
     try:
         ext = ext.lower()
+        # Item 27: nome validado (recusa SQL em interpolação) e o caminho do
+        # arquivo entra como parâmetro (?), não como literal em f-string.
+        nome_tabela = validar_identificador(nome_tabela)
+        tabela = citar(nome_tabela)
         if ext == ".csv":
             conexao.execute(
-                f"CREATE TABLE {nome_tabela} AS SELECT * FROM read_csv_auto('{caminho_arquivo}')"
+                f"CREATE TABLE {tabela} AS SELECT * FROM read_csv_auto(?)",
+                [caminho_arquivo],
             )
         elif ext == ".parquet":
             conexao.execute(
-                f"CREATE TABLE {nome_tabela} AS SELECT * FROM read_parquet('{caminho_arquivo}')"
+                f"CREATE TABLE {tabela} AS SELECT * FROM read_parquet(?)",
+                [caminho_arquivo],
             )
         elif ext in (".json", ".jsonl"):
             conexao.execute(
-                f"CREATE TABLE {nome_tabela} AS SELECT * FROM read_json_auto('{caminho_arquivo}')"
+                f"CREATE TABLE {tabela} AS SELECT * FROM read_json_auto(?)",
+                [caminho_arquivo],
             )
 
-        total = conexao.execute(f"SELECT COUNT(*) FROM {nome_tabela}").fetchone()[0]
+        total = conexao.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
         colunas = conexao.execute(
             "SELECT column_name FROM information_schema.columns "
             "WHERE table_schema = 'main' AND table_name = ?",

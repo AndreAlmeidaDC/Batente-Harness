@@ -1,13 +1,17 @@
 # Docker Compose do Harness Base PME
-# Ambiente completo: aplicação, PostgreSQL, Redis, Neo4j e Phoenix.
-version: "3.9"
+# Ambiente completo: migrations one-shot, aplicação, PostgreSQL, Redis,
+# Neo4j, Phoenix, worker Celery e beat dos agendamentos.
 
 services:
   # ── Aplicação ──────────────────────────────────────────────────
   app:
+    networks:
+      - frontend
+      - backend
     build:
       context: .
       dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
     container_name: harness_app
     restart: unless-stopped
     env_file:
@@ -16,13 +20,15 @@ services:
       - "8000:8000"
     environment:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
-      - DATABASE_URL=postgresql://harness:harness@postgres:5432/harness_base_pme
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
       - NEO4J_URI=bolt://neo4j:7687
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
       - ./data:/app/data
-      - static_files:/app/staticfiles
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
       interval: 30s
@@ -30,15 +36,45 @@ services:
       retries: 3
       start_period: 40s
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       neo4j:
         condition: service_healthy
 
+  # ── Migrations (janela única antes de qualquer tráfego) ────────
+  # one-shot: sobe, aplica as migrations e sai com código 0. `app` e
+  # `celery` só iniciam com `service_completed_successfully` (T173).
+  migrate:
+    networks:
+      - backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_migrate
+    restart: "no"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    env_file:
+      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
+      - REDIS_URL=redis://redis:6379/0
+      - NEO4J_URI=bolt://neo4j:7687
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
+      - TZ=America/Sao_Paulo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # ── PostgreSQL + pgvector ───────────────────────────────────────
   postgres:
+    networks:
+      - backend
     image: pgvector/pgvector:pg16
     container_name: harness_postgres
     restart: unless-stopped
@@ -48,8 +84,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-harness}
       TZ: America/Sao_Paulo
       POSTGRES_INITDB_ARGS: "-E UTF8"
-    ports:
-      - "5432:5432"
+    # Sem `ports`: serviço interno, alcançável só pela rede do Compose (T177).
+    # Para desenvolvimento local use o overlay docker-compose.dev.yml.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -61,11 +97,12 @@ services:
 
   # ── Redis ──────────────────────────────────────────────────────
   redis:
+    networks:
+      - backend
     image: redis:7-alpine
     container_name: harness_redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # Sem `ports`: broker interno (T177).
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
@@ -77,14 +114,16 @@ services:
 
   # ── Neo4j ──────────────────────────────────────────────────────
   neo4j:
+    networks:
+      - backend
     image: neo4j:5.26.9-community
     container_name: harness_neo4j
     restart: unless-stopped
-    env_file:
-      - .env
-    ports:
-      - "7474:7474"
-      - "7687:7687"
+    # Sem `env_file: .env` de propósito: as variáveis NEO4J_* do Django (URI,
+    # USERNAME, PASSWORD, TIMEOUT) seriam interpretadas pelo Neo4j como
+    # settings `server.*` e derrubam o container na validação estrita. O Neo4j
+    # recebe só o que é dele, no bloco environment abaixo.
+    # Sem `ports`: grafo interno (T177).
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-harnesspme123}
       NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
@@ -106,13 +145,14 @@ services:
 
   # ── Phoenix (Observabilidade) ──────────────────────────────────
   phoenix:
+    networks:
+      - backend
     image: arizephoenix/phoenix:latest
     container_name: harness_phoenix
     restart: unless-stopped
-    env_file:
-      - .env
-    ports:
-      - "6006:6006"
+    # Sem `env_file: .env`: o Phoenix é outro serviço (Go) e não lê settings
+    # do Django; recebe só o que é dele, no bloco environment abaixo.
+    # Sem `ports`: telemetria interna (T177).
     environment:
       - PHOENIX_SQL_DATABASE_URL=sqlite:///phoenix/data/phoenix.db
       - TZ=America/Sao_Paulo
@@ -132,9 +172,13 @@ services:
 
   # ── Celery Worker ──────────────────────────────────────────────
   celery:
+    networks:
+      - frontend
+      - backend
     build:
       context: .
       dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
     container_name: harness_celery
     restart: unless-stopped
     command: celery -A harness_base_pme worker -l info -c 2
@@ -142,9 +186,12 @@ services:
       - .env
     environment:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
-      - DATABASE_URL=postgresql://harness:harness@postgres:5432/harness_base_pme
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
       - NEO4J_URI=bolt://neo4j:7687
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
       - ./data:/app/data
@@ -155,12 +202,48 @@ services:
       retries: 3
       start_period: 30s
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       neo4j:
         condition: service_healthy
+
+  # ── Celery Beat (agendamentos T044/T126/T136/T144/T147/T174) ───
+  # Sem este serviço nenhum agendamento do CELERY_BEAT_SCHEDULE roda em
+  # produção: os agendamentos dos agentes, o sweeper de sessões presas e a
+  # conformidade diária simplesmente nunca executavam (T174).
+  celery-beat:
+    networks:
+      - frontend
+      - backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_celery_beat
+    restart: unless-stopped
+    command: celery -A harness_base_pme beat -l info --schedule /app/data/celerybeat-schedule
+    env_file:
+      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
+      - REDIS_URL=redis://redis:6379/0
+      - NEO4J_URI=bolt://neo4j:7687
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
+      - TZ=America/Sao_Paulo
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      celery:
+        condition: service_started
 
 volumes:
   postgres_data:
@@ -168,4 +251,12 @@ volumes:
   neo4j_data:
   neo4j_logs:
   phoenix_data:
-  static_files:
+
+networks:
+  # Rede sem saída: PostgreSQL, Redis, Neo4j e Phoenix conversam entre si e
+  # com o app, mas não têm rota para a internet nem porta no host (T177/T178).
+  backend:
+    internal: true
+  # Rede com egress: só o app, o worker e o beat alcançam a internet
+  # (provedores de LLM, registries) — os serviços de dados não.
+  frontend:

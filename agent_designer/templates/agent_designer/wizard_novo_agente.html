@@ -611,6 +611,17 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+function escapeHtml(text) {
+    // Nome/id de documento é dado do tenant e vai para innerHTML: sem escape,
+    // um arquivo chamado "<img onerror=...>" executaria script (T163).
+    return String(text === null || text === undefined ? '' : text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function carregarDocumentos(escopo) {
     var container = document.getElementById('rag-docs-list');
     var btns = document.querySelectorAll('.rag-escopo-btn');
@@ -640,10 +651,10 @@ function carregarDocumentos(escopo) {
         var html = '';
         data.documentos.forEach(function(doc) {
             html += '<label class="flex items-center gap-3 p-2 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">';
-            html += '<input name="rag_docs" type="checkbox" value="' + doc.id + '" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />';
+            html += '<input name="rag_docs" type="checkbox" value="' + escapeHtml(doc.id) + '" class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />';
             html += '<div class="flex-1 min-w-0">';
-            html += '<span class="font-body-md text-body-md font-semibold text-on-background text-xs">' + doc.document_name + '</span>';
-            html += '<span class="ml-2 text-[10px] text-on-surface-variant">' + (doc.chunk_total || 0) + ' chunks</span>';
+            html += '<span class="font-body-md text-body-md font-semibold text-on-background text-xs">' + escapeHtml(doc.document_name) + '</span>';
+            html += '<span class="ml-2 text-[10px] text-on-surface-variant">' + escapeHtml(doc.chunk_total || 0) + ' chunks</span>';
             html += '</div></label>';
         });
         container.innerHTML = html;

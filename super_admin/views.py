@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from multi_tenant.models import Department, Employee, Tenant
+from multi_tenant.onboarding import provisionar_tenant
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ def _requer_super_admin(request):
     """Verifica se o usuario e super admin."""
     if not request.user.is_superuser:
         from django.http import HttpResponseForbidden
+
         return HttpResponseForbidden("Acesso restrito a super administradores.")
     return None
 
@@ -48,9 +50,7 @@ def portal(request):
         from agente_runtime.models import AgentTemplate, AgentSession
 
         agent_count = AgentTemplate.objects.filter(department__tenant=t).count()
-        session_count = AgentSession.objects.filter(
-            employee__department__tenant=t
-        ).count()
+        session_count = AgentSession.objects.filter(employee__department__tenant=t).count()
         tenants_com_stats.append(
             {
                 "tenant": t,
@@ -115,7 +115,10 @@ def tenant_form(request, tenant_id=None):
         nome_completo = request.POST.get("nome_completo", "").strip()
 
         if not username or not email or not password:
-            messages.error(request, "Para criar o tenant, informe usuário, e-mail e senha do administrador principal.")
+            messages.error(
+                request,
+                "Para criar o tenant, informe usuário, e-mail e senha do administrador principal.",
+            )
             return render(
                 request,
                 "super_admin/tenant_form.html",
@@ -131,7 +134,9 @@ def tenant_form(request, tenant_id=None):
             )
 
         if len(password) < 8:
-            messages.error(request, "A senha do administrador principal deve ter pelo menos 8 caracteres.")
+            messages.error(
+                request, "A senha do administrador principal deve ter pelo menos 8 caracteres."
+            )
             return render(
                 request,
                 "super_admin/tenant_form.html",
@@ -146,24 +151,23 @@ def tenant_form(request, tenant_id=None):
                 {"tenant": tenant, "titulo": titulo, "dados": request.POST},
             )
 
-        tenant_obj = Tenant.objects.create(name=name)
-        departamento = Department.objects.create(tenant=tenant_obj, name="Geral")
         admin_user = User.objects.create_user(
             username=username,
             email=email,
             password=password,
             first_name=nome_completo or username,
         )
-        Employee.objects.create(
-            user=admin_user,
-            department=departamento,
-            is_department_admin=True,
-            is_tenant_admin=True,
+
+        resultado = provisionar_tenant(
+            nome=name,
+            admin_usuario=admin_user,
+            nome_departamento="Geral",
         )
 
         messages.success(
             request,
-            f"Tenant '{name}' criado com sucesso. O usuário '{username}' foi habilitado como administrador principal.",
+            f"Tenant '{name}' criado com sucesso. O usuário '{username}' foi habilitado como "
+            f"administrador principal do departamento {resultado.departamento}.",
         )
         return redirect("super_admin:portal")
 
@@ -184,9 +188,11 @@ def tenant_detalhe(request, tenant_id):
 
     tenant = get_object_or_404(Tenant, pk=tenant_id)
     departamentos = Department.objects.filter(tenant=tenant).order_by("name")
-    usuarios = Employee.objects.filter(department__tenant=tenant).select_related(
-        "user", "department"
-    ).order_by("user__username")
+    usuarios = (
+        Employee.objects.filter(department__tenant=tenant)
+        .select_related("user", "department")
+        .order_by("user__username")
+    )
 
     from agente_runtime.models import AgentTemplate
 
@@ -213,10 +219,15 @@ def tenant_resetar_senha(request, tenant_id):
         return erro
 
     tenant = get_object_or_404(Tenant, pk=tenant_id)
-    admin_employee = Employee.objects.filter(
-        department__tenant=tenant,
-        is_tenant_admin=True,
-    ).select_related("user", "department").order_by("user__username").first()
+    admin_employee = (
+        Employee.objects.filter(
+            department__tenant=tenant,
+            is_tenant_admin=True,
+        )
+        .select_related("user", "department")
+        .order_by("user__username")
+        .first()
+    )
 
     if admin_employee is None:
         messages.error(request, "Nenhum administrador principal foi encontrado para este tenant.")
@@ -325,9 +336,7 @@ def criar_super_user(request):
             is_staff=True,
             is_superuser=True,
         )
-        messages.success(
-            request, f"Super user '{user.username}' criado com sucesso."
-        )
+        messages.success(request, f"Super user '{user.username}' criado com sucesso.")
         return redirect("super_admin:portal")
 
     return render(request, "super_admin/criar_super_user.html")
@@ -349,32 +358,22 @@ def resetar_senha(request, user_id):
 
         if not password:
             messages.error(request, "A senha e obrigatoria.")
-            return render(
-                request, "super_admin/resetar_senha.html", {"target_user": user}
-            )
+            return render(request, "super_admin/resetar_senha.html", {"target_user": user})
 
         if password != password2:
             messages.error(request, "As senhas nao conferem.")
-            return render(
-                request, "super_admin/resetar_senha.html", {"target_user": user}
-            )
+            return render(request, "super_admin/resetar_senha.html", {"target_user": user})
 
         if len(password) < 8:
             messages.error(request, "A senha deve ter pelo menos 8 caracteres.")
-            return render(
-                request, "super_admin/resetar_senha.html", {"target_user": user}
-            )
+            return render(request, "super_admin/resetar_senha.html", {"target_user": user})
 
         user.password = make_password(password)
         user.save()
-        messages.success(
-            request, f"Senha de '{user.username}' resetada com sucesso."
-        )
+        messages.success(request, f"Senha de '{user.username}' resetada com sucesso.")
         return redirect("super_admin:super_users")
 
-    return render(
-        request, "super_admin/resetar_senha.html", {"target_user": user}
-    )
+    return render(request, "super_admin/resetar_senha.html", {"target_user": user})
 
 
 @login_required
@@ -386,6 +385,4 @@ def super_users(request):
         return erro
 
     super_users_list = User.objects.filter(is_superuser=True).order_by("username")
-    return render(
-        request, "super_admin/super_users.html", {"super_users": super_users_list}
-    )
+    return render(request, "super_admin/super_users.html", {"super_users": super_users_list})

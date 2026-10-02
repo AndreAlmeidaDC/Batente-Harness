@@ -12,16 +12,12 @@ from .test_gestao import criar_empresa, criar_usuario
 @pytest.mark.django_db
 def test_pagina_tarefas_rotineiras_renderiza():
     _, dept = criar_empresa()
-    agente = AgentTemplate.objects.create(
-        department=dept, name="Comercial", life_status="ATIVO"
-    )
+    agente = AgentTemplate.objects.create(department=dept, name="Comercial", life_status="ATIVO")
     criar_usuario("supervisor", dept, username="sup")
     client = Client()
     assert client.login(username="sup", password="admin123")
 
-    resp = client.get(
-        reverse("interface_no_code:agendamentos_agente", args=[agente.id])
-    )
+    resp = client.get(reverse("interface_no_code:agendamentos_agente", args=[agente.id]))
     assert resp.status_code == 200
     conteudo = resp.content.decode()
     assert "Tarefas Rotineiras" in conteudo
@@ -31,9 +27,7 @@ def test_pagina_tarefas_rotineiras_renderiza():
 @pytest.mark.django_db
 def test_criar_tarefa_temporizador():
     _, dept = criar_empresa()
-    agente = AgentTemplate.objects.create(
-        department=dept, name="Comercial", life_status="ATIVO"
-    )
+    agente = AgentTemplate.objects.create(department=dept, name="Comercial", life_status="ATIVO")
     criar_usuario("supervisor", dept, username="sup")
     client = Client()
     assert client.login(username="sup", password="admin123")
@@ -62,9 +56,7 @@ def test_criar_tarefa_temporizador():
 @pytest.mark.django_db
 def test_criar_tarefa_gatilho_email():
     _, dept = criar_empresa()
-    agente = AgentTemplate.objects.create(
-        department=dept, name="Comercial", life_status="ATIVO"
-    )
+    agente = AgentTemplate.objects.create(department=dept, name="Comercial", life_status="ATIVO")
     criar_usuario("supervisor", dept, username="sup")
     client = Client()
     assert client.login(username="sup", password="admin123")
@@ -89,9 +81,7 @@ def test_criar_tarefa_gatilho_email():
 @pytest.mark.django_db
 def test_ciclo_vida_reativa_apos_desativar():
     _, dept = criar_empresa()
-    agente = AgentTemplate.objects.create(
-        department=dept, name="Comercial", life_status="ATIVO"
-    )
+    agente = AgentTemplate.objects.create(department=dept, name="Comercial", life_status="ATIVO")
     criar_usuario("supervisor", dept, username="sup")
     client = Client()
     assert client.login(username="sup", password="admin123")

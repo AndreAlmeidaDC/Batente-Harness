@@ -35,9 +35,11 @@ def get_employee_or_403(request):
 
 def tenant_required(view_func):
     """Decorator que exige tenant resolvido."""
+
     def wrapper(request, *args, **kwargs):
         tenant = get_tenant_or_403(request)
         if isinstance(tenant, JsonResponse):
             return tenant
         return view_func(request, *args, **kwargs)
+
     return login_required(wrapper)

@@ -102,9 +102,7 @@ class PipelineTratamento:
 
     # ── Execução de cada etapa ───────────────────────────────────────
 
-    def _executar_profiling(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> dict[str, Any]:
+    def _executar_profiling(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         """Executa profiling da tabela."""
         resultado = self.profiler.perfilar(tabela, conn)
         return {
@@ -141,9 +139,7 @@ class PipelineTratamento:
             "tabela_anon": resultado["tabela_resultado"],
         }
 
-    def _executar_resumo(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> dict[str, Any]:
+    def _executar_resumo(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         """Gera resumo natural para LLM."""
         resultado = self.preparador.resumir_tabela(tabela, conn)
         return {
@@ -156,9 +152,7 @@ class PipelineTratamento:
 
     # ── Helpers ──────────────────────────────────────────────────────
 
-    def _tabela_existe(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> bool:
+    def _tabela_existe(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> bool:
         """Verifica se tabela existe."""
         tabelas = [r[0] for r in conn.execute("SHOW TABLES").fetchall()]
         return tabela in tabelas

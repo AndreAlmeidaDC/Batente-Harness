@@ -62,27 +62,15 @@
                 <!-- Campos STDIO (ocultos por padrao) -->
                 <div id="fields-stdio" class="hidden space-y-4">
                     <div>
-                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_command">Comando</label>
-                        {{ form.command }}
-                        <p class="text-[11px] text-on-surface-variant mt-1">Programa executavel. Ex: npx, node, python</p>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_args">Argumentos</label>
-                        {{ form.args }}
-                        <div class="mt-1 p-2 rounded bg-surface-container-lowest border border-border-muted">
-                            <p class="text-[11px] text-on-surface-variant">
-                                <strong>O que e este campo?</strong> E uma lista de opcoes enviadas ao comando. Formato JSON.
-                            </p>
-                            <p class="text-[11px] text-on-surface-variant mt-1">
-                                Exemplos:<br>
-                                <code class="text-[10px] bg-surface-container-high px-1 rounded">["-y", "@modelcontextprotocol/server-github"]</code> — instala e roda um pacote npm<br>
-                                <code class="text-[10px] bg-surface-container-high px-1 rounded">["meu_servidor.py"]</code> — roda um script Python<br>
-                                <code class="text-[10px] bg-surface-container-high px-1 rounded">["--port", "8080"]</code> — passa argumentos de linha de comando
-                            </p>
-                            <p class="text-[11px] text-on-surface-variant mt-1">
-                                <strong>Dica:</strong> Para servidores MCP oficiais, use <code class="text-[10px] bg-surface-container-high px-1 rounded">["-y", "@modelcontextprotocol/server-NOME"]</code>
-                            </p>
-                        </div>
+                        <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1" for="id_preset_stdio">{{ form.preset_stdio.label }}</label>
+                        {{ form.preset_stdio }}
+                        <p class="text-[11px] text-on-surface-variant mt-1">Servidores STDIO rodam no servidor da plataforma: escolha um preset aprovado. Comando e argumentos vem do preset — comando livre nao e aceito.</p>
+                        {% if form.preset_stdio.errors %}
+                        <p class="text-[11px] text-danger-bold mt-1">{{ form.preset_stdio.errors.0 }}</p>
+                        {% endif %}
+                        {% if form.command.errors %}
+                        <p class="text-[11px] text-danger-bold mt-1">{{ form.command.errors.0 }}</p>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -202,8 +190,7 @@ async function testarAntesDeCriar() {
     const transportVal = transportSelect ? transportSelect.value : '';
     const nameVal = document.getElementById('id_name') ? document.getElementById('id_name').value : '';
     const endpointVal = document.getElementById('id_endpoint_url') ? document.getElementById('id_endpoint_url').value : '';
-    const commandVal = document.getElementById('id_command') ? document.getElementById('id_command').value : '';
-    const argsVal = document.getElementById('id_args') ? document.getElementById('id_args').value : '';
+    const presetVal = document.getElementById('id_preset_stdio') ? document.getElementById('id_preset_stdio').value : '';
 
     if (!nameVal) {
         resultado.className = 'p-3 rounded-lg text-xs font-semibold bg-warning-amber/15 text-warning-amber border border-warning-amber/20';
@@ -217,9 +204,9 @@ async function testarAntesDeCriar() {
         return;
     }
 
-    if (transportVal === 'STDIO' && !commandVal) {
+    if (transportVal === 'STDIO' && !presetVal) {
         resultado.className = 'p-3 rounded-lg text-xs font-semibold bg-warning-amber/15 text-warning-amber border border-warning-amber/20';
-        resultado.textContent = 'Preencha o comando para testar conexao STDIO.';
+        resultado.textContent = 'Selecione um preset aprovado para testar conexao STDIO (comando livre nao e aceito).';
         return;
     }
 
@@ -241,8 +228,7 @@ async function testarAntesDeCriar() {
             body: JSON.stringify({
                 transport_type: transportVal,
                 endpoint_url: endpointVal,
-                command: commandVal,
-                args: argsVal,
+                preset_id: presetVal,
                 custom_headers: customHeaders,
             })
         });

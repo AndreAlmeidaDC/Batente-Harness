@@ -1,8 +1,13 @@
-"""Template tags personalizadas do app plugin."""
+"""Template tags personalizadas do app plugin.
+
+Item 28: os filtros devolvem **texto comum** (sem ``mark_safe``) — o
+autoescape do Django cuida da renderização no ``<pre>``. Para embutir JSON
+em ``<script>``, use o filtro nativo ``json_script`` do Django.
+"""
 
 import json
+
 from django import template
-from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -10,12 +15,12 @@ register = template.Library()
 @register.filter(name="to_json")
 def to_json(value):
     """
-    Converte um valor para JSON formatado.
+    Converte um valor para JSON formatado (saída escapada pelo template).
 
     Uso: {{ value|to_json }}
     """
     try:
-        return mark_safe(json.dumps(value, indent=2, ensure_ascii=False))
+        return json.dumps(value, indent=2, ensure_ascii=False)
     except (TypeError, ValueError):
         return str(value)
 
@@ -23,11 +28,11 @@ def to_json(value):
 @register.filter(name="to_json_compact")
 def to_json_compact(value):
     """
-    Converte um valor para JSON compacto.
+    Converte um valor para JSON compacto (saída escapada pelo template).
 
     Uso: {{ value|to_json_compact }}
     """
     try:
-        return mark_safe(json.dumps(value, ensure_ascii=False))
+        return json.dumps(value, ensure_ascii=False)
     except (TypeError, ValueError):
         return str(value)

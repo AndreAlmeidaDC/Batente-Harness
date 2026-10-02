@@ -1,4 +1,4 @@
-﻿"""Servico de registro e gerenciamento de plugins."""
+"""Servico de registro e gerenciamento de plugins."""
 
 import logging
 from typing import Any
@@ -41,7 +41,9 @@ class PluginRegistry:
         else:
             return False, f"Fonte '{source}' nao suportada ainda"
 
-    def install_from_marketplace(self, plugin_spec: str, source: str = "claude_code") -> tuple[bool, str]:
+    def install_from_marketplace(
+        self, plugin_spec: str, source: str = "claude_code"
+    ) -> tuple[bool, str]:
         import os
         import tempfile
         import subprocess
@@ -72,11 +74,21 @@ class PluginRegistry:
             if result.returncode != 0:
                 return False, f"Erro ao inicializar repositorio: {result.stderr}"
 
-            result = subprocess.run(["git", "remote", "add", "origin", repo_url], cwd=work_dir, capture_output=True, text=True)
+            result = subprocess.run(
+                ["git", "remote", "add", "origin", repo_url],
+                cwd=work_dir,
+                capture_output=True,
+                text=True,
+            )
             if result.returncode != 0:
                 return False, f"Erro ao adicionar remote: {result.stderr}"
 
-            result = subprocess.run(["git", "config", "core.sparseCheckout", "true"], cwd=work_dir, capture_output=True, text=True)
+            result = subprocess.run(
+                ["git", "config", "core.sparseCheckout", "true"],
+                cwd=work_dir,
+                capture_output=True,
+                text=True,
+            )
             if result.returncode != 0:
                 return False, f"Erro ao configurar sparse checkout: {result.stderr}"
 
@@ -85,9 +97,21 @@ class PluginRegistry:
                 f.write(f"plugins/{plugin_name}/\n")
                 f.write(f"plugins/{plugin_name}/**\n")
 
-            result = subprocess.run(["git", "pull", "--depth", "1", "origin", "main"], cwd=work_dir, capture_output=True, text=True, timeout=60)
+            result = subprocess.run(
+                ["git", "pull", "--depth", "1", "origin", "main"],
+                cwd=work_dir,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
             if result.returncode != 0:
-                result = subprocess.run(["git", "pull", "--depth", "1", "origin", "master"], cwd=work_dir, capture_output=True, text=True, timeout=60)
+                result = subprocess.run(
+                    ["git", "pull", "--depth", "1", "origin", "master"],
+                    cwd=work_dir,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
                 if result.returncode != 0:
                     return False, f"Erro ao baixar plugin: {result.stderr}"
 
@@ -101,27 +125,43 @@ class PluginRegistry:
                     return False, f"Diretorio 'plugins' nao encontrado no repositorio"
 
             import shutil
+
             if os.path.exists(plugin_dir):
                 shutil.rmtree(plugin_dir)
             shutil.copytree(str(plugin_path), plugin_dir)
 
             plugin_path_final = Path(plugin_dir)
             manifest_found = False
-            for candidate in [plugin_path_final / "manifest.json", plugin_path_final / ".claude-plugin" / "plugin.json"]:
+            for candidate in [
+                plugin_path_final / "manifest.json",
+                plugin_path_final / ".claude-plugin" / "plugin.json",
+            ]:
                 if candidate.exists():
                     manifest_found = True
                     break
 
             if not manifest_found:
                 contents = list(plugin_path_final.iterdir())
-                return False, f"Plugin '{plugin_name}' invalido: manifest nao encontrado. Conteudo: {[c.name for c in contents]}"
+                return (
+                    False,
+                    f"Plugin '{plugin_name}' invalido: manifest nao encontrado. Conteudo: {[c.name for c in contents]}",
+                )
 
             from plugin.services.claude_adapter import ClaudeCodeAdapter
+
             adapter = ClaudeCodeAdapter(plugin_dir)
             success, message = adapter.install()
 
             if success:
-                self._log_audit(action="PLUGIN_INSTALLED", details={"plugin": plugin_name, "source": "marketplace", "repo": repo_url, "spec": plugin_spec})
+                self._log_audit(
+                    action="PLUGIN_INSTALLED",
+                    details={
+                        "plugin": plugin_name,
+                        "source": "marketplace",
+                        "repo": repo_url,
+                        "spec": plugin_spec,
+                    },
+                )
 
             return success, message
 
@@ -132,6 +172,7 @@ class PluginRegistry:
             return False, f"Erro ao instalar plugin: {str(e)}"
         finally:
             import shutil
+
             if os.path.exists(temp_dir):
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
@@ -170,14 +211,23 @@ class PluginRegistry:
                 department = Department.objects.get(id=department_id)
 
             config, created = PluginTenantConfig.objects.update_or_create(
-                plugin=plugin, tenant=tenant, department=department,
+                plugin=plugin,
+                tenant=tenant,
+                department=department,
                 defaults={"is_active": True, "activated_at": timezone.now()},
             )
 
             if plugin.status != "ACTIVE":
                 plugin.activate()
 
-            self._log_audit(action="PLUGIN_ACTIVATED", details={"plugin": plugin_name, "tenant_id": str(tenant_id), "department_id": str(department_id) if department_id else None})
+            self._log_audit(
+                action="PLUGIN_ACTIVATED",
+                details={
+                    "plugin": plugin_name,
+                    "tenant_id": str(tenant_id),
+                    "department_id": str(department_id) if department_id else None,
+                },
+            )
 
             action = "ativado" if created else "atualizado"
             return True, f"Plugin '{plugin_name}' {action} para tenant '{tenant.name}'"
@@ -192,7 +242,9 @@ class PluginRegistry:
             logger.error(f"Erro ao ativar plugin: {e}")
             return False, f"Erro ao ativar plugin: {str(e)}"
 
-    def deactivate_plugin(self, plugin_name: str, tenant_id, department_id=None) -> tuple[bool, str]:
+    def deactivate_plugin(
+        self, plugin_name: str, tenant_id, department_id=None
+    ) -> tuple[bool, str]:
         from multi_tenant.models import Tenant, Department
         from plugin.models import Plugin, PluginTenantConfig, PluginAuditLog
 
@@ -209,10 +261,19 @@ class PluginRegistry:
                     department_id = department_id.strip()
                 department = Department.objects.get(id=department_id)
 
-            updated = PluginTenantConfig.objects.filter(plugin=plugin, tenant=tenant, department=department).update(is_active=False)
+            updated = PluginTenantConfig.objects.filter(
+                plugin=plugin, tenant=tenant, department=department
+            ).update(is_active=False)
 
             if updated:
-                self._log_audit(action="PLUGIN_DEACTIVATED", details={"plugin": plugin_name, "tenant_id": str(tenant_id), "department_id": str(department_id) if department_id else None})
+                self._log_audit(
+                    action="PLUGIN_DEACTIVATED",
+                    details={
+                        "plugin": plugin_name,
+                        "tenant_id": str(tenant_id),
+                        "department_id": str(department_id) if department_id else None,
+                    },
+                )
                 return True, f"Plugin '{plugin_name}' desativado para tenant '{tenant.name}'"
             else:
                 return False, f"Plugin '{plugin_name}' nao esta ativo para este tenant"
@@ -239,7 +300,9 @@ class PluginRegistry:
         if department_id:
             if isinstance(department_id, str):
                 department_id = department_id.strip()
-            configs = configs.filter(models.Q(department_id=department_id) | models.Q(department__isnull=True))
+            configs = configs.filter(
+                models.Q(department_id=department_id) | models.Q(department__isnull=True)
+            )
         else:
             configs = configs.filter(department__isnull=True)
 
@@ -251,10 +314,17 @@ class PluginRegistry:
         active_plugins = self.get_active_plugins(tenant_id, department_id)
         plugin_ids = [p.id for p in active_plugins]
 
-        skills = PluginComponent.objects.filter(plugin_id__in=plugin_ids, component_type="skill", is_active=True).select_related("plugin")
+        skills = PluginComponent.objects.filter(
+            plugin_id__in=plugin_ids, component_type="skill", is_active=True
+        ).select_related("plugin")
 
         return [
-            {"plugin": skill.plugin.name, "name": f"{skill.plugin.name}:{skill.name}", "description": skill.description, "path": skill.skill_path}
+            {
+                "plugin": skill.plugin.name,
+                "name": f"{skill.plugin.name}:{skill.name}",
+                "description": skill.description,
+                "path": skill.skill_path,
+            }
             for skill in skills
         ]
 

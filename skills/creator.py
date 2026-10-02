@@ -130,9 +130,7 @@ Sua especialidade é: {descricao}.
 Você trabalha de forma precisa, seguindo boas práticas e priorizando a qualidade."""
 
 
-def _gerar_conteudo(
-    nome: str, descricao: str, atividades: list[str] | None = None
-) -> str:
+def _gerar_conteudo(nome: str, descricao: str, atividades: list[str] | None = None) -> str:
     """Gera conteúdo markdown da skill."""
     partes = []
 
@@ -170,6 +168,7 @@ def validar_nome_skill(nome: str) -> tuple[bool, str]:
 
     # Permitir apenas: letras, números, hífen, underscore
     import re
+
     if not re.match(r"^[a-zA-Z0-9_-]+$", nome):
         return False, "Nome deve conter apenas letras, números, hífen ou underscore"
 

@@ -62,6 +62,7 @@ def _construir_q_busca(busca):
 
 # ── Views principais ───────────────────────────────────────────────────
 
+
 @requerir_supervisor
 def plugin_lista(request):
     """Lista de plugins do departamento + presets disponíveis."""
@@ -71,9 +72,9 @@ def plugin_lista(request):
     page_num = request.GET.get("page", 1)
 
     # Plugins ativos neste departamento
-    ativos = PluginActivation.objects.filter(
-        department=depto, is_active=True
-    ).select_related("preset_origin", "plugin")
+    ativos = PluginActivation.objects.filter(department=depto, is_active=True).select_related(
+        "preset_origin", "plugin"
+    )
 
     # Presets disponíveis
     presets = PluginPreset.objects.filter(is_active=True)
@@ -85,27 +86,27 @@ def plugin_lista(request):
     # Filtro por segmento
     if segmento_filter and segmento_filter in SEGMENTOS:
         categorias_segmento = [
-            cat for cat, seg in CategoriaSegmento.items()
-            if seg == segmento_filter
+            cat for cat, seg in CategoriaSegmento.items() if seg == segmento_filter
         ]
         presets = presets.filter(categoria__in=categorias_segmento)
 
     # Marca quais já estão instalados
     instalados = set(
-        ativos.filter(preset_origin__isnull=False)
-        .values_list("preset_origin__slug", flat=True)
+        ativos.filter(preset_origin__isnull=False).values_list("preset_origin__slug", flat=True)
     )
 
     presets_com_segmento = []
     for preset in presets:
         seg_key = CategoriaSegmento.get(preset.categoria, "outros")
         seg_label = SEGMENTOS.get(seg_key, seg_key.title())
-        presets_com_segmento.append({
-            "preset": preset,
-            "segmento_key": seg_key,
-            "segmento_label": seg_label,
-            "instalado": preset.slug in instalados,
-        })
+        presets_com_segmento.append(
+            {
+                "preset": preset,
+                "segmento_key": seg_key,
+                "segmento_label": seg_label,
+                "instalado": preset.slug in instalados,
+            }
+        )
 
     paginator = Paginator(presets_com_segmento, 12)
     page_obj = paginator.get_page(page_num)

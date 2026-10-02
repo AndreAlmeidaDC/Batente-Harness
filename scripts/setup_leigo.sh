@@ -75,11 +75,12 @@ echo "[4/5] Instalando dependências..."
 uv sync
 
 if [ "$MODE_NAME" = "dev" ]; then
-  echo "[4.5/5] Modo dev: usando o caminho local mais simples"
-  sed -i.bak 's#^DATABASE_URL=.*#DATABASE_URL=sqlite:////tmp/harness_dev.sqlite3#' .env || true
+  echo "[4.5/5] Modo dev: usando o caminho local mais simples (data/ fora do git)"
+  sed -i.bak 's#^DATABASE_URL=.*#DATABASE_URL=sqlite:///data/harness_dev.sqlite3#' .env || true
 fi
 
 echo "[5/5] Aplicando migrações e criando super admin..."
+mkdir -p data
 uv run python manage.py migrate
 
 HAS_SUPERUSER=$(uv run python manage.py shell -c "from django.contrib.auth import get_user_model; print('yes' if get_user_model().objects.filter(is_superuser=True).exists() else 'no')" 2>/dev/null || true)

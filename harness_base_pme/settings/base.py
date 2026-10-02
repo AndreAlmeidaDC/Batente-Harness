@@ -44,6 +44,7 @@ class JSONFormatter(logging.Formatter):
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, ensure_ascii=False, default=str)
 
+
 # Caminhos base do projeto
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -88,6 +89,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # WhiteNoise serve os estaticos coletados em STATIC_ROOT: com DEBUG=False
+    # o django.contrib.staticfiles nao serve nada e o gunicorn tambem nao (T172).
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -95,6 +99,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "billing_byok.middleware.TenantGatekeeperMiddleware",
+    # CSP só quando o perfil define settings.CSP (produção) — item 25.
+    "harness_base_pme.middleware.CabecalhoCSPMiddleware",
 ]
 
 ROOT_URLCONF = "harness_base_pme.urls"
@@ -122,9 +128,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "harness_base_pme.wsgi.application"
 ASGI_APPLICATION = "harness_base_pme.asgi.application"
 
-DATABASES = {
-    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")
-}
+DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -139,7 +143,16 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "interface_no_code" / "static"]
+
+# Django 5.1+: Armazenamento de arquivos estaticos. WhiteNoise comprime e
+# cacheia a partir de STATIC_ROOT; em desenvolvimento o dev.py reverte para
+# StaticFilesStorage (T172).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -155,15 +168,41 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 
 # Automação: varredura de agendamentos a cada minuto (T044).
+# Sweeper T126: sessões presas em RUNNING/WAITING_FOR_APPROVAL → FAILED.
 CELERY_BEAT_SCHEDULE = {
     "executar-agendamentos": {
         "task": "agente_runtime.tasks.executar_agendamentos",
         "schedule": 60.0,
     },
+    "expirar-sessoes-presas": {
+        "task": "agente_runtime.tasks.expirar_sessoes",
+        "schedule": 300.0,
+    },
+    # T136: destrói sandboxes provisionadas esquecidas (ciclo de vida da sandbox).
+    "limpar-sandboxes-orfas": {
+        "task": "permissoes.tasks.limpar_sandboxes_orfas",
+        "schedule": 600.0,
+    },
+    # T144: PENDING órfão (processo morto na indexação) vira FAILED.
+    "marcar-rag-pendentes-obsoletos": {
+        "task": "rag.tasks.marcar_pendentes_obsoletos",
+        "schedule": 600.0,
+    },
+    # T147: espelho do gasto mensal do tenant (rollover do mês).
+    "sincronizar-gastos-mensais": {
+        "task": "billing_byok.tasks.sincronizar_gastos_mensais",
+        "schedule": 86400.0,
+    },
+    # T174: conformidade LGPD + PL 2338 diária (anonimização, risco, retenção).
+    "compliance-diario": {
+        "task": "observabilidade.tasks.compliance_diario",
+        "schedule": 86400.0,
+    },
 }
 
 # Configuração de sandbox
 SANDBOX_PROVIDER = env("SANDBOX_PROVIDER", default="docker")
+SANDBOX_IMAGEM = env("SANDBOX_IMAGEM", default="python:3.11-slim")
 
 # Domínios permitidos para egress da sandbox
 EGRESS_ALLOWED_DOMAINS = env.list(
@@ -179,14 +218,17 @@ HARNESS_DEFAULT_PROVIDER = env("HARNESS_DEFAULT_PROVIDER", default="openai")
 HARNESS_DEFAULT_MODEL = env("HARNESS_DEFAULT_MODEL", default="gpt-4o-mini")
 
 # Configuração do app de RAG híbrido
+# Opt-in explícito (T140): sem RAG_HABILITADO=True o chat recusa recuperar
+# contexto e informa "RAG desligado" no trace da sessão.
+RAG_HABILITADO = env.bool("RAG_HABILITADO", default=False)
+# Item 5: backend vetorial ('pgvector'|'chroma'); vazio = pelo motor do DATABASES.
+RAG_BACKEND_VETORIAL = env("RAG_BACKEND_VETORIAL", default="")
 NEO4J_URI = env("NEO4J_URI", default="neo4j://localhost:7687")
 NEO4J_USERNAME = env("NEO4J_USERNAME", default="neo4j")
 NEO4J_PASSWORD = env("NEO4J_PASSWORD", default="")
 NEO4J_TIMEOUT = env("NEO4J_TIMEOUT", default=10)
 CHROMA_DB_PATH = env("CHROMA_DB_PATH", default=str(BASE_DIR / "data" / "chroma_db"))
-MODELO_EMBEDDINGS = env(
-    "MODELO_EMBEDDINGS", default="intfloat/multilingual-e5-large"
-)
+MODELO_EMBEDDINGS = env("MODELO_EMBEDDINGS", default="intfloat/multilingual-e5-large")
 COLECAO_VETORIAL = env("COLECAO_VETORIAL", default="rag_documentos")
 
 # Checkpointer durável do LangGraph (SQLite em desenvolvimento; Postgres em produção)
@@ -211,6 +253,9 @@ PHOENIX_PORT = env.int("PHOENIX_PORT", default=6006)
 OBSERVABILIDADE_RETENCAO_COMPLETA_DIAS = env.int(
     "OBSERVABILIDADE_RETENCAO_COMPLETA_DIAS", default=90
 )
-OBSERVABILIDADE_RETENCAO_TOTAL_DIAS = env.int(
-    "OBSERVABILIDADE_RETENCAO_TOTAL_DIAS", default=180
-)
+OBSERVABILIDADE_RETENCAO_TOTAL_DIAS = env.int("OBSERVABILIDADE_RETENCAO_TOTAL_DIAS", default=180)
+
+# LGPD (item 32): texto de conversa so entra em log quando True.
+# Default False (producao loga so metadados: chars, custo, status);
+# dev.py liga para desenvolvimento.
+LOG_CONTEUDO_CONVERSA = env.bool("LOG_CONTEUDO_CONVERSA", default=False)

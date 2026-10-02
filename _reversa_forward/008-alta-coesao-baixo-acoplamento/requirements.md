@@ -130,3 +130,27 @@ O projeto Harness Base PME (Feature 003: Motor de Agentes) atingiu maturidade co
 | DB writes live_status/turno | 12 | 1 |
 | Compilações grafo/sessão | 1 | 0.05 (cache hit 95%) |
 | Arquivos com `# TRACE:` | 0% | 100% |
+
+---
+
+## Escopo adicional — Hardening para produção multi-tenant
+
+> Documento detalhado: `production-hardening.md`
+> Data: 2026-09-23
+> Status: aguardando aprovação do responsável
+
+Esta emenda incorpora à feature 008 os bloqueadores de operação identificados na análise do projeto. O produto será uma plataforma interna multi-tenant para PMEs, com isolamento entre empresas, matriz, filiais, departamentos, usuários, agentes, sessões, ferramentas, documentos, custos e auditoria. Não será tratado como SaaS: não haverá cadastro público, onboarding automático ou cobrança pública.
+
+A hierarquia inicial de isolamento será `Tenant/PME -> Department/matriz-filial-departamento -> Employee -> AgentTemplate -> AgentSession`. A decisão sobre tratar cada filial como `Department` deve ser confirmada no primeiro portão antes de alterar models ou migrations.
+
+A emenda **altera** a restrição de não adicionar dependências: `gunicorn`, `pgvector` e demais dependências obrigatórias de produção poderão ser adicionadas quando forem necessárias para tornar o build reproduzível e o RAG funcional. A regra de preservar o comportamento do runtime permanece, mas os defeitos de segurança e governança identificados serão corrigidos.
+
+A execução seguirá o protocolo de uma ação por vez:
+
+```text
+PENDENTE -> IMPLEMENTADA -> TESTADA -> APROVADA -> CONCLUÍDA
+```
+
+Nenhuma ação de código será iniciada antes da aprovação deste documento. Depois da aprovação, a primeira ação será `T110`, validação de ownership e tenant no POST do chat, seguida de teste negativo e aprovação antes de qualquer ação posterior.
+
+As novas ações `T100` a `T198`, os invariantes, os ciclos de chat, aprovação, RAG, worker e auditoria, os portões de liberação e a matriz de testes estão detalhados em `production-hardening.md`.

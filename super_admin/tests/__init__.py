@@ -116,6 +116,7 @@ class SuperAdminPortalTest(TestCase):
         )
         user.employee = None
         from multi_tenant.models import Employee
+
         Employee.objects.create(
             user=user,
             department=department,
@@ -139,9 +140,7 @@ class SuperAdminPortalTest(TestCase):
     def test_tenant_detalhe(self):
         """Super user pode ver detalhe do tenant."""
         self.client.login(username="superadmin", password="testpass123")
-        response = self.client.get(
-            reverse("super_admin:tenant_detalhe", args=[self.tenant.id])
-        )
+        response = self.client.get(reverse("super_admin:tenant_detalhe", args=[self.tenant.id]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Empresa Teste")
 
@@ -158,9 +157,7 @@ class SuperAdminPortalTest(TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(
-            User.objects.filter(username="novo_super", is_superuser=True).exists()
-        )
+        self.assertTrue(User.objects.filter(username="novo_super", is_superuser=True).exists())
 
     def test_super_users_lista(self):
         """Super user pode listar super users."""

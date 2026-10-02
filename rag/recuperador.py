@@ -6,7 +6,7 @@ resultados de baixa qualidade.
 
 import logging
 
-from rag.base_vetorial_pgvector import consultar_vetores, consultar_vetores_escopos
+from rag.backend_vetorial import consultar_vetores, consultar_vetores_escopos
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,9 @@ def _filtrar_por_similaridade(
     removidos = len(itens) - len(filtrados)
     if removidos > 0:
         logger.debug(
-            "Filtrados %d chunks com score < %.2f", removidos, threshold,
+            "Filtrados %d chunks com score < %.2f",
+            removidos,
+            threshold,
         )
     return filtrados
 

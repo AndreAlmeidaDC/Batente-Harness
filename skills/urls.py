@@ -15,7 +15,15 @@ urlpatterns = [
     path("<uuid:skill_id>/exportar/", views.skill_exportar, name="skill_exportar"),
     path("importar/", views.skill_importar, name="skill_importar"),
     path("link/<uuid:link_id>/toggle-ativa/", views.skill_toggle_ativa, name="skill_toggle_ativa"),
-    path("link/<uuid:link_id>/toggle-primaria/", views.skill_toggle_primaria, name="skill_toggle_primaria"),
-    path("<uuid:skill_id>/rollback/<int:version_number>/", views.skill_rollback, name="skill_rollback"),
+    path(
+        "link/<uuid:link_id>/toggle-primaria/",
+        views.skill_toggle_primaria,
+        name="skill_toggle_primaria",
+    ),
+    path(
+        "<uuid:skill_id>/rollback/<int:version_number>/",
+        views.skill_rollback,
+        name="skill_rollback",
+    ),
     path("compilar/<uuid:template_id>/", views.skill_compilar, name="skill_compilar"),
 ]

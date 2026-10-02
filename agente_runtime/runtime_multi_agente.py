@@ -60,9 +60,13 @@ class RuntimeMultiAgente:
             }
 
         # Buscar agentes em ordem
-        agentes = WorkflowAgent.objects.filter(
-            workflow=workflow,
-        ).select_related("template").order_by("ordem")
+        agentes = (
+            WorkflowAgent.objects.filter(
+                workflow=workflow,
+            )
+            .select_related("template")
+            .order_by("ordem")
+        )
 
         if not agentes.exists():
             return {
@@ -88,12 +92,14 @@ class RuntimeMultiAgente:
                 employee_id=employee_id,
             )
 
-            resultados.append({
-                "agente": wa.template.name,
-                "papel": wa.papel,
-                "ordem": wa.ordem,
-                "resultado": resultado,
-            })
+            resultados.append(
+                {
+                    "agente": wa.template.name,
+                    "papel": wa.papel,
+                    "ordem": wa.ordem,
+                    "resultado": resultado,
+                }
+            )
 
             if resultado.get("status") == "erro":
                 return {

@@ -17,9 +17,9 @@ KIT_TOOLS = ["verificacao_execucao", "llm_as_judge"]
 
 # Campos do spec_json que sinalizam conformidade ao runtime
 KIT_SPEC_FLAGS = {
-    "auditoria_lgpd": True,          # LGPD + PL 2338/2023
+    "auditoria_lgpd": True,  # LGPD + PL 2338/2023
     "observabilidade_metrics": True,  # Metricas de tokens e risco automaticas
-    "kit_harness_aplicado": True,     # Flag de rastreabilidade do Kit
+    "kit_harness_aplicado": True,  # Flag de rastreabilidade do Kit
 }
 
 

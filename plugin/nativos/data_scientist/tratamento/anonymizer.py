@@ -13,6 +13,7 @@ from typing import Any
 
 import duckdb
 
+from ferramentas.sql_seguro import citar, validar_identificador
 from plugin.nativos.data_scientist.tratamento.patterns import (
     CPF_QUALQUER,
     CNPJ,
@@ -53,12 +54,14 @@ class DataAnonymizer:
             limiar = max(1, len(valores) * 0.3)
             tipos_finais = [t for t, c in tipos_encontrados.items() if c >= limiar]
 
-            resultados.append({
-                "coluna": col,
-                "tipos": tipos_finais,
-                "total_amostra": len(valores),
-                "deteccoes": tipos_encontrados,
-            })
+            resultados.append(
+                {
+                    "coluna": col,
+                    "tipos": tipos_finais,
+                    "total_amostra": len(valores),
+                    "deteccoes": tipos_encontrados,
+                }
+            )
 
         return resultados
 
@@ -78,17 +81,21 @@ class DataAnonymizer:
         Returns:
             Dict com resultado da anonimização.
         """
+        nome_tabela = validar_identificador(nome_tabela)
+        if colunas_protegidas:
+            for coluna in colunas_protegidas:
+                validar_identificador(coluna)
         tabela_destino = f"{nome_tabela}_anon"
-        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
-        conn.execute(f"CREATE TABLE {tabela_destino} AS SELECT * FROM {nome_tabela}")
+        conn.execute(f"DROP TABLE IF EXISTS {citar(tabela_destino)}")
+        conn.execute(f"CREATE TABLE {citar(tabela_destino)} AS SELECT * FROM {citar(nome_tabela)}")
 
         if colunas_protegidas:
-            detector = {c: self._detectar_tipo_pii_coluna(c, nome_tabela, conn)
-                       for c in colunas_protegidas}
+            detector = {
+                c: self._detectar_tipo_pii_coluna(c, nome_tabela, conn) for c in colunas_protegidas
+            }
         else:
             pii_info = self.detectar_pii(nome_tabela, conn)
-            detector = {r["coluna"]: r["tipos"][0] if r["tipos"] else None
-                       for r in pii_info}
+            detector = {r["coluna"]: r["tipos"][0] if r["tipos"] else None for r in pii_info}
 
         colunas_anonimizadas = []
         for coluna, tipo_pii in detector.items():
@@ -117,8 +124,11 @@ class DataAnonymizer:
         self, coluna: str, tabela: str, conn: duckdb.DuckDBPyConnection
     ) -> str | None:
         """Detecta o tipo de PII de uma coluna específica."""
+        coluna = validar_identificador(coluna)
+        tabela = validar_identificador(tabela)
         amostra = conn.execute(
-            f"SELECT {coluna} FROM {tabela} WHERE {coluna} IS NOT NULL LIMIT 30"
+            f"SELECT {citar(coluna)} FROM {citar(tabela)}"
+            f" WHERE {citar(coluna)} IS NOT NULL LIMIT 30"
         ).fetchall()
         valores = [str(row[0]) for row in amostra]
 
@@ -140,31 +150,33 @@ class DataAnonymizer:
         conn: duckdb.DuckDBPyConnection,
     ) -> None:
         """Aplica mascaramento/hash em uma coluna."""
+        t = citar(validar_identificador(tabela))
+        c = citar(validar_identificador(coluna))
         if tipo_pii == "CPF":
             conn.execute(f"""
-                UPDATE {tabela} SET {coluna} = (
+                UPDATE {t} SET {c} = (
                     CASE
-                        WHEN length({coluna}) >= 11
-                        THEN '***.***.***-' || substr({coluna}, length({coluna}) - 1, 2)
+                        WHEN length({c}) >= 11
+                        THEN '***.***.***-' || substr({c}, length({c}) - 1, 2)
                         ELSE '***'
                     END
                 )
             """)
         elif tipo_pii == "EMAIL":
             conn.execute(f"""
-                UPDATE {tabela} SET {coluna} = (
+                UPDATE {t} SET {c} = (
                     CASE
-                        WHEN {coluna} IS NOT NULL
-                        THEN md5({coluna})
+                        WHEN {c} IS NOT NULL
+                        THEN md5({c})
                         ELSE NULL
                     END
                 )
             """)
         elif tipo_pii == "TELEFONE":
             conn.execute(f"""
-                UPDATE {tabela} SET {coluna} = (
+                UPDATE {t} SET {c} = (
                     CASE
-                        WHEN {coluna} IS NOT NULL
+                        WHEN {c} IS NOT NULL
                         THEN '(**) ****-****'
                         ELSE NULL
                     END
@@ -172,9 +184,9 @@ class DataAnonymizer:
             """)
         elif tipo_pii == "CNPJ":
             conn.execute(f"""
-                UPDATE {tabela} SET {coluna} = (
+                UPDATE {t} SET {c} = (
                     CASE
-                        WHEN {coluna} IS NOT NULL
+                        WHEN {c} IS NOT NULL
                         THEN '**.***.***/****-**'
                         ELSE NULL
                     END
@@ -182,9 +194,9 @@ class DataAnonymizer:
             """)
         elif tipo_pii == "CEP":
             conn.execute(f"""
-                UPDATE {tabela} SET {coluna} = (
+                UPDATE {t} SET {c} = (
                     CASE
-                        WHEN {coluna} IS NOT NULL
+                        WHEN {c} IS NOT NULL
                         THEN '*****-***'
                         ELSE NULL
                     END

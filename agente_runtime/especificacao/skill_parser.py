@@ -84,9 +84,7 @@ def parsear_skill(caminho: Path) -> AgentSpec:
         VerificadorEspec(**v) if isinstance(v, dict) else VerificadorEspec(tipo=str(v))
         for v in (_ler_meta(harness, "verifiers", []) or [])
     ]
-    tools = [
-        ToolSpec(nome=str(t)) for t in (_ler_meta(harness, "tools", []) or [])
-    ]
+    tools = [ToolSpec(nome=str(t)) for t in (_ler_meta(harness, "tools", []) or [])]
     limites_dados = {
         chave: valor
         for chave, valor in {

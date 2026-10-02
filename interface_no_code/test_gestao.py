@@ -476,9 +476,7 @@ def test_designer_editar_e_ativar_agente():
     assert template.name == "Assistente v2"
     assert template.tool_allowlist == ["file_skill_office", "web_skill"]
 
-    resp = client.post(
-        reverse("interface_no_code:status_agente", args=[template.id, "ativar"])
-    )
+    resp = client.post(reverse("interface_no_code:status_agente", args=[template.id, "ativar"]))
     assert resp.status_code == 302
     template.refresh_from_db()
     assert template.life_status == "ATIVO"

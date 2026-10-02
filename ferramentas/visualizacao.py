@@ -83,9 +83,7 @@ def _gerar_linha(dados: list[dict], rotulo: str, valor: str) -> str:
     ]
     for i, (item, py) in enumerate(zip(dados, [float(p.split(",")[1]) for p in pontos])):
         px = pad_esq + (xs[i] / max(len(dados) - 1, 1)) * area_x
-        partes.append(
-            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3" fill="#0f172a"/>'
-        )
+        partes.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3" fill="#0f172a"/>')
         if i % max(1, len(dados) // 8) == 0:
             partes.append(
                 f'<text x="{px:.1f}" y="222" font-size="10" fill="#475569" text-anchor="middle">{html.escape(_rotulo(item["_rotulo"], 10))}</text>'
@@ -122,7 +120,9 @@ def _gerar_pizza(dados: list[dict], rotulo: str, valor: str) -> str:
             f'<path d="M{cx},{cy} L{x1:.1f},{y1:.1f} A{raio},{raio} 0 {grande} 1 {x2:.1f},{y2:.1f} Z" fill="{cor}"/>'
         )
         legenda_y = 20 + i * 20
-        partes.append(f'<rect x="270" y="{legenda_y - 11}" width="12" height="12" fill="{cor}" rx="2"/>')
+        partes.append(
+            f'<rect x="270" y="{legenda_y - 11}" width="12" height="12" fill="{cor}" rx="2"/>'
+        )
         partes.append(
             f'<text x="288" y="{legenda_y}" font-size="11" fill="#0f172a">{html.escape(_rotulo(item["_rotulo"], 24))} ({fatia * 100:.1f}%)</text>'
         )
@@ -156,7 +156,9 @@ def gerar_html(dados: list[dict], tipo: str = "barra", titulo: str = "") -> str:
     )
 
 
-def normalizar_dados(linhas: list[dict], coluna_rotulo: str | None, coluna_valor: str) -> list[dict]:
+def normalizar_dados(
+    linhas: list[dict], coluna_rotulo: str | None, coluna_valor: str
+) -> list[dict]:
     """Extrai pares rótulo/valor de linhas tabulares para o gráfico."""
     if not linhas or not coluna_valor:
         return []

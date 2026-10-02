@@ -19,7 +19,9 @@ class GerarExcel(BaseModel):
     esquema=GerarExcel,
     categoria="nativo",
 )
-def gerar_excel(caminho: str, dados: list[dict], nome_aba: str = "Dados", ctx: dict | None = None) -> dict:
+def gerar_excel(
+    caminho: str, dados: list[dict], nome_aba: str = "Dados", ctx: dict | None = None
+) -> dict:
     import pandas as pd
 
     try:

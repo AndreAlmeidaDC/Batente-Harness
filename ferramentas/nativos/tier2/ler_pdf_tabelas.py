@@ -54,11 +54,13 @@ def ler_pdf_tabelas(caminho: str, paginas: str = "todas", ctx: dict | None = Non
         pagina = doc[idx]
         for table in pagina.find_tables():
             df = table.to_pandas()
-            tabelas.append({
-                "pagina": idx + 1,
-                "colunas": df.columns.tolist(),
-                "dados": df.to_dict(orient="records"),
-            })
+            tabelas.append(
+                {
+                    "pagina": idx + 1,
+                    "colunas": df.columns.tolist(),
+                    "dados": df.to_dict(orient="records"),
+                }
+            )
 
     doc.close()
     return {"arquivo": caminho, "tabelas_encontradas": len(tabelas), "tabelas": tabelas}

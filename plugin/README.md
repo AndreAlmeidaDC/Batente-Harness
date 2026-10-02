@@ -76,10 +76,7 @@ Log de auditoria para ações de plugins (LGPD/PL 2338).
 ```python
 from plugin.services.plugin_registry import plugin_registry
 
-success, message = plugin_registry.install_plugin(
-    "/path/to/plugin",
-    source="claude_code"
-)
+success, message = plugin_registry.install_plugin("/path/to/plugin", source="claude_code")
 ```
 
 ### Ativar um Plugin para Tenant
@@ -88,17 +85,14 @@ success, message = plugin_registry.install_plugin(
 success, message = plugin_registry.activate_plugin(
     "plugin-name",
     tenant_id=1,
-    department_id=None  # Opcional
+    department_id=None,  # Opcional
 )
 ```
 
 ### Desativar um Plugin
 
 ```python
-success, message = plugin_registry.deactivate_plugin(
-    "plugin-name",
-    tenant_id=1
-)
+success, message = plugin_registry.deactivate_plugin("plugin-name", tenant_id=1)
 ```
 
 ### Listar Plugins Ativos
@@ -112,19 +106,13 @@ plugins = plugin_registry.get_active_plugins(tenant_id=1)
 ```python
 from plugin.services.plugin_loader import plugin_tool_loader
 
-tools = plugin_tool_loader.get_plugin_tools(
-    tenant_id=1,
-    department_id=None
-)
+tools = plugin_tool_loader.get_plugin_tools(tenant_id=1, department_id=None)
 ```
 
 ### Obter SKILL.md de Plugins Ativos
 
 ```python
-skills = plugin_tool_loader.get_plugin_skills_content(
-    tenant_id=1,
-    department_id=None
-)
+skills = plugin_tool_loader.get_plugin_skills_content(tenant_id=1, department_id=None)
 ```
 
 ## Formato do Plugin

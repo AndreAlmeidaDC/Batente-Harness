@@ -74,10 +74,7 @@ def buscar_catalogo(
         queryset = queryset.filter(nivel=nivel)
 
     # Busca em nome e descrição
-    queryset = queryset.filter(
-        Q(nome__icontains=termo)
-        | Q(descricao__icontains=termo)
-    )
+    queryset = queryset.filter(Q(nome__icontains=termo) | Q(descricao__icontains=termo))
 
     # Busca em tags (filtragem em Python para compatibilidade com SQLite)
     resultados = [e for e in queryset if termo.lower() in [t.lower() for t in (e.tags or [])]]
@@ -101,9 +98,7 @@ def exportar_catalogo(entry_id: str) -> dict:
     from skills.models import AgentCatalogEntry
 
     try:
-        entry = AgentCatalogEntry.objects.select_related("template").get(
-            id=entry_id
-        )
+        entry = AgentCatalogEntry.objects.select_related("template").get(id=entry_id)
     except AgentCatalogEntry.DoesNotExist:
         return {"erro": f"Entrada {entry_id} não encontrada"}
 

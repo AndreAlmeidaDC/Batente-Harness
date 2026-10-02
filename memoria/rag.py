@@ -25,8 +25,9 @@ class AgenteRag:
         departamento_id = sessao.employee.department_id
 
         chunks = list(
-            SemanticDocumentChunk.objects.filter(department_id=departamento_id)
-            .order_by("pk")[: self.limite_chunks * 5]
+            SemanticDocumentChunk.objects.filter(department_id=departamento_id).order_by("pk")[
+                : self.limite_chunks * 5
+            ]
         )
 
         # Pontuação lexical simples por ocorrência dos termos da consulta.

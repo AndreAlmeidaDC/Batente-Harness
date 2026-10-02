@@ -25,12 +25,8 @@ class TesteModeloCatalogo(TestCase):
         from agente_runtime.models import AgentTemplate
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.department = Department.objects.create(
-            tenant=self.tenant, name="Dept Teste"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user,
             department=self.department,
@@ -86,12 +82,8 @@ class TestePermissoesCatalogo(TestCase):
         from skills.models import AgentCatalogEntry
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.dept = Department.objects.create(
-            tenant=self.tenant, name="Dept Teste"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.dept = Department.objects.create(tenant=self.tenant, name="Dept Teste")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user,
             department=self.dept,
@@ -158,12 +150,8 @@ class TesteBuscaCatalogo(TestCase):
         from skills.models import AgentCatalogEntry
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.dept = Department.objects.create(
-            tenant=self.tenant, name="Dept"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.dept = Department.objects.create(tenant=self.tenant, name="Dept")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user, department=self.dept, is_tenant_admin=True
         )
@@ -209,9 +197,7 @@ class TesteBuscaCatalogo(TestCase):
         """Busca sem resultado deve retornar lista vazia."""
         from skills.catalogo import buscar_catalogo
 
-        resultados = buscar_catalogo(
-            "xyz123inexistente", tenant_id=str(self.tenant.id)
-        )
+        resultados = buscar_catalogo("xyz123inexistente", tenant_id=str(self.tenant.id))
         self.assertEqual(len(resultados), 0)
 
 
@@ -226,12 +212,8 @@ class TesteImportExportCatalogo(TestCase):
         from skills.models import AgentCatalogEntry
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.dept = Department.objects.create(
-            tenant=self.tenant, name="Dept"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.dept = Department.objects.create(tenant=self.tenant, name="Dept")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user, department=self.dept, is_tenant_admin=True
         )

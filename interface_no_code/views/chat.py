@@ -17,6 +17,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from agente_runtime.models import AgentSession, AgentTemplate
@@ -30,18 +31,31 @@ from multi_tenant.models import Department, Employee, ExecutionRequest
 logger = logging.getLogger(__name__)
 
 
+def _sessao_do_usuario(request, session_id, tenant):
+    """Retorna a sessão somente se pertencer ao employee e tenant atuais."""
+    return get_object_or_404(
+        AgentSession.objects.select_related(
+            "employee__department__tenant",
+            "agent_template__department__tenant",
+        ),
+        pk=session_id,
+        employee=request.user.employee,
+        employee__department__tenant=tenant,
+        agent_template__department__tenant=tenant,
+    )
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def chat_agente(request, session_id=None):
     """Página de chat do funcionário com o agente."""
-    from django.db import transaction
-    from agente_runtime.tasks import executar_sessao
 
     tenant = getattr(request, "tenant", None)
     if tenant is None:
         return render(request, "interface_no_code/erro_tenant.html", status=403)
 
     if request.method == "POST" and session_id:
+        _sessao_do_usuario(request, session_id, tenant)
         mensagem = request.POST.get("mensagem", "").strip()
         anexos = request.FILES.getlist("anexos")
 
@@ -54,7 +68,10 @@ def chat_agente(request, session_id=None):
                 import tempfile
                 from pathlib import Path
                 from rag.leitura import ler_arquivo
-                with tempfile.NamedTemporaryFile(delete=False, suffix=Path(anexo.name).suffix) as tmp:
+
+                with tempfile.NamedTemporaryFile(
+                    delete=False, suffix=Path(anexo.name).suffix
+                ) as tmp:
                     for chunk in anexo.chunks():
                         tmp.write(chunk)
                     tmp_path = tmp.name
@@ -66,17 +83,28 @@ def chat_agente(request, session_id=None):
 
         mensagem_composta = "\n\n".join(partes) if partes else ""
         if mensagem_composta:
+            # T160: sessão concluída/falhou — reabre (CAS) para a nova
+            # mensagem continuar a mesma sessão; no-op quando já roda.
+            from agente_runtime.services.estado_sessao import reabrir_para_continuacao
+
+            reabrir_para_continuacao(session_id)
             sid = str(session_id)
             transaction.on_commit(lambda: executar_sessao.delay(sid, mensagem_composta))
         return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
-    agentes = scoped_templates(request).filter(
-        life_status__in=["PRONTO", "ATIVO"],
-    ).order_by("name")
+    agentes = (
+        scoped_templates(request)
+        .filter(
+            life_status__in=["PRONTO", "ATIVO"],
+        )
+        .order_by("name")
+    )
     sessions = AgentSession.objects.filter(
         employee__department__tenant=tenant, employee=request.user.employee
     ).order_by("-created_at")
-    active = sessions.filter(pk=session_id).first() if session_id else None
+    # Sessão de outro employee/tenant precisa ser 404 como no POST: ignorar a URL
+    # e responder 200 com o chat vazio mascara erro de autorização (T193).
+    active = _sessao_do_usuario(request, session_id, tenant) if session_id else None
     config = TenantByokConfig.objects.filter(tenant=tenant).first()
     tem_modelo = TenantModelConfig.objects.filter(tenant=tenant, is_active=True).exists()
     return render(
@@ -87,14 +115,20 @@ def chat_agente(request, session_id=None):
             "active_session": active,
             "agentes": agentes,
             "historico": [
-                m for m in (active.state_data or {}).get("messages", [])
+                m
+                for m in (active.state_data or {}).get("messages", [])
                 if m.get("role") in ("user", "assistant")
-            ] if active else [],
-            "live_status": (active.state_data or {}).get("live_status", {}) if active else {},
-            "ia_nao_conectada": not tem_modelo and (
-                config is None or not (
-                    config.byok_api_key_vault_ref or config.platform_api_key_vault_ref
-                )
+            ]
+            if active
+            else [],
+            # T164: causa real do FAILED (terminal_motivo) e erro de aprovação
+            # só aparecem se o state_data chegar ao template. O trace por
+            # mensagem (T165) vem embutido em cada item de historico.
+            "state_data": (active.state_data or {}) if active else {},
+            "ia_nao_conectada": not tem_modelo
+            and (
+                config is None
+                or not (config.byok_api_key_vault_ref or config.platform_api_key_vault_ref)
             ),
         },
     )
@@ -104,9 +138,7 @@ def chat_agente(request, session_id=None):
 @require_http_methods(["POST"])
 def nova_sessao(request):
     """Inicia uma sessão com um agente e a primeira mensagem do usuário."""
-    from django.db import transaction
     from agente_runtime.models import AgentSession
-    from agente_runtime.tasks import executar_sessao
 
     from interface_no_code.permissoes_ui import scoped_templates
 
@@ -124,6 +156,9 @@ def nova_sessao(request):
         max_turns=template.spec_json.get("limites", {}).get("max_turns", 15)
         if template.spec_json
         else 15,
+        # T126: sem mensagem não há task — não nasça RUNNING presa
+        status="COMPLETED" if not mensagem else "RUNNING",
+        finished_at=None if mensagem else timezone.now(),
     )
     if mensagem:
         session_id = str(sessao.id)
@@ -135,14 +170,13 @@ def nova_sessao(request):
 @require_http_methods(["POST"])
 def retry_sessao(request, session_id):
     """Retenta a última mensagem de uma sessão que falhou."""
-    from django.db import transaction
-    from agente_runtime.tasks import executar_sessao
+    from agente_runtime.services.estado_sessao import reabrir_para_retry
 
-    sessao = get_object_or_404(
-        AgentSession,
-        pk=session_id,
-        employee=request.user.employee,
-    )
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+    sessao = _sessao_do_usuario(request, session_id, tenant)
     if sessao.status != "FAILED":
         return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
@@ -157,10 +191,9 @@ def retry_sessao(request, session_id):
     if not ultima_msg_usuario:
         return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
-    # Resetar status para RUNNING e re-executar
-    sessao.status = "RUNNING"
-    sessao.finished_at = None
-    sessao.save(update_fields=["status", "finished_at"])
+    # T126: claim CAS FAILED -> RUNNING (double-click não dispara 2 tasks)
+    if not reabrir_para_retry(sessao.id):
+        return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
     sid = str(sessao.id)
     transaction.on_commit(lambda: executar_sessao.delay(sid, ultima_msg_usuario))
@@ -170,15 +203,15 @@ def retry_sessao(request, session_id):
 @login_required
 @require_http_methods(["POST"])
 def encerrar_sessao(request, session_id):
-    """Encerra manualmente uma sessão de chat."""
-    sessao = get_object_or_404(
-        AgentSession,
-        pk=session_id,
-        employee=request.user.employee,
-    )
-    if sessao.status in ("RUNNING", "WAITING_FOR_APPROVAL"):
-        sessao.status = "COMPLETED"
-        sessao.save()
+    """Encerra manualmente uma sessão de chat (claim CAS, T126)."""
+    from agente_runtime.services.estado_sessao import finalizar_sessao
+
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+    sessao = _sessao_do_usuario(request, session_id, tenant)
+    finalizar_sessao(sessao.id, "COMPLETED", "encerrada pelo usuário")
     return redirect("interface_no_code:chat_agente")
 
 
@@ -186,14 +219,16 @@ def encerrar_sessao(request, session_id):
 @require_http_methods(["GET"])
 def chat_status_ajax(request, session_id):
     """Endpoint AJAX que retorna live_status da sessão em JSON."""
-    sessao = get_object_or_404(
-        AgentSession,
-        pk=session_id,
-        employee=request.user.employee,
-    )
+    tenant = getattr(request, "tenant", None)
+    if tenant is None:
+        return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+    sessao = _sessao_do_usuario(request, session_id, tenant)
     state_data = sessao.state_data or {}
-    return JsonResponse({
-        "status": sessao.status,
-        "current_turn": sessao.current_turn,
-        "live_status": state_data.get("live_status", {"phase": "idle", "steps": []}),
-    })
+    return JsonResponse(
+        {
+            "status": sessao.status,
+            "current_turn": sessao.current_turn,
+            "live_status": state_data.get("live_status", {"phase": "idle", "steps": []}),
+        }
+    )

@@ -35,7 +35,9 @@ class LerPDF(BaseModel):
     esquema=LerPDF,
     categoria="nativo",
 )
-def ler_pdf(caminho: str, paginas: str = "todas", max_chars: int = 50000, ctx: dict | None = None) -> dict:
+def ler_pdf(
+    caminho: str, paginas: str = "todas", max_chars: int = 50000, ctx: dict | None = None
+) -> dict:
     try:
         import pymupdf
     except ImportError:

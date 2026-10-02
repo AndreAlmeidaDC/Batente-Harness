@@ -28,7 +28,10 @@ class McpServerConnector(models.Model):
         help_text="Quando preenchido, o servidor fica disponível na biblioteca da empresa",
     )
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, related_name="mcp_servers", verbose_name="Departamento"
+        Department,
+        on_delete=models.PROTECT,
+        related_name="mcp_servers",
+        verbose_name="Departamento",
     )
     name = models.CharField("Nome do servidor", max_length=200)
     transport_type = models.CharField("Transporte", max_length=20, choices=TRANSPORTE)
@@ -82,7 +85,9 @@ class McpPreset(models.Model):
     endpoint_url = models.URLField("URL do endpoint (SSE)", blank=True)
     icon = models.CharField("Ícone (emoji)", max_length=10, blank=True, default="🔌")
     requires_api_key = models.BooleanField("Requer API key", default=False)
-    api_key_env_var = models.CharField("Variável de ambiente da API key", max_length=100, blank=True)
+    api_key_env_var = models.CharField(
+        "Variável de ambiente da API key", max_length=100, blank=True
+    )
     is_active = models.BooleanField("Ativo", default=True)
 
     class Meta:
@@ -165,8 +170,12 @@ class RestToolConfig(models.Model):
     url = models.URLField("URL do endpoint")
     headers = models.JSONField("Headers", default=dict, blank=True)
     body_template = models.TextField("Body template (JSON)", blank=True)
-    auth_type = models.CharField("Autenticação", max_length=20, choices=AUTH_CHOICES, default="none")
-    auth_header = models.CharField("Header de autenticação", max_length=100, blank=True, default="Authorization")
+    auth_type = models.CharField(
+        "Autenticação", max_length=20, choices=AUTH_CHOICES, default="none"
+    )
+    auth_header = models.CharField(
+        "Header de autenticação", max_length=100, blank=True, default="Authorization"
+    )
     auth_prefix = models.CharField("Prefixo do token", max_length=50, blank=True, default="Bearer")
     response_mapping = models.CharField("JSONPath para resposta", max_length=255, blank=True)
     requer_aprovacao = models.BooleanField("Requer aprovação", default=False)

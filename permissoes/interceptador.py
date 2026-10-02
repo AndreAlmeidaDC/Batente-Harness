@@ -38,6 +38,24 @@ class PermissaoNegada(Exception):
     """Permissão negada pelo interceptador."""
 
 
+def _auditar(event_type: str, action: str, reason: str, severity: str, session_id=None) -> None:
+    """Registra a violação em ``SecurityEvent`` (best-effort) e em log.
+
+    O bloqueio precisa acontecer mesmo com o banco indisponível (falha
+    logada, nunca silenciosa) — mesmo padrão das T133/T134/T135.
+    """
+    try:
+        SecurityEvent.objects.create(
+            session_id=session_id,
+            event_type=event_type,
+            action=str(action)[:255],
+            reason=reason[:500],
+            severity=severity,
+        )
+    except Exception:
+        logger.exception("[interceptador] falha ao gravar SecurityEvent | %s", action)
+
+
 class InterceptadorDePermissoes:
     """Valida comandos e caminhos antes da execução na sandbox."""
 
@@ -48,12 +66,12 @@ class InterceptadorDePermissoes:
         if not partes:
             raise PermissaoNegada("Comando vazio.")
         if partes[0] not in ALLOWLIST_COMANDOS:
-            SecurityEvent.objects.create(
+            _auditar(
+                "comando_negado",
+                comando,
+                f"comando '{partes[0]}' fora da allowlist",
+                "HIGH",
                 session_id=session_id,
-                event_type="comando_negado",
-                action=comando,
-                reason=f"comando '{partes[0]}' fora da allowlist",
-                severity="HIGH",
             )
             raise PermissaoNegada(f"Comando '{partes[0]}' não está na allowlist.")
         return True
@@ -65,12 +83,12 @@ class InterceptadorDePermissoes:
             raise PermissaoNegada("Caminho inválido.")
         resolvido = _normalizar(caminho)
         if not resolvido.is_relative_to(RAIZ_SANDBOX):
-            SecurityEvent.objects.create(
+            _auditar(
+                "path_traversal",
+                caminho,
+                f"caminho fora da raiz da sandbox: {resolvido}",
+                "CRITICAL",
                 session_id=session_id,
-                event_type="path_traversal",
-                action=caminho,
-                reason=f"caminho fora da raiz da sandbox: {resolvido}",
-                severity="CRITICAL",
             )
             raise PermissaoNegada(f"Caminho fora da sandbox: {caminho}")
         return resolvido

@@ -114,8 +114,9 @@ def test_analisar_skill_injecao():
     result = analisar_skill(SKILL_INJECAO)
     assert result.approved is False
     assert result.has_critical
-    assert any("injeção" in i.message.lower() or "prompt" in i.message.lower()
-               for i in result.issues)
+    assert any(
+        "injeção" in i.message.lower() or "prompt" in i.message.lower() for i in result.issues
+    )
 
 
 @pytest.mark.django_db
@@ -130,8 +131,7 @@ def test_analisar_skill_sem_frontmatter():
 def test_analisar_skill_sem_gates():
     """Skill sem gates deve ter alerta MEDIUM."""
     result = analisar_skill(SKILL_SEM_GATES)
-    assert any(i.category == "gates" and i.severity == "MEDIUM"
-               for i in result.issues)
+    assert any(i.category == "gates" and i.severity == "MEDIUM" for i in result.issues)
 
 
 @pytest.mark.django_db

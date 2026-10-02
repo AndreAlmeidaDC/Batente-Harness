@@ -30,12 +30,12 @@ def ambiente_vetorial(monkeypatch):
 
     import hashlib
 
-    def fake_embedding(texto, consulta=False):
+    def fake_embedding(texto, *, consulta=False, tenant=None):
         digest = hashlib.sha256(texto.encode("utf-8")).digest()
         return [float(b) / 255.0 for b in digest[:8]]
 
-    def fake_embeddings(textos, consulta=False, batch_size=32, **kwargs):
-        return [fake_embedding(t, consulta=consulta) for t in textos]
+    def fake_embeddings(textos, *, consulta=False, batch_size=32, tenant=None, **kwargs):
+        return [fake_embedding(t, consulta=consulta, tenant=tenant) for t in textos]
 
     import rag.embeddings as mod_embeddings
 
@@ -43,15 +43,17 @@ def ambiente_vetorial(monkeypatch):
     monkeypatch.setattr(mod_embeddings, "gerar_embeddings", fake_embeddings)
 
     import rag.base_vetorial_pgvector as mod_bv
-
-    def fake_embedding(textos, consulta=False, batch_size=32, **kwargs):
-        return [[0.0] * 1024 for _ in textos]
-
     import rag.embeddings as mod_emb
+    from rag.base_vetorial_pgvector import _get_pg_connection
+
     monkeypatch.setattr(mod_bv, "obter_cliente", lambda: _get_pg_connection())
     monkeypatch.setattr(mod_bv, "obter_colecao", lambda: "rag_embeddings")
-    monkeypatch.setattr(mod_emb, "gerar_embedding", lambda texto, consulta=False: [0.0] * 1024)
-    monkeypatch.setattr(mod_emb, "gerar_embeddings", lambda textos, **kw: [[0.0] * 1024 for _ in textos])
+    monkeypatch.setattr(
+        mod_emb, "gerar_embedding", lambda texto, *, consulta=False, tenant=None: [0.0] * 1024
+    )
+    monkeypatch.setattr(
+        mod_emb, "gerar_embeddings", lambda textos, **kw: [[0.0] * 1024 for _ in textos]
+    )
 
     return {"tenant": tenant, "dept": dept, "outro": outro, "employee": employee, "agente": agente}
 
@@ -59,6 +61,8 @@ def ambiente_vetorial(monkeypatch):
 @pytest.mark.django_db
 def test_inserir_chunks_agente_grava_metadados_do_escopo(ambiente_vetorial):
     """Chunks da camada agente gravam agent_template_id/escopo nos metadados."""
+    from rag.base_vetorial_pgvector import _get_pg_connection
+
     ag = ambiente_vetorial["agente"]
     dept = ambiente_vetorial["dept"]
 
@@ -70,11 +74,15 @@ def test_inserir_chunks_agente_grava_metadados_do_escopo(ambiente_vetorial):
         chunks=[{"texto": "regra do agente", "chroma_id": "00000000-0000-0000-0000-000000000005"}],
     )
 
-    from rag.base_vetorial_pgvector import _get_pg_connection
-
     conn = _get_pg_connection()
     with conn.cursor() as cur:
-        cur.execute("SELECT escopo, agent_template_id, tenant_id FROM rag_embeddings WHERE id = %s", ("00000000-0000-0000-0000-000000000005",))
+        # A chave primária é UUID derivado do chroma_id (T143); a coluna
+        # `chroma_id` guarda o id original do Chroma.
+        cur.execute(
+            "SELECT escopo, agent_template_id, tenant_id FROM rag_embeddings "
+            "WHERE chroma_id = %s AND tenant_id = %s",
+            ("00000000-0000-0000-0000-000000000005", str(ag.department.tenant_id)),
+        )
         row = cur.fetchone()
         assert row is not None
         assert row[0] == "agente"
@@ -92,16 +100,34 @@ def test_union_retorna_camadas_empresa_departamento_e_agente(ambiente_vetorial):
     aid = str(ag.id)
 
     inserir_chunks(
-        tenant_id=tid, escopo="empresa",
-        chunks=[{"texto": "política geral da empresa", "chroma_id": "00000000-0000-0000-0000-000000000001"}],
+        tenant_id=tid,
+        escopo="empresa",
+        chunks=[
+            {
+                "texto": "política geral da empresa",
+                "chroma_id": "00000000-0000-0000-0000-000000000001",
+            }
+        ],
     )
     inserir_chunks(
-        tenant_id=tid, department_id=did, escopo="departamento",
-        chunks=[{"texto": "playbook comercial", "chroma_id": "00000000-0000-0000-0000-000000000002"}],
+        tenant_id=tid,
+        department_id=did,
+        escopo="departamento",
+        chunks=[
+            {"texto": "playbook comercial", "chroma_id": "00000000-0000-0000-0000-000000000002"}
+        ],
     )
     inserir_chunks(
-        tenant_id=tid, department_id=did, escopo="agente", agent_template_id=aid,
-        chunks=[{"texto": "tom de voz do atendente", "chroma_id": "00000000-0000-0000-0000-000000000003"}],
+        tenant_id=tid,
+        department_id=did,
+        escopo="agente",
+        agent_template_id=aid,
+        chunks=[
+            {
+                "texto": "tom de voz do atendente",
+                "chroma_id": "00000000-0000-0000-0000-000000000003",
+            }
+        ],
     )
 
     resultado = consultar_vetores_escopos(
@@ -132,8 +158,11 @@ def test_union_isola_outro_tenant(ambiente_vetorial):
     outro_dept = Department.objects.create(tenant=outro_tenant, name="Ops")
 
     inserir_chunks(
-        tenant_id=str(tenant.id), department_id=str(dept.id),
-        chunks=[{"texto": "dado interno sigiloso", "chroma_id": "00000000-0000-0000-0000-000000000004"}],
+        tenant_id=str(tenant.id),
+        department_id=str(dept.id),
+        chunks=[
+            {"texto": "dado interno sigiloso", "chroma_id": "00000000-0000-0000-0000-000000000004"}
+        ],
     )
 
     resultado = consultar_vetores_escopos(
@@ -153,12 +182,26 @@ def test_recuperar_chunks_agente_respeita_camadas(ambiente_vetorial):
     tid, did, aid = str(tenant.id), str(dept.id), str(ag.id)
 
     inserir_chunks(
-        tenant_id=tid, escopo="empresa",
-        chunks=[{"texto": "política geral da empresa", "chroma_id": "00000000-0000-0000-0000-000000000001"}],
+        tenant_id=tid,
+        escopo="empresa",
+        chunks=[
+            {
+                "texto": "política geral da empresa",
+                "chroma_id": "00000000-0000-0000-0000-000000000001",
+            }
+        ],
     )
     inserir_chunks(
-        tenant_id=tid, department_id=did, escopo="agente", agent_template_id=aid,
-        chunks=[{"texto": "conhecimento do atendente", "chroma_id": "00000000-0000-0000-0000-000000000002"}],
+        tenant_id=tid,
+        department_id=did,
+        escopo="agente",
+        agent_template_id=aid,
+        chunks=[
+            {
+                "texto": "conhecimento do atendente",
+                "chroma_id": "00000000-0000-0000-0000-000000000002",
+            }
+        ],
     )
 
     ag.rag_camadas = ["agente"]
@@ -169,7 +212,11 @@ def test_recuperar_chunks_agente_respeita_camadas(ambiente_vetorial):
     assert ids == {"00000000-0000-0000-0000-000000000002"}
 
     resultado_todas = recuperar_chunks_agente(
-        ag, consulta="missao e conhecimento", top_k=10, camadas=["agente", "empresa"], threshold=0.0,
+        ag,
+        consulta="missao e conhecimento",
+        top_k=10,
+        camadas=["agente", "empresa"],
+        threshold=0.0,
     )
     assert {r["chroma_id"] for r in resultado_todas} == {
         "00000000-0000-0000-0000-000000000001",
@@ -182,7 +229,9 @@ def test_pipeline_indexa_documento_na_camada_agente(ambiente_vetorial, monkeypat
     """`indexar_documento` grava RagDocumento/RagChunk com escopo e agente."""
     import rag.pipeline as mod_pipeline
 
-    monkeypatch.setattr("rag.pipeline.leitura.ler_arquivo", lambda caminho: "texto do manual de atendimento" * 20)
+    monkeypatch.setattr(
+        "rag.pipeline.leitura.ler_arquivo", lambda caminho: "texto do manual de atendimento" * 20
+    )
     monkeypatch.setattr(mod_pipeline, "amostrar_chunks", lambda *a, **k: [])
     monkeypatch.setattr(mod_pipeline, "indexar_snapshot_no_grafo", lambda *a, **k: None)
 
@@ -200,7 +249,9 @@ def test_pipeline_indexa_documento_na_camada_agente(ambiente_vetorial, monkeypat
     assert doc_db.department_id == ctx["dept"].id
     assert doc_db.status == "INDEXED"
     assert doc_db.rag_chunks.filter(escopo="agente").count() == doc_db.chunk_total
-    assert doc_db.rag_chunks.filter(agent_template_id=ctx["agente"].id).count() == doc_db.chunk_total
+    assert (
+        doc_db.rag_chunks.filter(agent_template_id=ctx["agente"].id).count() == doc_db.chunk_total
+    )
 
 
 @pytest.mark.django_db
@@ -208,7 +259,9 @@ def test_pipeline_indexa_documento_na_camada_empresa(ambiente_vetorial, monkeypa
     """Escopo empresa grava tenant no documento e não exige departamento."""
     import rag.pipeline as mod_pipeline
 
-    monkeypatch.setattr("rag.pipeline.leitura.ler_arquivo", lambda caminho: "política corporativa" * 15)
+    monkeypatch.setattr(
+        "rag.pipeline.leitura.ler_arquivo", lambda caminho: "política corporativa" * 15
+    )
     monkeypatch.setattr(mod_pipeline, "amostrar_chunks", lambda *a, **k: [])
     monkeypatch.setattr(mod_pipeline, "indexar_snapshot_no_grafo", lambda *a, **k: None)
 
@@ -220,3 +273,38 @@ def test_pipeline_indexa_documento_na_camada_empresa(ambiente_vetorial, monkeypa
     assert doc_db.tenant_id == ctx["tenant"].id
     assert doc_db.department_id is None
     assert doc_db.rag_chunks.filter(escopo="empresa").count() == doc_db.chunk_total
+
+
+@pytest.mark.django_db
+def test_grafo_indisponivel_documento_fica_indexed(ambiente_vetorial, monkeypatch, caplog):
+    """Item 8: falha na etapa do grafo nao derruba a indexacao (INDEXED + aviso).
+
+    Vetores ja gravados + LLM/Cypher do grafo indisponivel: o documento
+    termina INDEXED com aviso 'grafo nao indexado', nunca FAILED.
+    """
+    import logging
+
+    import rag.pipeline as mod_pipeline
+    from rag.models import TenantRagConfig
+
+    monkeypatch.setattr("rag.pipeline.leitura.ler_arquivo", lambda caminho: "texto do manual" * 20)
+
+    def _grafu_explode(*args, **kwargs):
+        raise RuntimeError("LLM de extracao indisponivel")
+
+    monkeypatch.setattr(mod_pipeline, "amostrar_chunks", _grafu_explode)
+
+    ctx = ambiente_vetorial
+    TenantRagConfig.objects.create(
+        tenant=ctx["tenant"],
+        modelo_embeddings="intfloat/multilingual-e5-large",
+        neo4j_habilitado=True,
+    )
+
+    with caplog.at_level(logging.WARNING):
+        doc = mod_pipeline.indexar_documento(ctx["dept"], "manual.pdf")
+
+    doc_db = RagDocumento.objects.get(pk=doc.pk)
+    assert doc_db.status == "INDEXED"
+    assert not doc_db.erro
+    assert "grafo nao indexado" in caplog.text.lower()

@@ -28,11 +28,13 @@ def painel_orquestracao(request):
         sessoes = AgentSession.objects.filter(
             agent_template__in=[a.template for a in agents]
         ).order_by("-created_at")[:5]
-        workflows_com_status.append({
-            "workflow": wf,
-            "agents": agents,
-            "sessoes_recentes": sessoes,
-        })
+        workflows_com_status.append(
+            {
+                "workflow": wf,
+                "agents": agents,
+                "sessoes_recentes": sessoes,
+            }
+        )
 
     return render(
         request,

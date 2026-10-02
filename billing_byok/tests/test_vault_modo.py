@@ -1,0 +1,74 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | T176 vault mock bloqueado em producao | sha256:9c75b9a1
+"""Vault: mock recusado fora de desenvolvimento (T176).
+
+O modo mock grava a chave Fernet ao lado do token em ``.vault/``. Em
+produção ele precisa falhar alto, e um ``VAULT_MODE`` desconhecido não pode
+cair silenciosamente no mock.
+"""
+
+import pytest
+from django.test import override_settings
+
+from billing_byok.services.vault import (
+    VaultIndisponivel,
+    VaultMock,
+    obter_adaptador_vault,
+)
+
+
+@override_settings(VAULT_MODE="mock", SETTINGS_MODULE="harness_base_pme.settings.dev")
+def test_mock_permitido_em_desenvolvimento():
+    """No perfil dev o mock é o adaptador válido."""
+    assert isinstance(obter_adaptador_vault(), VaultMock)
+
+
+@override_settings(VAULT_MODE="mock", SETTINGS_MODULE="harness_base_pme.settings.prod")
+def test_mock_recusado_em_producao():
+    """No perfil prod o mock levanta erro em vez de guardar a chave em disco."""
+    with pytest.raises(VaultIndisponivel) as erro:
+        obter_adaptador_vault()
+
+    mensagem = str(erro.value)
+    assert "exclusivo de desenvolvimento" in mensagem
+    assert "T010" in mensagem
+
+
+@override_settings(VAULT_MODE="hashicorp", SETTINGS_MODULE="harness_base_pme.settings.prod")
+def test_hashicorp_fala_que_depende_do_adaptador_real():
+    """O modo de produção informa que o adaptador real (T010) não existe ainda."""
+    with pytest.raises(VaultIndisponivel, match="T010"):
+        obter_adaptador_vault()
+
+
+@pytest.mark.parametrize(
+    "modo",
+    ["vault", "moco", "aws-secrets", "HASHICORP X", ""],
+    ids=["outro", "typo", "aws", "typo-hashicorp", "vazio"],
+)
+def test_modo_desconhecido_falha_alto(modo):
+    """Nada de degradação silenciosa para o mock."""
+    with pytest.raises(VaultIndisponivel) as erro:
+        with override_settings(VAULT_MODE=modo, SETTINGS_MODULE="harness_base_pme.settings.dev"):
+            obter_adaptador_vault()
+
+    assert "VAULT_MODE desconhecido" in str(erro.value) or "hashicorp" in str(erro.value).lower()
+
+
+@override_settings(VAULT_MODE=" HASHICORP ", SETTINGS_MODULE="harness_base_pme.settings.dev")
+def test_modo_e_normalizado_antes_da_validacao():
+    """Espaço/maiúsculas não transformam um modo válido em modo desconhecido."""
+    with pytest.raises(VaultIndisponivel, match="T010"):
+        obter_adaptador_vault()
+
+
+@override_settings(VAULT_MODE="mock", SETTINGS_MODULE="harness_base_pme.settings.prod")
+def test_todos_os_consumidores_passam_pelo_adaptador():
+    """Roteador e modelos de provider obtêm o vault pelo mesmo portão."""
+    from agente_runtime.grafo import modelo as modelo_agente
+    from billing_byok.services import roteador
+
+    assert modelo_agente.obter_adaptador_vault is obter_adaptador_vault
+    assert roteador.obter_adaptador_vault is obter_adaptador_vault
+
+    with pytest.raises(VaultIndisponivel):
+        modelo_agente.obter_adaptador_vault()

@@ -20,14 +20,12 @@ NEO4J_USERNAME = getattr(settings, "NEO4J_USERNAME", "neo4j")
 NEO4J_PASSWORD = getattr(settings, "NEO4J_PASSWORD", "")
 NEO4J_TIMEOUT = getattr(settings, "NEO4J_TIMEOUT", 10)
 
-CHROMA_DB_PATH = Path(
-    getattr(settings, "CHROMA_DB_PATH", str(BASE_DIR / "data" / "chroma_db"))
-)
+CHROMA_DB_PATH = Path(getattr(settings, "CHROMA_DB_PATH", str(BASE_DIR / "data" / "chroma_db")))
 
-MODELO_EMBEDDINGS = getattr(
-    settings, "MODELO_EMBEDDINGS", "intfloat/multilingual-e5-large"
-)
-DIMENSAO_EMBEDDINGS = getattr(settings, "DIMENSAO_EMBEDDINGS", 384)
+MODELO_EMBEDDINGS = getattr(settings, "MODELO_EMBEDDINGS", "intfloat/multilingual-e5-large")
+# T142: dimensão única do índice vetorial (rag_embeddings.embedding vector(N)).
+# É a fonte única de verdade para validar modelo do tenant (rag.embeddings).
+DIMENSAO_VETORIAL = getattr(settings, "DIMENSAO_VETORIAL", 1024)
 
 COLECAO_VETORIAL = getattr(settings, "COLECAO_VETORIAL", "rag_documentos")
 

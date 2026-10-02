@@ -25,6 +25,7 @@ _KIT_HARNESS_SPEC = {"auditoria_lgpd": True, "observabilidade_metrics": True}
 
 # ─── Organograma (Gêmeo Digital) ────────────────────────────────────────────
 
+
 @login_required
 def equipe_organograma(request):
     """Tela principal do Gêmeo Digital: árvore top-down da empresa."""
@@ -39,7 +40,9 @@ def equipe_organograma(request):
         AgentSession.objects.filter(
             agent_template__department__tenant=tenant,
             status="RUNNING",
-        ).values_list("agent_template_id", flat=True).distinct()
+        )
+        .values_list("agent_template_id", flat=True)
+        .distinct()
     )
     # Serializa como JSON válido para o JavaScript
     agentes_ativos_json = json.dumps([str(a) for a in agentes_ativos_ids])
@@ -79,31 +82,37 @@ def equipe_organograma(request):
 def equipe_status_execucao(request):
     """Endpoint HTMX que retorna JSON com IDs de agentes em execução."""
     import json as _json
+
     tenant = tenant_do(request)
     if tenant is None:
         from django.http import JsonResponse
+
         return JsonResponse([], safe=False)
 
     agentes_ativos_ids = list(
         AgentSession.objects.filter(
             agent_template__department__tenant=tenant,
             status="RUNNING",
-        ).values_list("agent_template_id", flat=True).distinct()
+        )
+        .values_list("agent_template_id", flat=True)
+        .distinct()
     )
     from django.http import JsonResponse
+
     return JsonResponse([str(a) for a in agentes_ativos_ids], safe=False)
 
 
 # ─── Wizard de Contratação ───────────────────────────────────────────────────
 
+
 @requerir_supervisor
 def equipe_contratar(request):
     """Wizard PME de contratação ou alocação de Colaborador Digital.
-    
+
     Dois modos:
       1. Criar do zero: dados básicos do cargo + ferramentas + memória.
       2. Importar biblioteca: ativa um agente rascunho/pausado existente.
-    
+
     Em ambos os casos, o Kit Harness é aplicado obrigatoriamente.
     """
     tenant = tenant_do(request)
@@ -123,10 +132,14 @@ def equipe_contratar(request):
     ferramentas_rest = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
     skills_disponiveis = scoped_skills(request).order_by("categoria", "nome")
     llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
-    biblioteca = AgentTemplate.objects.filter(
-        department__tenant=tenant,
-        life_status__in=["RASCUNHO", "PAUSADO", "DESATIVADO"],
-    ).select_related("department").order_by("name")
+    biblioteca = (
+        AgentTemplate.objects.filter(
+            department__tenant=tenant,
+            life_status__in=["RASCUNHO", "PAUSADO", "DESATIVADO"],
+        )
+        .select_related("department")
+        .order_by("name")
+    )
 
     if request.method == "POST":
         acao = request.POST.get("acao", "criar")
@@ -159,14 +172,14 @@ def equipe_contratar(request):
         departamento = employee.department
         if department_id:
             departamento = (
-                Department.objects.filter(tenant=tenant, pk=department_id).first()
-                or departamento
+                Department.objects.filter(tenant=tenant, pk=department_id).first() or departamento
             )
 
         model_config_id = request.POST.get("model_config_id", "")
         model_config = None
         if model_config_id:
             from billing_byok.models import TenantModelConfig
+
             model_config = TenantModelConfig.objects.filter(
                 tenant=tenant, pk=model_config_id
             ).first()
@@ -180,6 +193,7 @@ def equipe_contratar(request):
         tool_allowlist = []
         if rest_ids:
             from ferramentas.models import RestToolConfig
+
             rest_configs = RestToolConfig.objects.filter(id__in=rest_ids, tenant=tenant)
             for config in rest_configs:
                 # Formato: rest_{nome_normalizado} (conforme rest_bridge.py)
@@ -204,13 +218,18 @@ def equipe_contratar(request):
         )
 
         if mcp_ids:
-            agente.mcp_servers.set(mcp_ids)
+            mcp_validos = ferramentas_mcp.filter(pk__in=mcp_ids).values_list("pk", flat=True)
+            agente.mcp_servers.set(mcp_validos)
 
-        # Skills
+        # Skills (apenas do escopo do usuário)
         skill_ids = request.POST.getlist("skills")
         if skill_ids:
             from skills.models import AgentSkill
-            for sid in skill_ids:
+
+            skills_validas = skills_disponiveis.filter(pk__in=skill_ids).values_list(
+                "pk", flat=True
+            )
+            for sid in skills_validas:
                 AgentSkill.objects.create(agent_template=agente, skill_id=sid, ativa=True)
 
         # Kit Harness: SEMPRE aplicado — garante compliance e segurança
@@ -234,6 +253,7 @@ def equipe_contratar(request):
 
 
 # ─── Mover Agente entre Departamentos ───────────────────────────────────────
+
 
 @requerir_supervisor
 @require_http_methods(["POST"])
@@ -264,25 +284,26 @@ def mover_agente(request):
 
     departamento_antigo = agente.department
     if departamento_antigo == novo_departamento:
-        messages.info(request, f"'{agente.name}' já está no departamento '{novo_departamento.name}'.")
+        messages.info(
+            request, f"'{agente.name}' já está no departamento '{novo_departamento.name}'."
+        )
         return redirect("interface_no_code:equipe_organograma")
 
     # Mover documentos de conhecimento vinculados ao departamento antigo para o novo departamento.
+    # Escopo ancorado no department/agent (ja tenant-derivados): documentos
+    # do pipeline nascem com tenant=NULL e seriam perdidos aqui (T144).
     RagDocumento.objects.filter(
-        tenant=tenant,
         department=departamento_antigo,
         escopo="departamento",
     ).update(department=novo_departamento)
 
     RagChunk.objects.filter(
-        tenant=tenant,
         department=departamento_antigo,
         escopo="departamento",
     ).update(department=novo_departamento)
 
     # Remover contextos específicos do agente para evitar mistura de memória entre departamentos.
     RagDocumento.objects.filter(
-        tenant=tenant,
         agent_template=agente,
         escopo="agente",
     ).delete()
@@ -292,10 +313,10 @@ def mover_agente(request):
 
     messages.warning(
         request,
-        "Acesso de conhecimento ajustado: documentos do departamento foram movidos para o novo setor e os documentos específicos do agente foram removidos para evitar mistura de contexto."
+        "Acesso de conhecimento ajustado: documentos do departamento foram movidos para o novo setor e os documentos específicos do agente foram removidos para evitar mistura de contexto.",
     )
     messages.success(
         request,
-        f"'{agente.name}' movido de '{departamento_antigo.name}' para '{novo_departamento.name}'."
+        f"'{agente.name}' movido de '{departamento_antigo.name}' para '{novo_departamento.name}'.",
     )
     return redirect("interface_no_code:equipe_organograma")

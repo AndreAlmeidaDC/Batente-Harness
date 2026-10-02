@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Observabilidade — Harness Base{% endblock %}
+{% block header_titulo %}Observabilidade LLM{% endblock %}
+{% block conteudo %}
+
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Observabilidade LLM</h2>
+        <p class="font-body-md text-on-surface-variant mt-1">Traces das chamadas de modelo, custo e latencia por tenant.</p>
+    </div>
+    <a href="{% url 'auditoria:relatorio_custos' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Relatorio de Custos</a>
+</div>
+
+{% if phoenix_habilitado %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 mb-6 shadow-sm">
+        <h3 class="font-body-md font-semibold text-on-surface mb-2">Phoenix</h3>
+        <p class="font-body-sm text-on-surface-variant mb-3">
+            Traces em tempo real no receiver OTLP. O embed abaixo depende de o Phoenix
+            permitir framing externo; caso o navegador bloqueie, abra direto.
+        </p>
+        <iframe src="{{ phoenix_url }}" class="w-full h-[640px] border border-border-muted rounded-lg bg-white" title="Phoenix"></iframe>
+        <a href="{{ phoenix_url }}" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 text-xs font-semibold text-primary hover:underline">
+            Abrir {{ phoenix_url }} em nova aba
+        </a>
+    </div>
+{% else %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 mb-6 shadow-sm">
+        <h3 class="font-body-md font-semibold text-on-surface mb-2">Phoenix desabilitado</h3>
+        <p class="font-body-sm text-on-surface-variant">
+            Para receber traces: defina <code>OTEL_HABILITADO=True</code> e
+            <code>PHOENIX_HABILITADO=True</code> no ambiente e suba o servico
+            <code>phoenix</code> (Docker Compose). O endpoint OTLP dentro do Compose e
+            <code>http://phoenix:6006/v1/traces</code>.
+        </p>
+    </div>
+{% endif %}
+
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-sm">
+    <h3 class="font-body-md font-semibold text-on-surface mb-2">O que e enviado</h3>
+    <ul class="list-disc pl-5 font-body-sm text-on-surface-variant space-y-1">
+        <li>Contadores: tokens de entrada e saida, latencia, provedor, modelo e tenant.</li>
+        <li>Prompt e resposta <strong>nao</strong> vao para o span: ficam no banco
+            (<code>AgentTraceEvent</code>) e passam pela anonimizacao de LGPD.</li>
+    </ul>
+</div>
+
+{% endblock %}

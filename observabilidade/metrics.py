@@ -127,9 +127,7 @@ def metricas_modelo(tenant_id: str, dias: int = 7) -> list[dict[str, Any]]:
     inicio = timezone.now() - timedelta(days=dias)
 
     por_modelo = (
-        CustoRecurso.objects.filter(
-            tenant_id=tenant_id, recurso="llm", created_at__gte=inicio
-        )
+        CustoRecurso.objects.filter(tenant_id=tenant_id, recurso="llm", created_at__gte=inicio)
         .values("provedor", "modelo")
         .annotate(
             total_custo=Sum("custo"),
@@ -169,9 +167,7 @@ def custo_por_periodo(
     }.get(intervalo, TruncDay)
 
     dados = (
-        CustoRecurso.objects.filter(
-            tenant_id=tenant_id, recurso="llm", created_at__gte=inicio
-        )
+        CustoRecurso.objects.filter(tenant_id=tenant_id, recurso="llm", created_at__gte=inicio)
         .annotate(periodo=trunc_fn("created_at"))
         .values("periodo")
         .annotate(total_custo=Sum("custo"), total_tokens=Sum("quantidade"))

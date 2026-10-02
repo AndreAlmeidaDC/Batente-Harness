@@ -4,8 +4,16 @@
 {% block head_extra %}
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script>
+function escapeHtmlChat(text) {
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
 if (typeof marked !== 'undefined') {
     var renderer = new marked.Renderer();
     renderer.paragraph = function(text) {
@@ -16,7 +24,7 @@ if (typeof marked !== 'undefined') {
     };
     renderer.code = function(code, lang) {
         var langClass = lang ? ' class="language-' + lang + '"' : '';
-        return '<pre><code' + langClass + '>' + code + '</code></pre>\n';
+        return '<pre><code' + langClass + '>' + escapeHtmlChat(code) + '</code></pre>\n';
     };
     marked.setOptions({
         breaks: true,
@@ -209,11 +217,11 @@ if (typeof marked !== 'undefined') {
                     <p class="text-[10px] font-bold opacity-60 mb-1">{{ active_session.agent_template.name }}</p>
                     {% endif %}
                     <div class="chat-content">{{ msg.content }}</div>
-                    {% if msg.role == 'assistant' and live_status.steps %}
+                    {% if msg.role == 'assistant' and msg.trace.steps %}
                     <details class="agent-trace">
                         <summary>Como cheguei nesta resposta &#9656;</summary>
                         <div class="trace-steps">
-                            {% for step in live_status.steps %}
+                            {% for step in msg.trace.steps %}
                             <div class="trace-step trace-step--{{ step.type }}">
                                 <span class="step-icon" data-step-type="{{ step.type }}"></span>
                                 <span class="step-text">
@@ -268,29 +276,15 @@ if (typeof marked !== 'undefined') {
                 <span>Acao suspensa aguardando aprovacao humana.</span>
                 <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="font-bold underline">Ir para Inbox</a>
             </div>
-            {% endif %}
-            {% if active_session.status != "COMPLETED" and active_session.status != "FAILED" %}
-            <form id="chat-form" method="post" action="{% url 'interface_no_code:chat_agente_sessao' active_session.id %}" enctype="multipart/form-data" class="flex flex-col gap-2">
-                {% csrf_token %}
-                <div id="attachment-preview" class="hidden flex-wrap gap-2"></div>
-                <div class="flex gap-2 items-end">
-                    <label class="p-2.5 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 cursor-pointer transition-colors shrink-0" title="Anexar arquivo">
-                        <span class="material-symbols-outlined text-sm">attach_file</span>
-                        <input type="file" id="file-input" name="anexos" multiple class="hidden" accept=".pdf,.docx,.xlsx,.csv,.pptx,.txt,.md,.json,.py,.js,.html,.css,.png,.jpg,.jpeg,.gif">
-                    </label>
-                    <textarea id="chat-input" name="mensagem" placeholder="{% if active_session.status == 'RUNNING' %}Aguarde ou envie outra mensagem...{% else %}Digite sua mensagem...{% endif %}" class="chat-input flex-1 px-4 py-2.5 rounded-xl text-sm" rows="1"></textarea>
-                    <button type="submit" class="send-btn px-4 py-2.5 bg-primary text-on-primary font-semibold text-xs rounded-xl hover:bg-surface-deep transition-colors flex items-center gap-1 shrink-0">
-                        <span class="material-symbols-outlined text-sm">send</span>
-                    </button>
-                </div>
-            </form>
             {% elif active_session.status == "FAILED" %}
             <div class="p-3 rounded-lg bg-red-50 border border-red-200 mb-3">
                 <div class="flex items-start gap-2">
                     <span class="material-symbols-outlined text-red-500 text-sm mt-0.5">error</span>
                     <div class="flex-1">
                         <p class="text-xs font-semibold text-red-700 m-0">O agente encontrou um problema.</p>
-                        {% if state_data.aprovacao and state_data.aprovacao.erro %}
+                        {% if state_data.terminal_motivo %}
+                        <p class="text-[10px] text-red-600 m-0 mt-1 font-mono">{{ state_data.terminal_motivo|truncatechars:200 }}</p>
+                        {% elif state_data.aprovacao and state_data.aprovacao.erro %}
                         <p class="text-[10px] text-red-600 m-0 mt-1 font-mono">{{ state_data.aprovacao.erro|truncatechars:200 }}</p>
                         {% else %}
                         <p class="text-[10px] text-red-600 m-0 mt-1">Detalhes nao disponiveis. Verifique o relatorio da sessao.</p>
@@ -314,13 +308,29 @@ if (typeof marked !== 'undefined') {
                 </div>
             </div>
             {% else %}
-            <div class="flex items-center justify-between">
+            <form id="chat-form" method="post" action="{% url 'interface_no_code:chat_agente_sessao' active_session.id %}" enctype="multipart/form-data" class="flex flex-col gap-2">
+                {% csrf_token %}
+                <div id="attachment-preview" class="hidden flex-wrap gap-2"></div>
+                <div class="flex gap-2 items-end">
+                    <label class="p-2.5 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 cursor-pointer transition-colors shrink-0" title="Anexar arquivo">
+                        <span class="material-symbols-outlined text-sm">attach_file</span>
+                        <input type="file" id="file-input" name="anexos" multiple class="hidden" accept=".pdf,.docx,.xlsx,.csv,.pptx,.txt,.md,.json,.py,.js,.html,.css,.png,.jpg,.jpeg,.gif">
+                    </label>
+                    <textarea id="chat-input" name="mensagem" placeholder="{% if active_session.status == 'RUNNING' %}Aguarde ou envie outra mensagem...{% else %}Digite sua mensagem...{% endif %}" class="chat-input flex-1 px-4 py-2.5 rounded-xl text-sm" rows="1"></textarea>
+                    <button type="submit" class="send-btn px-4 py-2.5 bg-primary text-on-primary font-semibold text-xs rounded-xl hover:bg-surface-deep transition-colors flex items-center gap-1 shrink-0">
+                        <span class="material-symbols-outlined text-sm">send</span>
+                    </button>
+                </div>
+            </form>
+            {% if active_session.status == "COMPLETED" %}
+            <div class="flex items-center justify-between mt-3">
                 <a href="{% url 'interface_no_code:relatorio_sessao' active_session.id %}" class="text-xs text-primary font-semibold hover:underline">Ver Relatorio Final da Sessao</a>
                 <form method="post" action="{% url 'interface_no_code:encerrar_sessao' active_session.id %}" class="inline">
                     {% csrf_token %}
                     <button type="submit" class="text-xs text-on-surface-variant hover:text-red-600 transition-colors">Limpar</button>
                 </form>
             </div>
+            {% endif %}
             {% endif %}
         </div>
         {% else %}
@@ -349,14 +359,14 @@ if (typeof marked !== 'undefined') {
             var raw = el.textContent || el.innerText;
             if (!raw || !raw.trim()) return;
             try {
-                if (typeof marked !== 'undefined') {
+                if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
                     var cleaned = raw
                         .replace(/^<prompt>[\s\S]*?<\/prompt>/gi, '')
                         .replace(/^Voce\s+Voce/gm, 'Voce')
                         .replace(/^-{3,}/gm, '')
                         .replace(/^\*{3,}/gm, '');
                     if (cleaned.trim()) {
-                        el.innerHTML = marked.parse(cleaned.trim());
+                        el.innerHTML = DOMPurify.sanitize(marked.parse(cleaned.trim()));
                     }
                 }
             } catch(e) {
@@ -408,6 +418,7 @@ if (typeof marked !== 'undefined') {
     // Polling JSON - 2s interval via /chat/<id>/ajax/
     var sessionStatus = '{{ active_session.status|default:"" }}';
     var sessionId = '{{ active_session.id|default:"" }}';
+    var chatAjaxUrl = {% if active_session %}"{% url 'interface_no_code:chat_status_ajax' active_session.id %}"{% else %}null{% endif %};
     var livePhaseEl = document.getElementById('live-phase');
     var livePhaseText = document.getElementById('live-phase-text');
     var phaseLabels = {
@@ -421,28 +432,32 @@ if (typeof marked !== 'undefined') {
         'done': 'Concluido'
     };
 
-    if (sessionStatus === 'RUNNING' && sessionId) {
+    var statusAtual = sessionStatus;
+    var emExecucao = sessionStatus === 'RUNNING' || sessionStatus === 'WAITING_FOR_APPROVAL';
+    if (emExecucao && sessionId && chatAjaxUrl) {
         var pollCount = 0;
         var maxPolls = 300;
         var pollInterval = setInterval(function() {
             pollCount++;
-            if (pollCount > maxPolls) { clearInterval(pollInterval); return; }
-            fetch('/chat/' + sessionId + '/ajax/', {
+            if (pollCount > maxPolls) { clearInterval(pollInterval); window.location.reload(); return; }
+            fetch(chatAjaxUrl, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
             .then(function(r) { return r.json(); })
             .then(function(data) {
+                // Mudou de estado (RUNNING<->WAITING ou terminal): recarrega
+                // para renderizar banner, retry ou formulario do novo estado.
+                if (data.status && data.status !== statusAtual) {
+                    clearInterval(pollInterval);
+                    window.location.reload();
+                    return;
+                }
                 // Atualiza live phase indicator
                 if (livePhaseEl && livePhaseText && data.live_status) {
                     var phase = data.live_status.phase || 'idle';
                     var label = phaseLabels[phase] || phase;
                     livePhaseText.textContent = label;
                     livePhaseEl.style.display = (phase !== 'done' && phase !== 'idle') ? 'inline-flex' : 'none';
-                }
-                // Se sessao nao esta mais rodando, recarrega
-                if (data.status && data.status !== 'RUNNING' && data.status !== 'WAITING_FOR_APPROVAL') {
-                    clearInterval(pollInterval);
-                    window.location.reload();
                 }
             })
             .catch(function() {});
@@ -460,7 +475,11 @@ if (typeof marked !== 'undefined') {
                 for (var i = 0; i < this.files.length; i++) {
                     var chip = document.createElement('span');
                     chip.className = 'inline-flex items-center gap-1 px-2 py-1 bg-surface-container-high rounded text-xs text-on-surface';
-                    chip.innerHTML = '<span class="material-symbols-outlined text-sm">description</span>' + this.files[i].name;
+                    var icone = document.createElement('span');
+                    icone.className = 'material-symbols-outlined text-sm';
+                    icone.textContent = 'description';
+                    chip.appendChild(icone);
+                    chip.appendChild(document.createTextNode(this.files[i].name));
                     preview.appendChild(chip);
                 }
             } else {

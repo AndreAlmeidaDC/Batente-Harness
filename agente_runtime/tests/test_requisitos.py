@@ -9,7 +9,6 @@ Cobertura:
 - Integração com gates_config
 """
 
-import pytest
 from django.test import TestCase
 
 
@@ -30,9 +29,7 @@ class TesteModeloRequisitos(TestCase):
                 }
             },
         )
-        self.assertEqual(
-            template.gates_config["requirement"]["texto"], "Fale em português"
-        )
+        self.assertEqual(template.gates_config["requirement"]["texto"], "Fale em português")
 
     def testa_gates_config_sem_requisitos(self):
         """AgentTemplate deve funcionar sem requirement em gates_config."""
@@ -81,9 +78,7 @@ class TesteTemplatesRequisitos(TestCase):
         templates = obter_templates()
         for t in templates:
             # Nome deve conter caracteres acentuados ou ser PT-BR
-            self.assertTrue(
-                len(t["nome"]) > 0, f"Template {t['nome']} vazio"
-            )
+            self.assertTrue(len(t["nome"]) > 0, f"Template {t['nome']} vazio")
 
 
 class TesteValidacaoRequisitos(TestCase):
@@ -95,9 +90,7 @@ class TesteValidacaoRequisitos(TestCase):
 
         regras = ["fale em português", "tom profissional"]
         resultado = validar_requisitos(
-            mensagens=[
-                {"role": "assistant", "content": "Olá! Como posso ajudar?"}
-            ],
+            mensagens=[{"role": "assistant", "content": "Olá! Como posso ajudar?"}],
             regras=regras,
         )
         self.assertTrue(resultado["aprovado"])
@@ -108,9 +101,7 @@ class TesteValidacaoRequisitos(TestCase):
 
         regras = ["fale em português"]
         resultado = validar_requisitos(
-            mensagens=[
-                {"role": "assistant", "content": "Hello! How can I help you?"}
-            ],
+            mensagens=[{"role": "assistant", "content": "Hello! How can I help you?"}],
             regras=regras,
         )
         # Pode ser aprovado ou não dependendo da implementação
@@ -122,9 +113,7 @@ class TesteValidacaoRequisitos(TestCase):
         from agente_runtime.requisitos import validar_requisitos
 
         resultado = validar_requisitos(
-            mensagens=[
-                {"role": "assistant", "content": "Qualquer coisa"}
-            ],
+            mensagens=[{"role": "assistant", "content": "Qualquer coisa"}],
             regras=[],
         )
         self.assertTrue(resultado["aprovado"])
@@ -184,3 +173,18 @@ class TesteIntegracaoGate(TestCase):
         }
         regras = extrair_requisitos(gates_config)
         self.assertGreater(len(regras), 1)
+
+    # TRACE: 008-alta-coesao-baixo-acoplamento | 10 | sha256:9c75b9a1
+    def test_extrair_requisitos_com_lista(self):
+        """Forma lista (legada) não levanta AttributeError — retorna []."""
+        from agente_runtime.requisitos import extrair_requisitos
+
+        regras = extrair_requisitos([{"nome": "gate", "tipo": "aprovacao"}])
+        self.assertEqual(regras, [])
+
+    def test_extrair_requisitos_com_dict_de_gates(self):
+        """Formato único {"gates": [...]} sem requirement retorna []."""
+        from agente_runtime.requisitos import extrair_requisitos
+
+        regras = extrair_requisitos({"gates": [{"nome": "gate", "tipo": "aprovacao"}]})
+        self.assertEqual(regras, [])

@@ -22,15 +22,12 @@ def instalar_presets_system_base(sender, instance, created, **kwargs):
         return
 
     depto, _ = Department.objects.get_or_create(
-        tenant=instance, name="Geral",
-        defaults={"description": "Departamento geral do tenant"}
+        tenant=instance, name="Geral", defaults={"description": "Departamento geral do tenant"}
     )
 
     instalados = 0
     for preset in system_presets:
-        exists = McpServerConnector.objects.filter(
-            department=depto, preset_origin=preset
-        ).exists()
+        exists = McpServerConnector.objects.filter(department=depto, preset_origin=preset).exists()
         if not exists:
             McpServerConnector.objects.create(
                 tenant=instance,
@@ -45,10 +42,13 @@ def instalar_presets_system_base(sender, instance, created, **kwargs):
                 health_status="unknown",
             )
             instalados += 1
-            logger.info("Preset system_base '%s' instalado para tenant '%s'", preset.nome, instance.name)
+            logger.info(
+                "Preset system_base '%s' instalado para tenant '%s'", preset.nome, instance.name
+            )
 
     if instalados:
         logger.info(
             "Auto-install: %d presets system_base instalados para tenant '%s'",
-            instalados, instance.name,
+            instalados,
+            instance.name,
         )

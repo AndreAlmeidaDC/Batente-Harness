@@ -64,15 +64,28 @@ from django.db import models
 from django.contrib.auth.models import User
 import uuid
 
+
 class BillingPlan(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(max_length=100, verbose_name="Nome do Plano")  # ex: Basic, Pro, Enterprise
-    price_monthly = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Preço Mensal (BRL)")
+    name = models.CharField(
+        max_length=100, verbose_name="Nome do Plano"
+    )  # ex: Basic, Pro, Enterprise
+    price_monthly = models.DecimalField(
+        max_digits=10, decimal_places=2, verbose_name="Preço Mensal (BRL)"
+    )
     max_departments = models.IntegerField(default=3, verbose_name="Máximo de Departamentos")
-    max_agents_per_dept = models.IntegerField(default=5, verbose_name="Máximo de Agentes por Departamento")
-    max_monthly_tokens = models.BigIntegerField(default=1000000, verbose_name="Limite Mensal de Tokens (Plataforma)")
-    allow_custom_llm_provider = models.BooleanField(default=False, verbose_name="Permitir Provedor LLM Próprio (BYOK)")
-    allow_external_mcp = models.BooleanField(default=True, verbose_name="Permitir Conexão de Servidores MCP Externos")
+    max_agents_per_dept = models.IntegerField(
+        default=5, verbose_name="Máximo de Agentes por Departamento"
+    )
+    max_monthly_tokens = models.BigIntegerField(
+        default=1000000, verbose_name="Limite Mensal de Tokens (Plataforma)"
+    )
+    allow_custom_llm_provider = models.BooleanField(
+        default=False, verbose_name="Permitir Provedor LLM Próprio (BYOK)"
+    )
+    allow_external_mcp = models.BooleanField(
+        default=True, verbose_name="Permitir Conexão de Servidores MCP Externos"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -81,38 +94,70 @@ class BillingPlan(models.Model):
 
 class Tenant(models.Model):
     PLAN_STATUS_CHOICES = (
-        ('ACTIVE', 'Ativo'),
-        ('PAST_DUE', 'Aguardando Pagamento'),
-        ('SUSPENDED', 'Suspenso'),
-        ('CANCELED', 'Cancelado'),
+        ("ACTIVE", "Ativo"),
+        ("PAST_DUE", "Aguardando Pagamento"),
+        ("SUSPENDED", "Suspenso"),
+        ("CANCELED", "Cancelado"),
     )
 
     PROVIDER_CHOICES = (
-        ('OPENAI', 'OpenAI'),
-        ('ANTHROPIC', 'Anthropic'),
-        ('DEEPSEEK', 'DeepSeek'),
-        ('AZURE', 'Azure OpenAI Proxy'),
-        ('OLLAMA', 'Ollama (Local/VPN)'),
+        ("OPENAI", "OpenAI"),
+        ("ANTHROPIC", "Anthropic"),
+        ("DEEPSEEK", "DeepSeek"),
+        ("AZURE", "Azure OpenAI Proxy"),
+        ("OLLAMA", "Ollama (Local/VPN)"),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255, verbose_name="Nome da Empresa")
     active_plan = models.ForeignKey(BillingPlan, on_delete=models.PROTECT, related_name="tenants")
-    plan_status = models.CharField(max_length=30, choices=PLAN_STATUS_CHOICES, default='ACTIVE')
-    
+    plan_status = models.CharField(max_length=30, choices=PLAN_STATUS_CHOICES, default="ACTIVE")
+
     # Roteamento de Chaves e Provedores (BYOK)
     byok_enabled = models.BooleanField(default=False, verbose_name="Habilitar Chave Própria (BYOK)")
-    byok_provider = models.CharField(max_length=50, choices=PROVIDER_CHOICES, blank=True, null=True, verbose_name="Provedor de LLM Privado")
-    byok_model_name = models.CharField(max_length=100, blank=True, null=True, verbose_name="Nome do Modelo Alvo (ex: deepseek-coder)")
-    byok_api_key_vault_ref = models.CharField(max_length=255, blank=True, null=True, help_text="Referência externa segura no Vault para a chave da PME")
-    byok_api_base_url = models.URLField(blank=True, null=True, help_text="Endpoint customizado se aplicável (ex: Azure, VPC própria)")
+    byok_provider = models.CharField(
+        max_length=50,
+        choices=PROVIDER_CHOICES,
+        blank=True,
+        null=True,
+        verbose_name="Provedor de LLM Privado",
+    )
+    byok_model_name = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Nome do Modelo Alvo (ex: deepseek-coder)",
+    )
+    byok_api_key_vault_ref = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text="Referência externa segura no Vault para a chave da PME",
+    )
+    byok_api_base_url = models.URLField(
+        blank=True,
+        null=True,
+        help_text="Endpoint customizado se aplicável (ex: Azure, VPC própria)",
+    )
 
     # Chaves da Plataforma (Usadas se BYOK estiver desativado)
-    platform_api_key_vault_ref = models.CharField(max_length=255, blank=True, null=True, help_text="Referência para chaves administradas pelo SaaS")
-    
+    platform_api_key_vault_ref = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text="Referência para chaves administradas pelo SaaS",
+    )
+
     # Limites e Consumo Financeiro (FinOps)
-    max_monthly_budget = models.DecimalField(max_digits=10, decimal_places=2, default=50.00, verbose_name="Orçamento Limite Mensal (USD)")
-    current_monthly_spend = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="Gasto de Tokens Consumidos (USD)")
+    max_monthly_budget = models.DecimalField(
+        max_digits=10, decimal_places=2, default=50.00, verbose_name="Orçamento Limite Mensal (USD)"
+    )
+    current_monthly_spend = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        verbose_name="Gasto de Tokens Consumidos (USD)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -124,9 +169,18 @@ class Invoice(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="invoices")
     billing_period_start = models.DateField(verbose_name="Início do Período")
     billing_period_end = models.DateField(verbose_name="Fim do Período")
-    base_amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Valor Base do Plano (BRL)")
-    usage_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, help_text="Consumo excedente de tokens (caso use chaves da plataforma)")
-    total_amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Valor Total Faturado")
+    base_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, verbose_name="Valor Base do Plano (BRL)"
+    )
+    usage_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        help_text="Consumo excedente de tokens (caso use chaves da plataforma)",
+    )
+    total_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, verbose_name="Valor Total Faturado"
+    )
     is_paid = models.BooleanField(default=False, verbose_name="Fatura Paga?")
     paid_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -142,7 +196,7 @@ class Department(models.Model):
     description = models.TextField(blank=True)
 
     class Meta:
-        unique_together = ('tenant', 'name')
+        unique_together = ("tenant", "name")
 
     def __str__(self):
         return f"{self.tenant.name} - {self.name}"
@@ -162,7 +216,9 @@ class AgentTemplate(models.Model):
     department = models.ForeignKey(Department, on_delete=models.CASCADE, related_name="agents")
     name = models.CharField(max_length=100, verbose_name="Nome do Cargo/Agente")
     persona_prompt = models.TextField(help_text="Prompt de Identidade/Sistema estável")
-    skill_markdown_file = models.FileField(upload_to="skills/", blank=True, help_text="Procedimento Operacional Padrão (SKILL.md)")
+    skill_markdown_file = models.FileField(
+        upload_to="skills/", blank=True, help_text="Procedimento Operacional Padrão (SKILL.md)"
+    )
     is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(Employee, on_delete=models.SET_NULL, null=True)
 
@@ -189,23 +245,32 @@ A modularidade do sistema será garantida por meio da divisão das capacidades d
     ```python
     class AgentSession(models.Model):
         STATUS_CHOICES = (
-            ('RUNNING', 'Em Execução'),
-            ('WAITING_FOR_APPROVAL', 'Aguardando Aprovação Humana'),
-            ('COMPLETED', 'Concluído'),
-            ('FAILED', 'Falhou'),
+            ("RUNNING", "Em Execução"),
+            ("WAITING_FOR_APPROVAL", "Aguardando Aprovação Humana"),
+            ("COMPLETED", "Concluído"),
+            ("FAILED", "Falhou"),
         )
         id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
         agent_template = models.ForeignKey(AgentTemplate, on_delete=models.CASCADE)
-        employee = models.ForeignKey(Employee, on_delete=models.CASCADE, help_text="Usuário que iniciou a sessão")
-        status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='RUNNING')
+        employee = models.ForeignKey(
+            Employee, on_delete=models.CASCADE, help_text="Usuário que iniciou a sessão"
+        )
+        status = models.CharField(max_length=30, choices=STATUS_CHOICES, default="RUNNING")
         current_turn = models.IntegerField(default=0)
         max_turns = models.IntegerField(default=15)
-        
+
         # Limites dinâmicos herdados do roteador de planos
-        budget_limit = models.DecimalField(max_digits=6, decimal_places=4, default=2.0000, help_text="Orçamento máximo em USD por sessão")
+        budget_limit = models.DecimalField(
+            max_digits=6,
+            decimal_places=4,
+            default=2.0000,
+            help_text="Orçamento máximo em USD por sessão",
+        )
         accumulated_cost = models.DecimalField(max_digits=6, decimal_places=4, default=0.0000)
-        
-        state_data = models.JSONField(default=dict, help_text="O estado completo persistido do grafo do agente")
+
+        state_data = models.JSONField(
+            default=dict, help_text="O estado completo persistido do grafo do agente"
+        )
         created_at = models.DateTimeField(auto_now_add=True)
     ```
 
@@ -253,15 +318,18 @@ A modularidade do sistema será garantida por meio da divisão das capacidades d
 *   **Pseudocódigo de Validação de Sandbox:**
     ```python
     from pathlib import Path
-    
+
+
     def validate_execution_boundary(proposed_path: str, tenant_workspace_dir: str):
         # Resolve caminhos absolutos e impede truques de string como "../"
         resolved_workspace = Path(tenant_workspace_dir).resolve()
         resolved_target = Path(proposed_path).resolve()
-        
+
         # O código impõe: Se o arquivo alvo não herdar do workspace do tenant, aborta fisicamente
         if not resolved_target.is_relative_to(resolved_workspace):
-            raise PermissionError(f"Security Violation: Path {proposed_path} escapes workspace boundary.")
+            raise PermissionError(
+                f"Security Violation: Path {proposed_path} escapes workspace boundary."
+            )
     ```
 
 ### 3.5 App: `harness_memory` (Memória e Agentic RAG)
@@ -271,14 +339,19 @@ A modularidade do sistema será garantida por meio da divisão das capacidades d
     class EpisodicMemory(models.Model):
         employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
         key = models.CharField(max_length=100)
-        value = models.JSONField(help_text="Preferências persistentes extraídas do comportamento do funcionário")
+        value = models.JSONField(
+            help_text="Preferências persistentes extraídas do comportamento do funcionário"
+        )
         updated_at = models.DateTimeField(auto_now=True)
+
 
     class SemanticDocumentChunk(models.Model):
         department = models.ForeignKey(Department, on_delete=models.CASCADE)
         document_name = models.CharField(max_length=255)
         content = models.TextField(help_text="Pedaço de conhecimento indexado (políticas, preços, etc)")
-        vector_embedding = models.JSONField(null=True, blank=True, help_text="Vetor armazenado se não houver DB vetorial externo")
+        vector_embedding = models.JSONField(
+            null=True, blank=True, help_text="Vetor armazenado se não houver DB vetorial externo"
+        )
     ```
 *   **Agentic RAG Engine:** O próprio agente invoca a ferramenta de busca interna (`query_knowledge_base`) no loop do LangGraph apenas quando necessário, formulando e refinando chaves de pesquisa semanticamente de forma ativa [310, 311].
 
@@ -365,8 +438,11 @@ O chat é o ponto principal de interação entre o funcionário e os agentes de 
 class AgentSession(models.Model):
     # ... campos existentes
     subject = models.CharField(
-        "Assunto", max_length=200, blank=True, default="",
-        help_text="Assunto da conversa para facilitar identificação"
+        "Assunto",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Assunto da conversa para facilitar identificação",
     )
 ```
 
