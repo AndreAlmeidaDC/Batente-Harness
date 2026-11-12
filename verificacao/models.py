@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do app verificacao. | sha256:032baee3
 """Modelos do app verificacao."""
 
 import uuid

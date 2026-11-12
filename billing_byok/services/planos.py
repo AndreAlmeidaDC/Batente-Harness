@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Catálogo padrão de planos de cobrança (T180). | sha256:b7386642
 """Catálogo padrão de planos de cobrança (T180).
 
 Um ambiente novo precisa de um catálogo mínimo: as telas de billing, o

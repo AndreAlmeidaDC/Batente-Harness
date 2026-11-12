@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da Ferramenta de Transferência (HandoffTool) — ferramentas/transferencia.py | sha256:58af309e
 """Testes da Ferramenta de Transferência (HandoffTool) — ferramentas/transferencia.py
 
 Cobertura:

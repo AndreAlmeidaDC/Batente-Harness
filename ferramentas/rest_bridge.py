@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | REST tools dinâmicas | sha256:6baf3849
 """Ponte entre RestToolConfig (CRUD) e ToolBus (runtime).
 
 Converte tools REST configuradas via UI em ToolEspec executaveis pelo agente.

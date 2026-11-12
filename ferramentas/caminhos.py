@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Resolução de caminhos de arquivo escopada por tenant/department (T135). | sha256:7eb65401
 """Resolução de caminhos de arquivo escopada por tenant/department (T135).
 
 Toda tool de I/O do ToolBus resolve ``caminho``/``entrada``/``saida`` contra

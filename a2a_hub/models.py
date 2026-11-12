@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Models do A2A Hub — Agent Cards, Connectors e Delegation Log. | sha256:edfa4848
 """Models do A2A Hub — Agent Cards, Connectors e Delegation Log."""
 
 import uuid
@@ -73,6 +74,27 @@ class A2aAgentCard(models.Model):
         "Status", max_length=10, choices=HEALTH_STATUS, default="unknown"
     )
     last_health_check = models.DateTimeField("Ultimo Health Check", null=True, blank=True)
+    # ── Circuit breaker e retry ─────────────────────────────────────────
+    consecutive_failures = models.PositiveIntegerField(
+        "Falhas consecutivas",
+        default=0,
+    )
+    circuit_breaker_aberto_em = models.DateTimeField(
+        "Circuit breaker aberto em",
+        null=True,
+        blank=True,
+        help_text="Quando preenchido, chamadas são bloqueadas até este horário.",
+    )
+    timeout_s = models.PositiveIntegerField(
+        "Timeout (s)",
+        default=30,
+        help_text="Timeout em segundos para chamadas A2A a este agente.",
+    )
+    max_retries = models.PositiveIntegerField(
+        "Máximo de tentativas",
+        default=2,
+        help_text="Número de tentativas de retry em caso de falha transitória.",
+    )
     is_active = models.BooleanField("Ativo", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

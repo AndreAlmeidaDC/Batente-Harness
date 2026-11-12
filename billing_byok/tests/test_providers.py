@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos provedores LLM expandidos. | sha256:3cb6461c
 """Testes dos provedores LLM expandidos.
 
 Verifica que todos os provedores OpenAI-compatible resolvem URLs corretas,

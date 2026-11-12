@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | `aplicar_kit_harness()` — injeta tools + flags | sha256:20d480ea
 """Serviço de aplicação do Kit Harness em Colaboradores Digitais.
 
 O Kit Harness garante que todo agente criado pela interface PME herde:

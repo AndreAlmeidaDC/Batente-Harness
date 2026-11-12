@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Watchdog de orçamento por sessão. | sha256:aa6c63c3
 """Watchdog de orçamento por sessão.
 
 Interrompe a sessão quando o custo acumulado excede o limite ou quando o

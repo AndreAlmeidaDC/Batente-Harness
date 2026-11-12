@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Padrões regex para detecção de tipos de dados, PII e formatos. | sha256:1769027a
 """Padrões regex para detecção de tipos de dados, PII e formatos.
 
 Usado pelos módulos profiler, cleaner e anonymizer.

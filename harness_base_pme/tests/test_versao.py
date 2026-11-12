@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T195 versao do release | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Versão do release (T195). | sha256:2ac506c7
 """Versão do release (T195).
 
 O release precisa se identificar: a versão vem do `pyproject.toml` (fonte

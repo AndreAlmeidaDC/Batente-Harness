@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app ferramentas. | sha256:7b3ee624
 """Configuração do app ferramentas."""
 
 from django.apps import AppConfig

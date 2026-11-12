@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 27 engine DuckDB | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 27: o SQL do ToolBus não lê arquivos do disco nem executa 2 sentenças. | sha256:f2678811
 """Item 27: o SQL do ToolBus não lê arquivos do disco nem executa 2 sentenças.
 
 O DuckDB executa múltiplas sentenças num único ``execute`` (verificado) e

@@ -2,7 +2,7 @@
 
 > Feature: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Status: **Requirements** (fase inicial)
+> Status: **Concluído** (fechado em `2026-10-02` — DoD 9/9, 136/136 arquivos de teste verdes)
 
 ---
 

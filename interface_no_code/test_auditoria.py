@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da auditoria por agente (T042): custo atribuído ao agente e página. | sha256:0f016254
 """Testes da auditoria por agente (T042): custo atribuído ao agente e página."""
 
 import pytest

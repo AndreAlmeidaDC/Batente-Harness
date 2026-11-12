@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Identificadores SQL seguros para o DuckDB (item 27). | sha256:20f4085b
 """Identificadores SQL seguros para o DuckDB (item 27).
 
 Nomes de tabela/coluna vindo do usuário, do cabeçalho de um CSV ou do LLM

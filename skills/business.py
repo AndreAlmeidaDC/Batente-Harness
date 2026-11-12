@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Compilação + persistência skills (hierarquia empresa→depto→agente) | sha256:46105659
 """Skills reutilizáveis: hierarquia, merge, compilação e persistência.
 
 Hierarquia empresa → departamento → agente, mesmo padrão do RAG.

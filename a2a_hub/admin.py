@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do A2A Hub. | sha256:a48b0deb
 """Admin do A2A Hub."""
 
 from django.contrib import admin

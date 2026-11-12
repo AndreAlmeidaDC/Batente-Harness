@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 2: extração tabelas PDF estruturadas | sha256:6565fe4d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração tabelas PDF | sha256:6565fe4d
 """Tool nativa: ler_pdf_tabelas - Extrai tabelas de PDF como dados estruturados."""
 
 from __future__ import annotations

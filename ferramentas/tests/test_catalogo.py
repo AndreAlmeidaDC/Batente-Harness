@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do catálogo único T130 | sha256:a9b8c7d6
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do catálogo único de ferramentas (T130). | sha256:1ec727a2
 """Testes do catálogo único de ferramentas (T130).
 
 Cobre: taxonomia de risco, campo ``risco`` em ``ToolEspec``, reconciliação

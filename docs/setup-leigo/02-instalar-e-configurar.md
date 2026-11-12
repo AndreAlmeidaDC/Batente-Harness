@@ -46,9 +46,9 @@ bash scripts/setup_leigo.sh 2
 ```
 
 Esse fluxo usa:
-- PostgreSQL com extensão `pgvector`
+- PostgreSQL
 - Redis
-- Neo4j Community
+- EpochDB (banco único do RAG, serviço `epochdb`)
 - DuckDB
 - validações automáticas dos serviços
 
@@ -63,9 +63,9 @@ Esse fluxo usa:
 - verifica Python e `uv`
 - cria o `.env` a partir do exemplo
 - instala dependências com `uv sync`
-- para o modo full, sobe PostgreSQL, Redis e Neo4j via Docker
-- valida PostgreSQL com `pgvector`
-- valida Neo4j Community
+- para o modo full, sobe PostgreSQL, Redis, EpochDB e Phoenix via Docker
+- valida PostgreSQL
+- valida EpochDB (`GET /health` na rede interna)
 - aplica migrações
 - cria o super admin em tela
 
@@ -83,7 +83,7 @@ uv run python manage.py createsuperuser
 ### Modo full manual
 
 ```bash
-docker compose up -d postgres redis neo4j
+docker compose up -d postgres redis epochdb phoenix
 uv sync
 cp .env.example .env
 uv run python manage.py migrate
@@ -93,9 +93,9 @@ uv run python manage.py createsuperuser
 ## Importante sobre banco e performance
 
 - PostgreSQL é o banco principal do sistema
-- `pgvector` é necessário para melhor suporte de vetorização
+- o EpochDB é o banco único do RAG (vetor + grafo de triplas)
 - DuckDB melhora a análise de dados e consultas pesadas
-- Neo4j Community sustenta os grafos de relacionamento
+- as triplas do grafo vivem junto dos chunks no EpochDB
 
 ## Próximo passo
 

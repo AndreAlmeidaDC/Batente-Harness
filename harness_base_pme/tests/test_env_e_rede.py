@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T178 coerencia de rede e env | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Coerência de rede, '.env.example' e settings (T178). | sha256:d5e07ec1
 """Coerência de rede, `.env.example` e settings (T178).
 
 Nomes de variável divergentes entre settings, `.env.example` e Compose são
@@ -15,15 +15,13 @@ from django.conf import settings
 
 RAIZ = Path(settings.BASE_DIR)
 AJUSTADORES_ENV = {"env", "list", "bool", "int", "db", "db_url", "str", "url", "json", "dict"}
-SERVICOS_DADOS = ("postgres", "redis", "neo4j", "phoenix")
+SERVICOS_DADOS = ("postgres", "redis", "epochdb", "phoenix")
 SERVICOS_COM_EGRESS = ("app", "celery", "celery-beat")
 # Variáveis do próprio container/serviço, não lidas pelo Django.
 VARIAVEIS_DO_CONTAINER = {
     "DJANGO_SETTINGS_MODULE",
     "TZ",
     "POSTGRES_INITDB_ARGS",
-    "NEO4J_AUTH",
-    "NEO4J_ACCEPT_LICENSE_AGREEMENT",
     "PHOENIX_SQL_DATABASE_URL",
 }
 
@@ -83,7 +81,7 @@ def test_variaveis_de_container_do_compose_sao_conhecidas():
 
 
 def test_dados_ficam_numa_rede_sem_egress():
-    """PostgreSQL, Redis, Neo4j e Phoenix não têm rota para a internet."""
+    """PostgreSQL, Redis, EpochDB e Phoenix não têm rota para a internet."""
     compose = _compose()
 
     assert compose["networks"]["backend"]["internal"] is True

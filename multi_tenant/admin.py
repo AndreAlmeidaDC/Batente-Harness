@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app multi_tenant. | sha256:9f789338
 """Admin do app multi_tenant."""
 
 from django.contrib import admin

@@ -9,7 +9,7 @@
 
 | Princípio | Como aparece aqui |
 |-----------|-------------------|
-| O PostgreSQL é a fonte de verdade | Backup cobre só o Postgres; ChromaDB/Neo4j são índices reconstruíveis; sandbox e checkpointer são efêmeros. |
+| O PostgreSQL é a fonte de verdade | Backup cobre o Postgres (dump) + o volume `epochdb_data` (tar quiescido, seção 1.1); o índice EpochDB também é reconstruível por reindexação; sandbox e checkpointer são efêmeros. |
 | Backup só vale se foi restaurado | `restore_drill.sh` é executado mensalmente; backup não verificado é backup inexistente. |
 | Nada de restore em produção sem antes um drill | O drill roda num banco descartável; produção só entra em cena no incidente real. |
 | Recoverência por tag | Toda release é imutável (`HARNESS_VERSION`/tag `vX.Y.Z`); o rollback é trocar a tag, não reescrever código. |
@@ -39,6 +39,55 @@ Agendamento (no host, crontab do operador):
 ```
 
 Sinais de alarme: diretório novo ausente, `manifest.json` sem tabelas, ou tamanho < 80% da média das últimas execuções.
+
+## 1.1 Backup do EpochDB (volume `epochdb_data`, quiescido — M10)
+
+O índice EpochDB (HNSW em RAM + Parquet/WAL em disco) **não admite hot-copy**:
+copiar o volume com o serviço escrevendo corrompe o backup. Procedimento:
+
+```bash
+# 1. parar só o escritor (app/celery continuam no ar, RAG degrada p/ "indisponível")
+docker compose stop epochdb
+# 2. copiar quiescido (fora do container, no host)
+tar -czf backups/epochdb-$(date -u +%Y%m%dT%H%M%SZ).tar.gz \
+  -C "$(docker volume inspect -f '{{.Mountpoint}}' harness-pme_epochdb_data 2>/dev/null || echo /var/lib/docker/volumes/harness-pme_epochdb_data/_data)" .
+# 3. voltar
+docker compose up -d epochdb
+# 4. conferir: GET /health dentro do container
+docker compose exec -T epochdb curl -fsS http://localhost:8001/health
+```
+
+Agende junto do dump do Postgres (mesma janela, seção 1): os dois juntos
+formam o ponto de restauração. Alternativa sem backup de volume: **reindexar**
+os documentos (`RagDocumento` PENDING → pipeline) — o Postgres guarda os
+documentos-fonte, então o índice é sempre reconstruível.
+
+Retenção do volume: acompanha o `KEEP_BACKUPS` do Postgres (padrão 7);
+após upgrade validado, mantenha 1 tar da versão anterior até a próxima
+janela (rollback de índice = restaurar tar + reindexar o delta).
+
+## 1.2 Purga LGPD de tenant no EpochDB (offboarding)
+
+Remover o tenant do Postgres **não** apaga o índice vetorial. O offboarding
+completo exige a rota do wrapper multi-tenant (RF-09, idempotente):
+
+```bash
+# de dentro da rede do Compose (o serviço não tem porta no host):
+docker compose exec -T app python -c "
+import os, urllib.request, json
+base = os.environ.get('EPOCHDB_URL', 'http://epochdb:8001').rstrip('/')
+req = urllib.request.Request(base + '/purge_tenant',
+    data=json.dumps({'tenant': '<UUID-DO-TENANT>', 'hard': True}).encode(),
+    headers={'Content-Type': 'application/json'})
+print(urllib.request.urlopen(req, timeout=30).read().decode())
+"
+# esperado: {"status": "purga_ok"}
+```
+
+Ordem de offboarding: (1) purge EpochDB, (2) `limpar_retidos(tenant_id, ...)`
+para as 7 tabelas Django, (3) apagar/expirar o tenant no Postgres. Segunda
+chamada com o mesmo tenant retorna sucesso (idempotente) — seguro repetir
+para auditar. Registre tenant, data e resultado para a evidência (C-03).
 
 ## 2. Restore (drill e incidente)
 
@@ -119,8 +168,7 @@ O upgrade **nunca apaga dado de tenant**. O que acontece com cada tipo de dado:
 | Dado | Onde | Comportamento no upgrade |
 |------|------|--------------------------|
 | Tenants, agentes, sessões, faturas, trace, auditoria | PostgreSQL | Preservados; o `migrate` só acrescenta colunas/tabelas. Dump de segurança gerado antes de aplicar. |
-| Embeddings (ChromaDB) | `data/chroma_db` (volume) | Preservado. Se a release_notes indicar mudança de modelo/coleção, apague `data/chroma_db` e rode a indexação de novo — os documentos estão no Postgres. |
-| Grafo de RAG (Neo4j) | volume `neo4j_data` | Preservado; reconstruível pela reindexação. |
+| Índice do RAG (EpochDB: vetores + triplas) | volume `epochdb_data` | Preservado pelo tar quiescido (seção 1.1). Se a release_notes indicar mudança de modelo/dimensão, reindexe os documentos — os fontes estão no Postgres; purge por tenant via `POST /purge_tenant` (seção 1.2). |
 | Checkpointer LangGraph | `data/langgraph.sqlite3` | Preservado; é estado de execução, pode ser apagado sem perda de dado de negócio (sessões em andamento é que param). |
 | Schedule do beat | `data/celerybeat-schedule` | Preservado; o beat o recria se ausente. |
 | Configuração BYOK | Vault (externo) | Não é tocado pelo upgrade. Rotacione chaves em procedimento próprio, nunca no deploy. |
@@ -134,10 +182,10 @@ Regras de upgrade:
   com `service_completed_successfully` (T173) — não troque essa ordem.
 - **Downgrade de migration só com plano**: se a migration anterior foi publicada, o caminho
   seguro é o restore do backup, não `migrate` para trás.
-- **State runtime**: `data/` (chroma, checkpointer, schedule do beat) é ignorado no Git e na
+- **State runtime**: `data/` (epochdb embarcado em dev, checkpointer, schedule do beat) é ignorado no Git e na
   imagem; ao trocar de versão, o volume continua o mesmo. Se a release_notes indicar mudança
-  de formato, apague `data/chroma_db` e rode a indexação de novo (o Postgres preserva os
-  documentos).
+  de formato/modelo, reindexe os documentos no EpochDB (o Postgres preserva os
+  fontes).
 
 ## 5. Checklist de incidente (primeiros 15 minutos)
 

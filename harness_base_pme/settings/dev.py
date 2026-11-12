@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuracao do ambiente de desenvolvimento. | sha256:bf910773
 """Configuracao do ambiente de desenvolvimento."""
 
 from .base import *  # noqa: F401,F403

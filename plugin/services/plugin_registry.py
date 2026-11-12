@@ -1,6 +1,11 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Servico de registro e gerenciamento de plugins. | sha256:f570087e
 """Servico de registro e gerenciamento de plugins."""
 
+import hashlib
+import io
 import logging
+import zipfile
+from pathlib import Path
 from typing import Any
 
 from django.utils import timezone
@@ -25,6 +30,7 @@ class PluginRegistry:
     def install_plugin(self, plugin_dir: str, source: str = "claude_code") -> tuple[bool, str]:
         from plugin.models import PluginAuditLog
         from plugin.services.claude_adapter import ClaudeCodeAdapter
+        from plugin.services.manifest_validator import validar_manifest, ManifestInvalido
 
         if source == "claude_code":
             adapter = ClaudeCodeAdapter(plugin_dir)
@@ -32,6 +38,17 @@ class PluginRegistry:
 
             if success:
                 plugin_name = adapter.manifest.get("name", "unknown")
+                # Valida o manifest após a instalação
+                try:
+                    validar_manifest(adapter.manifest)
+                except ManifestInvalido as exc:
+                    logger.warning(
+                        "Plugin instalado com manifest inválido: %s | %s",
+                        plugin_name,
+                        exc,
+                    )
+                    message += f" | Aviso: {exc}"
+
                 self._log_audit(
                     action="PLUGIN_INSTALLED",
                     details={"plugin": plugin_name, "source": source, "dir": plugin_dir},
@@ -41,13 +58,143 @@ class PluginRegistry:
         else:
             return False, f"Fonte '{source}' nao suportada ainda"
 
+    def install_from_zip(
+        self,
+        arquivo_zip_path,
+        tenant_id=None,
+        department_id=None,
+    ) -> tuple[bool, str]:
+        """Instala um plugin a partir de um arquivo .zip.
+
+        O .zip deve conter obrigatoriamente um manifest.json e pode conter
+        código Python, skills, templates, etc.
+
+        Args:
+            arquivo_zip_path: Caminho para o .zip ou objeto file-like.
+            tenant_id: ID do tenant (opcional).
+            department_id: ID do departamento (opcional).
+
+        Returns:
+            Tupla (sucesso, mensagem).
+        """
+        from io import BytesIO
+
+        from plugin.models import Plugin, PluginAuditLog
+        from plugin.services.claude_adapter import ClaudeCodeAdapter
+        from plugin.services.manifest_validator import (
+            classificar_seguranca,
+            extrair_manifest_de_zip,
+            validar_manifest,
+            ManifestInvalido,
+        )
+
+        try:
+            if isinstance(arquivo_zip_path, (str, Path)):
+                with open(arquivo_zip_path, "rb") as f:
+                    dados_zip = f.read()
+                origem = Path(arquivo_zip_path)
+            else:
+                dados_zip = arquivo_zip_path.read()
+                origem = None
+
+            checksum = self._checksum_sha256(dados_zip)
+            manifest_dict, arquivos = extrair_manifest_de_zip(BytesIO(dados_zip))
+            manifest = validar_manifest(manifest_dict)
+
+        except ManifestInvalido as exc:
+            return False, f"Manifest inválido: {exc}"
+        except zipfile.BadZipFile:
+            return False, "Arquivo .zip corrompido ou inválido."
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("Erro ao processar .zip do plugin")
+            return False, f"Erro ao processar .zip: {exc}"
+
+        # Verifica se já existe plugin com este nome
+        try:
+            plugin = Plugin.objects.get(name=manifest.name)
+            # Atualiza plugin existente
+            plugin.version = manifest.version
+            plugin.description = manifest.description
+            plugin.author = manifest.author
+            plugin.license = manifest.license
+            plugin.manifest_json = manifest.model_dump()
+            plugin.checksum_sha256 = checksum
+            plugin.dependencias_python = manifest.python_deps
+            plugin.permissoes_exigidas = manifest.permissions
+            plugin.classificacao_seguranca = classificar_seguranca(
+                manifest.permissions,
+                [c.tipo for c in manifest.components],
+                tem_rede_egress="network:egress" in manifest.permissions,
+            )
+            plugin.harness_min_version = manifest.harness_min_version or ""
+            plugin.status = "INSTALLED"
+            plugin.save()
+
+            self._log_audit(
+                action="PLUGIN_UPDATED",
+                details={
+                    "plugin": manifest.name,
+                    "version": manifest.version,
+                    "checksum": checksum,
+                },
+            )
+            return True, f"Plugin '{manifest.name}' atualizado para v{manifest.version}."
+
+        except Plugin.DoesNotExist:
+            pass
+
+        # Cria novo plugin
+        plugin = Plugin.objects.create(
+            name=manifest.name,
+            display_name=manifest.name,
+            version=manifest.version,
+            description=manifest.description,
+            author=manifest.author,
+            license=manifest.license,
+            manifest_json=manifest.model_dump(),
+            checksum_sha256=checksum,
+            dependencias_python=manifest.python_deps,
+            permissoes_exigidas=manifest.permissions,
+            classificacao_seguranca=classificar_seguranca(
+                manifest.permissions,
+                [c.tipo for c in manifest.components],
+                tem_rede_egress="network:egress" in manifest.permissions,
+            ),
+            harness_min_version=manifest.harness_min_version or "",
+            status="INSTALLED",
+        )
+
+        # Cria componentes a partir do manifest
+        from plugin.models import PluginComponent
+
+        for comp in manifest.components:
+            PluginComponent.objects.create(
+                plugin=plugin,
+                component_type=comp.tipo,
+                name=comp.nome,
+                description=comp.descricao,
+                config=comp.config,
+                is_active=True,
+            )
+
+        self._log_audit(
+            action="PLUGIN_INSTALLED",
+            details={
+                "plugin": manifest.name,
+                "version": manifest.version,
+                "checksum": checksum,
+                "componentes": len(manifest.components),
+            },
+        )
+
+        return True, f"Plugin '{manifest.name}' v{manifest.version} instalado com sucesso."
+
     def install_from_marketplace(
         self, plugin_spec: str, source: str = "claude_code"
     ) -> tuple[bool, str]:
         import os
         import tempfile
         import subprocess
-        from pathlib import Path
 
         if "@" not in plugin_spec:
             return False, f"Formato invalido: '{plugin_spec}'. Use: name@source"
@@ -335,6 +482,11 @@ class PluginRegistry:
             PluginAuditLog.objects.create(action=action, details=details or {})
         except Exception as e:
             logger.error(f"Erro ao registrar auditoria: {e}")
+
+    @staticmethod
+    def _checksum_sha256(dados: bytes) -> str:
+        """Calcula o checksum SHA-256 de bytes."""
+        return hashlib.sha256(dados).hexdigest()
 
 
 plugin_registry = PluginRegistry()

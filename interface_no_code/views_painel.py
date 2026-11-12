@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Custos e segurança dashboard | sha256:360e5b3d
 """Views de observabilidade (custos) e segurança."""
 
 from datetime import timedelta

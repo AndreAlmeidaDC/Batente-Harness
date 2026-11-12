@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Microsoft Tools (4 presets) | sha256:e5f6a7b8
+# TRACE: 008-alta-coesao-baixo-acoplamento | 4 presets MS Tools | sha256:bcfb5fe7
 """Presets MCP: Microsoft Ferramentas (Locais — STDIO)."""
 
 from .base import _api_key_field

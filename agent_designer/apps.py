@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app agent_designer (Django AppConfig) | sha256:57318bdb
 from django.apps import AppConfig
 
 

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: merge múltiplos PDFs | sha256:2fdfebc0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: merge PDFs | sha256:2fdfebc0
 """Tool nativa: juntar_pdfs - Junta múltiplos PDFs em um único arquivo."""
 
 from __future__ import annotations

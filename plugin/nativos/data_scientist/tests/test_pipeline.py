@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para tratamento/pipeline.py — orquestração do pipeline. | sha256:aac4bb37
 """Testes para tratamento/pipeline.py — orquestração do pipeline."""
 
 import duckdb

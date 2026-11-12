@@ -1,17 +1,20 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Geração: augmentation (vetor + grafo → prompt) e resposta via roteador. | sha256:4a627e73
 """Geração: augmentation (vetor + grafo → prompt) e resposta via roteador."""
 
 import logging
 
 from rag.llm import chamar_llm
-from rag.consulta_grafo import consultar_entidades, consultar_relacoes
+from rag.services.grafo_epochdb import consultar_entidades, consultar_relacoes
 
 logger = logging.getLogger(__name__)
 
 PROMPT_SISTEMA = (
     "Você é o assistente de conhecimento de uma empresa (PME). Responda em "
-    "português com base SOMENTE no contexto fornecido. Cite a origem das "
-    "informações quando possível. Se o contexto não contiver a resposta, "
-    "diga que não encontrou no material indexado."
+    "português com base SOMENTE no contexto fornecido. Sempre que usar uma "
+    "informação, cite a origem no formato [fonte: NOME_DO_DOCUMENTO, p. PÁGINA]. "
+    "Se o documento não tiver página, use [fonte: NOME_DO_DOCUMENTO]. "
+    "Se o contexto não contiver a resposta, diga que não encontrou no material indexado. "
+    "Não invente citações nem documentos que não estejam no contexto."
 )
 
 

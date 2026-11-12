@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Core ToolBus: registry global, execução com allowlist, auditoria | sha256:ed7f2861
 """ToolBus: barramento de ferramentas do agente.
 
 Converte ferramentas (built-in, dados, supervisão, MCP) em tools LangChain

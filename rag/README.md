@@ -1,31 +1,64 @@
 # rag
 
-> Motor GraphHibrido de recuperacao e geracao: ChromaDB (vetorial) + Neo4j (grafo) + LLM.
+> Motor de recuperacao e geracao sobre o EpochDB (banco único: vetor + triplas de grafo) + LLM. Feature 009 concluída: ChromaDB, pgvector e Neo4j foram removidos. Melhorias: chunking otimizado (1200 chars/20% overlap), re-ranking MMR, fontes rastreadas com documento/página/seção, carregamento lazy do modelo (não bloqueia boot).
 
 **Conecta com:** agente_runtime (sessions), contexto (pipeline), multi_tenant (isolamento)
 
+**Segurança e governança (LGPD):**
+- Retenção: 90 dias (completa) / 180 dias (total) / eliminação após 180 dias
+- Anonimização após 90 dias (prompt → "[DADOS PESSOAIS REMOVIDOS]", employee → hash)
+- `LOG_CONTEUDO_CONVERSA=False` em produção (texto da conversa não vai para log)
+- Isolamento por tenant/namespace no EpochDB
+- Pré-carregamento do modelo é lazy (não bloqueia o boot do Django)
+- Fontes rastreadas: documento, página, seção, trecho_inicio/fim, score
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e habilita o RAG híbrido (vetor + grafo) sobre EpochDB.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                  RAG GraphHibrido                        │
+│                  RAG sobre EpochDB                       │
 ├─────────────────────────────────────────────────────────┤
 │                                                          │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│  │  ChromaDB    │  │   Neo4j      │  │   LLM        │  │
-│  │  (vetorial)  │  │  (grafo)     │  │  (geracao)   │  │
+│  │  EpochDB     │  │  EpochDB     │  │   LLM        │  │
+│  │  (vetorial)  │  │  (triplas)   │  │  (geracao)   │  │
 │  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘  │
 │         │                  │                  │          │
 │         └──────────────────┼──────────────────┘          │
 │                            │                              │
 │                    ┌───────▼───────┐                      │
-│                    │  HybridRetriever│                    │
-│                    │  (combinacao)  │                    │
+│                    │  Recuperador  │                      │
+│                    │  (camadas)    │                      │
 │                    └───────────────┘                      │
 └─────────────────────────────────────────────────────────┘
 ```
+
+Serviço `epochdb` (mesma imagem do app, rede `backend` interna, sem
+egress): wrapper multi-tenant (`X-Tenant` → instância física por tenant)
+em `rag/services/servidor_multitenant.py`. Embeddings pelo app via
+`POST /internal/embed/` (modelo local padrão; Gemini só com política
+corporativa). Modo embarcado (`EPOCHDB_URL` vazia) só em dev/teste
+single-process.
 
 ---
 
@@ -33,7 +66,7 @@
 
 ### RagDocumento
 
-Documento fonte submetido para indexacao hibrida.
+Documento fonte submetido para indexacao.
 
 | Campo | Tipo | Descricao |
 |-------|------|-----------|
@@ -48,7 +81,7 @@ Documento fonte submetido para indexacao hibrida.
 
 ### RagChunk
 
-Chunk do documento com referencia ao indice vetorial.
+Chunk do documento com referencia ao indice EpochDB.
 
 | Campo | Tipo | Descricao |
 |-------|------|-----------|
@@ -56,12 +89,12 @@ Chunk do documento com referencia ao indice vetorial.
 | `escopo` | Choice | empresa / departamento / agente |
 | `chunk_index` | PositiveInt | Indice do chunk |
 | `content` | TextField | Conteudo do chunk |
-| `chroma_id` | CharField | ID unico no ChromaDB |
+| `chroma_id` | CharField | ID do chunk (identidade preservada do contrato legado) |
 | `source_reference` | CharField | Referencia da fonte |
 
 ### RagQueryLog
 
-Auditoria de queries de recuperacao hibrida.
+Auditoria de queries de recuperacao.
 
 | Campo | Tipo | Descricao |
 |-------|------|-----------|
@@ -81,6 +114,10 @@ Auditoria de queries de recuperacao hibrida.
 | `departamento` | Apenas o departamento |
 | `agente` | Apenas o agente especifico |
 
+Memória privada é isolada por tenant/agente/sessão; departamento e
+empresa são opt-in por agente (empresa negada por padrão). Namespaces:
+`empresa`, `departamento:<id>`, `agente:<id>`.
+
 ---
 
 ## Pipeline de Recuperacao
@@ -90,20 +127,20 @@ Query do usuario
         │
         ▼
 ┌───────────────┐
-│  Embedding    │  fastembed ONNX (paraphrase-multilingual)
+│  Embedding    │  via POST /internal/embed/ (app; política governa Gemini)
 └───────┬───────┘
         │
         ▼
 ┌───────────────┐     ┌───────────────┐
-│  ChromaDB     │     │   Neo4j       │
-│  (similarity) │     │  (cypher)     │
+│  EpochDB      │     │  EpochDB      │
+│  (query)      │     │  (multi_hop)  │
 └───────┬───────┘     └───────┬───────┘
         │                      │
         └──────────┬───────────┘
                    ▼
           ┌────────────────┐
-          │  Reranking     │
-          │  + Combinacao  │
+          │  União de      │
+          │  camadas       │
           └────────┬───────┘
                    ▼
           ┌────────────────┐
@@ -111,6 +148,10 @@ Query do usuario
           │  (contexto)    │
           └────────────────┘
 ```
+
+Avaliação offline em `rag/services/avaliacao.py` com corpus versionado
+(`rag/tests/fixtures/corpus_avaliacao_v1.json`): Recall@k, MRR, nDCG,
+precisão de fontes, p95 e paridade entre backends.
 
 ---
 
@@ -130,3 +171,7 @@ Query do usuario
 ```powershell
 uv run python -m pytest rag/tests/ -v
 ```
+
+Embebido em `tmp_path` com embedder falso (sem rede, sem modelo, sem
+Postgres vetorial). Purge LGPD por tenant: `POST /purge_tenant`
+(ver seção 1.2 de `docs/operacao.md`).

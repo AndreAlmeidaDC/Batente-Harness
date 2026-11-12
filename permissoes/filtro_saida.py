@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Filtro de saída (egress) da sandbox e das integrações (T134). | sha256:a4ef5a9d
 """Filtro de saída (egress) da sandbox e das integrações (T134).
 
 Três camadas num único módulo (um registry por conceito):

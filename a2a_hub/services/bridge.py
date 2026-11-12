@@ -1,12 +1,39 @@
-"""Bridge A2A — delegacao de tarefas entre agentes via a2a-sdk."""
+# TRACE: 008-alta-coesao-baixo-acoplamento | Bridge A2A — delegacao de tarefas entre agentes via a2a-sdk. | sha256:placeholder
+"""Bridge A2A — delegacao de tarefas entre agentes via a2a-sdk.
+
+Inclui:
+- Circuit breaker para agentes remotos instáveis
+- Retry com backoff exponencial para falhas transitórias
+- Timeout configurável por agente
+- Propagação de trace context (observabilidade distribuída)
+- Descoberta automática de Agent Cards via .well-known
+"""
 
 import logging
 import time
 
+import httpx
+
 from billing_byok.services.vault import VaultRefInvalida
 from permissoes.filtro_saida import validar_egress
 
+from a2a_hub.services.descoberta import (
+    CircuitBreakerA2A,
+    headers_com_trace,
+    calcular_checksum_card,
+)
+
 logger = logging.getLogger(__name__)
+
+# Instância de circuit breaker compartilhada (por agente card, em produção
+# idealmente seria um dicionário keyado por card.id)
+_circuit_breakers: dict[str, CircuitBreakerA2A] = {}
+
+
+def _obter_circuit_breaker(card_id: str) -> CircuitBreakerA2A:
+    if card_id not in _circuit_breakers:
+        _circuit_breakers[card_id] = CircuitBreakerA2A()
+    return _circuit_breakers[card_id]
 
 
 def _auth_headers(card) -> dict:
@@ -78,55 +105,95 @@ def _extrair_conteudo_a2a(task: dict) -> str:
 
 _ESTADOS_FALHA = frozenset({"failed", "canceled", "task_state_failed", "task_state_canceled"})
 
+_ERROS_TRANSITORIOS = frozenset(
+    {
+        "timeout",
+        "timed out",
+        "connection error",
+        "connect timeout",
+        "read timeout",
+        "503",
+        "502",
+        "429",
+    }
+)
 
-def delegar_tarefa(card, mensagem_texto, employee=None):
+
+def _eh_erro_transitorio(erro_str: str) -> bool:
+    """Verifica se o erro é transitório (merece retry)."""
+    return any(tok in erro_str.lower() for tok in _ERROS_TRANSITORIOS)
+
+
+def delegar_tarefa(
+    card,
+    mensagem_texto: str,
+    employee=None,
+    timeout_s: int | None = None,
+    max_retries: int | None = None,
+) -> dict:
     """Delega uma tarefa para um agente A2A via SendMessage.
 
     Args:
         card: A2aAgentCard instance
         mensagem_texto: Texto da mensagem a enviar
         employee: Employee que está delegando (opcional, para audit log)
+        timeout_s: Timeout em segundos (usa o do card se não informado)
+        max_retries: Máximo de tentativas (usa o do card se não informado)
 
     Returns:
         dict com 'resultado' ou 'erro'
     """
-    inicio = time.monotonic()
+    card_id = str(card.id)
+    cb = _obter_circuit_breaker(card_id)
+
+    # Verifica circuit breaker
+    if not cb.pode_executar():
+        return {
+            "erro": "circuit_breaker_aberto",
+            "duracao_ms": 0,
+            "circuit_breaker": cb.state,
+        }
+
+    # Usa configurações do card se não fornecidas
+    if timeout_s is None:
+        timeout_s = int(card.timeout_s or 30)
+    if max_retries is None:
+        max_retries = int(card.max_retries or 2)
+
     tenant_id = str(card.tenant_id) if card.tenant else "unknown"
+    inicio = time.monotonic()
 
-    logger.info(
-        "[a2a] delegar_tarefa inicio | tenant=%s card=%s",
-        tenant_id,
-        card.nome,
-    )
+    ultima_excecao = None
 
-    try:
-        import httpx
+    for tentativa in range(max_retries + 1):
+        try:
+            endpoint = card.endpoint_url.rstrip("/")
+            # A2A roda na topologia do PME (LAN/loopback legitimos); metadata e
+            # link-local continuam bloqueados pelo filtro (T134).
+            validar_egress(endpoint, permitir_rede_local=True)
+            auth_headers = _auth_headers(card)
+            trace_headers = headers_com_trace()
+            todos_headers = {**auth_headers, **trace_headers}
 
-        endpoint = card.endpoint_url.rstrip("/")
-        # A2A roda na topologia do PME (LAN/loopback legitimos); metadata e
-        # link-local continuam bloqueados pelo filtro (T134).
-        validar_egress(endpoint, permitir_rede_local=True)
-        auth_headers = _auth_headers(card)
-
-        with httpx.Client(timeout=30.0) as client:
-            resp = client.post(
-                endpoint,
-                json={
-                    "jsonrpc": "2.0",
-                    "id": "1",
-                    "method": "SendMessage",
-                    "params": {
-                        "message": {
-                            "role": "ROLE_USER",
-                            "parts": [{"text": mensagem_texto}],
-                        },
-                        "configuration": {
-                            "return_immediately": True,
+            with httpx.Client(timeout=timeout_s) as client:
+                resp = client.post(
+                    endpoint,
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": str(tentativa + 1),
+                        "method": "SendMessage",
+                        "params": {
+                            "message": {
+                                "role": "ROLE_USER",
+                                "parts": [{"text": mensagem_texto}],
+                            },
+                            "configuration": {
+                                "return_immediately": True,
+                            },
                         },
                     },
-                },
-                headers=auth_headers,
-            )
+                    headers=todos_headers,
+                )
 
             duracao_ms = int((time.monotonic() - inicio) * 1000)
 
@@ -139,13 +206,8 @@ def delegar_tarefa(card, mensagem_texto, employee=None):
                         if isinstance(erro_rpc, dict)
                         else str(erro_rpc)
                     )
-                    logger.warning(
-                        "[a2a] delegar_tarefa JSONRPC | tenant=%s card=%s duracao=%sms erro=%s",
-                        tenant_id,
-                        card.nome,
-                        duracao_ms,
-                        detalhe,
-                    )
+                    # Erro JSON-RPC não é transitório, não faz retry
+                    cb.registrar_falha()
                     return {"erro": f"JSON-RPC: {detalhe}", "duracao_ms": duracao_ms}
                 result = data.get("result") or {}
                 task = result.get("task") or {}
@@ -162,7 +224,8 @@ def delegar_tarefa(card, mensagem_texto, employee=None):
                     status,
                 )
 
-                # T150: contrato não perde o `content` da resposta remota.
+                cb.registrar_sucesso()
+
                 resultado_interno = {
                     "task_id": task_id,
                     "status": status,
@@ -188,15 +251,96 @@ def delegar_tarefa(card, mensagem_texto, employee=None):
                     duracao_ms,
                     erro_msg,
                 )
+                # HTTP 5xx ou 429 podem ser transitórios
+                if resp.status_code in (502, 503, 504, 429) and tentativa < max_retries:
+                    ultima_excecao = Exception(erro_msg)
+                    delay = 2**tentativa
+                    logger.warning(
+                        "[a2a] retry %d/%d em %ds | %s",
+                        tentativa + 1,
+                        max_retries,
+                        delay,
+                        erro_msg,
+                    )
+                    time.sleep(delay)
+                    continue
                 return {"erro": erro_msg, "duracao_ms": duracao_ms}
 
-    except Exception as exc:
-        duracao_ms = int((time.monotonic() - inicio) * 1000)
-        logger.warning(
-            "[a2a] delegar_tarefa FALHA | tenant=%s card=%s duracao=%sms erro=%s",
-            tenant_id,
-            card.nome,
-            duracao_ms,
-            exc,
-        )
-        return {"erro": str(exc), "duracao_ms": duracao_ms}
+        except (httpx.TimeoutException, httpx.ConnectError, httpx.ReadTimeout) as exc:
+            duracao_ms = int((time.monotonic() - inicio) * 1000)
+            ultima_excecao = exc
+            logger.warning(
+                "[a2a] delegar_tarefa timeout/connect | tenant=%s card=%s tentativa=%d/%d erro=%s",
+                tenant_id,
+                card.nome,
+                tentativa + 1,
+                max_retries + 1,
+                exc,
+            )
+            if tentativa < max_retries:
+                delay = 2**tentativa
+                time.sleep(delay)
+                continue
+            cb.registrar_falha()
+            return {"erro": str(exc), "duracao_ms": duracao_ms}
+
+        except Exception as exc:
+            duracao_ms = int((time.monotonic() - inicio) * 1000)
+            ultima_excecao = exc
+            logger.warning(
+                "[a2a] delegar_tarefa FALHA | tenant=%s card=%s duracao=%sms erro=%s",
+                tenant_id,
+                card.nome,
+                duracao_ms,
+                exc,
+            )
+            cb.registrar_falha()
+            return {"erro": str(exc), "duracao_ms": duracao_ms}
+
+    # Se chegou aqui, todas as tentativas falharam
+    cb.registrar_falha()
+    return {
+        "erro": str(ultima_excecao) if ultima_excecao else "todas as tentativas falharam",
+        "duracao_ms": int((time.monotonic() - inicio) * 1000),
+    }
+
+
+def descobrir_e_importar_card(url_base: str) -> dict | None:
+    """Descobre um Agent Card remoto e retorna seus dados normalizados.
+
+    Útil para integração automática sem cadastro manual.
+
+    Args:
+        url_base: URL base do agente remoto.
+
+    Returns:
+        Dict com dados do Agent Card ou None.
+    """
+    from a2a_hub.services.descoberta import descobridor_agent_card
+
+    descoberto = descobridor_agent_card.descobrir(url_base)
+    if descoberto is None:
+        return None
+    return {
+        "nome": descoberto.dados.get("name", "Agente Desconhecido"),
+        "descricao": descoberto.dados.get("description", ""),
+        "card_url": descoberto.card_url,
+        "endpoint_url": descoberto.url_base,
+        "version": descoberto.dados.get("version", "1.0"),
+        "provider_org": descoberto.dados.get("provider", {}).get("organization", "")
+        if isinstance(descoberto.dados.get("provider"), dict)
+        else "",
+        "capabilities": descoberto.dados.get("capabilities", {}),
+        "skills": descoberto.dados.get("skills", []),
+        "checksum": calcular_checksum_card(descoberto.dados),
+    }
+
+
+__all__ = [
+    "delegar_tarefa",
+    "descobrir_e_importar_card",
+    "_auth_headers",
+    "_extrair_conteudo_a2a",
+    "_circuit_breakers",
+    "_obter_circuit_breaker",
+]

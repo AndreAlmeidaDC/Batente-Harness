@@ -137,3 +137,11 @@ python -m pytest tests/ -v
 - **Tools**: função Python com docstring (descrição para o LLM)
 - **Schema**: inferido dos type hints ou declarado no manifest
 - **Testes**: isolados do Django (pytest.ini próprio)
+
+## Segurança e Governança (LGPD)
+
+- **Anonimização LGPD**: CPF → `***.***.***-XX`, email → hash SHA-256
+- **Detecção automática de PII**: profiling identifica dados pessoais
+- **Sandbox isolado**: execução de código Python em container efêmero
+- **PluginAuditLog**: todas as ações de plugin são registradas para auditoria
+- **Isolamento por tenant**: plugins não acessam dados de outros tenants

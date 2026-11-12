@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tasks Celery do app RAG — recuperação de PENDING órfãos (T144). | sha256:f673bdb2
 """Tasks Celery do app RAG — recuperação de PENDING órfãos (T144).
 
 Contrato terminal dos documentos: ``PENDING`` só existe enquanto a

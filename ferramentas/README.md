@@ -1,10 +1,35 @@
 # ferramentas
 
-> MCP connectors, REST tools, ToolBus e logs de chamada de ferramentas.
+> MCP connectors, REST tools, ToolBus e logs de chamada de ferramentas. Controle de aprovação para tools mutáveis.
 
 **Conecta com:** agente_runtime (AgentTemplate.mcp_servers), mcp_hub (presets)
 
+**Segurança e governança:**
+- Gates de aprovação para tools mutáveis (exportação, exclusão, escrita)
+- Tool allowlist por agente
+- ToolCallLog para auditoria de chamadas
+- Requisição de aprovação humana antes de executar ações mutáveis
+- Verificação de artefato após execução
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e habilita ferramentas MCP, ToolBus e integrações REST.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 

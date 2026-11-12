@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Node gate: aprovação humana via interrupt | sha256:c3d4e5f6
+# TRACE: 008-alta-coesao-baixo-acoplamento | `GateNode` — aprovação humana via `interrupt()` | sha256:0a6f75d0
 """GateNode: Interrompe para aprovação humana quando tool mutável é chamada."""
 
 from __future__ import annotations

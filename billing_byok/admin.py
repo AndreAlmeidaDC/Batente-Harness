@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app billing_byok. | sha256:0a066718
 """Admin do app billing_byok."""
 
 from django.contrib import admin

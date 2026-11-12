@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Análise skill → spec | sha256:baf1f61c
 """Skill Analyzer — antivirus de skills.
 
 Analisa SKILL.md em busca de:

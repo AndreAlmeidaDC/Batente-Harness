@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Callback para instrumentacao do RoteadorLLM (httpx direto). | sha256:15ef8cda
 """Callback para instrumentacao do RoteadorLLM (httpx direto).
 
 O RoteadorLLM usa httpx.post() diretamente, sem LangChain.

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T146 trace e custo reais | sha256:5cd6e467
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do trace e custo reais de cada chamada LLM (T146). | sha256:cec8cdbc
 """Testes do trace e custo reais de cada chamada LLM (T146).
 
 Cobre a inferência de provedor, a persistência (`CustoRecurso`,

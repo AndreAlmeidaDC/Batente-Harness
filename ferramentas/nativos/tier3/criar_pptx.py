@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: geração PowerPoint (.pptx) | sha256:1d718610
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PPTX | sha256:1d718610
 """Tool nativa: criar_pptx - Gera apresentação PowerPoint (.pptx)."""
 
 from __future__ import annotations

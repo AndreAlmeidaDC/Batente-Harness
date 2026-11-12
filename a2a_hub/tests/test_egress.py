@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T134 egress no bridge A2A | sha256:a1b2c3d4
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T134 no bridge A2A: endpoints de metadata são bloqueados. | sha256:6f78032b
 """Testes da T134 no bridge A2A: endpoints de metadata são bloqueados."""
 
 import pytest

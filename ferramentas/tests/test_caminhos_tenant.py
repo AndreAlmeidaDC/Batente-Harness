@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T135 sandbox FS+DuckDB | sha256:1afa7f07
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T135: filesystem e DuckDB isolados por tenant/department. | sha256:d24db993
 """Testes da T135: filesystem e DuckDB isolados por tenant/department.
 
 Cobre: raiz por escopo, ancoragem de relativos, bloqueio de traversal e de

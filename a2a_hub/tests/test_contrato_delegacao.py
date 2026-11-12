@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T150 contrato de delegação A2A | sha256:6179274a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do contrato de resposta da delegação A2A (T150). | sha256:3675ae76
 """Testes do contrato de resposta da delegação A2A (T150).
 
 Cobertura:

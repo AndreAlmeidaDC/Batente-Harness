@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 28 plugin_tags XSS | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 28: os filtros de JSON do plugin não devolvem HTML confiável. | sha256:197f4fd2
 """Item 28: os filtros de JSON do plugin não devolvem HTML confiável.
 
 ``to_json`` era ``mark_safe`` e ia direto para o HTML (contexto ``<pre>``) —

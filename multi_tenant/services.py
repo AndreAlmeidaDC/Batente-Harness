@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | ExecutionBroker, PolicyRule, ResourceScope | sha256:96f93148
 """Serviços de política de acesso e execução segura."""
 
 from __future__ import annotations

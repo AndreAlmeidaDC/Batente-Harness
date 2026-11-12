@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Factory de chat models (BYOK) | sha256:3eb0d58c
 """Fábrica de chat models LangChain por tenant/agente.
 
 Espelha a resolução de provedor do ``RoteadorLLM`` (BYOK ou plataforma),

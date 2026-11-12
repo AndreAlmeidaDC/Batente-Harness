@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Mensageria (4 presets) | sha256:a7b8c9d0
+# TRACE: 008-alta-coesao-baixo-acoplamento | 4 presets Messaging | sha256:8489363b
 """Presets MCP: Mensageria (Community + Microsoft)."""
 
 from .base import _api_key_field

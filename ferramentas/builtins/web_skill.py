@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: web_skill - HTTP com allowlist | sha256:24f8197e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: web_skill - HTTP com allowlist | sha256:129ffb8b
 """Tool built-in: web_skill - Consulta HTTP respeitando allowlist de egress."""
 
 from __future__ import annotations

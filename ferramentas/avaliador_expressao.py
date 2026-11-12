@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 29 | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliador de expressões aritméticas via AST (sem ''eval''). | sha256:e7560852
 """Avaliador de expressões aritméticas via AST (sem ``eval``).
 
 Substitui o ``eval`` da ferramenta ``calcular``: só nós numéricos

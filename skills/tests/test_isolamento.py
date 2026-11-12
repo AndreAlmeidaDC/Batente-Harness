@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 31 skills isolamento | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 31: empresa A não lê nem altera skills da empresa B. | sha256:b34030a6
 """Item 31: empresa A não lê nem altera skills da empresa B.
 
 Matriz de rotas com <id> de `skills`: detalhe, editar (GET/POST), excluir

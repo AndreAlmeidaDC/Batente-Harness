@@ -1,8 +1,15 @@
 # multi_tenant
 
-> Fundacao do sistema multi-tenant: tenants, departamentos, funcionarios e niveis de governanca.
+> Fundacao do sistema multi-tenant: tenants, departamentos, funcionarios e niveis de governanca. Isolamento rígido de dados por tenant em todas as consultas.
 
 **Conecta com:** todos os outros apps (isolamento de dados por tenant)
+
+**Segurança e governança:**
+- TenantScopedManager: toda query de negócio deve usar `.tenant()`, `.department()` ou `filter(tenant=...)` explícito
+- Consulta sem escopo em regra de negócio é bug (INV-02)
+- `.unscoped()` só com comentário de justificativa (cross-tenant deliberado)
+- Níveis de governança com 6 permissões booleanas
+- Isolamento por tenant em todas as tabelas (RagDocumento, RagChunk, RagQueryLog, etc.)
 
 ---
 
@@ -95,6 +102,24 @@ Department N──1 AgentTemplate (supervisor_agent, nullable)
 ```
 
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e pode criar tenants, departamentos e funcionários.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/` para gerenciar tenants e super users.
 
 ## Conexao com o Harness
 

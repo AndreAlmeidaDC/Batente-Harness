@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views sessao: relatório de sessão | sha256:a7b8c9d0
+# TRACE: 008-alta-coesao-baixo-acoplamento | `relatorio_sessao` | sha256:2b3acb61
 """Views de relatório de sessão.
 
 Este módulo contém a view de relatório final da sessão com rastreio, passos, custo e decisões.

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Template tags para onboarding guiado. | sha256:9f78c283
 """Template tags para onboarding guiado."""
 
 from django import template
@@ -32,7 +33,7 @@ def onboarding_checklist(user):
 
     items = [
         {"label": "Departamento criado", "ok": tem_depto, "url": "/governanca/departamentos/novo/"},
-        {"label": "Modelo LLM configurado", "ok": tem_llm, "url": "/billing/llm/novo/"},
+        {"label": "Modelo LLM configurado", "ok": tem_llm, "url": "/config/llm/novo/"},
         {"label": "Primeiro agente criado", "ok": tem_agente, "url": "/designer/novo/"},
         {"label": "Ferramenta REST adicionada", "ok": tem_tool, "url": "/tools-rest/nova/"},
         {"label": "Documento no Knowledge Base", "ok": tem_rag, "url": "/conhecimento/enviar/"},

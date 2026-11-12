@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Geração de visualizações (tool ''gerar_visualizacao''). | sha256:58c89d70
 """Geração de visualizações (tool ``gerar_visualizacao``).
 
 Converte um conjunto de dados tabulares em um fragmento HTML autocontido

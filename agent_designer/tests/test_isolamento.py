@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 31 agent_designer isolamento | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 31: empresa A não lê nem edita agente da empresa B. | sha256:040c9d1d
 """Item 31: empresa A não lê nem edita agente da empresa B.
 
 Matriz de rotas com <id> de `agent_designer`: edição, compilação, agenda,

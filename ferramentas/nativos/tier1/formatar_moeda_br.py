@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: formatação moeda BR (R$ 1.234,56) | sha256:4dd72bc2
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: formatação moeda BR | sha256:4dd72bc2
 """Tool nativa: formatar_moeda_br - Formata valor como moeda brasileira (R$ 1.234,56)."""
 
 from __future__ import annotations

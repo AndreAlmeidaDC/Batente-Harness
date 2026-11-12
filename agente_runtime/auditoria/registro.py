@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | `registrar_uso_llm`, `registrar_evento`, `registrar_custo` | sha256:6dc020be
 """Registro de eventos de rastreio e medição de custo.
 
 Toda ação do grafo (nó, LLM, ferramenta, MCP, gate, aprovação, verificação)

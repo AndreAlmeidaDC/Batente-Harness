@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Forms do A2A Hub. | sha256:4d92dcb6
 """Forms do A2A Hub."""
 
 import json

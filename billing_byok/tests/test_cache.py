@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do cache de LLM — billing_byok/services/cache.py | sha256:ff7c08d6
 """Testes do cache de LLM — billing_byok/services/cache.py
 
 Cobertura:

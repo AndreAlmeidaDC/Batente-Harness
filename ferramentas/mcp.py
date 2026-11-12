@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cliente MCP (STDIO/SSE/Streamable HTTP) | sha256:07cc6b70
 """Conector MCP: integra o barramento de ferramentas a servidores MCP.
 
 Suporta transporte STDIO (processo local), SSE (HTTP remoto) e

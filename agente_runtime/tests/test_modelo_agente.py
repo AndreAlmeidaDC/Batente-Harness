@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T145 modelo do AgentTemplate | sha256:59f8d034
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do modelo configurado no 'AgentTemplate' (T145). | sha256:68e801f6
 """Testes do modelo configurado no `AgentTemplate` (T145).
 
 Cobre a prioridade do agente sobre o padrão do tenant, o fallback quando

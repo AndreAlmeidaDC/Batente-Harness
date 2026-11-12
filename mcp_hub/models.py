@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | McpPreset, McpServerConnector | sha256:bbc72d29
 """Models do MCP Hub — Marketplace de conectores MCP."""
 
 import uuid
@@ -141,6 +142,27 @@ class McpServerConnector(models.Model):
         "Ultimo health check",
         null=True,
         blank=True,
+    )
+    # ── Health check automático e circuit breaker ───────────────────────
+    health_check_interval_s = models.PositiveIntegerField(
+        "Intervalo de health check (s)",
+        default=300,
+        help_text="Intervalo em segundos entre health checks automáticos.",
+    )
+    consecutive_failures = models.PositiveIntegerField(
+        "Falhas consecutivas",
+        default=0,
+    )
+    circuit_breaker_aberto_em = models.DateTimeField(
+        "Circuit breaker aberto em",
+        null=True,
+        blank=True,
+        help_text="Quando preenchido, operações são bloqueadas até este horário.",
+    )
+    latency_media_ms = models.PositiveIntegerField(
+        "Latência média (ms)",
+        default=0,
+        help_text="Latência média das últimas verificações de saúde.",
     )
     is_active = models.BooleanField("Ativo", default=True)
 

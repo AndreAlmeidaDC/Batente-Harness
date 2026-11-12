@@ -1,17 +1,19 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configurações consolidadas | sha256:92b1a355
 """View de configuracoes consolidadas do tenant."""
 
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
+from agente_runtime.models import AgentTemplate
 from billing_byok.models import TenantByokConfig, TenantModelConfig
 from ferramentas.models import RestToolConfig
 from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
 from mcp_hub.models import McpServerConnector
-from multi_tenant.models import Department
+from multi_tenant.models import Department, Tenant
 from rag.embeddings import erro_dimensao_modelo, invalidar_cache
-from rag.models import EMBEDDING_MODEL_CHOICES, TenantRagConfig
-from rag.neo4j import verificar_conexao_parametros
+from rag.models import EMBEDDING_MODEL_CHOICES, EMBEDDING_PROVIDER_MAP, TenantRagConfig
+from rag.services.politica_modelos import decidir_envio, politica_vigente
 
 
 @requerir_supervisor
@@ -81,9 +83,66 @@ def configuracoes_departamento(request, dept_id=None):
     return render(request, "interface_no_code/config_departamento.html", {"dept": dept})
 
 
+def _erro_politica_modelo(tenant: Tenant, modelo: str) -> str | None:
+    """Mensagem quando a política corporativa nega o modelo, ou ``None``.
+
+    Args:
+        tenant: dono da configuração (informativo para a decisão).
+        modelo: valor do campo ``modelo_embeddings``.
+
+    Returns:
+        Mensagem de erro pt-BR, ou ``None`` se o modelo for de modelo
+        local ou tiver autorização externa vigente.
+    """
+    provedor_externo = EMBEDDING_PROVIDER_MAP.get(modelo)
+    if provedor_externo is None:
+        return None
+    decisao = decidir_envio(tenant, modelo=modelo, provedor_externo=provedor_externo)
+    if decisao.permitido:
+        return None
+    return (
+        f"Modelo '{modelo}' nao autorizado pela politica corporativa de "
+        "processamento externo (motivo: " + decisao.motivo + ")."
+    )
+
+
+def _modelos_bloqueados(tenant: Tenant) -> set[str]:
+    """Modelos de API cujo provedor a política corporativa não autoriza."""
+    bloqueados: set[str] = set()
+    for valor, _rotulo in EMBEDDING_MODEL_CHOICES:
+        provedor_externo = EMBEDDING_PROVIDER_MAP.get(valor)
+        if provedor_externo is None:
+            continue
+        decisao = decidir_envio(tenant, modelo=valor, provedor_externo=provedor_externo)
+        if not decisao.permitido:
+            bloqueados.add(valor)
+    return bloqueados
+
+
+def _camadas_por_agente(tenant: Tenant) -> list[dict]:
+    """Flags de camada de RAG por agente (empresa desabilitada por padrão)."""
+    return [
+        {
+            "nome": nome,
+            "camadas": list(camadas or []),
+            "empresa_ativa": "empresa" in (camadas or []),
+        }
+        for nome, camadas in AgentTemplate.objects.filter(department__tenant=tenant)
+        .order_by("name")
+        .values_list("name", "rag_camadas")
+    ]
+
+
 @requerir_supervisor
 def configuracoes_rag(request):
-    """Edicao da configuracao RAG (embeddings + chunking + Neo4j) do tenant."""
+    """Edicao da configuracao RAG (embeddings + chunking) do tenant.
+
+    A política corporativa de processamento externo é superior à
+    configuração do tenant (RN-02): modelos de API cujo provedor ela não
+    autoriza são recusados no POST e aparecem bloqueados no GET, junto
+    com a política efetiva e as flags de camada de cada agente (empresa
+    desabilitada por padrão).
+    """
     tenant = tenant_do(request)
     rag_config = TenantRagConfig.objects.filter(tenant=tenant).first()
 
@@ -96,13 +155,14 @@ def configuracoes_rag(request):
         chunk_overlap_tipo = request.POST.get("chunk_overlap_tipo", "percentual").strip()
         similaridade_minima = request.POST.get("similaridade_minima", "0.500")
         top_k_padrao = request.POST.get("top_k_padrao", "20")
-        neo4j_habilitado = request.POST.get("neo4j_habilitado") == "1"
-        neo4j_uri = request.POST.get("neo4j_uri", "neo4j://localhost:7687").strip()
-        neo4j_username = request.POST.get("neo4j_username", "neo4j").strip()
-        neo4j_password = request.POST.get("neo4j_password", "").strip()
 
         if not modelo:
             messages.error(request, "Selecione um modelo de embeddings.")
+            return redirect("interface_no_code:configuracoes_rag")
+
+        erro_politica = _erro_politica_modelo(tenant, modelo)
+        if erro_politica:
+            messages.error(request, erro_politica)
             return redirect("interface_no_code:configuracoes_rag")
 
         erro_modelo = erro_dimensao_modelo(modelo)
@@ -163,19 +223,6 @@ def configuracoes_rag(request):
             messages.error(request, "Top K deve ser entre 1 e 100.")
             return redirect("interface_no_code:configuracoes_rag")
 
-        # Item 8: ligar o Neo4j exige que a URI/credenciais informadas
-        # conectem — bloqueia aqui em vez de deixar a indexacao falhar depois.
-        if neo4j_habilitado:
-            senha_teste = neo4j_password or (rag_config.neo4j_password if rag_config else "")
-            motivo = verificar_conexao_parametros(neo4j_uri, neo4j_username, senha_teste)
-            if motivo:
-                messages.error(
-                    request,
-                    f"Nao foi possivel conectar ao Neo4j em {neo4j_uri}: {motivo}. "
-                    "Confira URI/credenciais ou deixe o Neo4j desabilitado.",
-                )
-                return redirect("interface_no_code:configuracoes_rag")
-
         if rag_config:
             rag_config.modelo_embeddings = modelo
             rag_config.embedding_api_key = embedding_api_key
@@ -185,11 +232,6 @@ def configuracoes_rag(request):
             rag_config.chunk_overlap_tipo = chunk_overlap_tipo
             rag_config.similaridade_minima = similaridade_minima
             rag_config.top_k_padrao = top_k_padrao
-            rag_config.neo4j_habilitado = neo4j_habilitado
-            rag_config.neo4j_uri = neo4j_uri
-            rag_config.neo4j_username = neo4j_username
-            if neo4j_password:
-                rag_config.neo4j_password = neo4j_password
             rag_config.save()
         else:
             rag_config = TenantRagConfig.objects.create(
@@ -202,10 +244,6 @@ def configuracoes_rag(request):
                 chunk_overlap_tipo=chunk_overlap_tipo,
                 similaridade_minima=similaridade_minima,
                 top_k_padrao=top_k_padrao,
-                neo4j_habilitado=neo4j_habilitado,
-                neo4j_uri=neo4j_uri,
-                neo4j_username=neo4j_username,
-                neo4j_password=neo4j_password,
             )
 
         messages.success(request, "Configuracao RAG atualizada com sucesso.")
@@ -218,5 +256,8 @@ def configuracoes_rag(request):
         {
             "rag_config": rag_config,
             "embedding_model_choices": EMBEDDING_MODEL_CHOICES,
+            "politica": politica_vigente(),
+            "modelos_bloqueados": _modelos_bloqueados(tenant),
+            "camadas_por_agente": _camadas_por_agente(tenant),
         },
     )

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views da biblioteca de plugins — marketplace de plugins. | sha256:856d7e52
 """Views da biblioteca de plugins — marketplace de plugins."""
 
 from django.contrib import messages

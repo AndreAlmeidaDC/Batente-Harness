@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 1 cofre local no Windows | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 1: o cofre local não pode gravar '':'' no nome do arquivo (Windows). | sha256:d3058513
 """Item 1: o cofre local não pode gravar ``:`` no nome do arquivo (Windows).
 
 A referência ``tenant:provedor:id`` vira nome de arquivo em ``.vault/`` e o

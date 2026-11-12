@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Engine DuckDB read-only do ToolBus (ferramenta ''analise_sql''). | sha256:25b420cd
 """Engine DuckDB read-only do ToolBus (ferramenta ``analise_sql``).
 
 Mantém uma conexão DuckDB em memória POR TENANT (isolamento T135): tabelas

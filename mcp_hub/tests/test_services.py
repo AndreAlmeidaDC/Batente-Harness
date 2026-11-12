@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos servicos MCP Hub (credentials + OAuth refresh). | sha256:d0e32e06
 """Testes dos servicos MCP Hub (credentials + OAuth refresh)."""
 
 import pytest

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Seed de dados demo para testes de usabilidade. | sha256:74b85cce
 """Seed de dados demo para testes de usabilidade.
 
 Cria um tenant ativo com plano, departamento, usuário (senha `admin123`),

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: truncamento inteligente (movida de deterministicas) | sha256:b688f1f8
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: truncamento inteligente (movida de deterministicas) | sha256:b688f1f8
 """Tool nativa: truncar_texto - Trunca texto em número máximo de caracteres, preservando palavras inteiras."""
 
 from __future__ import annotations

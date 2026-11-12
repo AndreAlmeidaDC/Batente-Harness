@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Ferramenta de Transferência (HandoffTool) — transferência entre agentes. | sha256:aed1edb9
 """Ferramenta de Transferência (HandoffTool) — transferência entre agentes.
 
 Permite que um agente transfira a execução para outro agente do mesmo tenant,

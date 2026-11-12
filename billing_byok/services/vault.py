@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Integração Vault (mock/HashiCorp) | sha256:0d994975
 """Adaptadores de Vault para guarda de chaves de API.
 
 Em desenvolvimento usa o modo mock (arquivo local cifrado via Fernet). O
@@ -6,15 +7,20 @@ desenvolvimento, não criptografia de produção. Por isso o mock é recusado
 no perfil de produção (T176): qualquer modo desconhecido também falha alto,
 em vez de cair silenciosamente no mock.
 
-O modo ``hashicorp`` (produção) ainda depende do adaptador real com ``hvac``
-(T010) e hoje falha com mensagem explícita.
+O modo ``hashicorp`` (produção) usa o adaptador ``VaultHashicorp``: KV v2
+via API HTTP da stdlib (sem dependência ``hvac``), com transporte
+injetável para testes. Endereço e token vêm de ``VAULT_ADDR``/``VAULT_TOKEN``
+e a falta deles falha alto.
 
 A chave em texto claro nunca é registrada em logs, nunca é enviada ao
 contexto do agente e nunca entra no filesystem da sandbox.
 """
 
+import json
 import logging
 import os
+import urllib.error
+import urllib.request
 
 from django.conf import settings
 
@@ -60,7 +66,7 @@ class VaultMock(VaultAdaptador):
 
     A chave Fernet fica em ``<ref>.meta``, ao lado do token: quem tem acesso
     ao diretório recupera a chave. Serve para desenvolvimento e testes —
-    em produção use o adaptador HashiCorp (T010/T176).
+    em produção use o adaptador HashiCorp (T176).
 
     O nome do arquivo troca ``:`` por ``__`` (o Windows recusa ``:`` no
     filesystem, item 1) e a leitura ainda aceita o nome legado para não
@@ -131,6 +137,152 @@ class VaultMock(VaultAdaptador):
             raise VaultRefInvalida(f"Referência de Vault inválida: {vault_ref}")
 
 
+def _http_json(
+    metodo: str,
+    url: str,
+    *,
+    token: str,
+    corpo: dict | None = None,
+    timeout: float = 10.0,
+) -> tuple[int, dict]:
+    """Transporte HTTP puro (stdlib) para a API do Vault.
+
+    Args:
+        metodo: verbo HTTP (GET/POST/DELETE).
+        url: URL completa do endpoint KV v2.
+        token: ``X-Vault-Token`` de autorização.
+        corpo: payload JSON (None = sem corpo).
+        timeout: timeout em segundos.
+
+    Returns:
+        Tupla ``(status_http, corpo_json)`` — inclusive para 4xx/5xx.
+
+    Raises:
+        VaultIndisponivel: se a conexão falhar ou a resposta não for JSON.
+    """
+    dados = json.dumps(corpo).encode("utf-8") if corpo is not None else None
+    requisicao = urllib.request.Request(url, data=dados, method=metodo)
+    requisicao.add_header("X-Vault-Token", token)
+    requisicao.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(requisicao, timeout=timeout) as resposta:
+            bruto, status = resposta.read(), resposta.status
+    except urllib.error.HTTPError as exc:
+        bruto, status = exc.read(), exc.code
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise VaultIndisponivel(f"Vault inacessível: {exc}") from exc
+    texto = bruto.decode("utf-8") if bruto else "{}"
+    try:
+        return status, json.loads(texto)
+    except json.JSONDecodeError as exc:
+        raise VaultIndisponivel(f"Resposta não-JSON do Vault (HTTP {status})") from exc
+
+
+class VaultHashicorp(VaultAdaptador):
+    """Adaptador de produção: KV v2 do HashiCorp Vault via API HTTP (T010).
+
+    Caminho do segredo: ``<mount>/data/harness/<tenant>/<provider>/<token>``,
+    derivado da referência ``tenant:provider:token``. Revogação apaga o
+    ``metadata`` inteiro (todas as versões). A chave em texto claro só viaja
+    no corpo da chamada autenticada e nunca é logada.
+
+    O transporte é injetável (DI): testes usam um fake determinístico em
+    vez de rede.
+    """
+
+    def __init__(
+        self,
+        *,
+        addr: str,
+        token: str,
+        mount: str = "secret",
+        timeout: float = 10.0,
+        transporte=None,
+    ) -> None:
+        self._addr = (addr or "").rstrip("/")
+        self._token = token
+        self._mount = (mount or "secret").strip("/")
+        self._timeout = timeout
+        self._transporte = transporte or _http_json
+
+    def _caminho(self, vault_ref: str) -> str:
+        """Referência ``tenant:provider:token`` → caminho KV v2 sob ``harness/``."""
+        partes = str(vault_ref).split(":")
+        if len(partes) != 3 or not all(p.strip() for p in partes):
+            raise VaultRefInvalida(f"Referência de Vault inválida: {vault_ref}")
+        return "/".join(("harness", *partes))
+
+    def _url(self, colecao: str, caminho: str) -> str:
+        """URL do endpoint (``data`` leitura/gravação, ``metadata`` revogação)."""
+        return f"{self._addr}/v1/{self._mount}/{colecao}/{caminho}"
+
+    def _chamar(self, metodo: str, url: str, *, corpo: dict | None = None) -> tuple[int, dict]:
+        """Faz a chamada envolvendo erros de transporte em ``VaultIndisponivel``."""
+        try:
+            return self._transporte(
+                metodo,
+                url,
+                token=self._token,
+                corpo=corpo,
+                timeout=self._timeout,
+            )
+        except VaultIndisponivel:
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise VaultIndisponivel(f"Vault inacessível: {exc}") from exc
+
+    def set_secret(self, tenant_id, provider, api_key):
+        """Grava uma chave nova (referência aleatória) no KV v2."""
+        import uuid
+
+        ref = f"{tenant_id}:{provider}:{uuid.uuid4().hex[:12]}"
+        status, _ = self._chamar(
+            "POST",
+            self._url("data", self._caminho(ref)),
+            corpo={"data": {"secret": api_key}},
+        )
+        if status >= 400:
+            raise VaultIndisponivel(f"Vault recusou a gravação (HTTP {status})")
+        logger.info("Chave guardada no Vault HashiCorp para %s/%s", tenant_id, provider)
+        return ref
+
+    def get_secret(self, vault_ref):
+        """Lê a chave; 404 vira ``VaultRefInvalida``, demais erros ``VaultIndisponivel``."""
+        status, corpo = self._chamar("GET", self._url("data", self._caminho(vault_ref)))
+        if status == 404:
+            raise VaultRefInvalida(f"Referência de Vault inválida: {vault_ref}")
+        if status >= 400:
+            raise VaultIndisponivel(f"Vault recusou a leitura (HTTP {status})")
+        try:
+            return corpo["data"]["data"]["secret"]
+        except (KeyError, TypeError) as exc:
+            raise VaultIndisponivel("Resposta inesperada do Vault (sem data.data.secret)") from exc
+
+    def rotate_secret(self, vault_ref, new_key):
+        """Sobrescreve a chave; checa existência antes para não criar ref órfã."""
+        caminho = self._caminho(vault_ref)
+        status, _ = self._chamar("GET", self._url("data", caminho))
+        if status == 404:
+            raise VaultRefInvalida(f"Referência de Vault inválida: {vault_ref}")
+        if status >= 400:
+            raise VaultIndisponivel(f"Vault recusou a leitura (HTTP {status})")
+        status, _ = self._chamar(
+            "POST", self._url("data", caminho), corpo={"data": {"secret": new_key}}
+        )
+        if status >= 400:
+            raise VaultIndisponivel(f"Vault recusou a rotação (HTTP {status})")
+        logger.info("Chave rotacionada no Vault HashiCorp para a ref %s", vault_ref)
+
+    def revoke_secret(self, vault_ref):
+        """Apaga o ``metadata`` da ref (todas as versões); 404 vira ref inválida."""
+        status, _ = self._chamar("DELETE", self._url("metadata", self._caminho(vault_ref)))
+        if status == 404:
+            raise VaultRefInvalida(f"Referência de Vault inválida: {vault_ref}")
+        if status >= 400:
+            raise VaultIndisponivel(f"Vault recusou a revogação (HTTP {status})")
+        logger.info("Chave revogada no Vault HashiCorp para a ref %s", vault_ref)
+
+
 def _exigir_modo_suportado(modo: str) -> None:
     """Recusa modo desconhecido em vez de cair silenciosamente no mock."""
     if modo not in MODOS_CONHECIDOS:
@@ -151,8 +303,9 @@ def _recusar_mock_em_producao(modo: str) -> None:
     if modo == "mock" and _em_producao():
         raise VaultIndisponivel(
             "VAULT_MODE=mock é exclusivo de desenvolvimento: a chave Fernet é gravada "
-            "ao lado do token em .vault/. Em produção configure o adaptador HashiCorp "
-            "(T010) — segredos de tenant não podem ser guardados neste modo."
+            "ao lado do token em .vault/. Em produção configure VAULT_MODE=hashicorp "
+            "com VAULT_ADDR/VAULT_TOKEN — segredos de tenant não podem ser guardados "
+            "neste modo."
         )
 
 
@@ -161,15 +314,20 @@ def obter_adaptador_vault() -> VaultAdaptador:
 
     Raises:
         VaultIndisponivel: se o modo for desconhecido, se for ``mock`` no
-            perfil de produção ou se o adaptador HashiCorp ainda não estiver
-            instalado.
+            perfil de produção, ou se for ``hashicorp`` sem
+            ``VAULT_ADDR``/``VAULT_TOKEN`` configurados.
     """
     modo = str(getattr(settings, "VAULT_MODE", "mock") or "").strip().lower()
     _exigir_modo_suportado(modo)
     _recusar_mock_em_producao(modo)
     if modo == "hashicorp":
-        raise VaultIndisponivel(
-            "Adaptador HashiCorp ainda não configurado neste ambiente (T010): "
-            "instale hvac e implemente VaultHashicorp antes de usar em produção."
-        )
+        addr = str(getattr(settings, "VAULT_ADDR", "") or "").strip()
+        token = str(getattr(settings, "VAULT_TOKEN", "") or "").strip()
+        if not addr or not token:
+            raise VaultIndisponivel(
+                "VAULT_MODE=hashicorp exige VAULT_ADDR e VAULT_TOKEN configurados "
+                "(env/settings). O adaptador HashiCorp falha alto sem endereço/token."
+            )
+        mount = str(getattr(settings, "VAULT_MOUNT", "secret") or "secret")
+        return VaultHashicorp(addr=addr, token=token, mount=mount)
     return VaultMock()

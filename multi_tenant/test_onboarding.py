@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T180 onboarding e planos | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Onboarding interno e catálogo de planos (T180). | sha256:3ff8b665
 """Onboarding interno e catálogo de planos (T180).
 
 Um ambiente novo precisa de dados mínimos válidos: catálogo de planos,

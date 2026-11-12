@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tarefas rotineiras do agente (gatilhos e temporizador). | sha256:0334e96d
 """Tarefas rotineiras do agente (gatilhos e temporizador).
 
 Dispara sessões de sistema (sem humano) dos agentes por:

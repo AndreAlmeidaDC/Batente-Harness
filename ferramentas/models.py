@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do app ferramentas. | sha256:0220b7f2
 """Modelos do app ferramentas."""
 
 import uuid

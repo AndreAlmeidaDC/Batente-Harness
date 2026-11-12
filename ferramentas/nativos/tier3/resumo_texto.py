@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: resumo extrativo por frequência | sha256:ec47524f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: resumo extrativo | sha256:ec47524f
 """Tool nativa: resumo_texto - Gera resumo extrativo de texto (frases mais relevantes)."""
 
 from __future__ import annotations

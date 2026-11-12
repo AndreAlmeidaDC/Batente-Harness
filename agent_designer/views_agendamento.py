@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de agendamento (tarefas rotineiras) do agent_designer. | sha256:efef5035
 """Views de agendamento (tarefas rotineiras) do agent_designer."""
 
 import logging

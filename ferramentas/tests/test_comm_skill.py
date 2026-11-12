@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T138 stub comm_skill | sha256:4538a0d0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do stub declarado comm_skill (T138). | sha256:dab6ec38
 """Testes do stub declarado comm_skill (T138).
 
 Trava a declaração honesta: a tool não pode se apresentar como execução

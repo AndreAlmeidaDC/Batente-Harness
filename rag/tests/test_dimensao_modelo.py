@@ -1,9 +1,9 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T142 dimensão/modelo por tenant | sha256:b2f8e6d1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de dimensão e modelo de embeddings por tenant (T142). | sha256:d8bc3625
 """Testes de dimensão e modelo de embeddings por tenant (T142).
 
 Nenhum modelo produz dimensão incompatível: todo choice tem dimensão
 declarada, a validação única (view + clean) rejeita o que não casa com o
-índice e a guarda de runtime barra vetor errado antes do pgvector.
+índice e a guarda de runtime barra vetor errado antes do EpochDB.
 100% offline; execução conjunta na rodada final.
 """
 

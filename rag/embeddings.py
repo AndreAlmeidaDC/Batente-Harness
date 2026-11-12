@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Embeddings via fastembed (ONNX local) ou APIs de mercado. | sha256:25a1071c
 """Embeddings via fastembed (ONNX local) ou APIs de mercado.
 
 Suporta modelos locais (fastembed) e APIs externas (OpenAI, Google, etc).
@@ -12,6 +13,12 @@ import logging
 from typing import TYPE_CHECKING
 
 from rag import config
+from rag.erros import RagErro
+from rag.services.politica_modelos import (
+    decidir_envio,
+    registrar_decisao,
+    segredo_do_provedor,
+)
 
 if TYPE_CHECKING:
     from multi_tenant.models import Tenant
@@ -86,11 +93,40 @@ def _validar_dimensao(vetores: list[list[float]]) -> None:
         raise DimensaoEmbeddingIncompativel(esperado=config.DIMENSAO_VETORIAL, obtido=obtido)
 
 
+def _nome_modelo(tenant: "Tenant | None" = None) -> str:
+    """Nome do modelo de embeddings do tenant, SEM resolver segredo.
+
+    Caminho da política (T008): a decisão de processamento externo precisa
+    do nome do modelo antes de qualquer toque em vault ou provedor, para que
+    uma negativa não dispare rede.
+    """
+    if tenant is None:
+        return config.MODELO_EMBEDDINGS
+    try:
+        from rag.models import TenantRagConfig
+
+        rag_cfg = TenantRagConfig.objects.filter(tenant=tenant).first()
+        return rag_cfg.modelo_embeddings if rag_cfg else config.MODELO_EMBEDDINGS
+    except Exception:  # noqa: BLE001 - config ausente não pode derrubar o embed
+        logger.warning(
+            "Falha ao ler TenantRagConfig; usando modelo global padrao",
+            exc_info=True,
+        )
+        return config.MODELO_EMBEDDINGS
+
+
 def _resolver_modelo(tenant: "Tenant | None" = None) -> tuple[str, str]:
-    """Resolve o modelo e a chave de API com prioridade.
+    """Resolve o modelo e o segredo do provedor com prioridade.
+
+    Segredo de provedor externo vem do app (vault > configuração do tenant,
+    ver ``politica_modelos.segredo_do_provedor``) — nunca de request nem de
+    env do serviço EpochDB.
 
     Returns:
-        Tupla (nome_modelo, api_key).
+        Tupla (nome_modelo, segredo).
+
+    Raises:
+        ModeloSemSegredo: provedor externo autorizado sem chave configurada.
     """
     if tenant is not None:
         try:
@@ -98,8 +134,12 @@ def _resolver_modelo(tenant: "Tenant | None" = None) -> tuple[str, str]:
 
             rag_cfg = TenantRagConfig.objects.filter(tenant=tenant).first()
             if rag_cfg:
-                return rag_cfg.modelo_embeddings, rag_cfg.embedding_api_key
-        except Exception:  # noqa: BLE001
+                if _is_api_model(rag_cfg.modelo_embeddings):
+                    return rag_cfg.modelo_embeddings, segredo_do_provedor(tenant)
+                return rag_cfg.modelo_embeddings, ""
+        except RagErro:
+            raise
+        except Exception:  # noqa: BLE001 - config ausente não pode derrubar o embed
             logger.warning(
                 "Falha ao ler TenantRagConfig; usando modelo global padrao",
                 exc_info=True,
@@ -317,10 +357,23 @@ def gerar_embeddings(
 ) -> list[list[float]]:
     """Gera embeddings para uma lista de textos em lotes.
 
-    Suporta modelos locais (fastembed) e APIs externas.
+    Suporta modelos locais (fastembed) e APIs externas. O envio a provedor
+    externo passa antes pela política corporativa fail-closed (T008/RF-11):
+    negativa = ``ProcessamentoExternoNegado`` **antes** de resolver segredo
+    ou tocar rede.
     """
     if not textos:
         return []
+
+    nome = _nome_modelo(tenant)
+    decisao = decidir_envio(
+        tenant,
+        modelo=nome,
+        provedor_externo=_API_PROVIDERS.get(nome),
+        dimensao=config.DIMENSAO_VETORIAL,
+    )
+    registrar_decisao(decisao)
+    decisao.exigir_permitido()
 
     nome, modelo = _carregar_modelo(tenant)
 
@@ -344,3 +397,19 @@ def gerar_embedding(
 ) -> list[float]:
     """Gera o embedding de um unico texto."""
     return gerar_embeddings([texto], consulta=consulta, tenant=tenant)[0]
+
+
+def resolver_modelo_embed(tenant: "Tenant | None" = None) -> tuple[str, str]:
+    """Resolve o modelo de embeddings efetivo para o tenant informado.
+
+    Resolve apenas o **nome** e o provedor (sem segredo): é o caminho do
+    fingerprint e da política, seguro de chamar antes de decidir envio.
+
+    Args:
+        tenant: dono dos textos; ``None`` usa a configuração global.
+
+    Returns:
+        Tupla ``(nome_modelo, provedor)`` — provedor é ``"local"`` ou ``"api"``.
+    """
+    nome = _nome_modelo(tenant)
+    return nome, ("api" if _is_api_model(nome) else "local")

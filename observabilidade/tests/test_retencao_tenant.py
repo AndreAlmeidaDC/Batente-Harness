@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T181 retencao tenant-scoped | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Retencao estritamente por tenant (T181). | sha256:d9314ff0
 """Retencao estritamente por tenant (T181).
 
 A rotina de conformidade de uma empresa nao pode apagar dado de outra, e

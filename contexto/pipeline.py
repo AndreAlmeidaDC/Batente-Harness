@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Pipeline de contexto em cinco camadas por volatilidade. | sha256:39ec848b
 """Pipeline de contexto em cinco camadas por volatilidade.
 
 Monta o contexto final do agente priorizando informações estáveis

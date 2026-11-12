@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 29 | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da ferramenta 'calcular' — avaliador AST sem 'eval' (item 29). | sha256:6a23e292
 """Testes da ferramenta `calcular` — avaliador AST sem `eval` (item 29)."""
 
 from __future__ import annotations

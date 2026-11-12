@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | BatchLiveStatus: acumula steps, flush 1x/turno | sha256:b8c9d0e1
+# TRACE: 008-alta-coesao-baixo-acoplamento | `BatchLiveStatus` — acumula steps, flush 1x/turno | sha256:a66d6436
 """BatchLiveStatus: Acumula steps em memória, faz flush único por turno.
 
 Reduz DB writes de 12/turno para 1/turno.

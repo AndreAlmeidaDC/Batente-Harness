@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | PluginLoader — carrega tools de qualquer plugin via manifest/DB. | sha256:a04a6787
 """PluginLoader — carrega tools de qualquer plugin via manifest/DB.
 
 Responsabilidade:

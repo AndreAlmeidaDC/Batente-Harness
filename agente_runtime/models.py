@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos de runtime do agente do Harness Base PME. | sha256:e5d4a956
 """Modelos de runtime do agente do Harness Base PME.
 
 Representam os templates de agente (designer no-code) e as sessões de
@@ -154,6 +155,17 @@ class AgentTemplate(models.Model):
         default=0.0,
         help_text="Penaliza tokens ja presentes no contexto (-2.0 a 2.0).",
     )
+    # ── ReAct + Reflexão ─────────────────────────────────────────────
+    modo_reflexivo = models.BooleanField(
+        "Auto-avaliação (reflexão)",
+        default=False,
+        help_text="Ativa auto-avaliação da resposta final antes de encerrar a sessão.",
+    )
+    max_ciclos_reflexao = models.PositiveIntegerField(
+        "Máximo de ciclos de reflexão",
+        default=2,
+        help_text="Máximo de ciclos de auto-correção por sessão (0 desativa).",
+    )
 
     class Meta:
         verbose_name = "Template de agente"
@@ -178,6 +190,25 @@ class AgentTemplate(models.Model):
         self.life_status = "DESATIVADO"
         self.is_active = False
         self.save(update_fields=["life_status", "is_active"])
+
+    def editar(self):
+        """Retorna o agente para RASCUNHO a partir de PRONTO (reabre edição).
+
+        Invalida ``spec_json`` (volta para dict vazio) e reseta
+        ``compiled_at``, forçando nova compilação e aprovação antes de
+        voltar a ATIVO. É uma operação idempotente: se o agente já está
+        em RASCUNHO, não altera nada. Agentes em ATIVO/PAUSADO/DESATIVADO
+        não são afetados por esta transição.
+
+        Útil quando o supervisor precisa ajustar persona, objetivos,
+        tools ou modelo LLM de um agente já aprovado.
+        """
+        if self.life_status != "PRONTO":
+            return
+        self.life_status = "RASCUNHO"
+        self.spec_json = {}
+        self.compiled_at = None
+        self.save(update_fields=["life_status", "spec_json", "compiled_at"])
 
     def diagnostico_prontidao(self):
         """Lista o que falta para o agente poder rodar."""
@@ -266,6 +297,12 @@ class AgentSession(models.Model):
         blank=True,
         default="",
         help_text="Assunto da conversa para facilitar identificação",
+    )
+    aprovacao_expira_em = models.DateTimeField(
+        "Expiração da aprovação",
+        null=True,
+        blank=True,
+        help_text="Data/hora em que a decisão de WAITING_FOR_APPROVAL expira (sweeper falha a sessão)",
     )
 
     class Meta:

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Versão do release em fonte única (T195). | sha256:490a97d0
 """Versão do release em fonte única (T195).
 
 O projeto é uma **aplicação** (`[tool.uv] package = false`): não há wheel

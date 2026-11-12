@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para o Skill Creator. | sha256:5d05bb51
 """Testes para o Skill Creator."""
 
 import pytest

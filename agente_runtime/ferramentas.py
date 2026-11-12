@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | `montar_tools()` — junta ToolBus + REST + MCP + Plugins | sha256:31a96099
 """Montagem das ferramentas de um agente para o runtime.
 
 Junta as ferramentas do ToolBus (allowlist imposta em codigo) com as

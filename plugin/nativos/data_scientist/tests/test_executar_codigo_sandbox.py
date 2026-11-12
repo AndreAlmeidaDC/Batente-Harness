@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T136 tool delegação | sha256:d7924f3e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da tool ''executar_codigo_sandbox'': delegação fail-closed (T136). | sha256:94a15a84
 """Testes da tool ``executar_codigo_sandbox``: delegação fail-closed (T136).
 
 Cobre: delegação ao gateway único (sem subprocess próprio), resultado

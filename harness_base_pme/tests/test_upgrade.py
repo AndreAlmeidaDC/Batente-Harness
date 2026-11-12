@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T198 upgrade e retencao | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Upgrade reversível e retenção de dados (T198). | sha256:74ec86bb
 """Upgrade reversível e retenção de dados (T198).
 
 Um upgrade precisa ser: previsível (mostra o plano antes), protegido (backup
@@ -113,7 +113,7 @@ def test_runbook_descreve_retencao_de_dados_no_upgrade():
     for trecho in (
         "scripts/upgrade.sh",
         "Retenção de dados no upgrade",
-        "ChromaDB",
+        "EpochDB",
         "OBSERVABILIDADE_RETENCAO_TOTAL_DIAS",
         "compliance_run --dry-run",
     ):

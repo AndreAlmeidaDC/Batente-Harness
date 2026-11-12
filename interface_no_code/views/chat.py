@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views chat: sessões e mensagens | sha256:d4e5f6a7
+# TRACE: 008-alta-coesao-baixo-acoplamento | `chat_agente`, `nova_sessao`, `retry_sessao`, `encerrar_sessao`, `chat_status_ajax` | sha256:8d37bc57
 """Views de chat com agentes.
 
 Este módulo contém views para o chat com agentes: criação de sessões,
@@ -107,6 +107,27 @@ def chat_agente(request, session_id=None):
     active = _sessao_do_usuario(request, session_id, tenant) if session_id else None
     config = TenantByokConfig.objects.filter(tenant=tenant).first()
     tem_modelo = TenantModelConfig.objects.filter(tenant=tenant, is_active=True).exists()
+    # Pré-carrega o modelo padrão das settings quando o tenant não configurou
+    # nenhum TenantModelConfig. Assim um usuário iniciante consegue usar o
+    # chat imediatamente após o setup (HARNESS_DEFAULT_PROVIDER/MODEL).
+    modelo_padrao = None
+    if not tem_modelo:
+        from django.conf import settings as _settings
+
+        modelo_padrao = {
+            "provider": getattr(_settings, "HARNESS_DEFAULT_PROVIDER", "openai"),
+            "model_name": getattr(_settings, "HARNESS_DEFAULT_MODEL", "gpt-4o-mini"),
+            "is_default": True,
+        }
+
+    # Extrai fontes RAG do live_status (steps do tipo "rag" com fontes).
+    fontes_rag = []
+    if active:
+        live_status = (active.state_data or {}).get("live_status", {})
+        for step in live_status.get("steps", []):
+            if step.get("type") == "rag" and step.get("fontes"):
+                fontes_rag.extend(step["fontes"])
+
     return render(
         request,
         "interface_no_code/chat_agente.html",
@@ -130,6 +151,8 @@ def chat_agente(request, session_id=None):
                 config is None
                 or not (config.byok_api_key_vault_ref or config.platform_api_key_vault_ref)
             ),
+            "modelo_padrao": modelo_padrao,
+            "fontes_rag": fontes_rag,
         },
     )
 

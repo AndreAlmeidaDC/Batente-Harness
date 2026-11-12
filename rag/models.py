@@ -1,12 +1,14 @@
-"""Modelos do app de RAG híbrido (vetor + grafo) do Harness Base PME.
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do app de RAG híbrido (vetor + grafo) do Harness Base PME. | sha256:98368e91
+"""Modelos do app de RAG (EpochDB) do Harness Base PME.
 
 Este app é um componente independente de recuperação de conhecimento.
 Não importa código de `memoria`; cada departamento possui escopo próprio
-nos índices vetorial (ChromaDB) e de grafo (Neo4j).
+no índice EpochDB (vetor + triplas de grafo).
 """
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 from multi_tenant.models import Department
@@ -47,10 +49,11 @@ OVERLAP_TIPO_CHOICES = [
 
 
 class TenantRagConfig(models.Model):
-    """Configuracao de RAG (embeddings + chunking + Neo4j) por tenant.
+    """Configuracao de RAG (embeddings + chunking) por tenant.
 
     Quando existe, tem prioridade sobre as configuracoes globais do Django
-    settings. Quando nao existe, o sistema usa o default global.
+    settings. Quando nao existe, o sistema usa o default global. O grafo
+    de conhecimento vive nas triplas do EpochDB (feature 009).
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -77,6 +80,16 @@ class TenantRagConfig(models.Model):
         blank=True,
         default="",
         help_text="Chave de API necessaria quando o modelo e de provedor externo (OpenAI, Google, etc).",
+    )
+    embedding_vault_ref = models.CharField(
+        "Referencia de Vault (embeddings)",
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=(
+            "Referencia no vault da chave de embeddings; quando preenchida tem "
+            "prioridade sobre embedding_api_key. O segredo nunca sai do app/vault."
+        ),
     )
 
     # -- Chunking --
@@ -119,33 +132,6 @@ class TenantRagConfig(models.Model):
         help_text="Numero maximo de chunks recuperados por consulta.",
     )
 
-    # -- Neo4j --
-    neo4j_habilitado = models.BooleanField(
-        "Neo4j habilitado",
-        default=False,
-        help_text="Ativa indexacao no grafo de conhecimento Neo4j.",
-    )
-    neo4j_uri = models.CharField(
-        "URI do Neo4j",
-        max_length=255,
-        default="neo4j://localhost:7687",
-        blank=True,
-        help_text="URI de conexao com o Neo4j (ex: neo4j://localhost:7687).",
-    )
-    neo4j_username = models.CharField(
-        "Usuario Neo4j",
-        max_length=100,
-        default="neo4j",
-        blank=True,
-    )
-    neo4j_password = models.CharField(
-        "Senha Neo4j",
-        max_length=255,
-        default="",
-        blank=True,
-        help_text="Senha do Neo4j. Armazenada apenas para uso interno.",
-    )
-
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
 
@@ -170,6 +156,58 @@ class TenantRagConfig(models.Model):
 
     def __str__(self):
         return f"RAG {self.tenant.name}: {self.modelo_embeddings}"
+
+
+class PoliticaProcessamentoExterno(models.Model):
+    """Politica corporativa de envio de conteudo a provedores externos (RN-02/RF-11).
+
+    Fonte autoritativa da politica (lacuna L-04): registro proprio do app
+    ``rag``, sem FK de tenant — configuracao de tenant/agente nunca a
+    sobrepoe. Ausencia de registro, ``habilitado=False`` ou provedor fora
+    da lista autorizada nega o envio (fail-closed).
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    habilitado = models.BooleanField(
+        "Processamento externo autorizado",
+        default=False,
+        help_text="Autoriza envio de conteudo a provedores externos (ex.: Gemini).",
+    )
+    provedores_autorizados = models.CharField(
+        "Provedores autorizados",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text=(
+            "Slugs externos autorizados, separados por virgula (ex.: gemini). Vazio = nenhum."
+        ),
+    )
+    atualizado_em = models.DateTimeField("Atualizado em", auto_now=True)
+    atualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Atualizado por",
+    )
+
+    class Meta:
+        verbose_name = "Politica de processamento externo"
+        verbose_name_plural = "Politicas de processamento externo"
+
+    @property
+    def provedores_lista(self) -> list[str]:
+        """Slugs autorizados, normalizados e sem vazios."""
+        return [
+            parte.strip().lower()
+            for parte in self.provedores_autorizados.split(",")
+            if parte.strip()
+        ]
+
+    def __str__(self):
+        estado = "autorizado" if self.habilitado else "negado"
+        return f"Processamento externo {estado}: {self.provedores_autorizados or 'nenhum'}"
 
 
 class RagDocumento(models.Model):
@@ -302,7 +340,7 @@ class RagChunk(models.Model):
     )
     chunk_index = models.PositiveIntegerField("Indice do chunk")
     content = models.TextField("Conteudo")
-    chroma_id = models.CharField("ID no ChromaDB", max_length=64, unique=True)
+    chroma_id = models.CharField("ID do chunk", max_length=64, unique=True)
     source_reference = models.CharField("Referencia de origem", max_length=255, blank=True)
     pagina = models.PositiveIntegerField(
         "Pagina", null=True, blank=True, help_text="Numero da pagina de origem (se aplicavel)."

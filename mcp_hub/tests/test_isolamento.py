@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 31 mcp_hub isolamento | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 31: empresa A não lê nem altera conector MCP da empresa B. | sha256:c6cddf41
 """Item 31: empresa A não lê nem altera conector MCP da empresa B.
 
 Matriz de rotas com <id> de `mcp_hub`: detalhe, edição, toggle e

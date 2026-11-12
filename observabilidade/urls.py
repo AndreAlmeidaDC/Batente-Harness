@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Rotas de observabilidade LLM (T182). | sha256:f47752b8
 """Rotas de observabilidade LLM (T182).
 
 O módulo existia sem ``urls.py`` e o template do dashboard não existia —

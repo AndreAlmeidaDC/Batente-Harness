@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD de integração do LLMCache com RoteadorLLM. | sha256:b7cb00a5
 """Testes TDD de integração do LLMCache com RoteadorLLM.
 
 Cenários testados:

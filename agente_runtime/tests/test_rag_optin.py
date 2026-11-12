@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T140 RAG opt-in e saúde | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do opt-in e da saúde do RAG (T140). | sha256:c396213b
 """Testes do opt-in e da saúde do RAG (T140).
 
 Trava que o chat informa RAG desligado ou indisponível no trace da
@@ -54,12 +54,12 @@ def test_rag_habilitado_retorna_contexto_ok(monkeypatch):
 
 def test_rag_indisponivel_informa_erro(monkeypatch):
     def _quebra(*args, **kwargs):
-        raise RuntimeError("neo4j down")
+        raise RuntimeError("epochdb down")
 
     monkeypatch.setattr("rag.servico.recuperar_contexto_agente", _quebra)
     with override_settings(RAG_HABILITADO=True):
         ctx, info = _recuperar_rag_se_aplicavel(_sessao(["empresa"]), "oi")
     assert ctx == ""
     assert info["estado"] == "indisponivel"
-    assert "neo4j down" in info["erro"]
+    assert "epochdb down" in info["erro"]
     assert info["chars"] == 0

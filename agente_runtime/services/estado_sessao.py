@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Estado de sessão: claims CAS e terminal | sha256:a1b2c3d4
+# TRACE: 008-alta-coesao-baixo-acoplamento | Transições de estado de ''AgentSession'' com claim atômico (T126). | sha256:7f8d70f3
 """Transições de estado de ``AgentSession`` com claim atômico (T126).
 
 Toda sessão precisa terminar em estado observável (``COMPLETED`` ou
@@ -21,7 +21,8 @@ ESTADOS_NAO_TERMINAIS: Final[frozenset[str]] = frozenset({"RUNNING", "WAITING_FO
 ESTADOS_TERMINAIS: Final[frozenset[str]] = frozenset({"COMPLETED", "FAILED"})
 
 # TTL do sweeper (segundos): aprovação parada e sessão sem progresso.
-TTL_APROVACAO_S: Final[int] = 2 * 60 * 60
+# P2 (revisão Reversa fase 5): 72h = 3 dias corridos para decisão humana.
+TTL_APROVACAO_S: Final[int] = 72 * 60 * 60
 TTL_RUNNING_PRESO_S: Final[int] = 24 * 60 * 60
 
 

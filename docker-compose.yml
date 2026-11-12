@@ -1,6 +1,6 @@
 # Docker Compose do Harness Base PME
 # Ambiente completo: migrations one-shot, aplicação, PostgreSQL, Redis,
-# Neo4j, Phoenix, worker Celery e beat dos agendamentos.
+# EpochDB (RAG), Phoenix, worker Celery e beat dos agendamentos.
 
 services:
   # ── Aplicação ──────────────────────────────────────────────────
@@ -22,7 +22,7 @@ services:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
       - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
-      - NEO4J_URI=bolt://neo4j:7687
+      - EPOCHDB_URL=http://epochdb:8001
       # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
       - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
       - PHOENIX_HOST=phoenix
@@ -39,8 +39,6 @@ services:
       migrate:
         condition: service_completed_successfully
       redis:
-        condition: service_healthy
-      neo4j:
         condition: service_healthy
 
   # ── Migrations (janela única antes de qualquer tráfego) ────────
@@ -62,7 +60,7 @@ services:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
       - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
-      - NEO4J_URI=bolt://neo4j:7687
+      - EPOCHDB_URL=http://epochdb:8001
       # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
       - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
       - PHOENIX_HOST=phoenix
@@ -71,13 +69,15 @@ services:
       postgres:
         condition: service_healthy
 
-  # ── PostgreSQL + pgvector ───────────────────────────────────────
+  # ── PostgreSQL ────────────────────────────────────────────────
   postgres:
     networks:
       - backend
-    image: pgvector/pgvector:pg16
+    image: postgres:16
     container_name: harness_postgres
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-harness_base_pme}
       POSTGRES_USER: ${POSTGRES_USER:-harness}
@@ -112,36 +112,43 @@ services:
       timeout: 5s
       retries: 12
 
-  # ── Neo4j ──────────────────────────────────────────────────────
-  neo4j:
+  # ── EpochDB (banco único do RAG, feature 009) ──────────────────
+  # Mesma imagem do app: o servidor multi-tenant sobe pelo management
+  # command `python manage.py epochdb_server` (wrapper X-Tenant → registry
+  # de instâncias físicas por tenant). Sem porta no host e sem egress:
+  # só a rede `backend` interna o alcança (RN-06). Clientes (app/celery)
+  # usam EPOCHDB_URL=http://epochdb:8001 com o embedder proxy B2 chamando
+  # o app de volta em /internal/embed/.
+  epochdb:
     networks:
       - backend
-    image: neo4j:5.26.9-community
-    container_name: harness_neo4j
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_epochdb
     restart: unless-stopped
-    # Sem `env_file: .env` de propósito: as variáveis NEO4J_* do Django (URI,
-    # USERNAME, PASSWORD, TIMEOUT) seriam interpretadas pelo Neo4j como
-    # settings `server.*` e derrubam o container na validação estrita. O Neo4j
-    # recebe só o que é dele, no bloco environment abaixo.
-    # Sem `ports`: grafo interno (T177).
+    command: ["python", "manage.py", "epochdb_server", "--host", "0.0.0.0", "--port", "8001"]
+    env_file:
+      - .env
     environment:
-      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-harnesspme123}
-      NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
-      TZ: America/Sao_Paulo
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      - TZ=America/Sao_Paulo
     volumes:
-      - neo4j_data:/data
-      - neo4j_logs:/logs
+      - epochdb_data:/app/data/epochdb
+    # Sem `ports`: índice interno (T177). Warm-up do índice exige largada
+    # generosa antes de marcar unhealthy (M09). `GET /health` não exige
+    # tenant na allowlist (ao contrário de `POST /stats`), então não mente
+    # em banco fresco.
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   # ── Phoenix (Observabilidade) ──────────────────────────────────
   phoenix:
@@ -188,7 +195,7 @@ services:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
       - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
-      - NEO4J_URI=bolt://neo4j:7687
+      - EPOCHDB_URL=http://epochdb:8001
       # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
       - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
       - PHOENIX_HOST=phoenix
@@ -206,8 +213,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-      neo4j:
-        condition: service_healthy
+      epochdb:
+        condition: service_started
 
   # ── Celery Beat (agendamentos T044/T126/T136/T144/T147/T174) ───
   # Sem este serviço nenhum agendamento do CELERY_BEAT_SCHEDULE roda em
@@ -230,7 +237,7 @@ services:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
       - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
-      - NEO4J_URI=bolt://neo4j:7687
+      - EPOCHDB_URL=http://epochdb:8001
       # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
       - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
       - PHOENIX_HOST=phoenix
@@ -248,12 +255,11 @@ services:
 volumes:
   postgres_data:
   redis_data:
-  neo4j_data:
-  neo4j_logs:
+  epochdb_data:
   phoenix_data:
 
 networks:
-  # Rede sem saída: PostgreSQL, Redis, Neo4j e Phoenix conversam entre si e
+  # Rede sem saída: PostgreSQL, Redis, EpochDB e Phoenix conversam entre si e
   # com o app, mas não têm rota para a internet nem porta no host (T177/T178).
   backend:
     internal: true

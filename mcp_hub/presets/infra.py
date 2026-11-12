@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Infraestrutura (4 presets) | sha256:b4c5d6e7
+# TRACE: 008-alta-coesao-baixo-acoplamento | 4 presets Infra | sha256:bd97af16
 """Presets MCP: Infraestrutura (Community + Microsoft)."""
 
 from .base import _api_key_field

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T176 vault mock bloqueado em producao | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Vault: mock recusado fora de desenvolvimento (T176). | sha256:87b7c369
 """Vault: mock recusado fora de desenvolvimento (T176).
 
 O modo mock grava a chave Fernet ao lado do token em ``.vault/``. Em
@@ -30,13 +30,18 @@ def test_mock_recusado_em_producao():
 
     mensagem = str(erro.value)
     assert "exclusivo de desenvolvimento" in mensagem
-    assert "T010" in mensagem
+    assert "hashicorp" in mensagem
 
 
-@override_settings(VAULT_MODE="hashicorp", SETTINGS_MODULE="harness_base_pme.settings.prod")
-def test_hashicorp_fala_que_depende_do_adaptador_real():
-    """O modo de produção informa que o adaptador real (T010) não existe ainda."""
-    with pytest.raises(VaultIndisponivel, match="T010"):
+@override_settings(
+    VAULT_MODE="hashicorp",
+    VAULT_ADDR="",
+    VAULT_TOKEN="",
+    SETTINGS_MODULE="harness_base_pme.settings.prod",
+)
+def test_hashicorp_sem_config_falha_alto():
+    """O modo de produção exige VAULT_ADDR/VAULT_TOKEN — sem eles, falha alto."""
+    with pytest.raises(VaultIndisponivel, match="VAULT_ADDR"):
         obter_adaptador_vault()
 
 
@@ -54,10 +59,16 @@ def test_modo_desconhecido_falha_alto(modo):
     assert "VAULT_MODE desconhecido" in str(erro.value) or "hashicorp" in str(erro.value).lower()
 
 
-@override_settings(VAULT_MODE=" HASHICORP ", SETTINGS_MODULE="harness_base_pme.settings.dev")
+@override_settings(
+    VAULT_MODE=" HASHICORP ",
+    VAULT_ADDR="",
+    VAULT_TOKEN="",
+    SETTINGS_MODULE="harness_base_pme.settings.dev",
+)
 def test_modo_e_normalizado_antes_da_validacao():
     """Espaço/maiúsculas não transformam um modo válido em modo desconhecido."""
-    with pytest.raises(VaultIndisponivel, match="T010"):
+    # chega ao ramo hashicorp (modo válido) e só então falha por falta de config
+    with pytest.raises(VaultIndisponivel, match="VAULT_ADDR"):
         obter_adaptador_vault()
 
 

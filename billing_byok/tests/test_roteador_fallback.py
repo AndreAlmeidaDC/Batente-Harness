@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 4 | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Fallback do roteador não reusa chave BYOK do provedor errado (item 4). | sha256:cf098f9e
 """Fallback do roteador não reusa chave BYOK do provedor errado (item 4).
 
 Quando o BYOK está desligado (ou sem provedor), o provedor cai no padrão

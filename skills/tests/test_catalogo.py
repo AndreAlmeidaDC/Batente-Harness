@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Catálogo de Agentes — skills/catalogo.py | sha256:a0813e98
 """Testes do Catálogo de Agentes — skills/catalogo.py
 
 Cobertura:

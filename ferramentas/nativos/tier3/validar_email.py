@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: validação email + verificação MX | sha256:a92b91c7
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação email + MX | sha256:a92b91c7
 """Tool nativa: validar_email - Valida formato de email e verifica existência de registro MX."""
 
 from __future__ import annotations

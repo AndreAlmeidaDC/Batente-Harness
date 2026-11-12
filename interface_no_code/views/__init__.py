@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views package: re-exporta views modulares | sha256:c9d0e1f2
+# TRACE: 008-alta-coesao-baixo-acoplamento | Pacote de views da interface no-code: re-exporta módulos para compatibilidade. | sha256:da94942a
 """Pacote de views da interface no-code: re-exporta módulos para compatibilidade."""
 
 from .auth import LoginComLimite, registro
@@ -16,6 +16,14 @@ from .admin import super_admin_portal
 from .orquestracao import painel_orquestracao
 from .conhecimento import listar_conhecimento, upload_conhecimento, melhorar_texto
 from .sequence import sequence
+from .compliance import (
+    portal_titular,
+    confirma_tratamento,
+    exportar_dados_view,
+    correcao_dados,
+    eliminar_dados_view,
+    gerar_dpia_view,
+)
 
 __all__ = [
     "LoginComLimite",
@@ -36,4 +44,10 @@ __all__ = [
     "upload_conhecimento",
     "melhorar_texto",
     "sequence",
+    "portal_titular",
+    "confirma_tratamento",
+    "exportar_dados_view",
+    "correcao_dados",
+    "eliminar_dados_view",
+    "gerar_dpia_view",
 ]

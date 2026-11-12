@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configurações base do projeto Harness Base PME. | sha256:b718e1f4
 """Configurações base do projeto Harness Base PME.
 
 Este módulo é importado pelos ambientes (dev/prod) e centraliza a
@@ -92,6 +93,9 @@ MIDDLEWARE = [
     # WhiteNoise serve os estaticos coletados em STATIC_ROOT: com DEBUG=False
     # o django.contrib.staticfiles nao serve nada e o gunicorn tambem nao (T172).
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Setup inicial via front-end: redireciona para /super-admin/primeiro-acesso/
+    # quando nenhum super user existe (primeira inicializacao).
+    "super_admin.middleware.SetupPrimeiroAcessoMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -204,6 +208,13 @@ CELERY_BEAT_SCHEDULE = {
 SANDBOX_PROVIDER = env("SANDBOX_PROVIDER", default="docker")
 SANDBOX_IMAGEM = env("SANDBOX_IMAGEM", default="python:3.11-slim")
 
+# Configuração de sandbox VM (provedor "vm")
+SANDBOX_VM_HOST = env("SANDBOX_VM_HOST", default="")
+SANDBOX_VM_USER = env("SANDBOX_VM_USER", default="")
+SANDBOX_VM_KEY_PATH = env("SANDBOX_VM_KEY_PATH", default="")
+SANDBOX_VM_PORT = env.int("SANDBOX_VM_PORT", default=22)
+SANDBOX_VM_IMAGEM = env("SANDBOX_VM_IMAGEM", default="ubuntu-22.04")
+
 # Domínios permitidos para egress da sandbox
 EGRESS_ALLOWED_DOMAINS = env.list(
     "EGRESS_ALLOWED_DOMAINS",
@@ -212,24 +223,32 @@ EGRESS_ALLOWED_DOMAINS = env.list(
 
 # Configuracao do Vault (mock para desenvolvimento, hashicorp para producao)
 VAULT_MODE = env("VAULT_MODE", default="mock")
+# Adaptador HashiCorp (KV v2): obrigatorios quando VAULT_MODE=hashicorp.
+VAULT_ADDR = env("VAULT_ADDR", default="")
+VAULT_TOKEN = env("VAULT_TOKEN", default="")
+VAULT_MOUNT = env("VAULT_MOUNT", default="secret")
 
 # Modelo padrao do harness (usado quando o tenant/agente nao tem modelo configurado)
 HARNESS_DEFAULT_PROVIDER = env("HARNESS_DEFAULT_PROVIDER", default="openai")
 HARNESS_DEFAULT_MODEL = env("HARNESS_DEFAULT_MODEL", default="gpt-4o-mini")
 
-# Configuração do app de RAG híbrido
+# Configuração do app de RAG (banco único EpochDB, feature 009)
 # Opt-in explícito (T140): sem RAG_HABILITADO=True o chat recusa recuperar
 # contexto e informa "RAG desligado" no trace da sessão.
 RAG_HABILITADO = env.bool("RAG_HABILITADO", default=False)
-# Item 5: backend vetorial ('pgvector'|'chroma'); vazio = pelo motor do DATABASES.
-RAG_BACKEND_VETORIAL = env("RAG_BACKEND_VETORIAL", default="")
-NEO4J_URI = env("NEO4J_URI", default="neo4j://localhost:7687")
-NEO4J_USERNAME = env("NEO4J_USERNAME", default="neo4j")
-NEO4J_PASSWORD = env("NEO4J_PASSWORD", default="")
-NEO4J_TIMEOUT = env("NEO4J_TIMEOUT", default=10)
-CHROMA_DB_PATH = env("CHROMA_DB_PATH", default=str(BASE_DIR / "data" / "chroma_db"))
 MODELO_EMBEDDINGS = env("MODELO_EMBEDDINGS", default="intfloat/multilingual-e5-large")
-COLECAO_VETORIAL = env("COLECAO_VETORIAL", default="rag_documentos")
+
+# EpochDB (feature 009, D5/D-07): EPOCHDB_URL setada = modo remoto (serviço
+# próprio no Compose); vazia = modo embarcado (SDK na app, só dev/teste
+# single-process — recusado em gunicorn multiprocesso e Celery worker, M08).
+EPOCHDB_URL = env("EPOCHDB_URL", default="")
+EPOCHDB_STORAGE_DIR = env("EPOCHDB_STORAGE_DIR", default=str(BASE_DIR / "data" / "epochdb"))
+EPOCHDB_TIMEOUT = env.int("EPOCHDB_TIMEOUT", default=10)
+# Token opcional cliente→wrapper (evolução de auth documentada na interface).
+EPOCHDB_TOKEN = env("EPOCHDB_TOKEN", default="")
+# Embedder proxy (B2/M04): o epochdb_server chama a app em /internal/embed/.
+RAG_EMBED_URL = env("RAG_EMBED_URL", default="")
+RAG_EMBED_TOKEN = env("RAG_EMBED_TOKEN", default="")
 
 # Checkpointer durável do LangGraph (SQLite em desenvolvimento; Postgres em produção)
 LANGGRAPH_CHECKPOINTER_SQLITE = env(

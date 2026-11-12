@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | SSE streaming chat | sha256:bf771be8
 """Streaming SSE — respostas em tempo real para o chat.
 
 Fornece streaming de respostas LLM via Server-Sent Events (SSE)

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para tratamento/cleaner.py — limpeza e normalização de dados. | sha256:9bdd2c25
 """Testes para tratamento/cleaner.py — limpeza e normalização de dados."""
 
 import duckdb

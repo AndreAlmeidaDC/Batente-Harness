@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 9 contrato URLs provedores | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 9: teste de contrato opcional com os provedores de verdade. | sha256:28e6a9bf
 """Item 9: teste de contrato opcional com os provedores de verdade.
 
 Sem a chave no ambiente (caso do CI) o teste é pulado. Com ``GROQ_API_KEY``/

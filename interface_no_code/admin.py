@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app interface_no_code. | sha256:0eaff400
 """Admin do app interface_no_code."""
 
 from django.contrib import admin

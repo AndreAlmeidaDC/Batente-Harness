@@ -74,7 +74,7 @@ python3 -m pip install --user uv
 
 ## Recomendação
 
-Para quem está começando, use o modo dev primeiro. Depois pode avançar para o modo full quando sentir necessidade de PostgreSQL, DuckDB e Neo4j.
+Para quem está começando, use o modo dev primeiro. Depois pode avançar para o modo full quando sentir necessidade de PostgreSQL, DuckDB e EpochDB (RAG).
 
 ## Próximo passo
 

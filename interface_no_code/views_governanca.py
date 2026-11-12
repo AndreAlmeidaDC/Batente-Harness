@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Governance levels UI | sha256:b4f522a1
 """Views de governança (Super Admin do tenant): painel, departamentos,
 usuários e níveis de governança.
 """

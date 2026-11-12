@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Config do app A2A Hub. | sha256:5c670864
 """Config do app A2A Hub."""
 
 from django.apps import AppConfig

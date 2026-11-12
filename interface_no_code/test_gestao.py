@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das telas de gestão: onboarding, governança, billing/motor LLM, | sha256:e527764c
 """Testes das telas de gestão: onboarding, governança, billing/motor LLM,
 MCP, base de conhecimento e painel.
 """

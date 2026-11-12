@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para tratamento/anonymizer.py — anonimização LGPD. | sha256:a47e5053
 """Testes para tratamento/anonymizer.py — anonimização LGPD."""
 
 import duckdb

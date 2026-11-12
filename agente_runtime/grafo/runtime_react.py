@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | RuntimeReact refatorado: GraphCache + BatchLiveStatus | sha256:d0e1f2a3
+# TRACE: 008-alta-coesao-baixo-acoplamento | RuntimeReact refatorado: cache + batch + nodes | sha256:e55aa86d
 """RuntimeReact refatorado: usa nodes class-based, GraphCache e BatchLiveStatus.
 
 Mantém API pública idêntica para compatibilidade.
@@ -192,6 +192,21 @@ class RuntimeReact:
         )
         # T148: limites e regras do template aplicados no grafo real
         regras = regras_configuradas(sessao)
+
+        # ── ReAct + Reflexão: configuração de auto-avaliação ──────────
+        spec_json = sessao.agent_template.spec_json or {}
+        if isinstance(spec_json, dict):
+            limites_spec = spec_json.get("limites", {})
+            if isinstance(limites_spec, dict):
+                modo_reflexivo = bool(limites_spec.get("modo_reflexivo", False))
+                max_ciclos_reflexao = int(limites_spec.get("max_ciclos_reflexao", 2))
+            else:
+                modo_reflexivo = False
+                max_ciclos_reflexao = 2
+        else:
+            modo_reflexivo = False
+            max_ciclos_reflexao = 2
+
         estado.update(
             {
                 "session_id": str(sessao.id),
@@ -214,6 +229,10 @@ class RuntimeReact:
                 "acao_requisito": regras["acao_requisito"],
                 "output_schema": regras["output_schema"],
                 "live_status": estado.get("live_status", {"phase": "idle", "steps": []}),
+                # Reflexão
+                "modo_reflexivo": modo_reflexivo,
+                "max_ciclos_reflexao": max_ciclos_reflexao,
+                "ciclo_reflexao_atual": 0,
             }
         )
         return estado
@@ -254,8 +273,11 @@ class RuntimeReact:
             result="aprovado",
         )
 
-        # Obtém grafo do cache (compila 1x por fingerprint de tools + model_builder)
-        grafo = GraphCache.get_or_build(tools, weakref.ref(self), self.model_builder)
+        # Obtém grafo do cache (compila 1x por fingerprint de tools + model_builder + blueprint)
+        blueprint = sessao.agent_template.blueprint or "react_loop"
+        grafo = GraphCache.get_or_build(
+            tools, weakref.ref(self), self.model_builder, blueprint=blueprint
+        )
         config = configuracao_thread(str(sessao.id))
         resultado = grafo.invoke(estado, config=config)
 
@@ -354,7 +376,10 @@ class RuntimeReact:
 
         contexto = self._contexto(sessao)
         tools = montar_tools(sessao.agent_template, contexto)
-        grafo = GraphCache.get_or_build(tools, weakref.ref(self), self.model_builder)
+        blueprint = sessao.agent_template.blueprint or "react_loop"
+        grafo = GraphCache.get_or_build(
+            tools, weakref.ref(self), self.model_builder, blueprint=blueprint
+        )
         config = configuracao_thread(str(sessao.id))
 
         # Live status para retomada

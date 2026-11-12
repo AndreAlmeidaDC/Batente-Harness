@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers de papel e escopo da interface no-code. | sha256:e83761ce
 """Helpers de papel e escopo da interface no-code.
 
 Papéis derivados de ``multi_tenant.Employee`` e da matriz executável

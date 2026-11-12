@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Extração de entidades e relações por chunk via LLM com schema estrito. | sha256:65488d6c
 """Extração de entidades e relações por chunk via LLM com schema estrito."""
 
 import json
@@ -15,7 +16,8 @@ PROMPT_EXTRAICAO = (
     "documentos, datas, locais). Relações conectam duas entidades com um "
     "tipo de relação válido. Retorne JSON com duas chaves: 'entidades' "
     "(lista de objetos com 'nome', 'tipo', 'descricao') e 'relacoes' "
-    "(lista de objetos com 'origem', 'destino', 'tipo', 'descricao')."
+    "(lista de objetos com 'origem', 'destino', 'tipo', 'descricao' e "
+    "'confianca', numero de 0 a 1 entre origem e destino)."
 )
 
 

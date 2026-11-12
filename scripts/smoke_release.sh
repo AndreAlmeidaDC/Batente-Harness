@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Smoke de release: build -> migrations -> health -> chat (T194).
+# Smoke de release: build -> migrations -> health -> epochdb -> chat (T194/T061).
 #
 # Prove que o artefato de produção funciona fora do pytest: a mesma imagem
 # do deploy, o mesmo Compose, `migrate` como serviço one-shot, gunicorn
-# servindo e o caminho do chat exercitado de ponta a ponta (HTTP + sessão
+# servindo, o EpochDB (banco único do RAG) respondendo na rede interna e o
+# caminho do chat exercitado de ponta a ponta (HTTP + sessão
 # criada no banco), sem depender de chave de LLM.
 #
 # Uso:
@@ -180,6 +181,44 @@ codigo_css=$(curl -o /dev/null -s "${H_PROXY[@]}" -w '%{http_code}' "${BASE_URL}
 redirect=$(curl -o /dev/null -s "${H_PROXY[@]}" -w '%{http_code} %{redirect_url}' "${BASE_URL}/chat/")
 [[ "$redirect" == 302* ]] && ok "/chat/ sem sessão -> $redirect" \
     || { falha "/chat/ sem sessão respondeu '$redirect' (esperado 302)"; exit 1; }
+
+# ── 5b. EpochDB no ar (T061) ──────────────────────────────────────────
+# Banco único do RAG: o serviço `epochdb` (mesma imagem, rede `backend`
+# interna) precisa estar healthy e responder `GET /health` de dentro do
+# próprio container. Sem isso, o chat com RAG habilitado degrada para
+# "indisponível" em vez de recuperar contexto.
+log "5b/6 EpochDB (banco único do RAG) na rede interna"
+docker compose up -d epochdb >/dev/null
+saude_epoch=0
+for _ in $(seq 1 "$((TIMEOUT / 3))"); do
+    estado_epoch=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q epochdb)" 2>/dev/null || echo starting)
+    [[ "$estado_epoch" == "healthy" ]] && { saude_epoch=1; break; }
+    sleep 3
+done
+[[ "$saude_epoch" -eq 1 ]] || { falha "epochdb não ficou healthy em ${TIMEOUT}s"; exit 1; }
+ok "epochdb healthy (start_period 60s, rede backend)"
+
+if docker compose exec -T epochdb curl -fsS http://localhost:8001/health | grep -qE '"status": ?"ok"'; then
+    ok "epochdb GET /health -> status ok (dentro do container)"
+else
+    falha "epochdb GET /health sem status ok"
+    exit 1
+fi
+
+# Ping da app ao EpochDB pelo EPOCHDB_URL (o caminho real do RAG remoto):
+# prova que a rede `backend` interna resolve e alcança o serviço.
+if docker compose exec -T app python -c "
+import os, urllib.request, json
+url = os.environ.get('EPOCHDB_URL', 'http://epochdb:8001').rstrip('/') + '/health'
+carga = json.load(urllib.request.urlopen(url, timeout=10))
+assert carga.get('status') == 'ok', carga
+print('epochdb via EPOCHDB_URL:', url)
+" 2>&1 | grep -q "epochdb via EPOCHDB_URL"; then
+    ok "app alcança o EpochDB via EPOCHDB_URL (/health ok)"
+else
+    falha "app não alcança o EpochDB via EPOCHDB_URL"
+    exit 1
+fi
 
 # ── 6. Chat autenticado ────────────────────────────────────────────────
 if [[ $SKIP_CHAT -eq 1 ]]; then

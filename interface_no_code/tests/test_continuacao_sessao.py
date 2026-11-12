@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T160 continuação de sessão | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Continuação de conversa após sessão concluída (T160). | sha256:7a62f717
 """Continuação de conversa após sessão concluída (T160).
 
 Sessão ``COMPLETED``/``FAILED`` que recebe nova mensagem precisa voltar a

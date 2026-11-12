@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T133 MCP STDIO restrito | sha256:c4d1e5f2
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T133 + item 18 (preset-only): MCP STDIO restrito a presets aprovados. | sha256:a862921b
 """Testes da T133 + item 18 (preset-only): MCP STDIO restrito a presets aprovados.
 
 Cobre: allowlist única ``validar_comando_stdio`` (usada pelos dois bridges e

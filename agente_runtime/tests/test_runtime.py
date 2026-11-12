@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do runtime: HITL por interrupt, retomada e medição de custo. | sha256:570c311c
 """Testes do runtime: HITL por interrupt, retomada e medição de custo."""
 
 import pytest

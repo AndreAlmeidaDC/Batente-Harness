@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Wizard Creator de Skills (3 passos). | sha256:849e9253
 """Testes do Wizard Creator de Skills (3 passos).
 
 Verifica que:

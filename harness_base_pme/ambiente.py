@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Detecção do perfil de ambiente (produção vs desenvolvimento). | sha256:682e210e
 """Detecção do perfil de ambiente (produção vs desenvolvimento).
 
 Um único lugar decide "isto é produção?", usado pelo vault (T176) e pelos

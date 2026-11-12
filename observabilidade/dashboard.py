@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Dashboard de observabilidade — views para embed do Phoenix. | sha256:f7cd951c
 """Dashboard de observabilidade — views para embed do Phoenix.
 
 Fornece views Django que embebedam o dashboard do Arize Phoenix

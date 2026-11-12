@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 27 SQL DuckDB | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 27: identificadores SQL validados e citados no DuckDB. | sha256:829a2bd6
 """Item 27: identificadores SQL validados e citados no DuckDB.
 
 Nomes de tabela/coluna vindo do usuário/CSV/LLM não podem entrar em SQL por

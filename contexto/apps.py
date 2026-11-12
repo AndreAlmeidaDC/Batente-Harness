@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app contexto. | sha256:46c8d8aa
 """Configuração do app contexto."""
 
 from django.apps import AppConfig

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: formatação strings (movida de deterministicas) | sha256:2c06f780
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: formatação strings (movida de deterministicas) | sha256:2c06f780
 """Tool nativa: formatar_texto - Formata texto com operações comuns: uppercase, lowercase, title, strip, capitalizar, reverso."""
 
 from __future__ import annotations

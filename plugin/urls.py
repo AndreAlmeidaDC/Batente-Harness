@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da biblioteca de plugins. | sha256:c0921622
 """URLs da biblioteca de plugins."""
 
 from django.urls import path

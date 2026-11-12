@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Skill, SkillVersion, AgentSkill, Catalog | sha256:11bb9b57
 """Modelos da app skills — catálogo de skills reutilizáveis.
 
 Skill: catálogo do tenant (empresa ou departamento).
@@ -73,6 +74,22 @@ class Skill(models.Model):
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+    versao = models.CharField("Versão", max_length=20, default="1.0.0")
+    dependencias = models.JSONField(
+        "Dependências (requirements)",
+        default=list,
+        blank=True,
+        help_text="Lista de dependências Python (ex: ['pandas>=2.0', 'requests']).",
+    )
+    autor = models.CharField("Autor", max_length=200, blank=True, default="")
+    fonte_externa = models.URLField("Fonte externa (URL)", blank=True, default="")
+    checksum_sha256 = models.CharField(
+        "Checksum SHA-256",
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="Checksum do arquivo .zip original para verificação de integridade.",
+    )
 
     class Meta:
         verbose_name = "Skill"
@@ -219,20 +236,35 @@ class SkillAuditEvent(models.Model):
 
 
 class SkillBundle(models.Model):
-    """Arquivo associado a uma skill (scripts, referencias, etc)."""
+    """Arquivo associado a uma skill (scripts, referencias, templates, configs, etc).
+
+    Suporta armazenamento de arquivos binários enviados via .zip ou upload
+    individual. O campo ``conteudo`` é mantido para leitura rápida de arquivos
+    de texto; arquivos binários devem ser lidos diretamente do ``arquivo``.
+    """
 
     FILE_TYPES = (
         ("script", "Script"),
         ("reference", "Referencia"),
         ("template", "Template"),
         ("config", "Configuracao"),
+        ("data", "Dados"),
+        ("binary", "Binario"),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     skill = models.ForeignKey(Skill, on_delete=models.CASCADE, related_name="bundles")
     caminho = models.CharField("Caminho relativo", max_length=500)
-    conteudo = models.TextField("Conteudo")
+    conteudo = models.TextField("Conteudo (texto)", blank=True, default="")
+    arquivo = models.FileField(
+        "Arquivo",
+        upload_to="skills/%Y/%m/%d/",
+        blank=True,
+        null=True,
+        help_text="Arquivo binário ou texto armazenado no storage.",
+    )
     file_type = models.CharField("Tipo", max_length=20, choices=FILE_TYPES, default="script")
+    tamanho_bytes = models.PositiveIntegerField("Tamanho (bytes)", default=0)
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     class Meta:
@@ -242,6 +274,19 @@ class SkillBundle(models.Model):
 
     def __str__(self):
         return f"{self.skill.nome}/{self.caminho}"
+
+    def ler_conteudo(self) -> str:
+        """Retorna o conteúdo do bundle como texto.
+
+        Prioriza o arquivo no storage; fallbacks para o campo ``conteudo``.
+        """
+        if self.arquivo:
+            try:
+                with self.arquivo.open("r", encoding="utf-8") as f:
+                    return f.read()
+            except Exception:  # noqa: BLE001
+                pass
+        return self.conteudo or ""
 
 
 class CatalogCategory(models.Model):

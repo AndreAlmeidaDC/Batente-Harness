@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T172 estaticos servidos em producao | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Estaticos servidos com DEBUG=False (T172). | sha256:aef3cc1c
 """Estaticos servidos com DEBUG=False (T172).
 
 Gunicorn nao serve arquivos estaticos e o ``staticfiles`` do Django so

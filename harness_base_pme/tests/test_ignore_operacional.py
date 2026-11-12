@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T179 estado runtime fora do git/imagem | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Estado de execução fora do Git e da imagem (T179). | sha256:3efd79eb
 """Estado de execução fora do Git e da imagem (T179).
 
 `data/` carrega o checkpointer LangGraph (sqlite + WAL/SHM com conteúdo de
-sessão), o ChromaDB, as sandboxes e o schedule do beat. Nada disso pode ser
-versionado nem entrar no build context — o Dockerfile faz `COPY . .`.
+sessão), o EpochDB (índice HNSW + Parquet/WAL por tenant), as sandboxes e
+o schedule do beat. Nada disso pode ser versionado nem entrar no build
+context — o Dockerfile faz `COPY . .`.
 """
 
 import fnmatch
@@ -18,7 +19,7 @@ CAMINHOS_RUNTIME = (
     "data/langgraph.sqlite3",
     "data/langgraph.sqlite3-wal",
     "data/langgraph.sqlite3-shm",
-    "data/chroma_db/collection.bin",
+    "data/epochdb/tenants/abc/memories.parquet",
     "data/sandbox/container",
     "data/celerybeat-schedule",
     "celerybeat-schedule",

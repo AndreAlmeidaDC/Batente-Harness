@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do RequirementAgent — agente_runtime/grafo/requisitos.py | sha256:ac1ce051
 """Testes do RequirementAgent — agente_runtime/grafo/requisitos.py
 
 Cobertura:

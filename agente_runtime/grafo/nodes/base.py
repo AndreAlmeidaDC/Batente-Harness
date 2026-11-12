@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Node base: class-based com slots e weakref | sha256:a1b2c3d4
+# TRACE: 008-alta-coesao-baixo-acoplamento | `BaseNode` — `__slots__`, `weakref`, `__call__` abstrato | sha256:64f6f478
 """Base class para nodes do grafo ReAct.
 
 Elimina closures, permite cache de instâncias, testabilidade isolada.

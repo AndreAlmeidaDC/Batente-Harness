@@ -8,18 +8,331 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": "plugin-system-complete",
-  "completed": ["reconhecimento", "brainstorm", "requirements", "plan", "actions", "coding", "testing"],
-  "pending": [
-    "deepseek-adapter",
-    "marketplace",
-    "hot-reload"
+  "phase": "concluida",
+  "completed": [
+    "reconhecimento",
+    "brainstorm",
+    "requirements",
+    "plan",
+    "actions",
+    "coding",
+    "testing",
+    "escavacao",
+    "interpretacao",
+    "geracao",
+    "revisao"
   ],
-  "checkpoints": {},
+  "pending": [],
+  "checkpoints": {
+    "scout": {
+      "completed_at": "2026-11-11T00:00:00Z",
+      "files": [
+        "_reversa_sdd/inventory.md",
+        "_reversa_sdd/dependencies.md",
+        ".reversa/context/surface.json"
+      ],
+      "summary": {
+        "primary_language": "Python",
+        "frameworks": [
+          "Django 5.x",
+          "LangGraph",
+          "Celery",
+          "OpenTelemetry",
+          "EpochDB 1.11.2",
+          "LangChain",
+          "MCP",
+          "A2A SDK",
+          "DuckDB",
+          "Pydantic"
+        ],
+        "modules": 19,
+        "test_files": 154,
+        "focus_areas": [
+          "agente_runtime (motor de agentes)",
+          "memoria + rag (EpochDB)",
+          "contexto",
+          "grafos Neo4j no EpochDB"
+        ]
+      }
+    },
+    "archaeologist": {
+      "modules_analyzed": [
+        "agente_runtime",
+        "rag",
+        "memoria",
+        "contexto"
+      ],
+      "modules_pending": [],
+      "files": [
+        "_reversa_sdd/modules.json",
+        "_reversa_sdd/code-analysis.md",
+        "_reversa_sdd/data-dictionary.md"
+      ],
+      "completed_at": "2026-11-11T00:00:00Z"
+    },
+    "detective": {
+      "completed_at": "2026-11-11T00:00:00Z",
+      "files": [
+        "_reversa_sdd/domain.md",
+        "_reversa_sdd/state-machines.md",
+        "_reversa_sdd/permissions.md",
+        "_reversa_sdd/adrs/ADR-001-rag-banco-unico-epochdb.md",
+        "_reversa_sdd/adrs/ADR-002-alta-coesao-baixo-acoplamento.md",
+        "_reversa_sdd/adrs/ADR-003-aprovacao-humana-interrupt.md"
+      ],
+      "doc_level": "completo",
+      "artefatos": {
+        "domain_md": "preservado (já existente, não sobrescrito)",
+        "state_machines_md": "gerado (Tenant, AgentTemplate, AgentSession, ExecutionRequest, AgendamentoExecucao)",
+        "permissions_md": "gerado (Employee, GovernanceLevel, PolicyRule, ExecutionRequest, matriz consolidada)",
+        "adrs": "3 ADRs retroativos (ADR-001 EpochDB, ADR-002 alta coesão/baixo acoplamento, ADR-003 interrupt/Command resume)"
+      },
+      "regras_identificadas": "R001-R027 (domain), A001-A005, D001-D005, T001-T003, P001-P003, TR001-TR003",
+      "lacunas": [
+        "L-01 PRONTO->RASCUNHO não modelado",
+        "L-02 estados de decisão de aprovação",
+        "L-03 timeout de WAITING_FOR_APPROPOVAL",
+        "L-04 sem integração Django Groups/Permission",
+        "L-05 permission_scope legado sem uso"
+      ]
+    },
+    "architect": {
+      "completed_at": "2026-11-11T00:00:00Z",
+      "doc_level": "completo",
+      "artefatos": {
+        "architecture_md": "preservado (já existente, não sobrescrito)",
+        "c4_context_md": "gerado (Nível 1: sistema, usuários, sistemas externos, protocolos)",
+        "c4_containers_md": "gerado (Nível 2: web, grafo, checkpointer, db, epochdb, worker, beat, LLM providers, MCP, vault)",
+        "c4_components_md": "gerado (Nível 3: agente_runtime, interface_no_code+agent_designer, billing_byok, ferramentas, rag, observabilidade+auditoria)",
+        "erd_complete_md": "gerado (multi_tenant, agente_runtime, billing_byok, ferramentas; 537 linhas; lacunas L-01..L-05)",
+        "traceability_spec-impact-matrix_md": "gerado (matriz origem→destino com grau Alto/Médio/Baixo)"
+      },
+      "componentes_mapeados": [
+        "agente_runtime",
+        "interface_no_code",
+        "agent_designer",
+        "billing_byok",
+        "ferramentas",
+        "rag",
+        "observabilidade",
+        "auditoria",
+        "multi_tenant"
+      ],
+      "pontos_acoplamento": [
+        "react_loop.py (central)",
+        "AgentTemplate (FK/M2M)",
+        "roteador.py",
+        "TenantScopedManager"
+      ],
+      "dividas_tecnicas": [
+        "interface_no_code monolito",
+        "duas rotas de criação de agente",
+        "billing_byok mistura billing+LLM",
+        "ERD incompleto (rag/observabilidade/auditoria/skills)"
+      ]
+    },
+    "redator": {
+      "completed_at": "2026-11-11T16:14:45.398694+00:00",
+      "doc_level": "completo",
+      "granularity": "module",
+      "total_units": 19,
+      "total_canonical_files": 57,
+      "completed_units": [
+        "agente_runtime",
+        "billing_byok",
+        "ferramentas",
+        "interface_no_code",
+        "agent_designer",
+        "multi_tenant",
+        "skills",
+        "contexto",
+        "memoria",
+        "rag",
+        "mcp_hub",
+        "a2a_hub",
+        "permissoes",
+        "verificacao",
+        "super_admin",
+        "plugin",
+        "auditoria",
+        "observabilidade",
+        "harness_base_pme"
+      ],
+      "globais": [
+        "openapi/harness-base-pme.yaml",
+        "user-stories/fluxos-principais.md",
+        "traceability/code-spec-matrix.md"
+      ],
+      "total_arquivos_gerados": 60
+    },
+    "revisor": {
+      "completed_at": "2026-11-11T16:30:00+00:00",
+      "doc_level": "completo",
+      "specs_revisadas": 25,
+      "revisao_cruzada": false,
+      "reclassificacoes": {
+        "vermelho_para_amarelo": 8,
+        "vermelho_para_verde": 1,
+        "amarelo_para_verde": 2
+      },
+      "perguntas_geradas": 10,
+      "perguntas_respondidas": 10,
+      "percentual_confianca_geral": 87,
+      "arquivos_gerados": [
+        "_reversa_sdd/confidence-report.md",
+        "_reversa_sdd/gaps.md",
+        "_reversa_sdd/questions.md"
+      ],
+      "arquivos_atualizados": [
+        "_reversa_sdd/agente_runtime/requirements.md",
+        "_reversa_sdd/agente_runtime/design.md",
+        "_reversa_sdd/agente_runtime/tasks.md",
+        "_reversa_sdd/multi_tenant/design.md",
+        "_reversa_sdd/multi_tenant/tasks.md",
+        "_reversa_sdd/ferramentas/requirements.md",
+        "_reversa_sdd/ferramentas/design.md",
+        "_reversa_sdd/domain.md",
+        "_reversa_sdd/billing_byok/requirements.md",
+        "_reversa_sdd/traceability/code-spec-matrix.md"
+      ],
+      "correcoes_codigo": [
+        "agente_runtime/models.py — AgentTemplate.editar() (PRONTO→RASCUNHO, invalida spec_json, reseta compiled_at)",
+        "agente_runtime/models.py — AgentSession.aprovacao_expira_em (campo de timeout de aprovação)",
+        "agente_runtime/services/estado_sessao.py — TTL_APROVACAO_S de 2h para 72h (3 dias corridos)",
+        "agente_runtime/migrations/0018_add_aprovacao_expira_em.py (migration do novo campo)",
+        "permissoes/sandbox_vm.py — SandboxVM: provedor VM via SSH (provisionar/executar_codigo/run_command/destruir)",
+        "permissoes/sandbox.py — obter_sandbox() suporta provider 'vm'",
+        "harness_base_pme/settings/base.py — SANDBOX_VM_HOST/USER/KEY_PATH/PORT/IMAGEM",
+        "agente_runtime/migrations/0018_add_aprovacao_expira_em.py (migration do novo campo)"
+      ],
+      "correcoes_codigo_vm": [
+        "permissoes/sandbox_vm.py — SandboxVM implementando interface Sandbox (fail-closed, allowlist, anti path traversal, endurecimento via SSH)",
+        "permissoes/sandbox.py — obter_sandbox() roteia provider 'vm' para SandboxVM",
+        "harness_base_pme/settings/base.py — 5 novas settings de VM (HOST, USER, KEY_PATH, PORT, IMAGEM)",
+        "permissoes/README_SANDBOX.md — seção Versão VM adicionada"
+      ],
+      "testes_tdd": [
+        "agente_runtime/tests/test_correcoes_reversa.py (10 testes, todos verdes)",
+        "permissoes/tests/test_sandbox_vm.py (14 testes, todos verdes)"
+      ],
+      "summary": {
+        "lacunas_criticas": 0,
+        "lacunas_moderadas": 4,
+        "lacunas_cosmeticas": 2,
+        "inconsistencias_resolvidas": 10
+      }
+    }
+  },
+  "redator_progress": {
+    "fase": "geracao",
+    "granularity": "module",
+    "total_units": 19,
+    "total_canonical_files": 57,
+    "completed_files": [
+      "agente_runtime/requirements.md",
+      "agente_runtime/design.md",
+      "agente_runtime/tasks.md",
+      "billing_byok/requirements.md",
+      "billing_byok/design.md",
+      "billing_byok/tasks.md",
+      "ferramentas/requirements.md",
+      "ferramentas/design.md",
+      "ferramentas/tasks.md",
+      "interface_no_code/requirements.md",
+      "interface_no_code/design.md",
+      "interface_no_code/tasks.md",
+      "agent_designer/requirements.md",
+      "agent_designer/design.md",
+      "agent_designer/tasks.md",
+      "multi_tenant/requirements.md",
+      "multi_tenant/design.md",
+      "multi_tenant/tasks.md",
+      "skills/requirements.md",
+      "skills/design.md",
+      "skills/tasks.md",
+      "contexto/requirements.md",
+      "contexto/design.md",
+      "contexto/tasks.md",
+      "memoria/requirements.md",
+      "memoria/design.md",
+      "memoria/tasks.md",
+      "rag/requirements.md",
+      "rag/design.md",
+      "rag/tasks.md",
+      "mcp_hub/requirements.md",
+      "mcp_hub/design.md",
+      "mcp_hub/tasks.md",
+      "a2a_hub/requirements.md",
+      "a2a_hub/design.md",
+      "a2a_hub/tasks.md",
+      "permissoes/requirements.md",
+      "permissoes/design.md",
+      "permissoes/tasks.md",
+      "verificacao/requirements.md",
+      "verificacao/design.md",
+      "verificacao/tasks.md",
+      "super_admin/requirements.md",
+      "super_admin/design.md",
+      "super_admin/tasks.md",
+      "plugin/requirements.md",
+      "plugin/design.md",
+      "plugin/tasks.md",
+      "auditoria/requirements.md",
+      "auditoria/design.md",
+      "auditoria/tasks.md",
+      "observabilidade/requirements.md",
+      "observabilidade/design.md",
+      "observabilidade/tasks.md",
+      "harness_base_pme/requirements.md",
+      "harness_base_pme/design.md",
+      "harness_base_pme/tasks.md"
+    ],
+    "completed_units": [
+      "agente_runtime",
+      "billing_byok",
+      "ferramentas",
+      "interface_no_code",
+      "agent_designer",
+      "multi_tenant",
+      "skills",
+      "contexto",
+      "memoria",
+      "rag",
+      "mcp_hub",
+      "a2a_hub",
+      "permissoes",
+      "verificacao",
+      "super_admin",
+      "plugin",
+      "auditoria",
+      "observabilidade",
+      "harness_base_pme"
+    ],
+    "current_unit": null,
+    "next_file": null,
+    "all_canonical_complete": true,
+    "completed_canonical_files": 57,
+    "globais_concluidos": [
+      "openapi/harness-base-pme.yaml",
+      "user-stories/fluxos-principais.md",
+      "traceability/code-spec-matrix.md"
+    ],
+    "total_arquivos_gerados": 60,
+    "fase_concluida": "geracao"
+  },
   "newproject_progress": {
     "mode": "expresso",
     "stage": "forward-sync",
-    "completed_stages": ["ideator", "researcher", "drafter", "spec-sdd", "forward-requirements", "forward-plan", "forward-todo", "forward-coding"],
+    "completed_stages": [
+      "ideator",
+      "researcher",
+      "drafter",
+      "spec-sdd",
+      "forward-requirements",
+      "forward-plan",
+      "forward-todo",
+      "forward-coding"
+    ],
     "started_at": "2026-08-19T00:00:00Z",
     "last_checkpoint_at": "2026-08-19T11:30:00Z",
     "brief": "Plataforma Agent Harness Multi-Tenant (V2: Cobrança & BYOK) sobre Django inegociável; PMEs criam agentes de IA no-code seguros, determinísticos, com faturamento recorrente e BYOK.",

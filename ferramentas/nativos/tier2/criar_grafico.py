@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 2: gráficos matplotlib (barras, pizza, linha, dispersão) | sha256:d16e418f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: gráficos matplotlib | sha256:d16e418f
 """Tool nativa: criar_grafico - Gera gráfico PNG a partir de dados."""
 
 from __future__ import annotations

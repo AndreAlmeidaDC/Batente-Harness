@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Template tags personalizadas do app plugin. | sha256:7dd1165d
 """Template tags personalizadas do app plugin.
 
 Item 28: os filtros devolvem **texto comum** (sem ``mark_safe``) — o

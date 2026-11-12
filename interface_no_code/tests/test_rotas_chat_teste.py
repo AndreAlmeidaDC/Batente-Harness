@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T166 rotas chat-teste | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Resolução das rotas de chat-teste do designer (T166). | sha256:922f2548
 """Resolução das rotas de chat-teste do designer (T166).
 
 O catch-all ``designer/<uuid>/<str:acao>/`` (``status_agente``) casava com

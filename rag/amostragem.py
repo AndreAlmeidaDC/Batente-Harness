@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Amostragem semântica para extração de schema. | sha256:7c215805
 """Amostragem semântica para extração de schema.
 
 Sem dependência de scikit-learn: seleção determinística de amostras

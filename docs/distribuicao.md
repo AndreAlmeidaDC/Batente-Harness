@@ -54,7 +54,7 @@ Regras que evitam susto em produção:
 | Config insegura | `SECRET_KEY` curta/placeholder, `ALLOWED_HOSTS` curinga, SQLite ou senha trivial derrubam o startup com mensagem explícita (T175). |
 | Ordem de subida | `migrate` roda e **precisa sair com 0**; `app`/`celery` só sobem com `service_completed_successfully` (T173). |
 | Agendamentos | `celery-beat` é quem roda `CELERY_BEAT_SCHEDULE` (agendamentos de agentes, sweeper, RAG, orçamento, compliance diária) (T174). |
-| Portas | Só o `app` publica porta. Para acessar banco/Redis/Neo4j/Phoenix do host em desenvolvimento: `-f docker-compose.dev.yml` (T177). |
+| Portas | Só o `app` publica porta. Para acessar banco/Redis/Phoenix do host em desenvolvimento: `-f docker-compose.dev.yml` (T177). |
 | Segredos | `VAULT_MODE=mock` fora de `DEBUG` é recusado; BYOK só funciona com adaptador real (T176). |
 | Backupe | Ver `docs/operacao.md` (T197) — `pg_dump` por tenant e por volume. |
 | Upgrade | Ver `docs/operacao.md` (T198) — ordem migrate → app, com rollback por tag. |
@@ -193,7 +193,7 @@ Regras que evitam susto em produção:
 │    ████████████████████████░░░  85%                 │
 │                                                     │
 │    O Docker gerencia os containers dos serviços:    │
-│    PostgreSQL, Redis, Neo4j e Phoenix.              │
+│    PostgreSQL, Redis, EpochDB e Phoenix.            │
 │                                                     │
 └─────────────────────────────────────────────────────┘
 ```
@@ -389,7 +389,7 @@ harness-setup.exe /VERYSILENT /NORESTART /SUPPRESSMSGBOXES
 # Linux / macOS — instalação rápida (modo dev)
 curl -sSL https://raw.githubusercontent.com/.../harness-pme/main/install.sh | bash
 
-# Modo completo (com Docker, PostgreSQL, Neo4j)
+# Modo completo (com Docker, PostgreSQL, EpochDB)
 curl -sSL https://raw.githubusercontent.com/.../harness-pme/main/install.sh | bash -s -- --mode full
 ```
 
@@ -404,7 +404,7 @@ $ curl -sSL https://raw.githubusercontent.com/.../install.sh | bash
 
 Escolha o tipo de instalação:
   1) dev     → rápido, SQLite local
-  2) full    → PostgreSQL, Redis, Neo4j, DuckDB
+  2) full    → PostgreSQL, Redis, EpochDB, DuckDB
 
 Digite 1 ou 2: 1
 
@@ -512,7 +512,7 @@ if [ "$MODE" = "full" ]; then
       install_docker_macos
     fi
   }
-  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis neo4j phoenix
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis phoenix
 fi
 
 # [4/6] Dependências

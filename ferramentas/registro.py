@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Registry legado (3 tools) | sha256:4aaa051d
 """Registry de ferramentas built-in do agente.
 
 Cada ferramenta é validada com Pydantic e registrada pelo decorator

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T182 observabilidade ativa | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Observabilidade ativa e auditável (T182). | sha256:1daa4f06
 """Observabilidade ativa e auditável (T182).
 
 Antes, `instrumentar()` existia mas **ninguém chamava** e o callback do

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Conftest para testes do plugin data-scientist. | sha256:573e9aa7
 """Conftest para testes do plugin data-scientist.
 
 Adiciona o diretório raiz do projeto ao sys.path para imports.

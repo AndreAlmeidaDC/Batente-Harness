@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Profiler de dados — gera relatório de qualidade de tabelas DuckDB. | sha256:48da59e9
 """Profiler de dados — gera relatório de qualidade de tabelas DuckDB.
 
 Executa SQL para detectar tipos, nulos, duplicatas, PII e calcular

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app billing_byok. | sha256:b496198a
 """Configuração do app billing_byok."""
 
 from django.apps import AppConfig

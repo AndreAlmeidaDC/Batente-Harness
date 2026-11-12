@@ -1,8 +1,15 @@
 # interface_no_code
 
-> Interface principal: designer visual, chat do agente, inbox de aprovacoes, billing hub, orquestracao.
+> Interface principal: designer visual, chat do agente, inbox de aprovacoes, billing hub, orquestracao e portal de direitos do titular (LGPD).
 
 **Conecta com:** todos os apps (camada de apresentacao)
+
+**Segurança e conformidade:**
+- Portal LGPD em `/compresa/` (confirmação, exportação, correção, eliminação, portabilidade, DPIA)
+- Aviso de dados sensíveis no input do chat
+- Isolamento de tenant em todas as consultas
+- CSRF protection em todos os forms
+- Sessão HTTP-only
 
 ---
 
@@ -23,6 +30,26 @@
 │  └──────────┘ └──────────┘ └──────────┘ └──────────┘       │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e desbloqueia o designer, chat, inbox e billing hub.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`; dados demo (`demo` / `admin123`, tenant "Empresa Demo") só em dev via `seed_demo`.
 
 ---
 
@@ -168,3 +195,19 @@ Funcionario recebe notificacao
 ```powershell
 uv run python -m pytest interface_no_code/tests/ -v
 ```
+
+---
+
+## Governança e Compliance
+
+Este app expõe o portal de direitos do titular (LGPD Art. 18) em `/compresa/`:
+
+| Funcionalidade | Rota | Descricao |
+|----------------|------|-----------|
+| Confirmação de tratamento | `/compresa/confirmar/` | Verificar se dados são processados |
+| Exportação/Portabilidade | `/compresa/exportar/` | Exportar todos os dados (JSON) |
+| Correção de dados | `/compresa/corrigir/` | Solicitar correção de dados pessoais |
+| Eliminação de dados | `/compresa/eliminar/` | Eliminar todos os dados (irreversível) |
+| DPIA (Relatório de Impacto) | `/compresa/dpia/` | Gerar DPIA (Art. 26 LGPD + Art. 8º PL 2338) |
+
+Documentação de governança: [`docs/governanca/`](../docs/governanca/)

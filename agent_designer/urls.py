@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do agent_designer — criação, edição e gerenciamento de agentes. | sha256:bfced5eb
 """URLs do agent_designer — criação, edição e gerenciamento de agentes."""
 
 from django.urls import path

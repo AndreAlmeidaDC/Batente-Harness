@@ -1,6 +1,33 @@
 # App Plugin - Harness Base PME
 
-Sistema de plugins para o Harness Base PME. Compatível com plugins do Claude Code e formato nativo.
+Sistema de plugins para o Harness Base PME. Compatível com plugins do Claude Code e formato nativo. Todas as ações de plugins são registradas em PluginAuditLog (LGPD/PL 2338).
+
+**Conecta com:** agente_runtime (ferramentas, skills), multi_tenant (tenant isolation)
+
+**Segurança e governança:**
+- PluginAuditLog registra todas as ações (install, activate, deactivate, uninstall)
+- Plugins ativados por tenant com herança departamento/agente
+- Isolamento: plugins de terceiros não acessam dados de outros tenants
+- Tools de plugins podem exigir aprovação humana (gate)
+- Sandboxes isolados para execução de tools de plugins
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e habilita plugins e adaptação de ecossistemas externos.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visão Geral
 

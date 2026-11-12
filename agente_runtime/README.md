@@ -1,10 +1,34 @@
 # agente_runtime
 
-> Coracao da plataforma: templates de agente, sessoes de execucao, ReAct loop, workflows e agendamento.
+> Coracao da plataforma: templates de agente, sessoes de execucao, ReAct loop, workflows e agendamento. Inclui live_status para rastreamento de cada etapa do ciclo ReAct.
 
 **Conecta com:** todos os apps de execucao (skills, ferramentas, contexto, rag, permissoes, verificacao)
 
+**Segurança e governança:**
+- Isolamento de tenant em todas as sessões (testes de vazamento probados como falha)
+- Live status com steps de cada etapa do ciclo ReAct (input, guardrails, RAG, LLM, tool, gate, output)
+- Trilha de auditoria imutável (AgentTraceEvent)
+- Classificação de risco de agentes (BAIXO/MÉDIO/ALTO)
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e é necessário para operar agentes, sessões e agendamentos.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 

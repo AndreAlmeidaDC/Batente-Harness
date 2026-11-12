@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração pytest do projeto. | sha256:3cf751a0
 """Configuração pytest do projeto."""
 
 from __future__ import annotations

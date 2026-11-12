@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tasks Celery de execução e retomada de sessões do agente. | sha256:1581bb5a
 """Tasks Celery de execução e retomada de sessões do agente."""
 
 import logging

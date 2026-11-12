@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Financeiro (5 presets) | sha256:d0e1f2a3
+# TRACE: 008-alta-coesao-baixo-acoplamento | 5 presets Financeiro | sha256:d77e1436
 """Presets MCP: Financeiro (Community + Microsoft)."""
 
 from .base import _api_key_field

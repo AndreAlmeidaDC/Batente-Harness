@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Context processors da interface no-code. | sha256:e6f0bece
 """Context processors da interface no-code.
 
 Fornece a árvore hierárquica Empresa → Departamentos → Agentes para a

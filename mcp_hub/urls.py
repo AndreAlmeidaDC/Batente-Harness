@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do MCP Hub. | sha256:53fe1a89
 """URLs do MCP Hub."""
 
 from django.urls import path

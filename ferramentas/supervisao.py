@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Métricas de supervisão de departamento (tool ''supervisao_departamento''). | sha256:bfc6b7c6
 """Métricas de supervisão de departamento (tool ``supervisao_departamento``).
 
 Agente supervisor consulta métricas operacionais do departamento: sessões

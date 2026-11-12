@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views inbox: aprovações e inbox | sha256:f6a7b8c9
+# TRACE: 008-alta-coesao-baixo-acoplamento | `inbox_aprovacao`, `decidir_aprovacao` | sha256:6a40f2ec
 """Views de inbox de aprovações e decisões.
 
 Este módulo contém views para o inbox de aprovações: listagem, aprovação, rejeição e edição.

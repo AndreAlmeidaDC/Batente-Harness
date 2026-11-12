@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | CRUD Tools REST | sha256:b7adbfa1
 """Views de gestão de Tools REST criadas via UI."""
 
 import json

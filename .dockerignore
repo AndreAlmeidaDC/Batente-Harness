@@ -44,8 +44,8 @@ media/
 
 # ── Estado runtime: NUNCA entra na imagem (T179) ─────────────────
 # data/ carrega o checkpointer LangGraph (sqlite + WAL/SHM com conteúdo de
-# sessão), o banco vetorial ChromaDB, as sandboxes e o schedule do beat.
-# Em runtime o volume ./data monta por cima; na imagem não há nada disso.
+# sessão), o EpochDB embarcado (data/epochdb), as sandboxes e o schedule do
+# beat. Em runtime o volume ./data monta por cima; na imagem não há nada disso.
 data/
 *.sqlite3
 *.sqlite3-wal
@@ -72,6 +72,7 @@ docs/
 # ── Dados sensíveis ──────────────────────────────────────────────
 .env
 .env.local
+.env.producao
 .env.production
 
 # ── Logs ─────────────────────────────────────────────────────────

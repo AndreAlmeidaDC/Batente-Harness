@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Wizard de Criacao de Agente (4 etapas). | sha256:1c0ff200
 """Testes do Wizard de Criacao de Agente (4 etapas).
 
 Verifica que:

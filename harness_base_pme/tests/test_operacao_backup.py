@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T197 backup restore rollback | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Backup, restore e rollback (T197). | sha256:7e8fd797
 """Backup, restore e rollback (T197).
 
 A recuperação precisa ser **testável**: os scripts existem, são sintaticamente

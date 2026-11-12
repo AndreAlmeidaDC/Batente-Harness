@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tasks Celery de billing/BYOK — espelho de gasto mensal (T147). | sha256:8e90a1a0
 """Tasks Celery de billing/BYOK — espelho de gasto mensal (T147)."""
 
 from __future__ import annotations

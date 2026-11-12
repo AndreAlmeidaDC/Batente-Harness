@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: extração texto PDF com seleção páginas | sha256:e4abe086
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração texto PDF | sha256:e4abe086
 """Tool nativa: ler_pdf - Extrai texto de arquivos PDF com seleção de páginas."""
 
 from __future__ import annotations

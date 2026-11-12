@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Catálogo único de ferramentas T130 | sha256:e5f6a7b8
+# TRACE: 008-alta-coesao-baixo-acoplamento | Catálogo único de ferramentas (T130): built-in, REST, MCP e plugins. | sha256:9be60434
 """Catálogo único de ferramentas (T130): built-in, REST, MCP e plugins.
 
 Toda ferramenta — de qualquer fonte — é descrita por **schema, categoria,

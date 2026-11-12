@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de T106+T111: live_status no grafo react. | sha256:30ae4858
 """Testes de T106+T111: live_status no grafo react.
 
 Verifica que o campo live_status e mantido no estado do grafo e que o

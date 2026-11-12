@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T174 celery-beat e agendamentos | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Agendamentos automáticos (T174). | sha256:01646bf7
 """Agendamentos automáticos (T174).
 
 Sem serviço de beat no Compose nenhum ``CELERY_BEAT_SCHEDULE`` roda em

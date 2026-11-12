@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T162 polling relativo a subpath | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Polling do chat relativo ao path da instalação (T162). | sha256:59e33cbf
 """Polling do chat relativo ao path da instalação (T162).
 
 A URL do AJAX vem de ``{% url %}`` (respeita ``FORCE_SCRIPT_NAME``/subpath)

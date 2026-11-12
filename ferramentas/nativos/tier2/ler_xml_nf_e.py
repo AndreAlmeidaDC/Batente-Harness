@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 2: parsing XML NF-e campos principais | sha256:715ba686
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: parsing XML NF-e | sha256:715ba686
 """Tool nativa: ler_xml_nf_e - Extrai campos principais de XML de NF-e/NFC-e."""
 
 from __future__ import annotations

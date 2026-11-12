@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | PipelineTratamento — orquestra as 4 etapas de tratamento de dados. | sha256:929881b7
 """PipelineTratamento — orquestra as 4 etapas de tratamento de dados.
 
 Profiling → Limpeza → Anonimização → Resumo (preparação para LLM).

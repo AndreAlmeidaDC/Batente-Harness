@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Especificação declarativa do agente (AgentSpec) e parser de SKILL.md. | sha256:5eb80a39
 """Especificação declarativa do agente (AgentSpec) e parser de SKILL.md."""
 
 from agente_runtime.especificacao.skill_parser import (

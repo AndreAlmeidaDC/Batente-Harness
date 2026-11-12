@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cálculo custo por ModelPricing | sha256:afbc34d2
 """Serviço de cálculo de custos de tokens LLM.
 
 Fornece a função `calcular_custo_llm()` que busca preços na tabela

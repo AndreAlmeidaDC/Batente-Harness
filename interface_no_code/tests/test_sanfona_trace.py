@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T165 sanfona por mensagem | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Sanfona de trace por mensagem no chat (T165). | sha256:c5e2da33
 """Sanfona de trace por mensagem no chat (T165).
 
 Cada resposta exibe o trace da própria execução; mensagens antigas sem

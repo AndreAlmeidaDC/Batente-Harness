@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de modelos: fábrica de chat models LangChain por tenant/agente. | sha256:12f84981
 """Serviço de modelos: fábrica de chat models LangChain por tenant/agente.
 
 Cada tenant pode ter vários modelos configurados (`TenantModelConfig`) e

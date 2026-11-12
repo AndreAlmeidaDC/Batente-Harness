@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers do react_loop: funções utilitárias extraídas | sha256:f2a3b4c5
+# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original. | sha256:5d3aac28
 """Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original.
 
 Mantém API idêntica para compatibilidade total.
@@ -46,6 +46,10 @@ class EstadoReact(TypedDict):
     regras_requisitos: list[str]
     acao_requisito: str
     output_schema: dict | None
+    # ── ReAct + Reflexão ──────────────────────────────────────────────
+    modo_reflexivo: bool
+    max_ciclos_reflexao: int
+    ciclo_reflexao_atual: int
 
 
 def _requer_aprovacao(nome: str, estado: dict | None = None) -> bool:
@@ -770,6 +774,32 @@ def _montar_system_message(sessao) -> str:
     if regras:
         partes.append("## Regras\n" + "\n".join(f"- {r}" for r in regras))
 
+    # 9. Memória episódica do funcionário (perfil e preferências retidas)
+    employee_id = getattr(sessao, "employee_id", None) or ""
+    if employee_id:
+        try:
+            from memoria.models import EpisodicMemory
+
+            memorias = EpisodicMemory.objects.filter(employee_id=employee_id).order_by(
+                "-updated_at"
+            )[:10]
+            if memorias:
+                linhas = []
+                for m in memorias:
+                    valor = m.value
+                    if isinstance(valor, dict):
+                        texto_valor = "; ".join(f"{k}={v}" for k, v in valor.items())
+                    else:
+                        texto_valor = str(valor)
+                    linhas.append(f"- **{m.key}**: {texto_valor}")
+                partes.append(
+                    "## Memória do funcionário (contexto retido)\n"
+                    + "\n".join(linhas)
+                    + "\nUse essas informações para personalizar a resposta quando relevante."
+                )
+        except Exception:  # noqa: BLE001
+            logger.debug("Falha ao carregar memória episódica para employee %s", employee_id)
+
     return "\n\n".join(partes) if partes else ""
 
 
@@ -809,7 +839,13 @@ def _recuperar_rag_se_aplicavel(sessao, consulta: str) -> tuple[str, dict | None
         )
         duracao_ms = int((time.monotonic() - inicio) * 1000)
         contexto = resultado.get("contexto", "")
-        info = {"estado": "ok", "duration_ms": duracao_ms, "chars": len(contexto)}
+        fontes = resultado.get("fontes", [])
+        info = {
+            "estado": "ok",
+            "duration_ms": duracao_ms,
+            "chars": len(contexto),
+            "fontes": fontes,
+        }
         if contexto:
             return (
                 f"## Base de Conhecimento\nUse as informacoes abaixo para responder quando relevante:\n\n{contexto}",
@@ -824,6 +860,7 @@ def _recuperar_rag_se_aplicavel(sessao, consulta: str) -> tuple[str, dict | None
             "duration_ms": duracao_ms,
             "chars": 0,
             "erro": str(exc)[:200],
+            "fontes": [],
         }
 
 

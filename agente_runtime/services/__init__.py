@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviços do app agente_runtime. | sha256:dd11d7bf
 """Serviços do app agente_runtime.
 
 Agrupa transição de estado de sessão, claims CAS e expiração de sessões presas.

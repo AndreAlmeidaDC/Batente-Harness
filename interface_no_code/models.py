@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos da interface no-code. | sha256:ac0af5e6
 """Modelos da interface no-code."""
 
 import uuid

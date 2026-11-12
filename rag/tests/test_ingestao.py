@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de ingestão: leitura de arquivos e fatiamento em chunks. | sha256:75c6ced9
 """Testes de ingestão: leitura de arquivos e fatiamento em chunks."""
 
 from pathlib import Path

@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T177 portas de servicos internos | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviços internos não publicam portas no host (T177). | sha256:53c6ba9b
 """Serviços internos não publicam portas no host (T177).
 
-PostgreSQL, Redis, Neo4j e Phoenix speaks só na rede do Compose. O
+PostgreSQL, Redis, EpochDB e Phoenix falam só na rede do Compose. O
 acesso a partir do host em desenvolvimento vem do overlay explícito
-``docker-compose.dev.yml``, com binding em 127.0.0.1.
+``docker-compose.dev.yml``, com binding em 127.0.0.1 (o EpochDB não tem
+porta nem no overlay: dev/teste usa o modo embarcado).
 """
 
 from pathlib import Path
@@ -11,7 +12,8 @@ from pathlib import Path
 import yaml
 from django.conf import settings
 
-SERVICOS_INTERNOS = ("postgres", "redis", "neo4j", "phoenix")
+SERVICOS_INTERNOS = ("postgres", "redis", "epochdb", "phoenix")
+SERVICOS_COM_PORTA_DEV = ("postgres", "redis", "phoenix")
 
 
 def _ler(nome: str) -> dict:
@@ -36,7 +38,7 @@ def test_overlay_de_dev_publica_somente_loopback():
     """O overlay de dev devolve as portas, mas apenas em 127.0.0.1."""
     overlay = _ler("docker-compose.dev.yml")["services"]
 
-    for nome in SERVICOS_INTERNOS:
+    for nome in SERVICOS_COM_PORTA_DEV:
         for porta in overlay[nome]["ports"]:
             assert porta.startswith("127.0.0.1:"), f"{nome}: {porta}"
 

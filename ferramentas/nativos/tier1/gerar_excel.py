@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: geração Excel a partir de registros | sha256:08664758
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração Excel | sha256:ae3eae4f
 """Tool nativa: gerar_excel - Cria planilha Excel (.xlsx) a partir de lista de registros."""
 
 from __future__ import annotations

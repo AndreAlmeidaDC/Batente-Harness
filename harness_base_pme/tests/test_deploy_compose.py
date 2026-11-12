@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T173 janela de migrations | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Janela de migrations antes do trafego (T173). | sha256:64a41e8e
 """Janela de migrations antes do trafego (T173).
 
 O Compose precisa de um servico one-shot que aplique as migrations e

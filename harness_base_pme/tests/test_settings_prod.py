@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T175 guard de producao | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Guard de configuração de produção (T175). | sha256:6a9c876e
 """Guard de configuração de produção (T175).
 
 ``prod.py`` precisa recusar chave fraca, hosts curinga/vazios, SQLite e

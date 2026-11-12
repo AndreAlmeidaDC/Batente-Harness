@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Agregação map-reduce sem LLM do snapshot de entidades e relações. | sha256:6c009013
 """Agregação map-reduce sem LLM do snapshot de entidades e relações.
 
 Consolida os resultados de extração por chunk em um snapshot único:
@@ -13,8 +14,8 @@ from unidecode import unidecode
 logger = logging.getLogger(__name__)
 
 
-def _normalizar(nome: str) -> str:
-    """Normaliza um nome para dedup determinístico."""
+def normalizar_nome(nome: str) -> str:
+    """Normaliza um nome para dedup determinístico (chave de triplas)."""
     return unidecode(nome.strip().lower())
 
 
@@ -36,7 +37,7 @@ def agregar_snapshot(extracoes: list[dict]) -> dict:
             nome = str(ent.get("nome", "")).strip()
             if not nome:
                 continue
-            chave = _normalizar(nome)
+            chave = normalizar_nome(nome)
             if chave not in entidades:
                 entidades[chave] = {
                     "nome": nome,
@@ -53,7 +54,7 @@ def agregar_snapshot(extracoes: list[dict]) -> dict:
             tipo = str(rel.get("tipo", "RELACIONADO_A")).upper()
             if not origem or not destino:
                 continue
-            chave = (_normalizar(origem), _normalizar(destino), tipo)
+            chave = (normalizar_nome(origem), normalizar_nome(destino), tipo)
             if chave not in relacoes:
                 relacoes[chave] = {
                     "origem": origem,

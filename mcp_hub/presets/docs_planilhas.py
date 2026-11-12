@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Documentos e Planilhas (4 presets) | sha256:f6a7b8c9
+# TRACE: 008-alta-coesao-baixo-acoplamento | 4 presets Docs | sha256:25fcd735
 """Presets MCP: Planilhas e Documentos Community (Locais — STDIO)."""
 
 from .base import _api_key_field

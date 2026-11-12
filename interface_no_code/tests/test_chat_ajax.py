@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de T108: Endpoint AJAX de status do chat. | sha256:f2fce67b
 """Testes de T108: Endpoint AJAX de status do chat.
 
 Verifica que /chat/<id>/ajax/ retorna JSON com live_status

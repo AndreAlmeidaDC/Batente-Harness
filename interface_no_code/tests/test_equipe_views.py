@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views do Gêmeo Digital (Equipe Organograma) e HTMX. | sha256:7d8a44db
 """Testes das views do Gêmeo Digital (Equipe Organograma) e HTMX."""
 
 import pytest

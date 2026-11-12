@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tests do app super_admin. | sha256:f8bbdc22
 """Tests do app super_admin."""
 
 from django.contrib.auth import get_user_model

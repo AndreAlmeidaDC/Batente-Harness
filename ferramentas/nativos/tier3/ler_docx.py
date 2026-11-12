@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: extração texto Word (.docx) | sha256:275b18e0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: leitura DOCX | sha256:275b18e0
 """Tool nativa: ler_docx - Extrai texto de documentos Word (.docx)."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | LGPD + PL 2338: anonimização, exportação, retenção, DPIA | sha256:d66a5703
 """Compliance engine — LGPD + PL do Senado (PL 2338/2023).
 
 Fornece funcoes para anonimizacao, exportacao, retencao e relatorios

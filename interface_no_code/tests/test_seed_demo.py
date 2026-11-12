@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T104 seeds seguros | sha256:14d0eb68
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do seed demo: guardas de produção e isolamento de tenant (T104). | sha256:afc82e78
 """Testes do seed demo: guardas de produção e isolamento de tenant (T104).
 
 Cobrem o critério "seed não contém segredos ou estado de outro tenant":

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes T126: estados terminais, retry, cancelamento e sweeper de sessões presas. | sha256:bc8a6575
 """Testes T126: estados terminais, retry, cancelamento e sweeper de sessões presas."""
 
 from datetime import timedelta

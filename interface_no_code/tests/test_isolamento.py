@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T193 isolamento cross-tenant | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Isolamento cross-tenant e matriz/filial demonstrado por teste negativo (T193). | sha256:a5e1aa58
 """Isolamento cross-tenant e matriz/filial demonstrado por teste negativo (T193).
 
 O critério não é "o filtro existe", é **o vazamento não acontece**: cada teste

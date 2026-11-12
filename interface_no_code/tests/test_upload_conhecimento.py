@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T144 upload de conhecimento terminal | sha256:22d01284
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do upload de conhecimento — contrato terminal INDEXED/FAILED (T144). | sha256:5984af20
 """Testes do upload de conhecimento — contrato terminal INDEXED/FAILED (T144).
 
 Cobre a API JSON do wizard (upload_conhecimento), a listagem com filtros

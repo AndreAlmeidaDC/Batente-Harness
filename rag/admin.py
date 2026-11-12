@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app RAG: gestão de documentos e consultas. | sha256:eb7f12bd
 """Admin do app RAG: gestão de documentos e consultas."""
 
 from django.contrib import admin

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do app super_admin. | sha256:9850d1fc
 """URLs do app super_admin."""
 
 from django.urls import path
@@ -7,6 +8,7 @@ from . import views
 app_name = "super_admin"
 
 urlpatterns = [
+    path("primeiro-acesso/", views.primeiro_acesso, name="primeiro_acesso"),
     path("", views.portal, name="portal"),
     path("tenants/criar/", views.tenant_form, name="tenant_criar"),
     path("tenants/<uuid:tenant_id>/", views.tenant_detalhe, name="tenant_detalhe"),

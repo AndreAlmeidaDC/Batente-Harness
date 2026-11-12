@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 12 reducer add_messages + ids | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Histórico do chat: reducer real e roundtrip de ids (item 12 da auditoria 2.0). | sha256:4bc398cb
 """Histórico do chat: reducer real e roundtrip de ids (item 12 da auditoria 2.0).
 
 Cinco garantias do relato: acumulação de 2 turnos, id preservado no

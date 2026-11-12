@@ -180,6 +180,10 @@
         {% endif %}
 
         {% if request.user.employee.is_tenant_admin %}
+        <a class="{% if request.resolver_match.url_name == 'compresa_portal' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:compresa_portal' %}">
+            <span class="material-symbols-outlined">person_off</span>
+            LGPD
+        </a>
         <a class="{% if request.resolver_match.namespace == 'interface_no_code' and 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
             <span class="material-symbols-outlined">security</span>
             Governanca
@@ -286,6 +290,7 @@
         {% endif %}
 
         {% if request.user.employee.is_tenant_admin %}
+        <a href="{% url 'interface_no_code:compresa_portal' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">LGPD</a>
         <a href="{% url 'interface_no_code:governanca' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Governanca</a>
         <a href="{% url 'auditoria:dashboard' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Auditoria</a>
         <a href="{% url 'interface_no_code:configuracoes' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Configuracoes</a>

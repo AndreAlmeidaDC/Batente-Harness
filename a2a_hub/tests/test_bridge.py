@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do bridge A2A. | sha256:40e145b0
 """Testes do bridge A2A."""
 
 import pytest

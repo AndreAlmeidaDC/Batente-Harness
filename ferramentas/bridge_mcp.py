@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Bridge MCP → LangChain tools | sha256:1b9dcd45
 """Bridge MCP real via ``langchain-mcp-adapters``.
 
 Conecta a servidores MCP (STDIO local, SSE remoto ou Streamable HTTP com OAuth),

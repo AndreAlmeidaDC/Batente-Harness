@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Matriz de papéis e capacidades da PME (T115). | sha256:fe26abb4
 """Matriz de papéis e capacidades da PME (T115).
 
 Papéis (production-hardening §2.2):

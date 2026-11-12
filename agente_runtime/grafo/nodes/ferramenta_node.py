@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Node ferramenta: execução tools + auditoria | sha256:d4e5f6a7
+# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:fe1f787b
 """FerramentaNode: Executa tool_calls, registra ToolCallLog, AgentTraceEvent, live_status."""
 
 from __future__ import annotations

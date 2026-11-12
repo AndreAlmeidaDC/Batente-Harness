@@ -98,7 +98,7 @@ fora do git), instala as dependências, cria o diretório `data\`, aplica as
 migrações, cria o super admin `demo` / `admin123` só na primeira vez, sobe o
 servidor em `http://127.0.0.1:8000/login/` e abre o navegador.
 
-> O modo dev nativo não precisa de Docker. O modo full (PostgreSQL+pgvector)
+> O modo dev nativo não precisa de Docker. O modo full (PostgreSQL+EpochDB)
 > continua exigindo WSL2 ou Docker Desktop.
 
 ## 4) Clonando o projeto
@@ -130,9 +130,9 @@ bash scripts/setup_leigo.sh 2
 
 ### O que é usado
 
-- PostgreSQL com `pgvector`
+- PostgreSQL
 - Redis
-- Neo4j Community
+- EpochDB (banco único do RAG)
 - DuckDB
 - Phoenix
 

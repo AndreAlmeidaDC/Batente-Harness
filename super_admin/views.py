@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app super_admin. | sha256:d506a4df
 """Views do app super_admin.
 
 Gerenciamento de tenants e usuarios master (super users).
@@ -10,6 +11,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -27,6 +29,99 @@ def _requer_super_admin(request):
 
         return HttpResponseForbidden("Acesso restrito a super administradores.")
     return None
+
+
+@require_http_methods(["GET", "POST"])
+def primeiro_acesso(request):
+    """Setup inicial via front-end: cria o primeiro super user + primeiro tenant.
+
+    Rota publica (sem login). So esta disponivel quando NENHUM super user
+    existe ainda no sistema (ovo e a galinha): apos o primeiro super user
+    ser criado, a rota redireciona para o login.
+
+    Avisa explicitamente que nao ha reset de senha para este primeiro super
+    user: a senha definida aqui e a unica forma de acesso ao /super-admin/.
+    """
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+
+    # Se ja existe um super user, o setup ja foi feito: redireciona para login.
+    if User.objects.filter(is_superuser=True).exists():
+        return redirect("login")
+
+    if request.method == "POST":
+        username = (request.POST.get("username") or "").strip()
+        email = (request.POST.get("email") or "").strip()
+        nome_completo = (request.POST.get("nome_completo") or "").strip() or username
+        password = request.POST.get("password") or ""
+        password2 = request.POST.get("password2") or ""
+        nome_empresa = (request.POST.get("nome_empresa") or "Empresa Demo").strip()
+        nome_departamento = (request.POST.get("nome_departamento") or "Geral").strip()
+        termo = request.POST.get("termo_nao_reset")
+
+        erros = []
+        if not username or not email or not password:
+            erros.append("Usuario, e-mail e senha sao obrigatorios.")
+        if password != password2:
+            erros.append("As senhas nao conferem.")
+        if len(password) < 8:
+            erros.append("A senha deve ter pelo menos 8 caracteres.")
+        if User.objects.filter(username=username).exists():
+            erros.append("Este usuario ja existe.")
+        if not termo:
+            erros.append(
+                "Voide confirmar que entende: nao ha reset de senha para este primeiro super user."
+            )
+
+        if erros:
+            return render(
+                request,
+                "super_admin/primeiro_acesso.html",
+                {
+                    "erros": erros,
+                    "dados": request.POST,
+                },
+            )
+
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password,
+                    first_name=nome_completo,
+                    is_staff=True,
+                    is_superuser=True,
+                )
+                # Provisiona o tenant completo (departamento, employee, governance, billing).
+                provisionar_tenant(
+                    nome=nome_empresa,
+                    admin_usuario=user,
+                    nome_departamento=nome_departamento,
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("Falha ao criar primeiro super user")
+            return render(
+                request,
+                "super_admin/primeiro_acesso.html",
+                {
+                    "erros": [f"Erro ao criar o primeiro acesso: {exc}"],
+                    "dados": request.POST,
+                },
+            )
+
+        messages.success(
+            request,
+            "Primeiro acesso criado com sucesso. Guarde a senha: nao ha reset de senha para "
+            "este primeiro super user. Faça login para acessar o portal.",
+        )
+        return redirect("login")
+
+    return render(
+        request,
+        "super_admin/primeiro_acesso.html",
+    )
 
 
 @login_required

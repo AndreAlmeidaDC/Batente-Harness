@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 31 a2a_hub isolamento | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 31: empresa A não lê nem altera Agent Card A2A da empresa B. | sha256:8b275519
 """Item 31: empresa A não lê nem altera Agent Card A2A da empresa B.
 
 Matriz de rotas com <id> de `a2a_hub`: detalhe, edição, toggle e teste de

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T161 estados da UI de chat | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | UI de chat por estado da sessão e polling (T161). | sha256:6cd06c7f
 """UI de chat por estado da sessão e polling (T161).
 
 Cada estado precisa renderizar sua própria UI (form, banner, retry) e o

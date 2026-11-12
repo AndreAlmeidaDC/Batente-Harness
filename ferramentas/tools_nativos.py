@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | 30 tools nativas (3 tiers) | sha256:ed8b8719
 """Ferramentas nativas do ToolBus — biblioteca pronta para agentes.
 
 Tools organizadas em 3 tiers por complexidade. Todas são auto-contidas,

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Microsoft 365 (5 presets) | sha256:c3d4e5f6
+# TRACE: 008-alta-coesao-baixo-acoplamento | 5 presets M365 | sha256:766f26f0
 """Presets MCP: Microsoft 365 Oficiais (Streamable HTTP + Entra ID OAuth).
 
 MCPs remotos oficiais da Microsoft para M365.

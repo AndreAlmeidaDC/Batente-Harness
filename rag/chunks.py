@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Divisao de texto em chunks com tamanho e overlap configuraveis. | sha256:5d9943d6
 """Divisao de texto em chunks com tamanho e overlap configuraveis.
 
 Suporta dois modos de chunking:
@@ -19,6 +20,11 @@ class Chunk:
     texto: str
     indice: int
     origem: str = ""
+    documento: str = ""
+    pagina: int | None = None
+    secao: str = ""
+    trecho_inicio: int | None = None
+    trecho_fim: int | None = None
 
 
 def _calcular_overlap_absoluto(tamanho: int, overlap: int, overlap_tipo: str) -> int:
@@ -44,6 +50,9 @@ def _fatiar_por_caracteres(
     tamanho: int,
     overlap: int,
     origem: str = "",
+    documento: str = "",
+    pagina: int | None = None,
+    secao: str = "",
 ) -> list[Chunk]:
     """Divide o texto por tamanho fixo de caracteres com sobreposicao."""
     chunks: list[Chunk] = []
@@ -56,7 +65,18 @@ def _fatiar_por_caracteres(
         fim = min(inicio + tamanho, len(texto))
         if fim - inicio > 0:
             trecho = texto[inicio:fim]
-            chunks.append(Chunk(texto=trecho, indice=indice, origem=origem))
+            chunks.append(
+                Chunk(
+                    texto=trecho,
+                    indice=indice,
+                    origem=origem,
+                    documento=documento,
+                    pagina=pagina,
+                    secao=secao,
+                    trecho_inicio=inicio,
+                    trecho_fim=fim,
+                )
+            )
             indice += 1
         inicio += passo
     return chunks
@@ -68,6 +88,9 @@ def _fatiar_por_paragrafos(
     tamanho: int,
     overlap: int,
     origem: str = "",
+    documento: str = "",
+    pagina: int | None = None,
+    secao: str = "",
 ) -> list[Chunk]:
     """Divide o texto por paragrafos, agrupando ate `tamanho` paragrafos."""
     paragrafos = [p.strip() for p in texto.split("\n\n") if p.strip()]
@@ -85,7 +108,16 @@ def _fatiar_por_paragrafos(
         fim = min(inicio + tamanho, len(paragrafos))
         trecho = "\n\n".join(paragrafos[inicio:fim])
         if trecho:
-            chunks.append(Chunk(texto=trecho, indice=indice, origem=origem))
+            chunks.append(
+                Chunk(
+                    texto=trecho,
+                    indice=indice,
+                    origem=origem,
+                    documento=documento,
+                    pagina=pagina,
+                    secao=secao,
+                )
+            )
             indice += 1
         inicio += passo
     return chunks
@@ -94,11 +126,14 @@ def _fatiar_por_paragrafos(
 def fatiar_texto(
     texto: str,
     *,
-    tamanho: int = 5000,
-    overlap: int = 10,
+    tamanho: int = 1200,
+    overlap: int = 20,
     overlap_tipo: str = "percentual",
     modo: str = "caracteres",
     origem: str = "",
+    documento: str = "",
+    pagina: int | None = None,
+    secao: str = "",
 ) -> list[Chunk]:
     """Divide o texto em chunks com sobreposicao.
 
@@ -109,9 +144,12 @@ def fatiar_texto(
         overlap_tipo: ``'quantidade'`` ou ``'percentual'``.
         modo: ``'caracteres'`` ou ``'paragrafos'``.
         origem: referencia de origem (pagina/secao) herdada pelos chunks.
+        documento: nome do documento de origem.
+        pagina: numero da pagina de origem (se aplicavel).
+        secao: secao/capitulo de origem.
 
     Returns:
-        Lista de ``Chunk``.
+        Lista de ``Chunk`` com metadados de origem enriquecidos.
     """
     if tamanho <= 0:
         raise ValueError("tamanho deve ser > 0")
@@ -125,5 +163,21 @@ def fatiar_texto(
         return []
 
     if modo == "paragrafos":
-        return _fatiar_por_paragrafos(texto, tamanho=tamanho, overlap=overlap_abs, origem=origem)
-    return _fatiar_por_caracteres(texto, tamanho=tamanho, overlap=overlap_abs, origem=origem)
+        return _fatiar_por_paragrafos(
+            texto,
+            tamanho=tamanho,
+            overlap=overlap_abs,
+            origem=origem,
+            documento=documento,
+            pagina=pagina,
+            secao=secao,
+        )
+    return _fatiar_por_caracteres(
+        texto,
+        tamanho=tamanho,
+        overlap=overlap_abs,
+        origem=origem,
+        documento=documento,
+        pagina=pagina,
+        secao=secao,
+    )

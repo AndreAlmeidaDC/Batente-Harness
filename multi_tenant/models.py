@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tenant, Department, Employee, GovernanceLevel | sha256:5ca78b70
 """Modelos de multi-tenancy e governança do Harness Base PME.
 
 Cada tenant (empresa) possui departamentos, funcionários e níveis de

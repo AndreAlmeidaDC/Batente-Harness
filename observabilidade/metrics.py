@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Métricas agente/modelo, custo por período | sha256:5342b26a
 """Metricas agregadas de observabilidade.
 
 Fornece funcoes para calcular metricas de custo, latencia e qualidade

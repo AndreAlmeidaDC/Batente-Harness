@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para ClaudeCodeAdapter. | sha256:cf2a76c3
 """Testes para ClaudeCodeAdapter."""
 
 import json

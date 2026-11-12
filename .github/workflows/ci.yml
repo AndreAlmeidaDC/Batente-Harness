@@ -40,13 +40,16 @@ jobs:
       - name: Dívida de lint não pode aumentar (ratchet T191)
         run: uv run python scripts/lint_ratchet.py
 
-      - name: Ruff format check (apps, sem migrations)
+      - name: Ruff format check (apps, scripts e raiz, sem migrations)
         run: >
           uv run ruff format --check
           agente_runtime a2a_hub agent_designer auditoria billing_byok contexto
           ferramentas harness_base_pme interface_no_code mcp_hub memoria
           multi_tenant observabilidade permissoes plugin rag skills super_admin
-          verificacao
+          verificacao scripts conftest.py manage.py
+
+      - name: Matriz de rastreabilidade cobre todo .py novo (T-dívida 5)
+        run: uv run python scripts/validate_traceability.py
 
   deploy:
     name: Deploy (compose e imagem)
@@ -67,7 +70,7 @@ jobs:
         run: |
           servicos=$(docker compose config --services | sort | tr '\n' ' ')
           echo "serviços: ${servicos}"
-          for esperado in app migrate celery celery-beat postgres redis neo4j phoenix; do
+          for esperado in app migrate celery celery-beat postgres redis epochdb phoenix; do
             echo "${servicos}" | grep -qw "${esperado}" || { echo "serviço ausente: ${esperado}"; exit 1; }
           done
           publicadas=$(docker compose config | grep -c 'published:')
@@ -98,7 +101,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: postgres:16
         env:
           POSTGRES_DB: harness_base_pme
           POSTGRES_USER: harness

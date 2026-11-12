@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Regras de endurecimento e validação do perfil de produção (T175). | sha256:54098f65
 """Regras de endurecimento e validação do perfil de produção (T175).
 
 Módulo sem efeito colateral: define os flags de HTTP/TLS usados pelo
@@ -21,6 +22,7 @@ __all__ = [
     "SECURE_REDIRECT_EXEMPT",
     "SECURE_SSL_REDIRECT",
     "SESSION_COOKIE_SECURE",
+    "VAULT_MODE_PRODUCAO",
     "X_FRAME_OPTIONS",
     "checar_producao",
 ]
@@ -31,8 +33,14 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+# VAULT_MODE=mock é exclusivo de desenvolvimento. Em produção só é aceito
+# "hashicorp" (KV v2 via HashiCorp Vault). Qualquer outro valor (incluindo
+# "mock") faz o boot falhar com ImproperlyConfigured (T176).
+VAULT_MODE_PRODUCAO = "hashicorp"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # O healthcheck interno fala HTTP puro dentro do container (o TLS fica no
@@ -66,7 +74,13 @@ SENHAS_FRACAS = {"harness", "postgres", "admin", "changeme", "senha", "password"
 
 
 def checar_producao(
-    *, secret_key, allowed_hosts, databases, debug_ambiente, sandbox_provider: str = ""
+    *,
+    secret_key,
+    allowed_hosts,
+    databases,
+    debug_ambiente,
+    sandbox_provider: str = "",
+    vault_mode: str = "",
 ) -> None:
     """Recusa configurações inseguras no startup do servidor de produção.
 
@@ -76,6 +90,7 @@ def checar_producao(
         databases: dict da conexão ``default`` já parseada.
         debug_ambiente: valor de ``DEBUG`` vindo do ambiente (antes do override).
         sandbox_provider: valor de ``SANDBOX_PROVIDER`` (vazio = não checado).
+        vault_mode: valor de ``VAULT_MODE`` (exigido ``hashicorp`` em produção).
 
     Raises:
         ImproperlyConfigured: com a lista de problemas encontrados.
@@ -84,6 +99,17 @@ def checar_producao(
 
     if debug_ambiente:
         problemas.append("DEBUG=True no ambiente: em produção o Django serve traceback e segredos.")
+
+    # VAULT_MODE=mock é exclusivo de desenvolvimento (T176).
+    modo_vault = str(vault_mode or "").strip().lower()
+    if modo_vault == "mock":
+        problemas.append(
+            "VAULT_MODE=mock é exclusivo de desenvolvimento: em produção configure "
+            "VAULT_MODE=hashicorp com VAULT_ADDR e VAULT_TOKEN (segredos de tenant "
+            "não podem ser guardados em arquivo local)."
+        )
+    elif modo_vault not in ("", "hashicorp"):
+        problemas.append(f"VAULT_MODE desconhecido: {modo_vault!r}. Use 'hashicorp' em produção.")
 
     if not secret_key or secret_key == CHAVE_EXEMPLO or len(secret_key) < CHAVE_MINIMA:
         problemas.append(

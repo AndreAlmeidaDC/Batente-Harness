@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views MCP Hub. | sha256:88a31959
 """Testes das views MCP Hub."""
 
 import pytest

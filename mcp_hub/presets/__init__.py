@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: merge de todos os modulos (60+ presets) | sha256:e7f8a9b0
+# TRACE: 008-alta-coesao-baixo-acoplamento | `PRESETS = merge` de todos | sha256:f5be58ff
 """Merge de todos os presets MCP organizados por categoria.
 
 Importa todos os modulos de categoria e combina em uma lista PRESETS unica.

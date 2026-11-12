@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Management command: rotinas periódicas de conformidade LGPD + PL 2338. | sha256:93c640c1
 """Management command: rotinas periódicas de conformidade LGPD + PL 2338.
 
 Uso:

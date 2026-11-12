@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do app Ferramentas. | sha256:4d30460c
 """URLs do app Ferramentas."""
 
 from django.urls import path

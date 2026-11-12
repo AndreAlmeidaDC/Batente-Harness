@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Fachada react_loop: compatibilidade total | sha256:e1f2a3b4
+# TRACE: 008-alta-coesao-baixo-acoplamento | Orquestração ReAct: nodes, live_status, system_prompt, auditoria | sha256:25bf57ae
 """Fachada de compatibilidade: reexporta RuntimeReact e helpers do novo módulo.
 
 O código real está em:

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | RequirementAgent — validação de regras declarativas para agentes. | sha256:692e6632
 """RequirementAgent — validação de regras declarativas para agentes.
 
 Fornece validação de requisitos de comportamento (ex: "fale em português")

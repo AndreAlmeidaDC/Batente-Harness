@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos de billing, FinOps e BYOK do Harness Base PME. | sha256:fe5f29d1
 """Modelos de billing, FinOps e BYOK do Harness Base PME.
 
 O Tenant recebe extensões BYOK (chaves, orçamento) e o sistema controla

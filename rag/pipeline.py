@@ -1,26 +1,21 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Pipeline de indexacao do app RAG. | sha256:11306c92
 """Pipeline de indexacao do app RAG.
 
 Orquestra a ingestao completa de um documento: leitura -> chunks ->
-embeddings -> base vetorial -> amostragem -> schema -> extracao -> agregacao
--> grafo Neo4j. Cada etapa e rastreavel por RagDocumento/RagChunk.
+embeddings -> base vetorial -> RagDocumento/RagChunk. O grafo de
+conhecimento (entidades/relacoes) e indexado como triplas junto das
+memorias no EpochDB (``metadata.triples``, D-08), via ``ExtratorGrafo``
+— sem etapa separada de Cypher/Neo4j (removidos na feature 009).
 """
 
 import logging
 import uuid
 
-from django.utils import timezone
-
 from rag import chunks as modulo_chunks
 from rag import config as rag_config
-from rag import embeddings
-from rag import leitura
-from rag.agregador import agregar_snapshot
-from rag.amostragem import amostrar_chunks
+from rag import embeddings, leitura
 from rag.backend_vetorial import apagar_por_escopo, inserir_chunks
-from rag.extracao import extrair_entidades_do_chunk
-from rag.indexacao_grafo import indexar_snapshot_no_grafo
 from rag.models import RagChunk, RagDocumento, TenantRagConfig
-from rag.schema import obter_schema
 
 logger = logging.getLogger(__name__)
 
@@ -173,50 +168,10 @@ def indexar_documento(
             tenant=tenant,
         )
 
-        # Grafo: so executa se Neo4j estiver habilitado na config do tenant
-        neo4j_habilitado = rag_cfg.neo4j_habilitado if rag_cfg else False
-        if neo4j_habilitado:
-            # Item 8: a etapa do grafo e opcional. Os vetores ja estao
-            # gravados — qualquer erro aqui (LLM de extracao, Cypher,
-            # amostragem) vira aviso e o documento segue INDEXED, nunca
-            # FAILED por causa do grafo.
-            try:
-                amostras = amostrar_chunks(tenant_id=tenant_id, department_id=department_id)
-                schema = obter_schema()
-                if not schema.get("tipos_entidade") and amostras:
-                    from rag.schema import construir_schema
-
-                    construir_schema(
-                        tenant_id=tenant_id,
-                        department_id=department_id,
-                        amostras=amostras,
-                    )
-                    schema = obter_schema()
-
-                extracoes = []
-                for amostra in amostras[:10]:
-                    extracoes.append(
-                        extrair_entidades_do_chunk(
-                            tenant_id=tenant_id,
-                            texto=amostra["texto"],
-                            schema=schema,
-                        )
-                    )
-
-                snapshot = agregar_snapshot(extracoes)
-                indexar_snapshot_no_grafo(
-                    snapshot,
-                    tenant_id=tenant_id,
-                    department_id=department_id,
-                )
-            except Exception:  # noqa: BLE001
-                logger.warning(
-                    "Grafo nao indexado para o documento %s (vetores ja gravados):",
-                    caminho,
-                    exc_info=True,
-                )
-        else:
-            logger.info("Neo4j desabilitado para este tenant; grafo nao indexado.")
+        # Grafo (feature 009): sem etapa separada — as triplas do documento
+        # sao extraidas e validadas pelo ``ExtratorGrafo`` e gravadas com
+        # as memorias no EpochDB (``metadata.triples``).
+        logger.info("Documento %s indexado no EpochDB (KG via triplas).", caminho)
 
         documento.status = "INDEXED"
         documento.chunk_total = len(chunks_db)

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do MCP Hub — gestao de servidores MCP. | sha256:5f2b658a
 """Views do MCP Hub — gestao de servidores MCP."""
 
 import json

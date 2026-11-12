@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | 7 tools built-in (file, web, sql, viz, supervisão) | sha256:5ddc44db
 """Ferramentas built-in do ToolBus.
 
 Cada função recebe os argumentos validados pelo schema Pydantic mais o

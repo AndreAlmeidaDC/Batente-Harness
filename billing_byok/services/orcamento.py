@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Orçamento mensal do tenant: gasto real, sincronização e bloqueio (T147). | sha256:1de4e029
 """Orçamento mensal do tenant: gasto real, sincronização e bloqueio (T147).
 
 Fonte da verdade do gasto: soma de ``CustoRecurso`` do mês corrente

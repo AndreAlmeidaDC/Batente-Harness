@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para tratamento/patterns.py — detecção de tipos, PII e formatos. | sha256:2d7a2ff3
 """Testes para tratamento/patterns.py — detecção de tipos, PII e formatos."""
 
 import pytest

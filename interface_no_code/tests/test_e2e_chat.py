@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T192 E2E fluxo completo | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | E2E do fluxo completo do agente (T192). | sha256:9558849e
 """E2E do fluxo completo do agente (T192).
 
 Cobre o caminho inteiro do usuário: login -> cria sessao -> envia mensagem ->

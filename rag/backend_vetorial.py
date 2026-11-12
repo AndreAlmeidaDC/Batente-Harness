@@ -1,31 +1,22 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 5 seletor backend vetorial | sha256:9c75b9a1
-"""Seletor de backend vetorial (item 5 da auditoria 2.0).
+# TRACE: 008-alta-coesao-baixo-acoplamento | Seletor de backend vetorial (item 5 da auditoria 2.0). | sha256:dd64b7b1
+"""Fachada pública do backend vetorial (T051, feature 009).
 
-Escolhe entre o backend **pgvector** (PostgreSQL) e o **ChromaDB**
-(desenvolvimento/SQLite) pelo motor em ``DATABASES`` ou pelo ajuste
-explícito ``RAG_BACKEND_VETORIAL``, com import **lazy**: o modo SQLite nunca
-importa ``psycopg``/``pgvector``.
+O EpochDB é o único backend do RAG: este módulo delega tudo à fachada
+``rag.services.fachada_vetorial_epochdb`` com os mesmos nomes que os
+consumidores (``pipeline``, ``recuperador``, ``amostragem``) já usam.
+As flags transitórias ``RAG_BACKEND``/``RAG_BACKEND_VETORIAL`` (D-09)
+foram removidas na FASE 5 — sem seletor, sem rollback por env.
 
-A superfície comum fica no Protocol ``BaseVetorial`` — todo backend precisa
-expor as mesmas funções nomeadas; o seletor valida o contrato no
-carregamento (fail fast) e delega por facade com as mesmas assinaturas que
-os consumidores (``pipeline``, ``recuperador``, ``amostragem``) já usam.
+A superfície comum fica no Protocol ``BaseVetorial``.
 """
 
 from __future__ import annotations
 
-import importlib
 from typing import Protocol, runtime_checkable
 
-from django.conf import settings
+from rag.services import fachada_vetorial_epochdb as _fachada
 
-#: nome lógico → módulo de implementação (import lazy).
-MODULOS: dict[str, str] = {
-    "pgvector": "rag.base_vetorial_pgvector",
-    "chroma": "rag.base_vetorial",
-}
-
-#: Funções que todo backend precisa expor (contrato validado no carregamento).
+#: Funções que o backend precisa expor (contrato validado em teste).
 MEMBROS: tuple[str, ...] = (
     "inserir_chunks",
     "consultar_vetores",
@@ -40,12 +31,7 @@ MEMBROS: tuple[str, ...] = (
 
 @runtime_checkable
 class BaseVetorial(Protocol):
-    """Contrato comum de qualquer backend vetorial do RAG.
-
-    As implementações são módulos cujas funções usam argumentos keyword-only
-    (sem ``self``) — o Protocol documenta a superfície e habilita o check
-    estrutural com ``isinstance``.
-    """
+    """Contrato comum do backend vetorial do RAG (implementado pela fachada)."""
 
     def inserir_chunks(*args, **kwargs) -> list[str]: ...
     def consultar_vetores(*args, **kwargs) -> list[dict]: ...
@@ -57,50 +43,12 @@ class BaseVetorial(Protocol):
     def obter_colecao(*args, **kwargs): ...
 
 
-def escolher_backend() -> str:
-    """Resolve o backend lógico: ajuste explícito vence o motor do banco.
-
-    Returns:
-        ``"pgvector"`` ou ``"chroma"``.
-
-    Raises:
-        ValueError: se ``RAG_BACKEND_VETORIAL`` tiver valor desconhecido
-            (falha alto, sem cair silenciosamente no backend errado).
-    """
-    ajuste = str(getattr(settings, "RAG_BACKEND_VETORIAL", "") or "").strip().lower()
-    if ajuste in MODULOS:
-        return ajuste
-    if ajuste:
-        raise ValueError(
-            f"RAG_BACKEND_VETORIAL desconhecido: {ajuste!r} "
-            f"(valores aceitos: {', '.join(sorted(MODULOS))})"
-        )
-    engine = str((settings.DATABASES or {}).get("default", {}).get("ENGINE", ""))
-    return "pgvector" if "postgresql" in engine else "chroma"
-
-
-_modulos: dict[str, object] = {}
-
-
 def obter_backend() -> BaseVetorial:
-    """Retorna o módulo do backend escolhido (cache por nome, import lazy).
-
-    Raises:
-        TypeError: se o módulo não implementar o contrato ``BaseVetorial``.
-    """
-    nome = escolher_backend()
-    modulo = _modulos.get(nome)
-    if modulo is None:
-        modulo = importlib.import_module(MODULOS[nome])
-        faltantes = [m for m in MEMBROS if not callable(getattr(modulo, m, None))]
-        if faltantes:
-            raise TypeError(
-                f"Backend vetorial {nome!r} não implementa BaseVetorial: faltam {faltantes}"
-            )
-        if not isinstance(modulo, BaseVetorial):
-            raise TypeError(f"Backend vetorial {nome!r} não satisfaz o Protocol BaseVetorial")
-        _modulos[nome] = modulo
-    return modulo
+    """Retorna a fachada EpochDB (único backend; sem seletor desde T051)."""
+    faltantes = [m for m in MEMBROS if not callable(getattr(_fachada, m, None))]
+    if faltantes:
+        raise TypeError(f"Fachada EpochDB não implementa BaseVetorial: faltam {faltantes}")
+    return _fachada
 
 
 def inserir_chunks(
@@ -112,8 +60,8 @@ def inserir_chunks(
     chunks: list[dict],
     tenant=None,
 ) -> list[str]:
-    """Insere chunks no backend escolhido (ver ``BaseVetorial.inserir_chunks``)."""
-    return obter_backend().inserir_chunks(
+    """Insere chunks no EpochDB (ver ``BaseVetorial.inserir_chunks``)."""
+    return _fachada.inserir_chunks(
         tenant_id=tenant_id,
         department_id=department_id,
         escopo=escopo,
@@ -130,8 +78,8 @@ def consultar_vetores(
     consulta: str,
     top_k: int = 20,
 ) -> list[dict]:
-    """Busca top-k por departamento no backend escolhido."""
-    return obter_backend().consultar_vetores(
+    """Busca top-k por departamento no EpochDB."""
+    return _fachada.consultar_vetores(
         tenant_id=tenant_id,
         department_id=department_id,
         consulta=consulta,
@@ -146,8 +94,8 @@ def consultar_vetores_escopos(
     top_k: int = 20,
     camadas: list[dict] | None = None,
 ) -> list[dict]:
-    """Busca top-k em união de camadas no backend escolhido."""
-    return obter_backend().consultar_vetores_escopos(
+    """Busca top-k em união de camadas no EpochDB."""
+    return _fachada.consultar_vetores_escopos(
         tenant_id=tenant_id,
         consulta=consulta,
         top_k=top_k,
@@ -162,8 +110,8 @@ def apagar_por_escopo(
     department_id: str | None = None,
     agent_template_id: str | None = None,
 ) -> int:
-    """Apaga chunks de uma camada no backend escolhido."""
-    return obter_backend().apagar_por_escopo(
+    """Apaga chunks de uma camada no EpochDB."""
+    return _fachada.apagar_por_escopo(
         tenant_id=tenant_id,
         escopo=escopo,
         department_id=department_id,
@@ -172,22 +120,20 @@ def apagar_por_escopo(
 
 
 def apagar_por_departamento(*, tenant_id: str, department_id: str) -> int:
-    """Apaga a camada de departamento no backend escolhido."""
-    return obter_backend().apagar_por_departamento(tenant_id=tenant_id, department_id=department_id)
+    """Apaga a camada de departamento no EpochDB."""
+    return _fachada.apagar_por_departamento(tenant_id=tenant_id, department_id=department_id)
 
 
 def listar_chunks_departamento(*, tenant_id: str, department_id: str) -> list[dict]:
-    """Lista chunks do departamento (amostragem/schema) no backend escolhido."""
-    return obter_backend().listar_chunks_departamento(
-        tenant_id=tenant_id, department_id=department_id
-    )
+    """Lista chunks do departamento (amostragem/schema) no EpochDB."""
+    return _fachada.listar_chunks_departamento(tenant_id=tenant_id, department_id=department_id)
 
 
 def obter_cliente():
-    """Cliente/conexão do backend escolhido (uso avançado; prefira as facades)."""
-    return obter_backend().obter_cliente()
+    """Cliente do EpochDB (uso avançado; prefira as facades)."""
+    return _fachada.obter_cliente()
 
 
 def obter_colecao():
-    """Coleção/tabela do backend escolhido (uso avançado; prefira as facades)."""
-    return obter_backend().obter_colecao()
+    """Namespace/índice lógico do EpochDB (uso avançado; prefira as facades)."""
+    return _fachada.obter_colecao()

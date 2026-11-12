@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin da app skills. | sha256:1f9d9a23
 """Admin da app skills."""
 
 from django.contrib import admin

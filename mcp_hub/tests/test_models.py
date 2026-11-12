@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos modelos MCP Hub (McpPreset, McpServerConnector). | sha256:888768bf
 """Testes dos modelos MCP Hub (McpPreset, McpServerConnector)."""
 
 import pytest

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | App de observabilidade LLM — instrumentacao, compliance e dashboard. | sha256:b3d8cbc3
 """App de observabilidade LLM — instrumentacao, compliance e dashboard."""
 
 import logging

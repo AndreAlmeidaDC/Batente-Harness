@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 2: estimativa tokens para gestão contexto LLM | sha256:33c88280
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: estimativa tokens tiktoken | sha256:542b9260
 """Tool nativa: contar_tokens - Estima contagem de tokens para gestão de contexto LLM."""
 
 from __future__ import annotations

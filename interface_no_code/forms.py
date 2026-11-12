@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Forms da interface no-code (Django Forms). | sha256:cf7b0ed8
 """Forms da interface no-code (Django Forms).
 
 Centraliza a entrada de dados das telas: onboarding, governança,

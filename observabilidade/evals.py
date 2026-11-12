@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação automática agentes | sha256:d4127b60
 """Avaliacao de qualidade LLM — LLM-as-judge.
 
 Fornece funcoes para avaliar automaticamente a qualidade das respostas

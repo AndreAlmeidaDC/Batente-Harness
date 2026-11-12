@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do score de conformidade LGPD + PL 2338/2023. | sha256:a98ea6d0
 """Testes do score de conformidade LGPD + PL 2338/2023.
 
 Cobre os 6 criterios do _calcular_score_conformidade, provando que:

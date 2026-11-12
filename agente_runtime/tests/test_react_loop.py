@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do react_loop real: ToolNode, allowlist, gates e auditoria. | sha256:36743e97
 """Testes do react_loop real: ToolNode, allowlist, gates e auditoria.
 
 Usa um chat model LangChain fake que alterna entre emitir tool_calls e

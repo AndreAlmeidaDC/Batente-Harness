@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Roteamento LLM, 13 providers, cache | sha256:6e2a903c
 """Roteador de provedores de LLM com suporte a BYOK.
 
 Decide, por tenant e plano, se a chamada vai para o provedor da

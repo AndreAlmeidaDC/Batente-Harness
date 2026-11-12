@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T163 sanitizacao markdown do chat | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Sanitização Markdown/HTML do chat (T163). | sha256:c3b92e0b
 """Sanitização Markdown/HTML do chat (T163).
 
 Resposta de LLM e conteúdo do usuário não podem executar script: todo

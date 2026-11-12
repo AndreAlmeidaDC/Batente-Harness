@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Provisionamento mínimo de um tenant (onboarding interno, T180). | sha256:b86c5fbf
 """Provisionamento mínimo de um tenant (onboarding interno, T180).
 
 Um tenant novo precisa nascer **completo**: com plano de cobrança, um

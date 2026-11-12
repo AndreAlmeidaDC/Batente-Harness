@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para o Skill Analyzer. | sha256:d7865ce6
 """Testes para o Skill Analyzer."""
 
 import pytest

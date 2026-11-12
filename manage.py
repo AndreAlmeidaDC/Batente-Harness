@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Ponto de entrada da linha de comando do projeto Harness Base PME. | sha256:49690b12
 #!/usr/bin/env python
 """Ponto de entrada da linha de comando do projeto Harness Base PME."""
 

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views da base de conhecimento RAG em camadas (empresa/departamento/agente). | sha256:b62279ea
 """Views da base de conhecimento RAG em camadas (empresa/departamento/agente)."""
 
 import logging

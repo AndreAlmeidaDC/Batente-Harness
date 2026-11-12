@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T137 segredos A2A | sha256:f1f1aaac
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da credencial A2A via Vault (T137). | sha256:72dcd1cf
 """Testes da credencial A2A via Vault (T137).
 
 Cobrem: headers resolvidos pelo Vault, fail-closed sem/ref-inválida,

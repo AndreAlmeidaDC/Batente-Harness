@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos endpoints de chat teste e A2A. | sha256:f4027460
 """Testes dos endpoints de chat teste e A2A.
 
 Verifica que:

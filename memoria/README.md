@@ -1,10 +1,34 @@
 # memoria
 
-> Memoria episodica do funcionario e RAG lexical escopado por departamento.
+> Memória episodica do funcionário e RAG lexical escopado por departamento. Isolamento rígido por tenant.
 
 **Conecta com:** agente_runtime (sessions), multi_tenant (Employee, Department)
 
+**Segurança e governança (LGPD):**
+- EpisodicMemory isolado por employee → tenant
+- SemanticDocument isolado por department → tenant
+- Dados de memória seguem retenção do tenant (90/180 dias)
+- Anonimização de dados pessoais na memória
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e habilita a memória de sessão/agente.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 
@@ -75,8 +99,8 @@ Log de queries RAG para observabilidade.
 
 | Aspecto | rag/ | memoria/ |
 |---------|------|----------|
-| **Motor vetorial** | ChromaDB (externo) | Embeddings em DB |
-| **Motor de grafo** | Neo4j | Nao |
+| **Motor vetorial** | EpochDB (serviço `epochdb`) | Embeddings em DB |
+| **Motor de grafo** | EpochDB (triplas) | Nao |
 | **Escopo** | empresa/departamento/agente | departamento |
 | **Complexidade** | Pipeline hibrido completo | Simples |
 | **Uso** | RAG corporativo | Conhecimento do departamento |

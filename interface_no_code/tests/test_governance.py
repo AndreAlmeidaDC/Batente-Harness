@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do vinculo Employee <-> GovernanceLevel. | sha256:96c29bfe
 """Testes do vinculo Employee <-> GovernanceLevel.
 
 Verifica que:

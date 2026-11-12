@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do model McpActivationLog. | sha256:3ba4f36d
 """Testes do model McpActivationLog."""
 
 import pytest

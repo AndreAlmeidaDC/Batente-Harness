@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Camada de tratamento de dados do plugin data-scientist. | sha256:44926d65
 """Camada de tratamento de dados do plugin data-scientist.
 
 Pipeline em 4 estágios:

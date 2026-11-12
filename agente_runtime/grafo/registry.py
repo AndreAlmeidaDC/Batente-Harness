@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Registry de blueprints | sha256:dc771139
 """Registry de blueprints do runtime (modos de execução).
 
 Mapeia o nome do kit (``react_loop``, ``runtime``, etc.) para a classe de

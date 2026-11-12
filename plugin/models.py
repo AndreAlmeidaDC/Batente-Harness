@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do app plugin | sha256:5327f64d
 import uuid
 
 from django.db import models
@@ -110,6 +111,44 @@ class Plugin(models.Model):
     installed_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
     activated_at = models.DateTimeField(null=True, blank=True)
+    # ── Integridade e empacotamento ─────────────────────────────────────
+    checksum_sha256 = models.CharField(
+        "Checksum SHA-256",
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="Checksum do arquivo .zip do plugin para verificação de integridade.",
+    )
+    arquivo_zip = models.FileField(
+        "Arquivo .zip do plugin",
+        upload_to="plugins/%Y/%m/%d/",
+        blank=True,
+        null=True,
+        help_text="Pacote .zip do plugin (empacotamento padrão de mercado).",
+    )
+    dependencias_python = models.JSONField(
+        "Dependências Python",
+        default=list,
+        blank=True,
+        help_text="Lista de dependências (ex: ['pandas>=2.0', 'requests']).",
+    )
+    permissoes_exigidas = models.JSONField(
+        "Permissões exigidas",
+        default=list,
+        blank=True,
+        help_text="['sandbox:execute', 'network:egress', 'fs:write']",
+    )
+    classificacao_seguranca = models.CharField(
+        "Classificação de Segurança",
+        max_length=20,
+        choices=[
+            ("baixo", "Baixo"),
+            ("medio", "Médio"),
+            ("alto", "Alto"),
+            ("critico", "Crítico"),
+        ],
+        default="medio",
+    )
 
     class Meta:
         ordering = ["name"]

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T164 erro real no template | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Exibição do erro real e sanitizado no template de chat (T164). | sha256:54a0c3ee
 """Exibição do erro real e sanitizado no template de chat (T164).
 
 O painel de ``FAILED`` mostra a causa registrada (``terminal_motivo`` do

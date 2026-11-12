@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T134 egress em tools REST/web | sha256:b3c4d5e6
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T134 em tools REST e web: egress validado antes de qualquer HTTP. | sha256:0c936903
 """Testes da T134 em tools REST e web: egress validado antes de qualquer HTTP."""
 
 from ferramentas.rest_bridge import _executar_rest

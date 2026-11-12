@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos models do A2A Hub. | sha256:8d80bc6e
 """Testes dos models do A2A Hub."""
 
 import pytest

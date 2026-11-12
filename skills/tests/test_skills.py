@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do sistema de skills reutilizáveis. | sha256:b08e1ffa
 """Testes do sistema de skills reutilizáveis."""
 
 import pytest

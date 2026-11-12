@@ -9,8 +9,8 @@ build/
 
 # Django / estado runtime (T179)
 # `data/` é inteiro ignorado: checkpointer LangGraph (sqlite + WAL/SHM),
-# ChromaDB, sandboxes e o arquivo de schedule do Celery beat são estado de
-# execução, nunca versionado. Nada em data/ é fonte do projeto.
+# EpochDB embarcado (data/epochdb), sandboxes e o arquivo de schedule do Celery
+# beat são estado de execução, nunca versionado. Nada em data/ é fonte do projeto.
 data/
 db.sqlite3
 db.sqlite3-*

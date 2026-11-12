@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do pipeline de contexto. | sha256:bb9339ea
 """Modelos do pipeline de contexto."""
 
 import uuid

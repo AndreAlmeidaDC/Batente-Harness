@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Servico de credenciais MCP via Vault. | sha256:f301e78d
 """Servico de credenciais MCP via Vault.
 
 Encapsula o Vault existente (billing_byok.services.vault) para gerenciar

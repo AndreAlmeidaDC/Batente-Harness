@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 25 middleware CSP | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Middlewares transversais do projeto (CSP de produção — item 25). | sha256:e9b5701c
 """Middlewares transversais do projeto (CSP de produção — item 25)."""
 
 from __future__ import annotations

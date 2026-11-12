@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | View de auditoria por agente do agent_designer. | sha256:a3f48969
 """View de auditoria por agente do agent_designer."""
 
 import logging

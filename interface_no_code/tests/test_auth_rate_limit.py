@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T-item23 onboarding PENDING + throttle | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cadastro público nasce PENDING e login/registro têm limite de tentativas (item 23). | sha256:314cbded
 """Cadastro público nasce PENDING e login/registro têm limite de tentativas (item 23).
 
 Cobre as garantias da auditoria 2.0: empresa criada pelo cadastro sai com

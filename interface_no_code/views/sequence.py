@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views sequence: UX sequencial | sha256:a7b8c9d0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de UX sequencial. | sha256:30a56267
 """Views de UX sequencial.
 
 Este módulo contém a view de UX sequencial para guiar upgrades e aprovações em passos.

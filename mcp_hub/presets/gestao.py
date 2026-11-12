@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Gestao de Projetos (10 presets) | sha256:b8c9d0e1
+# TRACE: 008-alta-coesao-baixo-acoplamento | 10 presets Gestão | sha256:e6505852
 """Presets MCP: Gestao de Projetos (Community + Microsoft)."""
 
 from .base import _api_key_field

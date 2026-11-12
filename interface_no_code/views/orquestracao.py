@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views orquestracao: painel visual | sha256:b8c9d0e1
+# TRACE: 008-alta-coesao-baixo-acoplamento | `painel_orquestracao` | sha256:f045b0ff
 """Views de orquestração visual.
 
 Este módulo contém a view do painel de orquestração visual com workflows e status.

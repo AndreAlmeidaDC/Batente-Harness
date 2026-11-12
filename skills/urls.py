@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da app skills. | sha256:80a64997
 """URLs da app skills."""
 
 from django.urls import path
@@ -14,6 +15,7 @@ urlpatterns = [
     path("<uuid:skill_id>/excluir/", views.skill_excluir, name="skill_excluir"),
     path("<uuid:skill_id>/exportar/", views.skill_exportar, name="skill_exportar"),
     path("importar/", views.skill_importar, name="skill_importar"),
+    path("importar-zip/", views.skill_importar_zip, name="skill_importar_zip"),
     path("link/<uuid:link_id>/toggle-ativa/", views.skill_toggle_ativa, name="skill_toggle_ativa"),
     path(
         "link/<uuid:link_id>/toggle-primaria/",

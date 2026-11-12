@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Checkpointer Django para LangGraph | sha256:0eefa6e2
 """Checkpointer durável do LangGraph.
 
 Produz o checkpointer adequado ao ambiente: Postgres em produção

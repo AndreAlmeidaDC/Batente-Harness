@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Compactor de contexto em escada: truncar → podar → sumarizar. | sha256:5e2846ab
 """Compactor de contexto em escada: truncar → podar → sumarizar.
 
 Aplicado quando o contexto excede o limite, reduzindo o histórico de

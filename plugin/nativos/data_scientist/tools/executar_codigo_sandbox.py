@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: executar_codigo_sandbox — executa Python no sandbox do runtime (T136). | sha256:ce51292e
 """Tool: executar_codigo_sandbox — executa Python no sandbox do runtime (T136).
 
 Delegação ao gateway único ``permissoes.sandbox``: sem provedor disponível o

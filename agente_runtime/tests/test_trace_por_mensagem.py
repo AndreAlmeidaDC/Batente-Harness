@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T165 trace por mensagem | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serialização de histórico e trace por execução (T165). | sha256:13acfdf4
 """Serialização de histórico e trace por execução (T165).
 
 Regressões do bug que zerava ``messages`` na serialização e do vínculo

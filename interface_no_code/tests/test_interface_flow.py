@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de fluxo da interface no-code (usabilidade básica). | sha256:5a9dce29
 """Testes de fluxo da interface no-code (usabilidade básica)."""
 
 from unittest.mock import patch

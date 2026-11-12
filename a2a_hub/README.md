@@ -1,10 +1,34 @@
 # a2a_hub
 
-> Protocolo Agent-to-Agent (A2A): identidade, conexao e delegacao entre agentes.
+> Protocolo Agent-to-Agent (A2A): identidade, conexao e delegacao entre agentes. Isolamento por tenant.
 
 **Conecta com:** agente_runtime (sessions), multi_tenant (Tenant, Department)
 
+**Segurança e governança:**
+- A2aDelegationLog registra todas as operações (SendMessage, GetTask, CancelTask)
+- Isolamento por tenant em AgentCard e Connector
+- Autenticação por API key ou Bearer token
+- Health check de conectores externos
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e habilita a delegação e comunicação entre agentes (A2A).
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 

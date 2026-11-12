@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tasks Celery do app permissões — ciclo de vida de sandbox (T136). | sha256:75976cef
 """Tasks Celery do app permissões — ciclo de vida de sandbox (T136).
 
 A docstring de ``permissoes.sandbox`` promete destruição garantida "via job

@@ -37,8 +37,8 @@ Use as credenciais do super admin que você registrou e guardou.
 - [ ] `uv` instalado
 - [ ] `.env` criado
 - [ ] migrações aplicadas
-- [ ] PostgreSQL/pgvector validados se o modo full foi usado
-- [ ] Neo4j validado se o modo full foi usado
+- [ ] PostgreSQL validado se o modo full foi usado
+- [ ] EpochDB validado se o modo full foi usado
 - [ ] usuário admin registrado e guardado em local seguro
 - [ ] servidor iniciado
 - [ ] aplicação acessível no navegador
@@ -50,7 +50,7 @@ Se todos os itens acima estiverem concluídos, a aplicação está pronta para i
 ## Modo dev vs full
 
 - Modo dev: mais simples e rápido, foco em uso local e teste inicial
-- Modo full: infraestrutura completa para PostgreSQL, Neo4j e analítica avançada
+- Modo full: infraestrutura completa para PostgreSQL, EpochDB e analítica avançada
 
 ## Se quiser continuar com infraestrutura completa
 

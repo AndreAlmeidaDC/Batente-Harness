@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Anti-Runaway Engine: detecta loops repetitivos na sessão. | sha256:3ea75cb9
 """Anti-Runaway Engine: detecta loops repetitivos na sessão.
 
 Compara os últimos passos para identificar repetição de (ferramenta +

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app agente_runtime. | sha256:f6ac9b06
 """Configuração do app agente_runtime."""
 
 from django.apps import AppConfig

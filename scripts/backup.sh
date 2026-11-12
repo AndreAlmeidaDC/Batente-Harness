@@ -12,9 +12,10 @@
 #   KEEP_BACKUPS=30 scripts/backup.sh      # manter 30 dumps (padrão 7)
 #
 # O que entra: PostgreSQL (fonte de verdade do produto).
-# O que NÃO entra e por quê: ChromaDB e Neo4j são índices reconstruíveis a
-# partir dos documentos (rag/) e a sandbox é efêmera; o checkpointer LangGraph
-# é estado de execução (data/ ignorado no Git por T179).
+# O que NÃO entra e por quê: o índice EpochDB tem backup próprio quiescido
+# (seção 1.1 de docs/operacao.md) e é reconstruível pelos documentos (rag/);
+# a sandbox é efêmera; o checkpointer LangGraph é estado de execução
+# (data/ ignorado no Git por T179).
 
 set -euo pipefail
 

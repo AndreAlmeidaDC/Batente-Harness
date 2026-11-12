@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T134 filtro de egress | sha256:d7e2f9a3
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T134: filtro de egress anti-SSRF (REST, MCP, A2A, web). | sha256:5c380296
 """Testes da T134: filtro de egress anti-SSRF (REST, MCP, A2A, web).
 
 Cobre: esquema, host, credenciais, hostnames de metadata, literais

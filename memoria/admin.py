@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria. | sha256:844b6ac0
 """Admin do app memoria."""
 
 from django.contrib import admin

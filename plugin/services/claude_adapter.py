@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Adapter para parsear plugins no formato Claude Code. | sha256:d9cf5e20
 """Adapter para parsear plugins no formato Claude Code."""
 
 import json

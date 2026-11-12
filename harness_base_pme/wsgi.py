@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração WSGI do projeto Harness Base PME. | sha256:e59d6887
 """Configuração WSGI do projeto Harness Base PME."""
 
 import os

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Leitura de arquivos multi-formato para markdown. | sha256:41ab5946
 """Leitura de arquivos multi-formato para markdown.
 
 Suporta PDF, DOCX, XLSX/CSV, PPTX e texto puro via `markitdown`.

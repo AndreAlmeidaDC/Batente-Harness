@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de T122: system prompt limpo (sem agendamentos). | sha256:a95921b1
 """Testes de T122: system prompt limpo (sem agendamentos).
 
 Verifica que o system message NAO contem secoes de agendamentos/rotinas

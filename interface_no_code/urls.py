@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da interface no-code. | sha256:bf3f2765
 """URLs da interface no-code."""
 
 from django.urls import include, path
@@ -12,22 +13,22 @@ from agent_designer import (
     views_chat_teste,
 )
 
-from . import (
-    views,
-    views_billing,
-    views_config,
-    views_conhecimento,
-    views_equipe,
-    views_governanca,
-    views_painel,
-    views_tools,
-)
+from . import views, views_billing, views_config, views_conhecimento, views_equipe
+from . import views_governanca, views_painel, views_tools
+from .views import compliance as views_compliance
 
 app_name = "interface_no_code"
 
 urlpatterns = [
     # Onboarding
     path("registro/", views.registro, name="registro"),
+    # LGPD — direitos do titular (Art. 18)
+    path("compresa/", views_compliance.portal_titular, name="compresa_portal"),
+    path("compresa/confirmar/", views_compliance.confirma_tratamento, name="compresa_confirmar"),
+    path("compresa/exportar/", views_compliance.exportar_dados_view, name="compresa_exportar"),
+    path("compresa/corrigir/", views_compliance.correcao_dados, name="compresa_corrigir"),
+    path("compresa/eliminar/", views_compliance.eliminar_dados_view, name="compresa_eliminar"),
+    path("compresa/dpia/", views_compliance.gerar_dpia_view, name="compresa_dpia"),
     # Operacao
     path("", views.home, name="home"),
     path("chat/", views.chat_agente, name="chat_agente"),

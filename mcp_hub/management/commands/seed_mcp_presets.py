@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Seed MCP: importa presets modulares | sha256:f8a9b0c1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Seed 60+ presets | sha256:5d2ec6fc
 """Seed command para popular presets MCP para PMEs.
 
 Cria presets pre-configurados dos MCPs mais populares para empresas brasileiras.

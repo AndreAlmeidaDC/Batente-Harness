@@ -18,7 +18,7 @@ Versão do ruff: fixada em `uv.lock` (`ruff>=0.16.0`, grupo `dev`) — o resulta
 **Decisão: não adotar type checker estático no CI agora.** Não é esquecimento; é escolha com prazo.
 
 - **Escala do passivo**: o repositório tem ~5.000 linhas de app com type hints *parciais* e
-  integrações sem stubs (LangGraph, LangChain, OpenTelemetry, `chromadb`, `neo4j`, `hvac`).
+  integrações sem stubs (LangGraph, LangChain, OpenTelemetry).
   Ligar `mypy`/`pyright` em modo estrito hoje produziria centenas de erros sem um caminho
   viável para zerar — o CI ficaria vermelho ou o gate precisaria de uma lista de
   exclusões que ninguém mantém.

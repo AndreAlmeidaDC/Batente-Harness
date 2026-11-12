@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: split PDF extrai páginas específicas | sha256:920d5d8b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: split PDF | sha256:920d5d8b
 """Tool nativa: dividir_pdf - Extrai páginas específicas de um PDF para novo arquivo."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views conhecimento: RAG e melhorar texto | sha256:c3d4e5f6
+# TRACE: 008-alta-coesao-baixo-acoplamento | `listar_conhecimento`, `upload_conhecimento`, `melhorar_texto` | sha256:be1ad8c0
 """Views de base de conhecimento e melhoria de texto via LLM.
 
 Este módulo contém views relacionadas ao RAG (Retrieval-Augmented Generation)

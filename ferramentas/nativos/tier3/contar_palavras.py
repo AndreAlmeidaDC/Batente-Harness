@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: contagem palavras/chars/linhas (movida de deterministicas) | sha256:2626a74f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: contagem palavras/chars (movida de deterministicas) | sha256:2626a74f
 """Tool nativa: contar_palavras - Conta palavras, caracteres e linhas de um texto."""
 
 from __future__ import annotations

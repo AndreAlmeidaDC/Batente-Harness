@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de billing, motor LLM e BYOK (Super Admin do tenant). | sha256:d30e59bd
 """Views de billing, motor LLM e BYOK (Super Admin do tenant)."""
 
 from django.contrib import messages

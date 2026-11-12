@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Importar Skill (.zip){% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-6">
+  <div class="bg-white p-6 rounded-lg shadow border">
+    <h1 class="text-2xl font-bold mb-4">Importar Skill (.zip)</h1>
+    <p class="text-gray-600 mb-6">
+      Selecione um arquivo <code>.zip</code> contendo obrigatoriamente um
+      <code>SKILL.md</code> e, opcionalmente, arquivos complementares:
+      código Python, configurações, templates, dados, etc.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-2">
+          Arquivo .zip da skill
+        </label>
+        <input
+          type="file"
+          name="arquivo_zip"
+          accept=".zip"
+          class="block w-full text-sm text-gray-500
+                 file:mr-4 file:py-2 file:px-4
+                 file:rounded-full file:border-0
+                 file:text-sm file:font-semibold
+                 file:bg-blue-50 file:text-blue-700
+                 hover:file:bg-blue-100"
+          required
+        />
+      </div>
+      <div class="bg-amber-50 p-4 rounded border border-amber-200">
+        <p class="text-sm text-amber-800 mb-2"><strong>Estrutura esperada:</strong></p>
+        <pre class="text-xs text-amber-700 font-mono mb-0">minha_skill.zip
+├── SKILL.md          # obrigatório (frontmatter YAML + corpo)
+├── requirements.txt  # opcional (dependências Python)
+├── src/
+│   └── tools.py      # opcional (códigos Python)
+├── config/
+│   └── settings.json # opcional
+├── templates/
+│   └── relatorio.html # opcional
+└── data/
+    └── catalogo.csv    # opcional</pre>
+      </div>
+      <button
+        type="submit"
+        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium"
+      >
+        Importar .zip
+      </button>
+    </form>
+
+    <p class="mt-6 text-sm text-gray-500">
+      Dica: para importar apenas um arquivo <code>.md</code>, use a opção
+      "Importar .md" na lista de skills.
+    </p>
+  </div>
+</div>
+{% endblock %}

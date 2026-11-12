@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do ambiente de produção. | sha256:5e0a0f34
 """Configuração do ambiente de produção.
 
 Aplica as regras de endurecimento de ``_producao`` e **falha no startup**
@@ -9,7 +10,11 @@ exemplo do repositório.
 from ._producao import *  # noqa: F401,F403
 from ._producao import checar_producao
 from .base import *  # noqa: F401,F403
-from .base import DATABASES, SANDBOX_PROVIDER  # import explícito: F405 se vier do star import
+from .base import (
+    DATABASES,
+    SANDBOX_PROVIDER,
+    VAULT_MODE,
+)  # import explícito: F405 se vier do star import
 
 # Valor herdado do base (reflete o env DEBUG) — o guard abaixo recusa DEBUG=True.
 _DEBUG_AMB = DEBUG
@@ -27,6 +32,7 @@ checar_producao(
     databases=DATABASES["default"],
     debug_ambiente=_DEBUG_AMB,
     sandbox_provider=SANDBOX_PROVIDER,
+    vault_mode=VAULT_MODE,
 )
 
 LOGGING = {

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | PreparadorDados — gera resumo natural de tabelas para o agente LLM. | sha256:08b55b1f
 """PreparadorDados — gera resumo natural de tabelas para o agente LLM.
 
 Converte metadados de uma tabela DuckDB em texto descritivo que o LLM

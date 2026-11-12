@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T132 broker obrigatório antes do FerramentaNode | sha256:b8c9d0e1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T132: decisão do broker obrigatória antes da execução. | sha256:d7cf1b1e
 """Testes da T132: decisão do broker obrigatória antes da execução.
 
 Cobre: contrato explícito gate→apos_gate (``not_required``), verificação

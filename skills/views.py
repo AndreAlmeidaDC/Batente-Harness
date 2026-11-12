@@ -1,6 +1,10 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views CRUD para skills reutilizáveis do catálogo. | sha256:2a48ba2b
 """Views CRUD para skills reutilizáveis do catálogo."""
 
+import io
 import json
+import zipfile
+from pathlib import Path
 
 from django import forms
 from django.contrib import messages
@@ -9,7 +13,7 @@ from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
+from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillBundle, SkillVersion
 from skills.analyzer import analisar_skill
 from interface_no_code.permissoes_ui import (
     employee_atual,
@@ -383,6 +387,147 @@ def skill_importar(request):
         return redirect("skills:skill_detalhe", skill_id=skill.id)
 
     return render(request, "skills/skill_importar.html")
+
+
+@requerir_supervisor
+@require_http_methods(["GET", "POST"])
+def skill_importar_zip(request):
+    """Importa skill a partir de arquivo .zip com múltiplos artefatos.
+
+    O .zip deve conter obrigatoriamente um SKILL.md e pode conter
+    arquivos complementares (código, config, templates, dados, etc).
+    """
+    if request.method == "POST":
+        arquivo = request.FILES.get("arquivo_zip")
+        if not arquivo:
+            messages.error(request, "Selecione um arquivo .zip para importar.")
+            return redirect("skills:skill_importar_zip")
+
+        if not arquivo.name.lower().endswith(".zip"):
+            messages.error(request, "O arquivo deve ter extensão .zip.")
+            return redirect("skills:skill_importar_zip")
+
+        from io import BytesIO
+
+        from agente_runtime.especificacao.skill_parser import (
+            calcular_checksum_sha256,
+            classificar_tipo_arquivo,
+            parsear_skill_zip,
+            SkillInvalida,
+        )
+        from skills.business import _parsear_de_string
+
+        try:
+            dados_zip = arquivo.read()
+            checksum = calcular_checksum_sha256(BytesIO(dados_zip))
+            spec, artefatos = parsear_skill_zip(BytesIO(dados_zip))
+        except SkillInvalida as exc:
+            messages.error(request, f"SKILL.md inválido: {exc}")
+            return redirect("skills:skill_importar_zip")
+        except zipfile.BadZipFile:
+            messages.error(request, "Arquivo .zip corrompido ou inválido.")
+            return redirect("skills:skill_importar_zip")
+        except Exception as exc:  # noqa: BLE001
+            messages.error(request, f"Erro ao processar .zip: {exc}")
+            return redirect("skills:skill_importar_zip")
+
+        tenant = tenant_do(request)
+
+        # Cria ou atualiza a Skill
+        skill, created = Skill.objects.update_or_create(
+            tenant=tenant,
+            nome=spec.nome,
+            defaults={
+                "descricao": spec.descricao,
+                "categoria": "custom",
+                "skill_markdown": spec.skill_markdown,
+                "versao": spec.versao,
+                "autor": spec.modelo.model_name if spec.modelo else "",
+                "dependencias": [],  # preenchido abaixo se houver requirements.txt
+                "checksum_sha256": checksum,
+                "criado_por": employee_atual(request),
+            },
+        )
+        action = "skill_criada" if created else "skill_atualizada"
+        _log_audit(
+            skill.id,
+            action,
+            employee=employee_atual(request),
+            after={"nome": skill.nome, "importado_de": arquivo.name, "checksum": checksum},
+        )
+
+        # Salva artefatos como SkillBundle
+        for caminho, conteudo_bytes in artefatos.items():
+            tipo = classificar_tipo_arquivo(caminho)
+            texto = ""
+            try:
+                texto = conteudo_bytes.decode("utf-8")
+            except UnicodeDecodeError:
+                texto = ""  # binário, fica apenas no campo arquivo
+
+            # Salva arquivo no storage se for binário ou se quiser preservar o arquivo original
+            arquivo_django = None
+            if conteudo_bytes:
+                from django.core.files.base import ContentFile
+
+                nome_arquivo = Path(caminho).name
+                arquivo_django = ContentFile(conteudo_bytes, name=nome_arquivo)
+
+            SkillBundle.objects.update_or_create(
+                skill=skill,
+                caminho=caminho,
+                defaults={
+                    "conteudo": texto,
+                    "arquivo": arquivo_django,
+                    "file_type": tipo,
+                    "tamanho_bytes": len(conteudo_bytes),
+                },
+            )
+
+        # Atualiza dependências se houver requirements.txt
+        req_conteudo = None
+        for bundle in skill.bundles.all():
+            if bundle.caminho.endswith("requirements.txt"):
+                req_conteudo = bundle.ler_conteudo()
+                break
+        if req_conteudo:
+            deps = [
+                linha.strip()
+                for linha in req_conteudo.splitlines()
+                if linha.strip() and not linha.startswith("#")
+            ]
+            skill.dependencias = deps
+            skill.save(update_fields=["dependencias"])
+
+        # Analisa segurança da skill
+        resultado = analisar_skill(spec.skill_markdown)
+        _log_audit(
+            skill.id,
+            "skill_analisada",
+            employee=employee_atual(request),
+            after=resultado.to_dict(),
+        )
+
+        if not resultado.approved:
+            messages.warning(
+                request,
+                f"Skill '{skill.nome}' importada do .zip, mas a análise de segurança BLOCOU "
+                f"(score: {resultado.score}/100). Problemas: {len(resultado.issues)}. "
+                f"Revise antes de usar.",
+            )
+        elif resultado.score < 80:
+            messages.info(
+                request,
+                f"Skill '{skill.nome}' importada do .zip. "
+                f"Análise: score {resultado.score}/100. Recomenda-se revisar alertas.",
+            )
+        else:
+            msg = f"Skill '{skill.nome}' importada do .zip com sucesso ({len(artefatos)} artefato(s))."
+            messages.success(request, msg)
+
+        return redirect("skills:skill_detalhe", skill_id=skill.id)
+
+    return render(request, "skills/skill_importar_zip.html")
 
 
 @requerir_supervisor

@@ -1,8 +1,9 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de RAG do agente (Agentic RAG). | sha256:2770a2f3
 """Serviço de RAG do agente (Agentic RAG).
 
 Busca por similaridade lexical nos chunks do departamento do funcionário
-e devolve o trecho mais relevante para o contexto. Em produção, a busca
-pode evoluir para pgvector (semântica vetorial).
+e devolve o trecho mais relevante para o contexto. Para semântica
+vetorial, o caminho é o app `rag/` (EpochDB, feature 009).
 """
 
 import logging

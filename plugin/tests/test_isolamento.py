@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 31 plugin isolamento | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 31: empresa A não lê nem altera ativação de plugin da empresa B. | sha256:270e701e
 """Item 31: empresa A não lê nem altera ativação de plugin da empresa B.
 
 Matriz de rotas com <id> de `plugin`: detalhe, toggle e desativação —

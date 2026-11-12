@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Validação de comandos MCP STDIO e isolamento de ambiente do subprocesso (T133). | sha256:983326b0
 """Validação de comandos MCP STDIO e isolamento de ambiente do subprocesso (T133).
 
 Servidores MCP STDIO são processos filhos do host: sem validação, qualquer

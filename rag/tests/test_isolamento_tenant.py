@@ -1,18 +1,23 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T143 isolamento cache/busca por tenant | sha256:b8c4f2a7
-"""Isolamento de cache e busca de embeddings entre PMEs (T143, P0).
+# TRACE: 008-alta-coesao-baixo-acoplamento | Isolamento de cache e busca de embeddings entre PMEs (T143, P0). | sha256:ef46c7d6
+"""Isolamento de embeddings e do índice EpochDB entre PMEs (T052).
 
-Offline: cache nunca cruza credenciais de API, preparo de texto é puro
-(sem estado global) e os filtros SQL são parametrizados (camadas não
-entram interpoladas). Com banco: duas PMEs indexando e buscando no
-pgvector não se cruzam. Execução conjunta na rodada final.
+Offline: cache nunca cruza credenciais de API e preparo de texto é puro
+(sem estado global). Com banco: duas PMEs indexando e buscando no EpochDB
+não se cruzam — isolamento físico por tenant (instância) + filtro lógico.
 """
 
+from __future__ import annotations
+
 import hashlib
+import json
+import math
+from typing import Any
 
+import httpx
 import pytest
+from django.test import override_settings
 
-from rag import embeddings
-from rag.base_vetorial_pgvector import _condicao_escopo, _filtro_escopos
+from rag import config, embeddings
 
 
 @pytest.fixture(autouse=True)
@@ -63,67 +68,69 @@ def test_preparar_e_puro_sem_estado_global():
     assert embeddings._preparar(" oi ", consulta=True, e5=True) == "query: oi"
 
 
-# ── Busca: filtros parametrizados (offline) ──────────────────────────
+# ── Busca: duas PMEs no EpochDB (isolamento físico + lógico) ─────────
 
 
-def test_filtro_escopos_parametriza_valores():
-    """Valores das camadas ficam nos params, nunca na string SQL."""
-    clausula, params = _filtro_escopos(tenant_id="T", camadas=[{"tipo": "empresa"}])
-    assert "empresa" not in clausula
-    assert "%s" in clausula
-    assert params == ["T", "empresa"]
-
-
-def test_filtro_escopos_neutraliza_injecao():
-    """Aspas/SQL no valor não quebram a cláusula (vão como placeholder)."""
-    malicioso = "x'; DROP TABLE rag_embeddings;--"
-    clausula, params = _filtro_escopos(tenant_id="T", camadas=[{"tipo": malicioso}])
-    assert "DROP" not in clausula
-    assert malicioso in params
-    assert clausula.startswith("(tenant_id = %s")
-
-
-def test_condicao_escopo_levanta_coluna_fora_da_allowlist():
-    with pytest.raises(ValueError, match="nao permitida"):
-        _condicao_escopo(tenant_id="T", tipo="empresa", coluna_ruim="1")
-
-
-# ── Busca: duas PMEs no pgvector (django_db; rodada final) ───────────
-
-
-def _vetor_1024(texto: str) -> list[float]:
-    """Vetor determinístico de 1024 dims por hash (dublê sem modelo)."""
-    digest = hashlib.sha256(texto.encode("utf-8")).digest()
-    base = [(b / 255.0) - 0.5 for b in digest]
-    return [base[i % len(base)] for i in range(1024)]
+def _vetor(texto: str) -> list[float]:
+    """Vetor determinístico por palavra (textos com palavra em comum ficam próximos)."""
+    dim = config.DIMENSAO_VETORIAL
+    tokens = [token for token in texto.lower().split() if token] or [texto]
+    soma = [0.0] * dim
+    for token in tokens:
+        semente = int.from_bytes(hashlib.sha256(token.encode()).digest()[:8], "big")
+        for indice in range(dim):
+            semente = (semente * 6364136223846793005 + 1442695040888963407) % (2**64)
+            soma[indice] += (semente / 2**64) - 0.5
+    norma = math.sqrt(sum(valor * valor for valor in soma)) or 1.0
+    return [valor / norma for valor in soma]
 
 
 @pytest.fixture
-def vetores_deterministicos(monkeypatch):
-    """Dublê de embeddings 1024-dim sem download de modelo."""
-    monkeypatch.setattr(
-        embeddings,
-        "gerar_embedding",
-        lambda texto, *, consulta=False, tenant=None: _vetor_1024(texto),
-    )
-    monkeypatch.setattr(
-        embeddings,
-        "gerar_embeddings",
-        lambda textos, *, consulta=False, batch_size=32, tenant=None: [
-            _vetor_1024(t) for t in textos
-        ],
-    )
+def fachada_epochdb(tmp_path, monkeypatch) -> Any:
+    """Fachada embarcada com embedder falso e índice em ``tmp_path``."""
+    from rag.services import fachada_vetorial_epochdb as fachada
+
+    dim = config.DIMENSAO_VETORIAL
+    modelo, _provedor = embeddings.resolver_modelo_embed(None)
+    fingerprint = config.fingerprint_indice(modelo, dim)
+
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        dados = json.loads(requisicao.content)
+        return httpx.Response(
+            200,
+            json={
+                "vetores": [_vetor(texto) for texto in dados["textos"]],
+                "dim": dim,
+                "fingerprint": fingerprint,
+            },
+            request=requisicao,
+        )
+
+    cliente = httpx.Client(transport=httpx.MockTransport(responder))
+    criar_real = fachada.criar_backend_epochdb
+
+    def criar_com_falso(**kwargs: Any) -> Any:
+        kwargs["cliente_http"] = cliente
+        return criar_real(**kwargs)
+
+    monkeypatch.setattr(fachada, "criar_backend_epochdb", criar_com_falso)
+    with override_settings(
+        EPOCHDB_URL="",
+        EPOCHDB_STORAGE_DIR=str(tmp_path),
+        RAG_EMBED_URL="http://app",
+    ):
+        try:
+            yield fachada
+        finally:
+            fachada.limpar_cache()
+    cliente.close()
 
 
 @pytest.mark.django_db
-def test_duas_pmes_naose_cruzam_na_busca(vetores_deterministicos, usuario_tenant):
+def test_duas_pmes_naose_cruzam_na_busca(fachada_epochdb, usuario_tenant):
     """PME A busca e nunca vê chunks da PME B (e vice-versa)."""
     from multi_tenant.models import Department, Tenant
-    from rag.base_vetorial_pgvector import (
-        apagar_por_escopo,
-        consultar_vetores,
-        inserir_chunks,
-    )
+    from rag.backend_vetorial import apagar_por_escopo, consultar_vetores, inserir_chunks
 
     tenant_a = usuario_tenant["tenant"]
     dep_a = usuario_tenant["department"]
@@ -175,14 +182,10 @@ def test_duas_pmes_naose_cruzam_na_busca(vetores_deterministicos, usuario_tenant
 
 
 @pytest.mark.django_db
-def test_apagar_de_uma_pme_nao_remove_da_outra(vetores_deterministicos, usuario_tenant):
+def test_apagar_de_uma_pme_nao_remove_da_outra(fachada_epochdb, usuario_tenant):
     """Reindexação/limpeza da PME A não apaga o índice da PME B."""
     from multi_tenant.models import Department, Tenant
-    from rag.base_vetorial_pgvector import (
-        apagar_por_escopo,
-        consultar_vetores,
-        inserir_chunks,
-    )
+    from rag.backend_vetorial import apagar_por_escopo, consultar_vetores, inserir_chunks
 
     tenant_a = usuario_tenant["tenant"]
     dep_a = usuario_tenant["department"]

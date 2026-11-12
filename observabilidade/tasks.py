@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tasks Celery de observabilidade e conformidade (LGPD + PL 2338). | sha256:e08125bc
 """Tasks Celery de observabilidade e conformidade (LGPD + PL 2338).
 
 O ``compliance_run`` do management command continua disponível para uso

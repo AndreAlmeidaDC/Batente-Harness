@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T136 sandbox runtime | sha256:d7924f3e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T136: sandbox real integrado ao runtime (gateway único). | sha256:20ce6ee8
 """Testes da T136: sandbox real integrado ao runtime (gateway único).
 
 Cobre: ``executar_codigo`` em contêiner (argv de isolamento, deps no script,

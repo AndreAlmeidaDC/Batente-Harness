@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para o serviço de montagem do organograma PME. | sha256:47fb1c34
 """Testes para o serviço de montagem do organograma PME."""
 
 import pytest

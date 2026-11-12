@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de obtention_url no template mcp_ativar. | sha256:42ed59db
 """Testes de obtention_url no template mcp_ativar."""
 
 import pytest

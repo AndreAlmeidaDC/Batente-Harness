@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T167 logs SessionStep real | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Endpoint de logs do chat-teste com campos reais (T167). | sha256:92be70ab
 """Endpoint de logs do chat-teste com campos reais (T167).
 
 ``chat_teste_logs`` consultava ``tool_name``/``tool_input``/``tool_output``

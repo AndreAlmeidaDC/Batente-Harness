@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Google Workspace (8 presets) | sha256:b2c3d4e5
+# TRACE: 008-alta-coesao-baixo-acoplamento | 8 presets Google | sha256:d8cc7891
 """Presets MCP: Google Workspace Oficiais (Streamable HTTP + OAuth 2.0).
 
 Servidores MCP oficiais do Google. Cada produto tem um endpoint proprio.

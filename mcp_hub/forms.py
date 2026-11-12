@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Forms do MCP Hub. | sha256:67b00cc6
 """Forms do MCP Hub.
 
 Segurança (item 18 da auditoria 2.0): servidores STDIO rodam como processo

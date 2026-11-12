@@ -1,11 +1,15 @@
 {
   "schema-version": 1,
-  "feature-dir": "_reversa_forward/008-alta-coesao-baixo-acoplamento",
-  "feature-id": "008",
-  "short-name": "alta-coesao-baixo-acoplamento",
-  "started-at": "2026-09-21T19:00:00Z",
-  "current-stage": "plan",
-  "stages-completed": ["requirements"],
+  "feature-dir": "_reversa_forward/009-epochdb-banco-unico-rag",
+  "feature-id": "009",
+  "short-name": "epochdb-banco-unico-rag",
+  "started-at": "2026-10-02T00:00:00Z",
+  "current-stage": "to-do",
+  "stages-completed": [
+    "requirements",
+    "plan",
+    "to-do"
+  ],
   "paused-features": [
     {
       "feature-dir": "_reversa_forward/007-plugin-system",
@@ -35,7 +39,12 @@
       "short-name": "mcp-hub-leigo",
       "started-at": "2026-08-22T15:30:00Z",
       "current-stage": "done",
-      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "stages-completed": [
+        "requirements",
+        "plan",
+        "to-do",
+        "coding"
+      ],
       "paused-at": "2026-08-22T20:00:00Z",
       "paused-from-stage": "done"
     },
@@ -45,7 +54,12 @@
       "short-name": "mcp-hub",
       "started-at": "2026-08-22T00:00:00Z",
       "current-stage": "done",
-      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "stages-completed": [
+        "requirements",
+        "plan",
+        "to-do",
+        "coding"
+      ],
       "paused-at": "2026-08-22T15:30:00Z",
       "paused-from-stage": "done"
     },
@@ -66,7 +80,12 @@
       "short-name": "app-rag-hybrido",
       "started-at": "2026-08-19T12:00:00Z",
       "current-stage": "done",
-      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "stages-completed": [
+        "requirements",
+        "plan",
+        "to-do",
+        "coding"
+      ],
       "paused-at": "2026-08-22T15:30:00Z",
       "paused-from-stage": "done"
     }

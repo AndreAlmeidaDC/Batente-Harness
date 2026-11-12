@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Limite de tentativas por IP (login e registro) — item 23 da auditoria 2.0. | sha256:ca12a4d9
 """Limite de tentativas por IP (login e registro) — item 23 da auditoria 2.0.
 
 Contador em ``django.core.cache`` (LocMem no padrão; Redis se configurado) —

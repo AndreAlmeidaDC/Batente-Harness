@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Verificadores de artefatos gerados pelo agente. | sha256:0d9d1955
 """Verificadores de artefatos gerados pelo agente.
 
 Cada verificador recebe o artefato produzido e devolve (ok, detalhes).

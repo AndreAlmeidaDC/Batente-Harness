@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: formatação CPF/CNPJ padrão BR | sha256:2b446f20
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: formatação CPF/CNPJ | sha256:2b446f20
 """Tool nativa: formatar_cpf_cnpj - Formata CPF (XXX.XXX.XXX-XX) ou CNPJ (XX.XXX.XXX/XXXX-XX)."""
 
 from __future__ import annotations

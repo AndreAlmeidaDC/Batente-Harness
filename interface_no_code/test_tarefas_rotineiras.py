@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da tela de tarefas rotineiras (T044): criação, página e gatilhos. | sha256:3fffe99e
 """Testes da tela de tarefas rotineiras (T044): criação, página e gatilhos."""
 
 import pytest

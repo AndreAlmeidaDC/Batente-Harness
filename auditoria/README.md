@@ -1,10 +1,35 @@
 # auditoria
 
-> Dashboard de auditoria, timeline, grafo de execucao e score de conformidade LGPD/PL 2338.
+> Dashboard de auditoria, timeline, grafo de execucao e score de conformidade LGPD/PL 2338. Trilha de auditoria imutável.
 
 **Conecta com:** agente_runtime (SessionStep, TraceEvent), permissoes (SecurityEvent)
 
+**Segurança e governança:**
+- Trilha de auditoria imutável (AgentTraceEvent não pode ser editado)
+- Score de conformidade LGPD/PL 2338 (4 critérios, 25% cada)
+- Export CSV e JSON para auditoria externa
+- Retenção de auditoria: 90 dias completos + 180 dias total
+- Eventos de segurança (SecurityEvent) imutáveis
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e desbloqueia o dashboard de auditoria, timeline, grafo e score de conformidade.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 

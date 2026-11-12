@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Excecoes e utilitarios de erro do modulo RAG. | sha256:d5fe4ee2
 """Excecoes e utilitarios de erro do modulo RAG.
 
 Todas as mensagens de erro sao emitidas em pt-BR para consistencia
@@ -30,22 +31,6 @@ class ArquivoNaoEncontrado(RagErro):
 
     def __init__(self, caminho: str):
         super().__init__(f"Arquivo nao encontrado: {caminho}")
-
-
-class BackendVetorialFalhou(RagErro):
-    """Falha de infraestrutura do backend vetorial (conexão ou schema).
-
-    Sinaliza que o Postgres/pgvector está inacessível ou que o DDL não
-    pôde ser criado (permissão/estado). A mensagem nunca contém senha.
-    """
-
-    def __init__(self, detalhe: str = ""):
-        msg = "Backend vetorial (Postgres pgvector) indisponivel"
-        if detalhe:
-            msg = f"{msg}: {detalhe}"
-        else:
-            msg = f"{msg}."
-        super().__init__(msg)
 
 
 class LeituraArquivoFalhou(RagErro):
@@ -83,9 +68,8 @@ class IndexacaoFalhou(RagErro):
 class DimensaoEmbeddingIncompativel(RagErro):
     """Modelo gerou vetor com dimensao diferente da exigida pelo indice.
 
-    Evita o erro cryptico do pgvector ("expected N dimensions") com uma
-    mensagem pt-BR acionavel: o usuario deve trocar o modelo em
-    Configuracoes RAG.
+    Evita o erro de dimensao incompativel com uma mensagem pt-BR
+    acionavel: o usuario deve trocar o modelo em Configuracoes RAG.
     """
 
     def __init__(self, esperado: int, obtido: int):
@@ -97,3 +81,30 @@ class DimensaoEmbeddingIncompativel(RagErro):
             "Configure um modelo compativel em Configuracoes RAG."
         )
         super().__init__(msg)
+
+
+class ProcessamentoExternoNegado(RagErro):
+    """Politica corporativa negou envio de conteudo a provedor externo (RF-11).
+
+    Levantada ANTES de qualquer chamada de rede/vault: a negativa e
+    fail-closed e a mensagem nunca contem conteudo nem segredo.
+    """
+
+    def __init__(self, *, provedor: str, modelo: str, motivo: str):
+        self.provedor = provedor
+        self.modelo = modelo
+        self.motivo = motivo
+        super().__init__(
+            "Politica corporativa negou o processamento externo "
+            f"(provedor={provedor}, motivo={motivo})."
+        )
+
+
+class ModeloSemSegredo(RagErro):
+    """Provedor externo autorizado, mas sem chave de API no app/vault."""
+
+    def __init__(self, provedor: str):
+        self.provedor = provedor
+        super().__init__(
+            f"Chave de API ausente para o provedor {provedor}. Configure em Configuracoes RAG."
+        )

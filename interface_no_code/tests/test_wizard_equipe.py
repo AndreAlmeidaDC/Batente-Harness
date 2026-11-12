@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para o Wizard de Contratação da Equipe Digital (PME). | sha256:76d875d5
 """Testes TDD para o Wizard de Contratação da Equipe Digital (PME)."""
 
 import pytest

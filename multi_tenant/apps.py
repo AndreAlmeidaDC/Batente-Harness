@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app multi_tenant. | sha256:ba38238a
 """Configuração do app multi_tenant."""
 
 from django.apps import AppConfig

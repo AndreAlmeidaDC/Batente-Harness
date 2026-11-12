@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block titulo }LGPD — Direitos do Titular{% endblock %}
+{% block header_titulo }LGPD — Seus Dados{% endblock %}
+{% block conteudo %}
+<div class="max-w-2xl mx-auto space-y-6">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Seus dados na Harness Base PME</h2>
+        <p class="text-sm text-on-surface-variant mb-4">
+            A LGPD (Lei 13.709/2018) garante que você saiba quais dados seus são tratados
+            e possa solicitar acesso, correção ou eliminação a qualquer momento.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="p-4 rounded-lg border border-border-muted bg-surface">
+                <p class="text-xs text-on-surface-variant uppercase mb-1">Tenant</p>
+                <p class="font-semibold text-on-surface">{{ tenant.name }}</p>
+            </div>
+            <div class="p-4 rounded-lg border border-border-muted bg-surface">
+                <p class="text-xs text-on-surface-variant uppercase mb-1">Registros encontrados</p>
+                <p class="font-semibold text-on-surface">{{ total_eventos }} evento(s)</p>
+            </div>
+        </div>
+    </div>
+
+    {% if tem_dados %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="font-headline-md text-headline-md text-on-surface mb-4">O que tratamos</h3>
+        <ul class="list-disc pl-6 text-sm text-on-surface-variant space-y-2">
+            <li>Prompts e respostas de LLM (observabilidade de decisão IA)</li>
+            <li>Tokens consumidos e custo associado</li>
+            <li>Latência e métricas de performance</li>
+            <li>Eventos de auditoria (gates, aprovações, erros)</li>
+        </ul>
+        <p class="text-xs text-on-surface-variant mt-4">
+            Dados pessoais são anonimizados após 90 dias e eliminados após 180 dias
+            (política de retenção LGPD/PL 2338).
+        </p>
+    </div>
+
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <h3 class="font-headline-md text-headline-md text-on-surface mb-4">Suas opções</h3>
+        <div class="space-y-3">
+            <a href="{% url 'interface_no_code:compresa_exportar' %}" class="w-full text-left px-4 py-3 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 text-sm font-medium text-on-surface flex items-center justify-between">
+                <span>Exportar meus dados (JSON)</span>
+                <span class="material-symbols-outlined text-xs">download</span>
+            </a>
+            <a href="{% url 'interface_no_code:compresa_dpia' %}" class="w-full text-left px-4 py-3 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 text-sm font-medium text-on-surface flex items-center justify-between">
+                <span>Baixar Relatório de Impacto (DPIA)</span>
+                <span class="material-symbols-outlined text-xs">description</span>
+            </a>
+            <a href="{% url 'interface_no_code:compresa_corrigir' %}" class="w-full text-left px-4 py-3 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 text-sm font-medium text-on-surface flex items-center justify-between">
+                <span>Solicitar correção de dados</span>
+                <span class="material-symbols-outlined text-xs">edit</span>
+            </a>
+            <button type="button" onclick="confirmarEliminacao()" class="w-full text-left px-4 py-3 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-sm font-medium text-red-700 flex items-center justify-between">
+                <span>Eliminar todos os meus dados</span>
+                <span class="material-symbols-outlined text-xs">delete_forever</span>
+            </button>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-success-vibrant/10 border border-success-vibrant/30 rounded-xl p-6">
+        <p class="text-sm text-success-vibrant mb-0">
+            <span class="material-symbols-outlined">check_circle</span>
+            Nenhum dado pessoal encontrado para este tenant no momento.
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function confirmarEliminacao() {
+    if (confirm("ATENÇÃO: Esta ação é IRREVERSÍVEL. Todos os seus dados serão permanentemente eliminados. Deseja continuar?")) {
+        fetch("{% url 'interface_no_code:compresa_eliminar' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+        }).then(r => r.json()).then(data => {
+            alert(data.mensagem || "Dados eliminados.");
+            location.reload();
+        }).catch(() => alert("Erro ao eliminar dados. Tente novamente."));
+    }
+}
+</script>
+{% endblock %}

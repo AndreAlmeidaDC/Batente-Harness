@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | item 32 logs LGPD | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Item 32: log de INPUT/OUTPUT não expõe o texto da conversa (LGPD). | sha256:cf280f98
 """Item 32: log de INPUT/OUTPUT não expõe o texto da conversa (LGPD).
 
 Em produção `LOG_CONTEUDO_CONVERSA=False` (default do `base.py`) e o log

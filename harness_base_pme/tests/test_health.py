@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T171 healthcheck da aplicacao | sha256:9c75b9a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Healthcheck da aplicacao (T171). | sha256:25eeeeae
 """Healthcheck da aplicacao (T171).
 
 O endpoint ``/health/`` e consumido pelo HEALTHCHECK do Dockerfile e pelo

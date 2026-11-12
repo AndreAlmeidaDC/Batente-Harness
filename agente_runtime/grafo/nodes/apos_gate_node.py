@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Node pós-gate: continua ou encerra | sha256:f6a7b8c9
+# TRACE: 008-alta-coesao-baixo-acoplamento | `AposGateNode` — pós-aprovação | sha256:5cdf7bf7
 """AposGateNode: Após gate, vai para ferramenta se aprovado, senão END."""
 
 from __future__ import annotations

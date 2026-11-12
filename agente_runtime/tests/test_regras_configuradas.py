@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T148 regras configuradas no grafo | sha256:143ccff6
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das regras configuradas aplicadas no grafo real (T148). | sha256:b47e79e5
 """Testes das regras configuradas aplicadas no grafo real (T148).
 
 Cobertura:

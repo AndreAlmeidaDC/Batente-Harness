@@ -1,0 +1,25 @@
+{
+  "versao": "corpus-avaliacao-v1",
+  "fingerprint_indice": "intfloat/multilingual-e5-large@1024",
+  "descricao": "Corpus mínimo versionado para a avaliação offline do RAG (T024). Consultas representativas com relevantes, fontes citáveis e confiança mínima das triplas.",
+  "casos": [
+    {
+      "consulta": "qual o procedimento de reembolso de despesas?",
+      "relevantes": ["fin-reembolso-1", "fin-reembolso-2"],
+      "fontes_esperadas": ["manual-financeiro"],
+      "confianca_minima_triplas": 0.5
+    },
+    {
+      "consulta": "como cadastrar um novo funcionario no organograma?",
+      "relevantes": ["rh-cadastro-1"],
+      "fontes_esperadas": ["guia-rh"],
+      "confianca_minima_triplas": 0.5
+    },
+    {
+      "consulta": "quais impostos incidem sobre a nota fiscal de servicos?",
+      "relevantes": ["fis-nfse-1", "fis-nfse-2", "fis-nfse-3"],
+      "fontes_esperadas": ["cartilha-fiscal"],
+      "confianca_minima_triplas": 0.5
+    }
+  ]
+}

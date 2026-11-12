@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T147 orcamento mensal do tenant | sha256:f859e291
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do orçamento e gasto mensal do tenant (T147). | sha256:1f446ec7
 """Testes do orçamento e gasto mensal do tenant (T147).
 
 Cobre a soma por janela de mês, as regras de limite, a sincronização do

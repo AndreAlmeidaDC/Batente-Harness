@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de isolamento multi-tenant do Harness Base PME. | sha256:f673c21d
 """Testes de isolamento multi-tenant do Harness Base PME."""
 
 import pytest

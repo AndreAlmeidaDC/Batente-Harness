@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: Controle de Versao (2 presets) | sha256:c9d0e1f2
+# TRACE: 008-alta-coesao-baixo-acoplamento | 2 presets Code | sha256:aa7993ed
 """Presets MCP: Controle de Versao (Community)."""
 
 from .base import _api_key_field

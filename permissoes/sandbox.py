@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Gateway único de execução externa em sandbox descartável (zero-trust) — T136. | sha256:317bca39
 """Gateway único de execução externa em sandbox descartável (zero-trust) — T136.
 
 Um módulo, um conceito: todo processo externo de execução de código passa
@@ -290,6 +291,14 @@ def obter_sandbox() -> Sandbox:
         raise SandboxIndisponivel("Provedor E2B ainda não configurado neste ambiente.")
     if provider == "daytona":
         raise SandboxIndisponivel("Provedor Daytona ainda não configurado neste ambiente.")
+    if provider == "vm":
+        from permissoes.sandbox_vm import SandboxVM
+
+        return SandboxVM()
+    if provider == "microvm":
+        from permissoes.sandbox_microvm import SandboxMicroVM
+
+        return SandboxMicroVM()
     if provider != "docker":
         raise SandboxIndisponivel(f"Provedor de sandbox desconhecido: {provider!r}.")
     return SandboxDocker()

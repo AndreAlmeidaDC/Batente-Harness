@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos modos de execução (T043) e tarefas rotineiras (T044). | sha256:25f8712f
 """Testes dos modos de execução (T043) e tarefas rotineiras (T044).
 
 Não depende de fixtures globais; monta o tenant/departamento/agente no teste.

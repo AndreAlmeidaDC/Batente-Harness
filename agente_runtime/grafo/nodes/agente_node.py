@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Node agente: LLM invoke + retry + live_status | sha256:b2c3d4e5
+# TRACE: 008-alta-coesao-baixo-acoplamento | `AgenteNode` — LLM + retry + live_status steps | sha256:2d9cfbe9
 """AgenteNode: Chama LLM com ferramentas, retry transiente, registra live_status."""
 
 from __future__ import annotations

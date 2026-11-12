@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | T150 contrato da delegação multiagente | sha256:6179274a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do contrato da delegação multiagente via ToolBus (T150). | sha256:a8588f5e
 """Testes do contrato da delegação multiagente via ToolBus (T150).
 
 Cobertura:

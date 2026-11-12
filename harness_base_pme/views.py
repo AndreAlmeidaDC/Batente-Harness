@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de nível de projeto (fora dos apps de domínio). | sha256:5c8126f3
 """Views de nível de projeto (fora dos apps de domínio).
 
 Concentram endpoints de operação que não pertencem a nenhum app: o
@@ -14,6 +15,22 @@ from django.views.decorators.http import require_GET
 from harness_base_pme.versao import versao_atual
 
 logger = logging.getLogger(__name__)
+
+
+@require_GET
+@never_cache
+def modelos_disponiveis(request) -> JsonResponse:
+    """Responde a descoberta de modelos OpenAI (``GET /v1/models``).
+
+    Algumas bibliotecas cliente (OpenAI SDK, LangChain) fazem essa
+    requisicao durante a inicializacao para listar modelos disponiveis.
+    Como o Harness nao expoe um catalogo de modelos publico, devolvemos
+    uma lista vazia no formato OpenAI para evitar 404 e poluicao de logs.
+
+    Returns:
+        ``200`` com ``{"object": "list", "data": []}`` no formato OpenAI.
+    """
+    return JsonResponse({"object": "list", "data": []})
 
 
 @require_GET

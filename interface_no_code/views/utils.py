@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views utils: helpers compartilhados | sha256:a1b2c3d4
+# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers compartilhados | sha256:98f10c8f
 """Helpers compartilhados entre views da interface no-code.
 
 Este módulo contém helpers utilitários compartilhados entre as views.

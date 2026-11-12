@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da pagina de configuracoes consolidada. | sha256:b3032a3f
 """Testes da pagina de configuracoes consolidada.
 
 Verifica que:
@@ -165,62 +166,42 @@ def _payload_rag(**extra):
         "chunk_overlap_tipo": "quantidade",
         "similaridade_minima": "0.5",
         "top_k_padrao": "20",
-        "neo4j_habilitado": "1",
-        "neo4j_uri": "neo4j://localhost:7687",
-        "neo4j_username": "neo4j",
-        "neo4j_password": "senha-teste",
     }
     payload.update(extra)
     return payload
 
 
-class TestConfigRagNeo4j:
-    """Item 8: habilitar Neo4j exige conectividade com a URI informada."""
+class TestConfigRagSemNeo4j:
+    """T032: campos Neo4j removidos — POST legado com chaves neo4j é ignorado."""
 
-    def test_habilitar_sem_conectividade_recusa_e_nao_salva(
-        self, admin_client, tenant, monkeypatch
-    ):
+    def test_post_sem_campos_neo4j_salva_config(self, admin_client, tenant):
         from rag.models import TenantRagConfig
 
-        monkeypatch.setattr(
-            "interface_no_code.views_config.verificar_conexao_parametros",
-            lambda uri, usuario, senha: "connection refused",
-        )
-        resp = admin_client.post(reverse("interface_no_code:configuracoes_rag"), _payload_rag())
-        assert resp.status_code == 302
-        assert resp.url == reverse("interface_no_code:configuracoes_rag")
-        assert not TenantRagConfig.objects.filter(tenant=tenant).exists()
-
-    def test_habilitar_com_conectividade_salva_ativado(self, admin_client, tenant, monkeypatch):
-        from rag.models import TenantRagConfig
-
-        monkeypatch.setattr(
-            "interface_no_code.views_config.verificar_conexao_parametros",
-            lambda uri, usuario, senha: None,
-        )
         resp = admin_client.post(reverse("interface_no_code:configuracoes_rag"), _payload_rag())
         assert resp.status_code == 302
         assert resp.url == reverse("interface_no_code:configuracoes")
         cfg = TenantRagConfig.objects.get(tenant=tenant)
-        assert cfg.neo4j_habilitado is True
+        assert not hasattr(cfg, "neo4j_habilitado")
 
-    def test_desabilitado_nao_tenta_conectar(self, admin_client, tenant, monkeypatch):
+    def test_post_legado_com_chaves_neo4j_ignora_extras(self, admin_client, tenant):
         from rag.models import TenantRagConfig
 
-        chamados = []
-
-        def _registrar(uri, usuario, senha):
-            chamados.append(uri)
-            return "nao deveria ser chamado"
-
-        monkeypatch.setattr(
-            "interface_no_code.views_config.verificar_conexao_parametros", _registrar
+        payload = _payload_rag(
+            neo4j_habilitado="1",
+            neo4j_uri="neo4j://localhost:7687",
+            neo4j_username="neo4j",
+            neo4j_password="senha-teste",
         )
-        resp = admin_client.post(
-            reverse("interface_no_code:configuracoes_rag"),
-            _payload_rag(neo4j_habilitado=""),
-        )
+        resp = admin_client.post(reverse("interface_no_code:configuracoes_rag"), payload)
+        assert resp.status_code == 302
         assert resp.url == reverse("interface_no_code:configuracoes")
         cfg = TenantRagConfig.objects.get(tenant=tenant)
-        assert cfg.neo4j_habilitado is False
-        assert chamados == []
+        assert cfg.modelo_embeddings == "intfloat/multilingual-e5-large"
+
+    def test_pagina_nao_exibe_campos_neo4j(self, admin_client):
+        resp = admin_client.get(reverse("interface_no_code:configuracoes_rag"))
+        assert resp.status_code == 200
+        html = resp.content.decode()
+        assert "neo4j_habilitado" not in html
+        assert "neo4j_uri" not in html
+        assert "EpochDB" in html
