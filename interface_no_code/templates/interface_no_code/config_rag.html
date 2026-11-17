@@ -4,10 +4,10 @@
 {% block conteudo %}
 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Configuracao RAG</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Embeddings, chunking e similaridade por tenant (banco único EpochDB).</p>
+        <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Configuração RAG</h2>
+        <p class="text-sm text-muted mt-1 max-w-3xl">Ajuste embeddings, divisão do conteúdo (chunking) e recuperação semântica da base de conhecimento (banco único EpochDB). A política corporativa de processamento externo tem prioridade sobre esta configuração.</p>
     </div>
-    <a href="{% url 'interface_no_code:configuracoes' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Voltar</a>
+    <a href="{% url 'interface_no_code:configuracoes' %}" class="px-4 py-2 bg-surface-muted hover:bg-surface border border-line text-ink text-xs font-semibold rounded-lg transition-colors">Voltar</a>
 </div>
 
 <!-- Aviso de re-treinamento -->

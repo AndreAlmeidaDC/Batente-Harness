@@ -284,8 +284,12 @@ class VaultHashicorp(VaultAdaptador):
 
 
 def _exigir_modo_suportado(modo: str) -> None:
-    """Recusa modo desconhecido em vez de cair silenciosamente no mock."""
-    if modo not in MODOS_CONHECIDOS:
+    """Recusa modo desconhecido em vez de cair silenciosamente no mock.
+
+    Modo vazio (string '') é permitido: indica que o Vault não está
+    configurado e as chaves devem ser lidas direto do .env.
+    """
+    if modo and modo not in MODOS_CONHECIDOS:
         raise VaultIndisponivel(
             f"VAULT_MODE desconhecido: {modo!r}. Valores aceitos: {', '.join(MODOS_CONHECIDOS)}."
         )
@@ -309,17 +313,23 @@ def _recusar_mock_em_producao(modo: str) -> None:
         )
 
 
-def obter_adaptador_vault() -> VaultAdaptador:
+def obter_adaptador_vault() -> VaultAdaptador | None:
     """Retorna o adaptador de Vault conforme a configuração do ambiente.
 
+    Retorna ``None`` quando ``VAULT_MODE`` está vazio ou não configurado,
+    indicando que as chaves devem ser lidas diretamente do .env
+    (variáveis de ambiente específicas de cada provedor).
+
     Raises:
-        VaultIndisponivel: se o modo for desconhecido, se for ``mock`` no
-            perfil de produção, ou se for ``hashicorp`` sem
-            ``VAULT_ADDR``/``VAULT_TOKEN`` configurados.
+        VaultIndisponivel: se for ``mock`` no perfil de produção, ou se for
+            ``hashicorp`` sem ``VAULT_ADDR``/``VAULT_TOKEN`` configurados.
     """
     modo = str(getattr(settings, "VAULT_MODE", "mock") or "").strip().lower()
     _exigir_modo_suportado(modo)
     _recusar_mock_em_producao(modo)
+    if not modo:
+        # VAULT_MODE vazio: sem Vault, usar .env diretamente.
+        return None
     if modo == "hashicorp":
         addr = str(getattr(settings, "VAULT_ADDR", "") or "").strip()
         token = str(getattr(settings, "VAULT_TOKEN", "") or "").strip()

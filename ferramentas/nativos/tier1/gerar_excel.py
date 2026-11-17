@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração Excel | sha256:ae3eae4f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração Excel | sha256:85a8dbc9
 """Tool nativa: gerar_excel - Cria planilha Excel (.xlsx) a partir de lista de registros."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -19,6 +20,7 @@ class GerarExcel(BaseModel):
     esquema=GerarExcel,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def gerar_excel(
     caminho: str, dados: list[dict], nome_aba: str = "Dados", ctx: dict | None = None
 ) -> dict:

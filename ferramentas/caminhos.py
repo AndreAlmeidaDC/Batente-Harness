@@ -69,41 +69,122 @@ def _auditar_bloqueio(caminho: str) -> None:
         logger.exception("[caminhos] falha ao gravar SecurityEvent | %s", caminho)
 
 
-def resolver_caminho(caminho: str, contexto: dict | None = None) -> Path:
+def resolver_caminho(
+    caminho: str,
+    contexto: dict | None = None,
+    *,
+    operacao_requer_escrita: bool = False,
+    verificar_tamanho_max: bool = True,
+) -> Path:
     """Resolve um caminho de tool dentro da sandbox do tenant/department.
+
+    Blindagem estendida (design _reversa_sdd/ferramentas_os/design.md):
+    - Valida contra RaizAutorizada quando existe para o tenant.
+    - Bloqueia escrita em raiz modo "leitura".
+    - Bloqueia arquivo que excede tamanho_max_arquivo_mb.
+    - Nunca retorna caminho fora da raiz; falha fechado em qualquer exceção.
 
     Args:
         caminho: valor vindo do LLM (relativo à sandbox ou absoluto dentro dela).
         contexto: ctx da tool (``tenant_id``/``department_id``).
+        operacao_requer_escrita: se a operação grava/modifica no FS.
+        verificar_tamanho_max: se deve verificar tamanho_max_arquivo_mb do arquivo existente.
 
     Returns:
-        Caminho absoluto validado, com os pais criados (tools de escrita
-        exigem diretório existente; criar pasta em leitura é inofensivo).
+        Caminho absoluto validado.
 
     Raises:
-        CaminhoBloqueado: caminho vazio, com traversal ou absoluto fora da raiz.
+        CaminhoBloqueado: caminho vazio, fora da raiz, modo incompatível ou tamanho excedido.
     """
     if not isinstance(caminho, str) or not caminho.strip():
         raise CaminhoBloqueado("Caminho vazio.")
     contexto = contexto or {}
-    raiz = raiz_sandbox(contexto.get("tenant_id"), contexto.get("department_id")).resolve()
+    tenant_id = contexto.get("tenant_id")
+    department_id = contexto.get("department_id")
+
+    # 1. Determinar a raiz: RaizAutorizada do banco (se existir) ou sandbox fixa.
+    raiz = None
+    raiz_autorizada_obj = None
+    if tenant_id:
+        try:
+            from ferramentas.models import RaizAutorizada
+
+            raizes = RaizAutorizada.objects.filter(tenant_id=tenant_id, ativo=True).select_related(
+                "department"
+            )
+            if department_id:
+                raizes = raizes.filter(department_id=department_id)
+            for raiz_candidata in raizes:
+                try:
+                    cand = Path(raiz_candidata.caminho_absoluto).resolve(strict=True)
+                except (FileNotFoundError, OSError):
+                    continue
+                # A própria raiz não pode ser symlink escapante.
+                try:
+                    raiz_pai = cand.parent.resolve(strict=True)
+                except (FileNotFoundError, OSError):
+                    raiz_pai = cand.parent
+                if raiz_pai != cand.parent and not cand.is_relative_to(raiz_pai):
+                    continue
+                raiz = cand
+                raiz_autorizada_obj = raiz_candidata
+                break
+        except Exception:
+            # Se o banco não estiver disponível, cai para sandbox fixa.
+            pass
+
+    if raiz is None:
+        raiz = raiz_sandbox(tenant_id, department_id).resolve()
+
     bruto = Path(caminho.strip())
     alvo = (bruto if bruto.is_absolute() else raiz / bruto).resolve()
+
+    # 2. is_relative_to após resolve: protege contra ../ e symlink escape.
     if not alvo.is_relative_to(raiz):
         _auditar_bloqueio(caminho)
         raise CaminhoBloqueado(f"Caminho fora da sandbox permitida: {caminho}")
+
+    # 3. Modo de operação: escrita bloqueada em raiz modo "leitura".
+    if operacao_requer_escrita and raiz_autorizada_obj is not None:
+        if raiz_autorizada_obj.modo == "leitura":
+            _auditar_bloqueio(caminho)
+            raise CaminhoBloqueado(
+                f"Raiz '{raiz_autorizada_obj.caminho_absoluto}' está em modo leitura; escrita não permitida."
+            )
+
+    # 4. Limite de tamanho (só quando o arquivo já existe e for leitura/escrita de conteúdo).
+    if (
+        verificar_tamanho_max
+        and alvo.exists()
+        and alvo.is_file()
+        and raiz_autorizada_obj is not None
+    ):
+        try:
+            tamanho = alvo.stat().st_size
+        except OSError as exc:
+            raise CaminhoBloqueado(f"Não foi possível ler tamanho de {alvo}: {exc}") from exc
+        limite = raiz_autorizada_obj.tamanho_max_arquivo_mb * 1024 * 1024
+        if tamanho > limite:
+            raise CaminhoBloqueado(f"Arquivo {tamanho} bytes excede limite {limite} bytes da raiz.")
+
     alvo.parent.mkdir(parents=True, exist_ok=True)
     return alvo
 
 
-def com_caminhos(*nomes: str) -> Callable:
+def com_caminhos(
+    *nomes: str, escrita: bool = False, verificar_tamanho_max: bool = True
+) -> Callable:
     """Decorator de tool: resolve parâmetros de caminho na sandbox antes de rodar.
 
     Uso (sempre ABAIXO de ``@registrar_tool``, que o embrulha por último)::
 
         @registrar_tool(...)
+        @com_caminhos("caminho", escrita=True)
+        def escrever_arquivo(caminho, conteudo, ..., ctx=None): ...
+
+        @registrar_tool(...)
         @com_caminhos("caminho")
-        def ler_pdf(caminho, ..., ctx=None): ...
+        def ler_texto(caminho, ..., ctx=None): ...
 
     Itens de ``list[str]`` (ex.: ``juntar_pdfs``) são resolvidos um a um e
     valores padrão entram via ``apply_defaults`` (ex.: ``criar_grafico``).
@@ -111,6 +192,8 @@ def com_caminhos(*nomes: str) -> Callable:
 
     Args:
         nomes: parâmetros da tool que são caminhos de arquivo.
+        escrita: se True, valida que a raiz permite escrita (modo leitura_escrita).
+        verificar_tamanho_max: se True, verifica tamanho_max_arquivo_mb do arquivo existente.
 
     Returns:
         Decorator que preserva nome e assinatura da função original.
@@ -131,10 +214,25 @@ def com_caminhos(*nomes: str) -> Callable:
                 try:
                     if isinstance(valor, (list, tuple)):
                         vinculo.arguments[nome] = [
-                            str(resolver_caminho(str(item), contexto)) for item in valor
+                            str(
+                                resolver_caminho(
+                                    str(item),
+                                    contexto,
+                                    operacao_requer_escrita=escrita,
+                                    verificar_tamanho_max=verificar_tamanho_max,
+                                )
+                            )
+                            for item in valor
                         ]
                     else:
-                        vinculo.arguments[nome] = str(resolver_caminho(str(valor), contexto))
+                        vinculo.arguments[nome] = str(
+                            resolver_caminho(
+                                str(valor),
+                                contexto,
+                                operacao_requer_escrita=escrita,
+                                verificar_tamanho_max=verificar_tamanho_max,
+                            )
+                        )
                 except CaminhoBloqueado as exc:
                     return {"erro": str(exc)}
             return funcao(*vinculo.args, **vinculo.kwargs)

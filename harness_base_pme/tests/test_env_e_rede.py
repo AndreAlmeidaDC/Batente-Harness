@@ -174,7 +174,9 @@ def test_setup_dev_usa_sqlite_do_projeto_e_bat_windows_existe():
     """Item 14: sem banco em /tmp e atalho Windows nativo versionado."""
     sh = (RAIZ / "scripts" / "setup_leigo.sh").read_text(encoding="utf-8")
     assert "/tmp/harness_dev" not in sh
-    assert "DATABASE_URL=sqlite:///data/harness_dev.sqlite3" in sh
+    # O .env é derivado do .env.example (que define o sqlite do projeto;
+    # coberto por test_env_deve_conter_somente_sqlite_do_projeto_acima).
+    assert "cp .env.example .env" in sh
     assert "mkdir -p data" in sh
 
     bat = (RAIZ / "scripts" / "iniciar.bat").read_bytes()

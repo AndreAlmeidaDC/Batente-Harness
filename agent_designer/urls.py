@@ -37,6 +37,11 @@ urlpatterns = [
         views_agendamento.agendamento_executar,
         name="agendamento_executar",
     ),
+    path(
+        "<uuid:template_id>/agendamentos/<uuid:agendamento_id>/webhook/",
+        views_agendamento.webhook_gatilho,
+        name="agendamento_webhook",
+    ),
     # Auditoria
     path(
         "<uuid:template_id>/auditoria/", views_auditoria.auditoria_agente, name="auditoria_agente"

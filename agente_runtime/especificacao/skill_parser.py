@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Parser de SKILL.md no padrão da Anthropic para AgentSpec. | sha256:7224b6a5
+# TRACE: 008-alta-coesao-baixo-acoplamento | Parser de SKILL.md no padrão da Anthropic para AgentSpec. | sha256:aa2ce01a
 """Parser de SKILL.md no padrão da Anthropic para AgentSpec.
 
 Skills são a camada de personalidade do agente: o corpo do markdown vira a

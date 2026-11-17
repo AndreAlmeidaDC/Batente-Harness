@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Versão do release (T195). | sha256:2ac506c7
+# TRACE: 008-alta-coesao-baixo-acoplamento | Versão do release (T195). | sha256:e8d9c078
 """Versão do release (T195).
 
 O release precisa se identificar: a versão vem do `pyproject.toml` (fonte
@@ -9,6 +9,7 @@ import re
 import tomllib
 from pathlib import Path
 
+import pytest
 from django.test import Client
 
 from harness_base_pme.versao import DESCONHECIDA, versao_atual
@@ -57,6 +58,7 @@ def test_pyproject_nao_tem_packaging_morto():
     assert projeto["tool"]["uv"]["package"] is False
 
 
+@pytest.mark.django_db
 def test_healthcheck_reporta_a_versao():
     """`/health/` identifica o release sem precisar entrar no container (T195)."""
     import json

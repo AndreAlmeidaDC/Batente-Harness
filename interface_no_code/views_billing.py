@@ -1,10 +1,11 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views de billing, motor LLM e BYOK (Super Admin do tenant). | sha256:d30e59bd
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de billing, motor LLM e BYOK (Super Admin do tenant). | sha256:dca8979f
 """Views de billing, motor LLM e BYOK (Super Admin do tenant)."""
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
 from billing_byok.models import BillingPlan, Invoice, TenantByokConfig, TenantModelConfig
+from billing_byok.services.vault import VaultIndisponivel
 from interface_no_code.forms import ByokForm, ModeloLLMForm
 from interface_no_code.permissoes_ui import requerir_tenant_admin, tenant_do
 
@@ -31,7 +32,19 @@ def llm_config_form(request, config_id=None):
 
     form = ModeloLLMForm(request.POST or None, instance=config, tenant=tenant)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        try:
+            form.save()
+        except VaultIndisponivel as exc:
+            messages.error(
+                request,
+                f"Não foi possível salvar a chave no Vault: {exc}. "
+                "Verifique VAULT_MODE, VAULT_ADDR e VAULT_TOKEN no .env.",
+            )
+            return render(
+                request,
+                "interface_no_code/billing/llm_config_form.html",
+                {"form": form, "config": config, "tenant": tenant},
+            )
         acao = "atualizado" if config else "criado"
         messages.success(request, f"Modelo LLM {acao} com sucesso.")
         return redirect("interface_no_code:llm_configs")
@@ -71,7 +84,19 @@ def byok(request):
 
         form = ByokForm(request.POST or None, instance=config)
         if form.is_valid():
-            form.save()
+            try:
+                form.save()
+            except VaultIndisponivel as exc:
+                messages.error(
+                    request,
+                    f"Não foi possível salvar a chave no Vault: {exc}. "
+                    "Verifique VAULT_MODE, VAULT_ADDR e VAULT_TOKEN no .env.",
+                )
+                return render(
+                    request,
+                    "interface_no_code/billing/byok.html",
+                    {"form": form, "config": config, "tenant": tenant},
+                )
             messages.success(request, "Configuração BYOK atualizada.")
             return redirect("interface_no_code:byok")
         return render(

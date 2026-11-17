@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir Raiz{% endblock %}
+{% block header_titulo %}Excluir Raiz Autorizada{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-md mx-auto space-y-6">
+
+    <div class="bg-surface-container-lowest border border-danger-soft rounded-xl p-6">
+        <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-2xl text-danger-bold mt-0.5">warning</span>
+            <div>
+                <h3 class="font-bold text-on-surface text-lg mb-1">Excluir raiz autorizada?</h3>
+                <p class="text-sm text-on-surface-variant">
+                    Tem certeza que deseja excluir a raiz <strong>{{ raiz.caminho_absoluto }}</strong>?
+                </p>
+            </div>
+        </div>
+
+        <div class="mt-6 p-4 rounded-lg bg-surface-variant text-sm">
+            <p class="text-[10px] font-bold text-on-surface-variant uppercase mb-2">O que acontece?</p>
+            <ul class="text-on-surface list-disc list-inside space-y-1">
+                <li>A raiz será removida do banco de dados.</li>
+                <li>Agentes não poderão mais operar neste caminho.</li>
+                <li>Arquivos existentes no caminho não serão afetados.</li>
+            </ul>
+        </div>
+
+        <form method="post" class="mt-6 flex gap-3 justify-end">
+            {% csrf_token %}
+            <a href="{% url 'ferramentas:raizes_lista' %}" class="px-5 py-2.5 rounded-lg text-on-surface-variant font-semibold hover:bg-surface-variant/10 transition-colors">
+                Cancelar
+            </a>
+            <button type="submit" class="bg-danger-bold text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
+                <span class="material-symbols-outlined text-base">delete</span> Excluir
+            </button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

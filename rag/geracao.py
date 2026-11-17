@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Geração: augmentation (vetor + grafo → prompt) e resposta via roteador. | sha256:4a627e73
+# TRACE: 008-alta-coesao-baixo-acoplamento | Geração: augmentation (vetor + grafo → prompt) e resposta via roteador. | sha256:a92c10c5
 """Geração: augmentation (vetor + grafo → prompt) e resposta via roteador."""
 
 import logging

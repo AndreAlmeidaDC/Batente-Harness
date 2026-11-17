@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Comparativo final — Benchmark RAG ANTES vs DEPOIS. | sha256:2a281c90
 #!/usr/bin/env python3
 """
 Comparativo final — Benchmark RAG ANTES vs DEPOIS.

@@ -179,16 +179,19 @@ scripts/smoke_release.sh
 - [permissoes/README.md](permissoes/README.md) — RBAC, sandbox e segurança
 - [verificacao/README.md](verificacao/README.md) — validação e correção de artefatos
 - [skills/README.md](skills/README.md) — skills reutilizáveis e catálogo
+- [docs/politica-ia-canvas-e-enforcement.md](docs/politica-ia-canvas-e-enforcement.md) — canvas de Política de IA e guardrails fail-closed
 
 ### 3. RAG, memória e contexto
 
 - [contexto/README.md](contexto/README.md) — pipeline de contexto e compactação
-- [memoria/README.md](memoria/README.md) — memória episódica e recuperação
+- [memoria/README.md](memoria/README.md) — memória episódica e recuperação (curto prazo)
+- [memoria_agentica/README.md](memoria_agentica/README.md) — memória agêntica de longo prazo (4 camadas CoALA, EpochDB, dreaming)
 - [rag/README.md](rag/README.md) — arquitetura híbrida com vetores e grafos
 
-### 4. Ferramentas e integrações
+### 4. Ferramentas, Memória e Integrações
 
-- [ferramentas/README.md](ferramentas/README.md) — ToolBus, MCP e integrações REST
+- [ferramentas/README.md](ferramentas/README.md) — ToolBus, MCP, integrações REST e tools de manipulação de arquivos do SO (`os_arquivo`)
+- [memoria_agentica/README.md](memoria_agentica/README.md) — memória agêntica de longo prazo (4 camadas CoALA, EpochDB, dreaming)
 - [mcp_hub/README.md](mcp_hub/README.md) — marketplace de presets e gestão de conectores
 - [a2a_hub/README.md](a2a_hub/README.md) — delegação e comunicação entre agentes
 - [plugin/README.md](plugin/README.md) — plugins e adaptação de ecossistemas externos
@@ -435,7 +438,14 @@ harness_base_pme/
 ├── ferramentas/               # MCP, ToolBus, RestToolConfig, MCP Presets
 ├── mcp_hub/                   # marketplace MCP, presets, ativacao
 ├── rag/                       # RAG (EpochDB: vetor + triplas de grafo)
-├── memoria/                   # memoria episodica e RAG lexical
+├── memoria/                   # memoria episodica e RAG lexical (curto prazo)
+├── memoria_agentica/          # memoria agêntica de longo prazo (4 camadas CoALA, EpochDB, dreaming)
+│   ├── models.py              #   ConfiguracaoMemoria, MemoriaNota, DreamingJob, SessaoMemoria
+│   ├── services/              #   EpochAdapter, WorkingMemory, MemoriaService, rate_limit, file_lock
+│   ├── camadas/               #   Working, Episodic, Semantic, Procedural
+│   ├── tasks.py               #   dreaming_run (Celery)
+│   ├── benchmarks/            #   LoCoMo, PersonaMem, LongMemEval
+│   └── views.py               #   configuracao, listagem, revisao de dreaming
 ├── contexto/                  # pipeline de contexto e compactacao
 ├── a2a_hub/                   # Agent-to-Agent protocol
 ├── interface_no_code/         # designer no-code, chat, inbox, portal LGPD (/compresa/)
@@ -518,7 +528,14 @@ harness_base_pme/
 ├── ferramentas/               # MCP, ToolBus, RestToolConfig, MCP Presets
 ├── mcp_hub/                   # marketplace MCP, presets, ativacao
 ├── rag/                       # RAG (EpochDB: vetor + triplas de grafo)
-├── memoria/                   # memoria episodica e RAG lexical
+├── memoria/                   # memoria episodica e RAG lexical (curto prazo)
+├── memoria_agentica/          # memoria agêntica de longo prazo (4 camadas CoALA, EpochDB, dreaming)
+│   ├── models.py              #   ConfiguracaoMemoria, MemoriaNota, DreamingJob, SessaoMemoria
+│   ├── services/              #   EpochAdapter, WorkingMemory, MemoriaService, rate_limit, file_lock
+│   ├── camadas/               #   Working, Episodic, Semantic, Procedural
+│   ├── tasks.py               #   dreaming_run (Celery)
+│   ├── benchmarks/            #   LoCoMo, PersonaMem, LongMemEval
+│   └── views.py               #   configuracao, listagem, revisao de dreaming
 ├── contexto/                  # pipeline de contexto e compactacao
 ├── a2a_hub/                   # Agent-to-Agent protocol
 ├── interface_no_code/         # designer no-code, chat, inbox, portal LGPD (/compresa/)

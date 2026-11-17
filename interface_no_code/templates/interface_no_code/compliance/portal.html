@@ -1,79 +1,82 @@
 {% extends "base.html" %}
-{% block titulo }LGPD — Direitos do Titular{% endblock %}
-{% block header_titulo }LGPD — Seus Dados{% endblock %}
+{% block titulo %}LGPD — Direitos do Titular{% endblock %}
+{% block header_titulo %}LGPD & Privacidade{% endblock %}
 {% block conteudo %}
-<div class="max-w-2xl mx-auto space-y-6">
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
-        <h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Seus dados na Harness Base PME</h2>
-        <p class="text-sm text-on-surface-variant mb-4">
-            A LGPD (Lei 13.709/2018) garante que você saiba quais dados seus são tratados
-            e possa solicitar acesso, correção ou eliminação a qualquer momento.
-        </p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <div class="p-4 rounded-lg border border-border-muted bg-surface">
-                <p class="text-xs text-on-surface-variant uppercase mb-1">Tenant</p>
-                <p class="font-semibold text-on-surface">{{ tenant.name }}</p>
-            </div>
-            <div class="p-4 rounded-lg border border-border-muted bg-surface">
-                <p class="text-xs text-on-surface-variant uppercase mb-1">Registros encontrados</p>
-                <p class="font-semibold text-on-surface">{{ total_eventos }} evento(s)</p>
+<div class="max-w-3xl mx-auto space-y-5">
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0"><span class="ms" aria-hidden="true">shield_person</span></div>
+            <div>
+                <h2 class="font-head text-xl md:text-2xl font-bold text-ink m-0">Seus dados na {{ tenant.name }}</h2>
+                <p class="text-sm text-muted mt-1">Exerça seus direitos previstos na LGPD (Lei 13.709/2018): acesso, correção, portabilidade e eliminação, conforme aplicável.</p>
             </div>
         </div>
-    </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl border border-line bg-surface-muted/30">
+                <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Empresa (tenant)</p>
+                <p class="font-semibold text-ink m-0">{{ tenant.name }}</p>
+            </div>
+            <div class="p-4 rounded-xl border border-line bg-surface-muted/30">
+                <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Registros encontrados</p>
+                <p class="font-semibold text-ink m-0">{{ total_eventos }} evento(s)</p>
+            </div>
+        </div>
+    </section>
 
     {% if tem_dados %}
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
-        <h3 class="font-headline-md text-headline-md text-on-surface mb-4">O que tratamos</h3>
-        <ul class="list-disc pl-6 text-sm text-on-surface-variant space-y-2">
-            <li>Prompts e respostas de LLM (observabilidade de decisão IA)</li>
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <h3 class="text-base font-bold text-ink mb-3">O que tratamos</h3>
+        <ul class="list-disc pl-5 text-sm text-muted space-y-1.5 m-0">
+            <li>Prompts e respostas de LLM (observabilidade de decisão de IA)</li>
             <li>Tokens consumidos e custo associado</li>
-            <li>Latência e métricas de performance</li>
+            <li>Latência e métricas de desempenho</li>
             <li>Eventos de auditoria (gates, aprovações, erros)</li>
         </ul>
-        <p class="text-xs text-on-surface-variant mt-4">
-            Dados pessoais são anonimizados após 90 dias e eliminados após 180 dias
-            (política de retenção LGPD/PL 2338).
-        </p>
-    </div>
+        <p class="text-xs text-muted mt-4 m-0">Retenção/anonimização conforme política da plataforma (ex.: anonimização e eliminação em prazos definidos por LGPD/PL 2338 e configuração vigente).</p>
+    </section>
 
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
-        <h3 class="font-headline-md text-headline-md text-on-surface mb-4">Suas opções</h3>
-        <div class="space-y-3">
-            <a href="{% url 'interface_no_code:compresa_exportar' %}" class="w-full text-left px-4 py-3 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 text-sm font-medium text-on-surface flex items-center justify-between">
-                <span>Exportar meus dados (JSON)</span>
-                <span class="material-symbols-outlined text-xs">download</span>
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <h3 class="text-base font-bold text-ink mb-1">Suas opções</h3>
+        <p class="text-xs text-muted mb-4">Ações disponíveis para o titular neste contexto. Algumas operações podem exigir confirmação.</p>
+        {% csrf_token %}
+        <div class="space-y-2.5">
+            <a href="{% url 'interface_no_code:compresa_exportar' %}" class="w-full px-4 py-3 rounded-xl border border-line bg-surface-muted/20 hover:bg-surface-muted/50 text-sm font-medium text-ink flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm text-accent" aria-hidden="true">download</span> Exportar meus dados (JSON)</span>
+                <span class="ms sm text-muted" aria-hidden="true">chevron_right</span>
             </a>
-            <a href="{% url 'interface_no_code:compresa_dpia' %}" class="w-full text-left px-4 py-3 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 text-sm font-medium text-on-surface flex items-center justify-between">
-                <span>Baixar Relatório de Impacto (DPIA)</span>
-                <span class="material-symbols-outlined text-xs">description</span>
+            <a href="{% url 'interface_no_code:compresa_dpia' %}" class="w-full px-4 py-3 rounded-xl border border-line bg-surface-muted/20 hover:bg-surface-muted/50 text-sm font-medium text-ink flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm text-accent" aria-hidden="true">description</span> Baixar Relatório de Impacto (DPIA)</span>
+                <span class="ms sm text-muted" aria-hidden="true">chevron_right</span>
             </a>
-            <a href="{% url 'interface_no_code:compresa_corrigir' %}" class="w-full text-left px-4 py-3 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 text-sm font-medium text-on-surface flex items-center justify-between">
-                <span>Solicitar correção de dados</span>
-                <span class="material-symbols-outlined text-xs">edit</span>
+            <a href="{% url 'interface_no_code:compresa_corrigir' %}" class="w-full px-4 py-3 rounded-xl border border-line bg-surface-muted/20 hover:bg-surface-muted/50 text-sm font-medium text-ink flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm text-accent" aria-hidden="true">edit</span> Solicitar correção de dados</span>
+                <span class="ms sm text-muted" aria-hidden="true">chevron_right</span>
             </a>
-            <button type="button" onclick="confirmarEliminacao()" class="w-full text-left px-4 py-3 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-sm font-medium text-red-700 flex items-center justify-between">
-                <span>Eliminar todos os meus dados</span>
-                <span class="material-symbols-outlined text-xs">delete_forever</span>
+            <button type="button" onclick="confirmarEliminacao()" class="w-full px-4 py-3 rounded-xl border border-danger/20 bg-danger-soft/40 hover:bg-danger-soft text-sm font-semibold text-danger flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm" aria-hidden="true">delete_forever</span> Eliminar todos os meus dados</span>
+                <span class="ms sm" aria-hidden="true">chevron_right</span>
             </button>
         </div>
-    </div>
+        <p class="text-xs text-muted mt-3 m-0">A eliminação é irreversível quando executada. Confirme apenas se tiver certeza.</p>
+    </section>
     {% else %}
-    <div class="bg-success-vibrant/10 border border-success-vibrant/30 rounded-xl p-6">
-        <p class="text-sm text-success-vibrant mb-0">
-            <span class="material-symbols-outlined">check_circle</span>
+    <section class="bg-success-soft border border-success/20 rounded-2xl p-5 md:p-6">
+        <p class="text-sm text-success font-medium m-0 inline-flex items-center gap-2">
+            <span class="ms" aria-hidden="true">check_circle</span>
             Nenhum dado pessoal encontrado para este tenant no momento.
         </p>
-    </div>
+    </section>
     {% endif %}
 </div>
 
 <script>
 function confirmarEliminacao() {
     if (confirm("ATENÇÃO: Esta ação é IRREVERSÍVEL. Todos os seus dados serão permanentemente eliminados. Deseja continuar?")) {
+        var tokenEl = document.querySelector('[name=csrfmiddlewaretoken]');
         fetch("{% url 'interface_no_code:compresa_eliminar' %}", {
             method: "POST",
             headers: {
-                "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value,
+                "X-CSRFToken": tokenEl ? tokenEl.value : "",
             },
         }).then(r => r.json()).then(data => {
             alert(data.mensagem || "Dados eliminados.");

@@ -26,6 +26,7 @@ from agente_runtime.grafo.nodes import (
     FerramentaNode,
     GateNode,
 )
+from agente_runtime.grafo.politica_guardrails import carregar_politica_tenant
 from agente_runtime.grafo.react_loop_helpers import (
     EstadoReact,
     _adicionar_step,
@@ -45,6 +46,10 @@ from agente_runtime.grafo.react_loop_helpers import (
     _serializar_estado,
     _verificar_artifacto,
     logar_io,
+)
+from agente_runtime.services.memoria_sessao import (
+    compactar_contexto,
+    estourou_limite_contexto,
 )
 from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
 
@@ -80,6 +85,13 @@ def regras_configuradas(sessao) -> dict:
     requisito = cfg.get("requirement")
     acao = requisito.get("acao_se_violar", "avisar") if isinstance(requisito, dict) else "avisar"
 
+    # Limite de contexto para compactação automática (memória de curto prazo).
+    limite_contexto = cfg.get("limite_contexto_tokens")
+    if isinstance(limite_contexto, (int, float)) and int(limite_contexto) >= 1:
+        limite_contexto = int(limite_contexto)
+    else:
+        limite_contexto = 8000
+
     return {
         "max_turns": max_turns,
         "budget_limit": float(sessao.budget_limit),
@@ -88,6 +100,7 @@ def regras_configuradas(sessao) -> dict:
         "output_schema": template.output_schema
         if isinstance(template.output_schema, dict)
         else None,
+        "limite_contexto_tokens": limite_contexto,
     }
 
 
@@ -134,6 +147,22 @@ class RuntimeReact:
         mensagens = (
             list(estado.pop("messages", [])) if isinstance(estado.get("messages"), list) else []
         )
+
+        # ── Compactação de contexto (memória de curto prazo) ──────────────
+        # Quando o contexto acumulado excede o limite de tokens, as mensagens
+        # antigas são resumidas e as últimas N são mantidas intactas. Isso
+        # permite tarefas longas sem esgotar a janela de contexto do LLM.
+        limite_tokens = int(regras_configuradas(sessao).get("limite_contexto_tokens", 8000))
+        if estourou_limite_contexto(mensagens, limite_tokens):
+            mensagens = compactar_contexto(mensagens, manter_ultimas=5, limite_tokens=limite_tokens)
+            # Persiste o resumo para reuso em turnos subsequentes.
+            from agente_runtime.services.memoria_sessao import MemoriaSessao
+
+            memoria = MemoriaSessao(str(sessao.id))
+            memoria.adicionar_resumo(
+                "Contexto compactado automaticamente devido a limite de tokens."
+            )
+
         objetos = [_para_mensagem(m) for m in mensagens if isinstance(m, dict)]
 
         live = live_status if live_status is not None else {"phase": "idle", "steps": []}
@@ -207,6 +236,10 @@ class RuntimeReact:
             modo_reflexivo = False
             max_ciclos_reflexao = 2
 
+        # ── Política de IA: injetada no state_data para guardrails em tempo real ──
+        politica_ia = carregar_politica_tenant(str(departamento.tenant_id))
+        estado["politica_ia"] = politica_ia
+
         estado.update(
             {
                 "session_id": str(sessao.id),
@@ -233,6 +266,10 @@ class RuntimeReact:
                 "modo_reflexivo": modo_reflexivo,
                 "max_ciclos_reflexao": max_ciclos_reflexao,
                 "ciclo_reflexao_atual": 0,
+                # Aprovação automática: preserva do state_data (sessão de sistema) ou False.
+                "aprovacao_automatica": bool(estado.get("aprovacao_automatica", False)),
+                # Mapa de anonimização PII: inicia vazio.
+                "mapa_anonimizacao": estado.get("mapa_anonimizacao", {}),
             }
         )
         return estado

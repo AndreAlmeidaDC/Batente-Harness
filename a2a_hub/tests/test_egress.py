@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T134 no bridge A2A: endpoints de metadata são bloqueados. | sha256:6f78032b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T134 no bridge A2A: endpoints de metadata são bloqueados. | sha256:00c2c4c5
 """Testes da T134 no bridge A2A: endpoints de metadata são bloqueados."""
 
 import pytest
@@ -13,6 +13,18 @@ def card_metadata(db):
 
     tenant = Tenant.objects.create(name="Tenant Egress A2A")
     depto = Department.objects.create(tenant=tenant, name="TI")
+    # Política libera os dois endpoints para isolar o teste no filtro de
+    # egress (a política roda antes do egress no bridge).
+    from interface_no_code.models import PoliticaIA
+
+    PoliticaIA.objects.create(
+        tenant=tenant,
+        versao=1,
+        ativo=True,
+        a2a_habilitado=True,
+        a2a_autenticacao_obrigatoria=False,
+        a2a_endpoints_permitidos="localhost,169.254.169.254",
+    )
     return A2aAgentCard.objects.create(
         tenant=tenant,
         department=depto,

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original. | sha256:5d3aac28
+# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original. | sha256:c36d1858
 """Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original.
 
 Mantém API idêntica para compatibilidade total.
@@ -14,10 +14,10 @@ import uuid
 from decimal import Decimal
 from typing import Annotated
 
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END
 from langgraph.graph.message import add_messages
 from langgraph.types import Command
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from typing_extensions import TypedDict
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,15 @@ class EstadoReact(TypedDict):
     modo_reflexivo: bool
     max_ciclos_reflexao: int
     ciclo_reflexao_atual: int
+    # ── Aprovação automática (sessões autônomas / tarefas rotineiras) ──────
+    aprovacao_automatica: bool
+    # ── Política de IA (guardrails fail-closed em tempo de execução) ──
+    # O LangGraph descarta chaves que não estão declaradas neste schema;
+    # sem declarar, a injeção de runtime_react.rodar() nunca chega aos nodes.
+    politica_ia: dict
+    # ── Mapa de anonimização PII (sessão) ──
+    # Armazena mapas de desmascaramento por sessão_id para exibição interna.
+    mapa_anonimizacao: dict[str, dict[str, str]]
 
 
 def _requer_aprovacao(nome: str, estado: dict | None = None) -> bool:
@@ -141,12 +150,19 @@ def _autorizada_por_broker(estado: dict, nome: str) -> tuple[bool, str]:
     Ferramentas que não exigem aprovação passam sem consulta ao banco.
     As demais precisam de aprovação humana no estado **e** de um pedido
     ``approved`` do broker vinculado ao ciclo atual (``execution_request_ids``).
+    Sessões com ``aprovacao_automatica`` (tarefas autônomas) aprovam direto.
 
     Returns:
         ``(True, "")`` se pode executar; senão ``(False, motivo)``.
     """
     if not _requer_aprovacao(nome, estado):
         return True, ""
+    # Aprovação automática: sessão autônoma não depende de decisão humana/broker.
+    if estado.get("aprovacao_automatica"):
+        aprovacao = estado.get("aprovacao") or {}
+        if aprovacao.get("aprovado") and aprovacao.get("executar") is not False:
+            return True, ""
+        return False, "aprovação automática não concedida no estado."
     aprovacao = estado.get("aprovacao") or {}
     if not aprovacao.get("aprovado") or aprovacao.get("executar") is False:
         return False, "sem aprovação humana válida no estado."
@@ -238,6 +254,11 @@ def _para_mensagem(objeto):
             if thought_signature:
                 kwargs["additional_kwargs"] = {"thought_signature": thought_signature}
             return ToolMessage(**kwargs)
+        if role == "system":
+            kwargs = {"content": objeto.get("content", "")}
+            if msg_id:
+                kwargs["id"] = msg_id
+            return SystemMessage(**kwargs)
         kwargs = {"content": objeto.get("content", "")}
         if msg_id:
             kwargs["id"] = msg_id
@@ -800,6 +821,32 @@ def _montar_system_message(sessao) -> str:
         except Exception:  # noqa: BLE001
             logger.debug("Falha ao carregar memória episódica para employee %s", employee_id)
 
+    # 10. Memória agêntica de longo prazo (memoria_agentica)
+    #     Injetada apenas quando a política de IA do tenant está ativa (fail-closed).
+    try:
+        from memoria_agentica.services.fachada import MemoriaService
+
+        contexto_memoria = {
+            "tenant_id": str(sessao.tenant_id) if sessao.tenant_id else "",
+            "department_id": (
+                str(sessao.employee.department_id)
+                if sessao.employee and sessao.employee.department_id
+                else ""
+            ),
+            "agente_id": str(sessao.agent_template_id) if sessao.agent_template_id else "",
+            "usuario_id": str(sessao.employee.user_id)
+            if sessao.employee and sessao.employee.user_id
+            else "",
+            "sessao_id": str(sessao.id),
+            "query": "",
+        }
+        servico_memoria = MemoriaService(contexto=contexto_memoria)
+        memoria_injetada = servico_memoria.injetar_contexto()
+        if memoria_injetada:
+            partes.append("## Memória Agêntica (longo prazo)\n" + memoria_injetada)
+    except Exception:  # noqa: BLE001
+        logger.debug("Falha ao injetar memória agêntica para sessao %s", sessao.id)
+
     return "\n\n".join(partes) if partes else ""
 
 
@@ -1012,6 +1059,7 @@ def _associar_trace_execucao(state_data: dict, live_status) -> None:
 
 def _persistir(runtime, sessao, resultado):
     from django.utils import timezone
+
     from agente_runtime.models import AgentSession
 
     sessao = AgentSession.objects.get(pk=sessao.pk)

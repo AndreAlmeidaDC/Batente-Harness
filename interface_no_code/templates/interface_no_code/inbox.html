@@ -1,78 +1,115 @@
 {% extends "base.html" %}
-{% block titulo %}Inbox de Aprovação — Sovereign AI{% endblock %}
+{% block titulo %}Inbox — {{ request.tenant.name|default:"Empresa" }}{% endblock %}
 {% block header_titulo %}Inbox{% endblock %}
 {% block conteudo %}
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Inbox de Aprovação</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Ações bloqueadas aguardando validação do supervisor.</p>
+        <h2 class="font-head text-2xl font-bold text-ink m-0">Inbox de aprovações</h2>
+        <p class="text-sm text-muted mt-1">Decisões pendentes que precisam de você. Revise o contexto e risco antes de aprovar.</p>
     </div>
-    <span class="px-3 py-1 rounded-full text-xs font-bold bg-warning-amber/10 text-warning-amber border border-warning-amber/20">
-        {{ pendentes|length }} Pendência(s)
-    </span>
+    <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold {% if pendentes %}bg-warning-soft text-warning border border-warning/20{% else %}bg-success-soft text-success border border-success/20{% endif %}">
+            <span class="ms sm" aria-hidden="true">{% if pendentes %}pending_actions{% else %}check_circle{% endif %}</span>
+            {{ pendentes|length }} pendência{{ pendentes|length|pluralize:"s" }}
+        </span>
+    </div>
 </div>
 
-<div class="space-y-4">
+{% if pendentes %}
+<div class="space-y-4" aria-label="Fila de aprovações">
     {% for pedido in pendentes %}
-    <div class="bg-surface-container-lowest border border-warning-amber/30 rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <div class="flex items-start gap-4 mb-4">
-            <div class="w-10 h-10 rounded-lg bg-warning-amber/10 text-warning-amber flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined">rule</span>
+    <article class="bg-surface border border-line rounded-2xl p-5 md:p-6 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-start gap-4">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0
+                {% if pedido.risk_level == 'critical' or pedido.risk_level == 'critico' %}bg-danger-soft text-danger
+                {% elif pedido.risk_level == 'high' or pedido.risk_level == 'alto' %}bg-warning-soft text-warning
+                {% else %}bg-accent-soft text-accent{% endif %}" aria-hidden="true">
+                <span class="ms">{% if pedido.risk_level == 'critical' or pedido.risk_level == 'critico' or pedido.risk_level == 'high' or pedido.risk_level == 'alto' %}gpp_maybe{% else %}rule{% endif %}</span>
             </div>
-            <div class="flex-1">
-                <h3 class="font-headline-md text-base font-bold text-on-surface m-0">{{ pedido.action_description }}</h3>
-                <p class="text-xs text-on-surface-variant mt-0.5">
+            <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <h3 class="font-head text-base md:text-lg font-bold text-ink m-0">{{ pedido.action_description }}</h3>
+                    {% if pedido.risk_level %}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide
+                        {% if pedido.risk_level == 'critical' or pedido.risk_level == 'critico' %}bg-danger-soft text-danger
+                        {% elif pedido.risk_level == 'high' or pedido.risk_level == 'alto' %}bg-warning-soft text-warning
+                        {% elif pedido.risk_level == 'medium' or pedido.risk_level == 'medio' %}bg-surface-muted text-muted border border-line
+                        {% else %}bg-success-soft text-success{% endif %}">Risco {{ pedido.risk_level }}</span>
+                    {% endif %}
                     {% if pedido.source == 'execution_request' %}
-                        Solicitação de execução segura · risco {{ pedido.risk_level }}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-muted text-muted border border-line">Execução segura</span>
                     {% else %}
-                        Solicitado por Agente em execução
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-muted text-muted border border-line">Ação do agente</span>
+                    {% endif %}
+                </div>
+                <p class="text-sm text-muted mb-3">
+                    {% if pedido.source == 'execution_request' %}
+                        Solicitação de execução · ação <strong class="text-ink">{{ pedido.action }}</strong>{% if pedido.resource_scope %} em <strong class="text-ink">{{ pedido.resource_scope.name }}</strong>{% endif %}.
+                    {% else %}
+                        Solicitado durante uma sessão do colaborador. Confirme apenas se o contexto estiver correto.
                     {% endif %}
                 </p>
+
+                {% if pedido.source == 'execution_request' %}
+                <div class="mb-3 flex flex-wrap gap-2 text-xs text-muted">
+                    <span class="px-2.5 py-1 rounded-lg bg-surface-muted border border-line">Ação: {{ pedido.action }}</span>
+                    {% if pedido.resource_scope %}<span class="px-2.5 py-1 rounded-lg bg-surface-muted border border-line">Recurso: {{ pedido.resource_scope.name }}</span>{% endif %}
+                </div>
+                {% endif %}
+
+                <details class="group mb-4">
+                    <summary class="cursor-pointer list-none inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+                        <span class="ms sm" aria-hidden="true">data_object</span> Ver payload proposto
+                    </summary>
+                    <div class="mt-2 p-4 rounded-xl bg-nav/95 text-slate-100 font-mono text-xs overflow-x-auto border border-slate-700">
+                        {{ pedido.proposed_payload|default:pedido.payload }}
+                    </div>
+                </details>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-4 border-t border-line">
+                    <div>
+                        <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'editar' %}" class="space-y-2">
+                            {% csrf_token %}
+                            <label for="payload-{{ pedido.id }}" class="block text-xs font-semibold text-ink">Editar payload e aprovar</label>
+                            <textarea id="payload-{{ pedido.id }}" name="novo_payload" rows="3" class="w-full px-3 py-2 rounded-lg border border-line bg-surface text-xs text-ink focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent font-mono" placeholder='{"chave": "valor"}'>{{ pedido.payload|default:"{}" }}</textarea>
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface-muted text-ink border border-line font-semibold text-xs hover:bg-surface transition-colors">
+                                <span class="ms sm" aria-hidden="true">edit_note</span> Editar payload
+                            </button>
+                        </form>
+                    </div>
+                    <div class="space-y-3">
+                        <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'aprovar' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-success text-white font-semibold text-sm hover:opacity-95 transition-opacity">
+                                <span class="ms sm fill" aria-hidden="true">check_circle</span> Aprovar e executar
+                            </button>
+                        </form>
+                        <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'rejeitar' %}" class="flex flex-col sm:flex-row gap-2">
+                            {% csrf_token %}
+                            <label for="feedback-{{ pedido.id }}" class="sr-only">Motivo da rejeição</label>
+                            <input id="feedback-{{ pedido.id }}" type="text" name="feedback" placeholder="Motivo da rejeição (opcional)" class="flex-1 px-3 py-2 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent">
+                            <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-danger-soft text-danger border border-danger/20 font-semibold text-sm hover:bg-danger/10 transition-colors">
+                                <span class="ms sm" aria-hidden="true">close</span> Rejeitar
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
-
-        {% if pedido.source == 'execution_request' %}
-        <div class="mb-3 flex flex-wrap gap-2 text-[11px] text-on-surface-variant">
-            <span class="px-2 py-1 rounded-full bg-tertiary-container text-on-tertiary-container">Ação: {{ pedido.action }}</span>
-            <span class="px-2 py-1 rounded-full bg-secondary-container text-on-secondary-container">Recurso: {{ pedido.resource_scope.name }}</span>
-        </div>
-        {% endif %}
-
-        <div class="p-4 rounded-lg bg-surface border border-border-muted font-mono text-xs text-on-surface mb-4 overflow-x-auto">
-            {{ pedido.proposed_payload|default:pedido.payload }}
-        </div>
-
-        <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'editar' %}" class="mb-4 space-y-3">
-            {% csrf_token %}
-            <label class="block text-xs font-semibold uppercase tracking-wide text-on-surface-variant">Editar payload</label>
-            <textarea name="novo_payload" rows="4" class="w-full px-3 py-2 rounded-lg border border-border-muted bg-surface text-xs text-on-surface focus:outline-none focus:border-primary" placeholder="{"arquivo": "novo_valor"}">{{ pedido.payload|default:'{}' }}</textarea>
-            <button type="submit" class="px-5 py-2.5 rounded-lg bg-secondary-container text-on-secondary-container font-semibold text-xs hover:opacity-90 transition-opacity flex items-center gap-1">
-                <span class="material-symbols-outlined text-sm">edit_note</span> Editar payload
-            </button>
-        </form>
-
-        <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-border-muted">
-            <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'aprovar' %}">
-                {% csrf_token %}
-                <button type="submit" class="px-5 py-2.5 rounded-lg bg-success-vibrant text-on-primary font-semibold text-xs hover:opacity-90 transition-opacity flex items-center gap-1">
-                    <span class="material-symbols-outlined text-sm">check</span> Aprovar e Executar
-                </button>
-            </form>
-            <form method="post" action="{% url 'interface_no_code:decidir_aprovacao' pedido.id 'rejeitar' %}" class="flex gap-2 flex-1 min-w-[280px]">
-                {% csrf_token %}
-                <input type="text" name="feedback" placeholder="Motivo da rejeição (opcional)" class="flex-1 px-3 py-2 rounded-lg border border-border-muted bg-surface text-xs focus:outline-none focus:border-primary">
-                <button type="submit" class="px-5 py-2.5 rounded-lg bg-error-container text-error font-semibold text-xs hover:bg-error-container/80 transition-colors flex items-center gap-1">
-                    <span class="material-symbols-outlined text-sm">close</span> Rejeitar
-                </button>
-            </form>
-        </div>
-    </div>
-    {% empty %}
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
-        <span class="material-symbols-outlined text-4xl text-success-vibrant mb-2">check_circle</span>
-        <h3 class="text-lg font-bold text-on-surface mb-1">Nenhuma aprovação pendente</h3>
-        <p class="text-sm text-on-surface-variant">Todas as solicitações de agentes foram processadas.</p>
-    </div>
+    </article>
     {% endfor %}
 </div>
+{% else %}
+<div class="bg-surface border border-line rounded-2xl p-10 md:p-14 text-center">
+    <div class="w-14 h-14 rounded-2xl bg-success-soft text-success flex items-center justify-center mx-auto mb-4">
+        <span class="ms lg fill" aria-hidden="true">check_circle</span>
+    </div>
+    <h3 class="text-lg font-bold text-ink mb-1">Nenhuma aprovação pendente</h3>
+    <p class="text-sm text-muted max-w-md mx-auto mb-5">Não há decisões aguardando você agora. Quando um colaborador precisar de aprovação, o pedido aparecerá aqui e no seu Início.</p>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+        <a href="{% url 'interface_no_code:home' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold hover:opacity-95">Ir para Início</a>
+        <a href="{% url 'interface_no_code:dashboard_tarefas' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-line bg-surface text-ink text-sm font-semibold hover:bg-surface-muted">Ver operação</a>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

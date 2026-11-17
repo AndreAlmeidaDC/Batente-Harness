@@ -211,3 +211,24 @@ Este app expõe o portal de direitos do titular (LGPD Art. 18) em `/compresa/`:
 | DPIA (Relatório de Impacto) | `/compresa/dpia/` | Gerar DPIA (Art. 26 LGPD + Art. 8º PL 2338) |
 
 Documentação de governança: [`docs/governanca/`](../docs/governanca/)
+
+---
+
+## Política de IA (canvas único)
+
+O editor de Política de IA virou **uma sola página** com 10 seções, navegação por
+scrollspy, pré-visualização do documento e barra sticky Salvar/Publicar — pensado para
+leigos (linguagem simples, widgets HTML nativos, opções avançadas ao final).
+
+| Item | Descricao |
+|------|-----------|
+| Rota | `/politica-ia/` (`interface_no_code:politica_ia_detalhe`) |
+| Compatibilidade | `/politica-ia/etapa/<etapa>/` redireciona para o canvas |
+| Views | `views_ia.py` — `PoliticaIADetalheView`, `PoliticaIAFluxoView` |
+| Template | `templates/interface_no_code/politica_ia/canvas.html` |
+| Serviço | `services/politica_ia.py` — `criar_rascunho`, `publicar`, `gerar_minuta`, validações |
+| Regras | GET não cria rascunho; erros por seção redirecionam para `#secao-<slug>`; rascunho (`ativo=False`) só vira política na publicação |
+| Gate | `middleware.py` — enquanto o tenant não publica (`ativo=True`), **toda** rota autenticada redireciona para `/politica-ia/` (a política é a página inicial); publicar libera e cai na home. Fora do gate: sem tenant (super admin da plataforma), anônimos, login/logout/health/static/media/admin |
+| Testes | `tests/test_canvas_politica_ia.py` (8), `tests/test_gate_politica_ia.py` (8) |
+
+Detalhes: [`docs/politica-ia-canvas-e-enforcement.md`](../docs/politica-ia-canvas-e-enforcement.md)

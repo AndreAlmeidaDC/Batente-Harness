@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PPTX | sha256:1d718610
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PPTX | sha256:15680b0d
 """Tool nativa: criar_pptx - Gera apresentação PowerPoint (.pptx)."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -19,6 +20,7 @@ class CriarPPTX(BaseModel):
     esquema=CriarPPTX,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def criar_pptx(caminho: str, titulo: str, slides: list[dict], ctx: dict | None = None) -> dict:
     try:
         from pptx import Presentation

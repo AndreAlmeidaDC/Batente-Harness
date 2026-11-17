@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views de nível de projeto (fora dos apps de domínio). | sha256:5c8126f3
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de nível de projeto (fora dos apps de domínio). | sha256:401fbf4f
 """Views de nível de projeto (fora dos apps de domínio).
 
 Concentram endpoints de operação que não pertencem a nenhum app: o

@@ -1,47 +1,61 @@
-# Legacy Impact: App RAG Híbrido
+# Impacto no Legado — 002-app-rag-hybrido
 
-> Identificador: `002-app-rag-hybrido`
-> Data: `2026-08-19`
+> Feature: `002-app-rag-hybrido`
+> Data: `2026-11-14`
+> Estado da política de edição do legado no momento da execução: `allowLegacyEdits: true`, `allowedPaths: []` (projeto inteiro liberado)
 
-> **Cenário greenfield, sem legado pré-existente.** Âncora: `prd.md` + specs SDD.
-> Todos os arquivos criados mapeiam-se a componentes das specs em `_reversa_sdd/sdd/`.
-> Tipo de impacto aplicado: `componente-novo` para tudo. As seções "Preservadas"
-> e "Modificadas" ficam vazias.
+## Tabela de arquivos afetados
 
-## Arquivos afetados
-
-| Arquivo afetado | Componente (spec SDD) | Tipo | Severidade | Justificativa |
-|-----------------|------------------------|------|-----------|---------------|
-| `rag/models.py`, `rag/migrations/0001_initial.py` | `memory-rag.md` | componente-novo | LOW | Models de controle de ingestão/auditoria do novo app |
-| `rag/leitura.py`, `rag/chunks.py` | `memory-rag.md` | componente-novo | LOW | Ingestão multi-formato → markdown → chunks |
-| `rag/embeddings.py`, `rag/base_vetorial.py` | `memory-rag.md` | componente-novo | LOW | Embeddings ONNX em CPU + base vetorial ChromaDB |
-| `rag/amostragem.py`, `rag/schema.py` | `memory-rag.md` | componente-novo | LOW | Amostragem e schema ontológico via LLM |
-| `rag/extracao.py`, `rag/agregador.py` | `memory-rag.md` | componente-novo | LOW | Extração estrita + agregação map-reduce sem LLM |
-| `rag/cypher.py`, `rag/neo4j.py`, `rag/indexacao_grafo.py` | `memory-rag.md` | componente-novo | LOW | Grafo Neo4j com MERGE idempotente e escopo |
-| `rag/recuperador.py`, `rag/consulta_grafo.py`, `rag/geracao.py` | `memory-rag.md` | componente-novo | LOW | Recuperação híbrida e geração via roteador |
-| `rag/servico.py`, `rag/pipeline.py` | `context-pipeline.md` | componente-novo | LOW | `recuperar_contexto` + `debug_pipeline` |
-| `rag/llm.py` | `billing-byok.md` | componente-novo | LOW | Ponte obrigatória para `RoteadorLLM` (nunca chamada direta) |
-| `rag/admin.py` | `memory-rag.md` | componente-novo | LOW | Gestão de documentos/consultas no admin |
-| `rag/config.py`, `harness_base_pme/settings/base.py` | `prd.md` (infra) | componente-novo | LOW | Configuração do motor (Neo4j, ChromaDB) |
-| `pyproject.toml`, `docker-compose.yml`, `.env.example` | `prd.md` (infra) | componente-novo | LOW | Deps e infraestrutura local (Neo4j Enterprise) |
-| `rag/tests/test_models.py`, `test_ingestao.py`, `test_isolamento.py` | `verification.md` | componente-novo | LOW | Testes do app (14 no total, verdes) |
+| Arquivo afetado | Componente | Tipo | Severidade | Justificativa |
+|-----------------|------------|------|------------|---------------|
+| `rag/models.py` | `RagDocumento`, `RagChunk`, `RagQueryLog` | componente-novo | HIGH | Models do app RAG criados (Fase 0, T001) |
+| `rag/migrations/*.py` | Migrações iniciais RAG | delta-de-dados | HIGH | Migrações iniciais do app `rag` (T004) |
+| `rag/config.py` | Config do motor RAG | delta-de-contrato-externo | MEDIUM | `NEO4J_URI/USER/PASS`, `CHROMA_DB_PATH` via settings (T005) |
+| `rag/leitura.py` | Leitura multi-formato | componente-novo | MEDIUM | Leitura de PDF/CSV/XLSX/texto para markdown (T009) |
+| `rag/chunks.py` | Chunking | componente-novo | MEDIUM | Chunking com tamanho e overlap configuráveis (T010) |
+| `rag/embeddings.py` | Embeddings CPU | componente-novo | MEDIUM | fastembed/ONNX com batch encode (T011) |
+| `rag/base_vetorial.py` | Base vetorial ChromaDB | componente-extinto | HIGH | Coleção ChromaDB com metadados tenant/department (T012, removido pela feature 009) |
+| `rag/amostragem.py` | Amostragem semântica | componente-novo | BAIXO | MiniBatchKMeans + silhouette (T013) |
+| `rag/schema.py` | Schema ontológico | componente-novo | MEDIUM | Extração de tipos de entidade/relação via LLM (T014) |
+| `rag/extracao.py` | Extração de entidades/relações | componente-novo | MEDIUM | Extração por chunk com schema estrito (T015) |
+| `rag/agregador.py` | Agregação map-reduce | componente-novo | MEDIUM | Snapshot de entidades/relações/claims (T016) |
+| `rag/cypher.py` | Geração Cypher | componente-extinto | HIGH | Cypher determinístico idempotente MERGE (T017, removido pela feature 009) |
+| `rag/neo4j.py` | Conexão Neo4j | componente-extinto | HIGH | Driver Bolt e executor Cypher (T018, removido pela feature 009) |
+| `rag/indexacao_grafo.py` | Indexação grafo | componente-extinto | HIGH | Persistência snapshot no Neo4j (T019, removido pela feature 009) |
+| `rag/recuperador.py` | Recuperação vetorial | componente-novo | MEDIUM | Top-k com escopo por departamento (T020) |
+| `rag/consulta_grafo.py` | Consulta grafo | componente-extinto | HIGH | Entidade/relação por departamento (T021, removido pela feature 009) |
+| `rag/geracao.py` | Geração aumentada | componente-novo | MEDIUM | Augmentation vetor+grafo → prompt pt-br (T022) |
+| `rag/servico.py` | Serviço público | componente-novo | MEDIUM | `recuperar_contexto()` com fallback gracioso (T023) |
+| `rag/auditoria.py` | Auditoria RAG | componente-novo | BAIXO | Grava `RagQueryLog` e log de segurança (T024) |
+| `rag/admin.py` | Admin Django | delta-de-contrato-externo | BAIXO | Admin para gestão de documentos e consultas (T025) |
 
 ## Diff conceitual por componente
 
-- **memory-rag:** adiciona motor GraphHíbrido independente. O app `rag` não
-  importa `memoria` (decouplado); o `AgenteRag` lexical em `memoria/rag.py`
-  permanece intacto.
-- **context-pipeline / agent-runtime:** `recuperar_contexto` fica disponível
-  como contrato Python; a integração de consumo fica para fatia seguinte.
-- **billing-byok:** consumido via `RoteadorLLM`; nenhuma chamada direta a
-  provedores. Nenhuma alteração no app `billing_byok`.
-- **infra:** adiciona `docker-compose.yml` (Neo4j Enterprise 5.26.9 + APOC +
-  GDS), variáveis de ambiente e dependências do motor.
+### Armazenamento vetorial
+**Antes (feature 002):** ChromaDB como base vetorial com coleções por tenant/department, inserção e consulta com filtro de escopo.
+**Depois (pós-feature 009):** ChromaDB removido por completo. Vetores vivem no EpochDB via fachada `BaseVetorial` sobre `criar_backend_epochdb`.
+
+### Grafo de conhecimento
+**Antes (feature 002):** Neo4j com driver Bolt, Cypher determinístico idempotente (MERGE), persistência de snapshots de entidades/relações/claims.
+**Depois (pós-feature 009):** Neo4j removido por completo. Grafo vive no EpochDB como KG de triplas via `multi_hop`, com extração separada do app (`TriplaValidada`, `ExtratorGrafo`).
+
+### Configurações
+**Antes (feature 002):** `NEO4J_URI/USER/PASS`, `CHROMA_DB_PATH` em settings.
+**Depois (pós-feature 009):** Removidos. Substituídos por `EPOCHDB_URL`, `EPOCHDB_STORAGE_DIR`, `EPOCHDB_TIMEOUT`, `EPOCHDB_TOKEN`, `RAG_EMBED_URL`, `RAG_EMBED_TOKEN`.
 
 ## Preservadas
 
-*(vazio — greenfield sem regras 🟢 de legado extraídas)*
+As seguintes decisões da feature 002 continuam válidas após a migração para EpochDB:
+- Modelos `RagDocumento`, `RagChunk`, `RagQueryLog` (control plane, fonte de verdade para reindexação)
+- Recuperação com isolamento por department/tenant
+- Geração aumentada (RAG) via `RoteadorLLM`
+- Auditoria via `RagQueryLog`
+- Admin Django para gestão de documentos
 
 ## Modificadas
 
-*(vazio — greenfield sem regras 🟢 alteradas/removidas)*
+As seguintes decisões da feature 002 foram substituídas pela feature 009:
+- Base vetorial ChromaDB → EpochDB
+- Grafo Neo4j → EpochDB KG de triplas
+- Configurações `NEO4J_*`/`CHROMA_DB_PATH` → `EPOCHDB_*`/`RAG_EMBED_*`
+- Módulos `base_vetorial.py` (chroma), `cypher.py`, `neo4j.py`, `consulta_grafo.py`, `indexacao_grafo.py` removidos

@@ -23,8 +23,9 @@ from auditoria.models import SessionIO
 
 
 @pytest.fixture
-def cenario(db):
+def cenario(db, politica_liberada):
     tenant = Tenant.objects.create(name="PME Trace")
+    politica_liberada(tenant)  # runtime fail-closed: sem política, LLM é bloqueado
     depto = Department.objects.create(tenant=tenant, name="TI")
     template = AgentTemplate.objects.create(
         department=depto, name="Agente Trace", life_status="ATIVO"
@@ -176,6 +177,12 @@ class TestAgenteNodeRegistra:
             "status": "RUNNING",
             "messages": [HumanMessage(content="ola")],
             "live_status": {"phase": "idle", "steps": []},
+            # Política liberada (fail-closed do AgenteNode): sem provedores
+            # permitidos o node falha antes de chegar ao registrador.
+            "politica_ia": {
+                "provedores_permitidos": ["openai"],
+                "categorias_tools_permitidas": ["leitura"],
+            },
         }
 
     def test_node_chama_registrador_com_dados_reais(self, cenario):

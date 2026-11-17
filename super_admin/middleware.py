@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Middleware de setup inicial via front-end. | sha256:0000000000000000000000000000000000000000000000000000000000000000
+# TRACE: 008-alta-coesao-baixo-acoplamento | Middleware que redireciona para o primeiro acesso quando nenhum super user existe. | sha256:d09af18c
 """Middleware que redireciona para o primeiro acesso quando nenhum super user existe.
 
 Só ativa na primeira inicializacao do banco (zero super users). Permite:

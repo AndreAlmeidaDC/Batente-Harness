@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da biblioteca de plugins. | sha256:c0921622
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da biblioteca de plugins. | sha256:074cdaae
 """URLs da biblioteca de plugins."""
 
 from django.urls import path
@@ -18,4 +18,5 @@ urlpatterns = [
     path("toggle/<uuid:activation_id>/", views.plugin_toggle, name="plugin_toggle"),
     path("desativar/<uuid:activation_id>/", views.plugin_desativar, name="plugin_desativar"),
     path("preset/<uuid:preset_id>/", views.plugin_detalhe_preset, name="plugin_detalhe_preset"),
+    path("importar/", views.plugin_importar, name="plugin_importar"),
 ]

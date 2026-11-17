@@ -89,7 +89,7 @@ Chunk do documento com referencia ao indice EpochDB.
 | `escopo` | Choice | empresa / departamento / agente |
 | `chunk_index` | PositiveInt | Indice do chunk |
 | `content` | TextField | Conteudo do chunk |
-| `chroma_id` | CharField | ID do chunk (identidade preservada do contrato legado) |
+| `vetor_id` | CharField | ID do chunk no EpochDB (renomeado de `chroma_id` na feature 009) |
 | `source_reference` | CharField | Referencia da fonte |
 
 ### RagQueryLog

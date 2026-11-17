@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Wizard Creator de Skills (3 passos). | sha256:849e9253
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Wizard Creator de Skills (3 passos). | sha256:0a8ffeb4
 """Testes do Wizard Creator de Skills (3 passos).
 
 Verifica que:
@@ -28,7 +28,16 @@ def department(tenant):
 
 
 @pytest.fixture
-def admin_client(department):
+def admin_client(department, tenant):
+    # Política ativa com skills habilitadas (guardrail fail-closed da política).
+    from interface_no_code.models import PoliticaIA
+
+    PoliticaIA.objects.create(
+        tenant=tenant,
+        versao=1,
+        ativo=True,
+        skill_habilitada=True,
+    )
     client = Client()
     user = User.objects.create_user(username="skill_wiz", password="skill123", is_staff=True)
     Employee.objects.create(user=user, department=department, is_tenant_admin=True)

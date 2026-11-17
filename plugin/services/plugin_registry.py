@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Servico de registro e gerenciamento de plugins. | sha256:f570087e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Servico de registro e gerenciamento de plugins. | sha256:bf7a78b5
 """Servico de registro e gerenciamento de plugins."""
 
 import hashlib

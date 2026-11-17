@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: compressão PDF | sha256:542e8e92
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: compressão PDF | sha256:c8cee06c
 """Tool nativa: comprimir_pdf - Remove imagens embutidas para reduzir tamanho do PDF."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -18,6 +19,7 @@ class ComprimirPDF(BaseModel):
     esquema=ComprimirPDF,
     categoria="nativo",
 )
+@com_caminhos("entrada", "saida")
 def comprimir_pdf(entrada: str, saida: str, ctx: dict | None = None) -> dict:
     try:
         import pymupdf

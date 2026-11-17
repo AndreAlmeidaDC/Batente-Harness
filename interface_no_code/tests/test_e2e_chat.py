@@ -88,9 +88,10 @@ class ModeloE2E(BaseChatModel):
 
 
 @pytest.fixture
-def empresa(db):
+def empresa(db, politica_liberada):
     """Tenant operável: plano, orçamento, departamento, governança e usuário."""
     tenant = Tenant.objects.create(name="Empresa E2E", active_plan_status="ACTIVE")
+    politica_liberada(tenant)  # runtime fail-closed: sem política, a sessão falha
     plano = BillingPlan.objects.create(
         name="Plano E2E", price_monthly=0, max_departments=5, max_agents_per_dept=10
     )

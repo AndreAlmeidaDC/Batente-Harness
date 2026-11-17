@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Catálogo padrão de planos de cobrança (T180). | sha256:b7386642
+# TRACE: 008-alta-coesao-baixo-acoplamento | Catálogo padrão de planos de cobrança (T180). | sha256:18a3214c
 """Catálogo padrão de planos de cobrança (T180).
 
 Um ambiente novo precisa de um catálogo mínimo: as telas de billing, o
@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from billing_byok.models import BillingPlan
 
 NOME_PLANO_PADRAO = "Plano Pro"
+NOME_PLANO_GRATUITO = "open-source"
 
 
 @dataclass(frozen=True)
@@ -44,8 +45,18 @@ class DefinicaoPlano:
         }
 
 
-# Catálogo mínimo: entrada (Starter), padrão (Pro) e topo (Enterprise).
+# Catálogo mínimo: open-source (gratuito, ilimitado, para uso livre da empresa),
+# entrada (Starter), padrão (Pro) e topo (Enterprise).
 CATALOGO_PADRAO: tuple[DefinicaoPlano, ...] = (
+    DefinicaoPlano(
+        name=NOME_PLANO_GRATUITO,
+        price_monthly=0.00,
+        max_departments=99,
+        max_agents_per_dept=999,
+        max_monthly_tokens=999_999_999_999,
+        allow_custom_llm_provider=True,
+        allow_external_mcp=True,
+    ),
     DefinicaoPlano(
         name="Plano Starter",
         price_monthly=49.00,
@@ -95,3 +106,8 @@ def garantir_planos_padrao() -> dict[str, BillingPlan]:
 def plano_padrao() -> BillingPlan:
     """Plano atribuído a tenants novos quando nenhum é informado."""
     return garantir_planos_padrao()[NOME_PLANO_PADRAO]
+
+
+def plano_gratuito() -> BillingPlan:
+    """Plano gratuito sempre, atribuído a cadastros públicos sem cobrança."""
+    return garantir_planos_padrao()[NOME_PLANO_GRATUITO]

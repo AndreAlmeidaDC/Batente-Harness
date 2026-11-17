@@ -3,303 +3,361 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>{% block titulo %}Harness Base — Sovereign AI{% endblock %}</title>
+    <title>{% block titulo %}Harness Base — Empresa{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
     <script id="tailwind-config">
         tailwind.config = {
-            darkMode: "class",
             theme: {
                 extend: {
                     colors: {
-                        "background": "#f7f9fb",
-                        "on-error": "#ffffff",
-                        "danger-soft": "#FEE2E2",
-                        "on-secondary-fixed": "#0d1c2f",
-                        "error-container": "#ffdad6",
-                        "on-secondary-container": "#57657b",
-                        "surface-dim": "#d8dadc",
-                        "on-surface": "#191c1e",
-                        "on-primary-container": "#7c839b",
-                        "error": "#ba1a1a",
-                        "on-secondary": "#ffffff",
-                        "on-primary-fixed-variant": "#3f465c",
-                        "danger-bold": "#EF4444",
-                        "primary-container": "#131b2e",
-                        "secondary-fixed": "#d5e3fd",
-                        "surface-variant": "#e0e3e5",
-                        "inverse-on-surface": "#eff1f3",
-                        "on-tertiary-container": "#009668",
-                        "on-primary-fixed": "#131b2e",
-                        "secondary": "#515f74",
-                        "on-tertiary-fixed": "#002113",
-                        "tertiary-container": "#002113",
-                        "on-surface-variant": "#45464d",
-                        "primary-fixed-dim": "#bec6e0",
-                        "surface-tint": "#565e74",
-                        "surface-bright": "#f7f9fb",
-                        "surface-container-lowest": "#ffffff",
-                        "border-muted": "#E2E8F0",
-                        "on-background": "#191c1e",
-                        "surface-container-high": "#e6e8ea",
-                        "warning-amber": "#F59E0B",
-                        "inverse-primary": "#bec6e0",
-                        "on-secondary-fixed-variant": "#3a485c",
-                        "success-vibrant": "#10B981",
-                        "surface-container": "#eceef0",
-                        "on-tertiary": "#ffffff",
-                        "tertiary": "#000000",
-                        "surface-container-highest": "#e0e3e5",
-                        "outline-variant": "#c6c6cd",
-                        "tertiary-fixed": "#6ffbbe",
-                        "inverse-surface": "#2d3133",
-                        "surface-deep": "#1E293B",
-                        "secondary-fixed-dim": "#b9c7e0",
-                        "primary": "#000000",
-                        "on-primary": "#ffffff",
-                        "outline": "#76777d",
-                        "primary-fixed": "#dae2fd",
-                        "tertiary-fixed-dim": "#4edea3",
-                        "secondary-container": "#d5e3fd",
-                        "surface-container-low": "#f2f4f6",
-                        "surface": "#f7f9fb",
-                        "on-error-container": "#93000a",
-                        "on-tertiary-fixed-variant": "#005236"
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "full": "9999px"
-                    },
-                    spacing: {
-                        "stack-lg": "32px",
-                        "unit": "4px",
-                        "gutter": "16px",
-                        "stack-md": "16px",
-                        "container-padding": "24px",
-                        "stack-sm": "8px"
+                        canvas: '#eef2f6',
+                        background: '#f5f7fa',
+                        surface: '#ffffff',
+                        'surface-muted': '#f8fafc',
+                        ink: '#111827',
+                        muted: '#6b7280',
+                        line: '#e5e7eb',
+                        nav: '#0f172a',
+                        'nav-muted': '#94a3b8',
+                        accent: '#0f766e',
+                        'accent-soft': '#e6f4f1',
+                        success: '#059669',
+                        'success-soft': '#ecfdf5',
+                        warning: '#d97706',
+                        'warning-soft': '#fffbeb',
+                        danger: '#dc2626',
+                        'danger-soft': '#fef2f2',
+                        focus: '#0f766e',
+                        /* aliases de compatibilidade com templates legados */
+                        primary: '#0f766e',
+                        'on-primary': '#ffffff',
+                        'on-primary-container': '#134e4a',
+                        'primary-container': '#e6f4f1',
+                        'surface-deep': '#115e59',
+                        'surface-bright': '#f8fafc',
+                        'surface-variant': '#f1f5f9',
+                        'surface-container': '#f8fafc',
+                        'surface-container-low': '#f8fafc',
+                        'surface-container-lowest': '#ffffff',
+                        'surface-container-high': '#f1f5f9',
+                        'surface-container-highest': '#e2e8f0',
+                        'on-surface': '#111827',
+                        'on-surface-variant': '#6b7280',
+                        'border-muted': '#e5e7eb',
+                        'outline': '#94a3b8',
+                        'outline-variant': '#cbd5e1',
+                        'secondary': '#475569',
+                        'secondary-container': '#e2e8f0',
+                        'on-secondary-container': '#334155',
+                        'success-vibrant': '#059669',
+                        'success-ink': '#047857',
+                        'warning-amber': '#d97706',
+                        'warning-ink': '#92400e',
+                        'danger-bold': '#dc2626',
+                        'error': '#dc2626',
+                        'error-ink': '#b91c1c',
+                        'error-container': '#fee2e2',
+                        'on-error-container': '#991b1b',
+                        'inverse-surface': '#1f2937',
+                        'inverse-on-surface': '#f9fafb',
                     },
                     fontFamily: {
-                        "headline-lg-mobile": ["Hanken Grotesk"],
-                        "body-lg": ["Inter"],
-                        "body-md": ["Inter"],
-                        "label-sm": ["JetBrains Mono"],
-                        "headline-lg": ["Hanken Grotesk"],
-                        "button-text": ["Inter"],
-                        "headline-md": ["Hanken Grotesk"]
+                        head: ['Hanken Grotesk', 'Inter', 'sans-serif'],
+                        body: ['Inter', 'system-ui', 'sans-serif'],
                     },
-                    fontSize: {
-                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
-                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
-                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
-                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
-                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
-                        "button-text": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
-                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
-                    }
+                    borderRadius: {
+                        sm: '8px',
+                        md: '10px',
+                        lg: '12px',
+                        xl: '16px',
+                        '2xl': '20px',
+                    },
+                    boxShadow: {
+                        soft: '0 8px 24px rgba(15,23,42,0.06)',
+                    },
                 }
             }
         }
     </script>
     <style>
-        body { background-color: theme('colors.background'); color: theme('colors.on-background'); font-family: 'Inter', sans-serif; }
-        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-        .icon-fill { font-variation-settings: 'FILL' 1; }
-        .sidebar-item { letter-spacing: 0.01em; transition: all 0.2s ease; }
-        .sidebar-item:hover { transform: translateX(1px); }
+        body { background: #eef2f6; color: #111827; font-family: 'Inter', system-ui, sans-serif; }
+        .ms { font-family: 'Material Symbols Outlined'; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; font-size: 22px; line-height: 1; display: inline-flex; vertical-align: middle; }
+        .ms.fill { font-variation-settings: 'FILL' 1; }
+        .ms.sm { font-size: 18px; }
+        .ms.lg { font-size: 28px; }
+        .tip { position: relative; }
+        .tip .tiptext {
+            visibility: hidden; opacity: 0; transition: opacity .12s ease, transform .12s ease;
+            position: absolute; z-index: 60; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 4px);
+            background: #0f172a; color: #f8fafc; font-size: 12px; line-height: 1.4; font-weight: 500;
+            padding: 8px 10px; border-radius: 8px; width: max-content; max-width: 240px; text-align: left;
+            box-shadow: 0 10px 25px rgba(15,23,42,.18); pointer-events: none;
+        }
+        .tip .tiptext::after { content:''; position:absolute; top:100%; left:50%; margin-left:-5px; border:5px solid transparent; border-top-color:#0f172a; }
+        .tip:hover .tiptext, .tip:focus-within .tiptext { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+        .tip-right .tiptext { bottom:auto; top:50%; left:calc(100% + 10px); transform: translate(-4px, -50%); }
+        .tip-right .tiptext::after { top:50%; left:auto; right:100%; margin-top:-5px; margin-left:0; border-top-color:transparent; border-right-color:#0f172a; }
+        .tip-right:hover .tiptext, .tip-right:focus-within .tiptext { transform: translate(0, -50%); }
+        .icon-btn { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; color:#6b7280; transition:.15s; }
+        .icon-btn:hover, .icon-btn:focus-visible { background:#f8fafc; color:#0f766e; border-color:#cbd5e1; outline: none; }
+        .icon-btn:focus-visible, .nav-link:focus-visible, button:focus-visible, a:focus-visible { box-shadow: 0 0 0 2px #0f766e33, 0 0 0 4px #0f766e22; outline: none; }
+        .nav-link { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; color:#94a3b8; transition:.15s; }
+        .nav-link:hover { background: rgba(255,255,255,.06); color:#f8fafc; }
+        .nav-link.active { background: rgba(255,255,255,.12); color:#ffffff; font-weight:600; }
+        .nav-group { padding: 8px 12px 4px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #64748b; font-weight: 600; }
+        @media (prefers-reduced-motion: reduce) {
+            .tip .tiptext, .nav-link, .icon-btn { transition: none; }
+        }
     </style>
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
     {% block head_extra %}{% endblock %}
 </head>
-<body class="flex h-screen overflow-hidden">
+<body class="min-h-screen">
 {% if request.user.is_authenticated %}
-<!-- SideNavBar -->
-<nav class="fixed left-0 top-0 h-screen w-72 bg-primary-container dark:bg-primary-container border-r border-outline-variant hidden md:flex flex-col py-6 gap-2 z-50">
-    <div class="px-6 mb-8 flex items-center gap-4">
-        <div class="w-10 h-10 bg-primary-fixed rounded-lg flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-primary-fixed icon-fill text-2xl">shield_person</span>
-        </div>
-        <div>
-            <h1 class="font-headline-md text-headline-md font-bold text-on-primary m-0">Harness Base</h1>
-            <p class="font-label-sm text-label-sm text-on-primary-container">Sovereign AI</p>
-        </div>
-    </div>
-    <div class="flex-1 overflow-y-auto px-2">
-        <a class="sidebar-item {% if request.resolver_match.url_name == 'home' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:home' %}">
-            <span class="material-symbols-outlined">dashboard</span>
-            Dashboard
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.url_name == 'chat_agente' or request.resolver_match.url_name == 'chat_agente_sessao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:chat_agente' %}">
-            <span class="material-symbols-outlined">chat</span>
-            Chat
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.url_name == 'inbox_aprovacao' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:inbox_aprovacao' %}">
-            <span class="material-symbols-outlined">inbox</span>
-            Inbox
-        </a>
-
-        {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin %}
-        <a class="sidebar-item {% if request.resolver_match.url_name == 'equipe_organograma' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:equipe_organograma' %}">
-            <span class="material-symbols-outlined">account_tree</span>
-            Orquestracao
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.url_name == 'designer' or 'criar' in request.resolver_match.url_name or 'editar' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:designer' %}">
-            <span class="material-symbols-outlined">auto_fix</span>
-            Agentes
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.namespace == 'conhecimento' or 'conhecimento' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:conhecimento' %}">
-            <span class="material-symbols-outlined">database</span>
-            Conhecimento
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.namespace == 'mcp_hub' or 'mcp' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'mcp_hub:mcp_lista' %}">
-            <span class="material-symbols-outlined">hub</span>
-            MCP Hub
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.namespace == 'a2a_hub' or 'a2a' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'a2a_hub:a2a_lista' %}">
-            <span class="material-symbols-outlined">smart_toy</span>
-            A2A Hub
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.namespace == 'plugin' or 'plugin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'plugin:plugin_lista' %}">
-            <span class="material-symbols-outlined">extension</span>
-            Plugins
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.namespace == 'ferramentas' or 'ferramenta' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'ferramentas:lista' %}">
-            <span class="material-symbols-outlined">build</span>
-            Ferramentas
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.namespace == 'skills' or 'skill' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'skills:skill_lista' %}">
-            <span class="material-symbols-outlined">school</span>
-            Skills
-        </a>
-        <a class="sidebar-item {% if request.resolver_match.namespace == 'interface_no_code' and 'painel' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:painel_custos' %}">
-            <span class="material-symbols-outlined">monitoring</span>
-            Painel
-        </a>
-        {% endif %}
-
-        {% if request.user.employee.is_tenant_admin %}
-        <a class="{% if request.resolver_match.url_name == 'compresa_portal' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:compresa_portal' %}">
-            <span class="material-symbols-outlined">person_off</span>
-            LGPD
-        </a>
-        <a class="{% if request.resolver_match.namespace == 'interface_no_code' and 'governanca' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:governanca' %}">
-            <span class="material-symbols-outlined">security</span>
-            Governanca
-        </a>
-        <a class="{% if request.resolver_match.namespace == 'auditoria' or 'auditoria' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'auditoria:dashboard' %}">
-            <span class="material-symbols-outlined">analytics</span>
-            Auditoria
-        </a>
-        <a class="{% if request.resolver_match.url_name == 'configuracoes' %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'interface_no_code:configuracoes' %}">
-            <span class="material-symbols-outlined">settings</span>
-            Configuracoes
-        </a>
-        {% endif %}
-
-        {% if request.user.is_superuser %}
-        <div class="mx-2 mt-2 mb-1 px-3 py-1 text-[10px] font-semibold text-on-primary-container/50 uppercase tracking-widest">Super Admin</div>
-        <a class="{% if 'super-admin' in request.resolver_match.url_name %}bg-secondary-container text-on-secondary-container font-semibold{% else %}text-on-primary-container hover:bg-surface-variant/10 hover:text-on-primary{% endif %} rounded-lg mx-2 px-3 py-2 flex items-center gap-3 mb-1 transition-colors" href="{% url 'super_admin:portal' %}">
-            <span class="material-symbols-outlined">admin_panel_settings</span>
-            Super Admin
-        </a>
-        {% endif %}
-    </div>
-</nav>
-
-<!-- Main Content Area -->
-<div class="flex-1 md:ml-72 flex flex-col h-screen overflow-hidden bg-background">
-    <!-- TopNavBar -->
-    <header class="docked full-width top-0 sticky bg-surface dark:bg-surface border-b border-border-muted flex justify-between items-center h-16 px-gutter w-full z-40">
-        <div class="flex items-center gap-6">
-                <button id="mobile-sidebar-toggle" aria-label="Abrir menu" class="md:hidden p-2 rounded-lg bg-surface-container text-on-surface-variant">
-                    <span class="material-symbols-outlined">menu</span>
-                </button>
-                <h2 class="font-headline-md text-headline-md font-bold text-on-surface hidden sm:block">{% block header_titulo %}Dashboard{% endblock %}</h2>
-            <nav class="hidden md:flex gap-4">
-                <span class="text-on-surface-variant font-medium text-sm">Workspace: {% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa Demo{% endif %}</span>
-            </nav>
-        </div>
-        <div class="flex items-center gap-4">
-            <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="text-on-surface-variant hover:text-primary transition-colors hover:opacity-80">
-                <span class="material-symbols-outlined">notifications</span>
-            </a>
-            <a href="{% url 'interface_no_code:configuracoes' %}" class="text-on-surface-variant hover:text-primary transition-colors hover:opacity-80">
-                <span class="material-symbols-outlined">settings</span>
-            </a>
-            <a href="{% url 'logout' %}" class="text-on-surface-variant hover:text-primary transition-colors hover:opacity-80" title="Sair ({{ request.user.username }})">
-                <span class="material-symbols-outlined">account_circle</span>
-            </a>
-        </div>
-    </header>
-
-    <!-- Scrollable Canvas -->
-    <main class="flex-1 overflow-y-auto p-container-padding md:p-8">
-        <div class="max-w-7xl mx-auto space-y-stack-lg">
-            {% if messages %}
-            {% for message in messages %}
-            <div class="p-4 rounded-lg text-sm flex items-center gap-3 {% if message.tags == 'success' %}bg-success-vibrant/10 text-success-vibrant border border-success-vibrant/20{% else %}bg-warning-amber/10 text-warning-amber border border-warning-amber/20{% endif %}" role="status">
-                <span class="material-symbols-outlined">info</span>
-                <span>{{ message }}</span>
+<div class="flex h-screen overflow-hidden">
+    <!-- Sidebar desktop -->
+    <aside class="hidden md:flex w-[260px] shrink-0 bg-nav text-slate-200 flex-col border-r border-slate-800/60">
+        <div class="px-4 pt-5 pb-4 flex items-center gap-3 border-b border-white/10">
+            <div class="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center">
+                <span class="ms fill" aria-hidden="true">apartment</span>
             </div>
-            {% endfor %}
+            <div class="min-w-0">
+                <div class="font-head font-bold text-white truncate" title="{% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa{% endif %}">{% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
+                <div class="text-[11px] text-nav-muted">Harness Base PME</div>
+            </div>
+        </div>
+        <nav class="flex-1 overflow-y-auto px-2 py-3 space-y-0.5" aria-label="Navegação principal">
+            <div class="nav-group">Usar</div>
+            <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'interface_no_code:home' %}" title="Início">
+                <span class="ms" aria-hidden="true">space_dashboard</span><span>Início</span><span class="sr-only">Dashboard</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'chat_agente' or request.resolver_match.url_name == 'chat_agente_sessao' %}active{% endif %}" href="{% url 'interface_no_code:chat_agente' %}" title="Chat">
+                <span class="ms" aria-hidden="true">chat</span><span>Chat</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'inbox_aprovacao' %}active{% endif %}" href="{% url 'interface_no_code:inbox_aprovacao' %}" title="Inbox">
+                <span class="ms" aria-hidden="true">inbox</span><span>Inbox</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'dashboard_tarefas' %}active{% endif %}" href="{% url 'interface_no_code:dashboard_tarefas' %}" title="Operação e agenda">
+                <span class="ms" aria-hidden="true">event_note</span><span>Operação</span>
+            </a>
+
+            {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin or request.user.is_superuser %}
+            <div class="nav-group mt-2">Construir</div>
+            <a class="nav-link {% if request.resolver_match.url_name == 'equipe_organograma' %}active{% endif %}" href="{% url 'interface_no_code:equipe_organograma' %}" title="Organograma e equipe">
+                <span class="ms" aria-hidden="true">account_tree</span><span>Organograma</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'designer' or 'criar' in request.resolver_match.url_name or 'editar' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'interface_no_code:designer' %}" title="Colaboradores e agentes">
+                <span class="ms" aria-hidden="true">badge</span><span>Colaboradores</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'conhecimento' or request.resolver_match.url_name == 'conhecimento' or request.resolver_match.url_name == 'conhecimento_enviar' or request.resolver_match.url_name == 'conhecimento_detalhe' %}active{% endif %}" href="{% url 'interface_no_code:conhecimento' %}" title="Conhecimento">
+                <span class="ms" aria-hidden="true">database</span><span>Conhecimento</span>
+            </a>
             {% endif %}
 
-            {% block conteudo %}{% endblock %}
+            {% if request.user.employee.is_tenant_admin or request.user.is_superuser %}
+            <div class="nav-group mt-2">Ativação</div>
+            <a class="nav-link {% if request.resolver_match.url_name == 'politica_ia_detalhe' or request.resolver_match.url_name == 'politica_ia_etapa' %}active{% endif %}" href="{% url 'interface_no_code:politica_ia_detalhe' %}" title="Política de IA">
+                <span class="ms" aria-hidden="true">policy</span><span>Política de IA</span>
+            </a>
+            {% endif %}
+
+            {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin or request.user.is_superuser %}
+            <div class="nav-group mt-2">Admin &amp; Integrações</div>
+            <a class="nav-link {% if request.resolver_match.namespace == 'mcp_hub' or 'mcp' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'mcp_hub:mcp_lista' %}" title="MCP Hub">
+                <span class="ms" aria-hidden="true">hub</span><span>MCP Hub</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'a2a_hub' or 'a2a' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'a2a_hub:a2a_lista' %}" title="A2A Hub">
+                <span class="ms" aria-hidden="true">smart_toy</span><span>A2A Hub</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'plugin' or 'plugin' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'plugin:plugin_lista' %}" title="Plugins">
+                <span class="ms" aria-hidden="true">extension</span><span>Plugins</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'ferramentas' or 'ferramenta' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'ferramentas:lista' %}" title="Ferramentas">
+                <span class="ms" aria-hidden="true">build</span><span>Ferramentas</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'skills' or 'skill' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'skills:skill_lista' %}" title="Skills">
+                <span class="ms" aria-hidden="true">school</span><span>Skills</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'interface_no_code' and 'painel' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'interface_no_code:painel_custos' %}" title="Painéis e custos">
+                <span class="ms" aria-hidden="true">monitoring</span><span>Painel</span>
+            </a>
+            {% endif %}
+
+            {% if request.user.employee.is_tenant_admin or request.user.is_superuser %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'compresa_portal' %}active{% endif %}" href="{% url 'interface_no_code:compresa_portal' %}" title="LGPD">
+                <span class="ms" aria-hidden="true">person_off</span><span>LGPD</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'interface_no_code' and 'governanca' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'interface_no_code:governanca' %}" title="Governança">
+                <span class="ms" aria-hidden="true">admin_panel_settings</span><span>Governança</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.namespace == 'auditoria' or 'auditoria' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'auditoria:dashboard' %}" title="Auditoria">
+                <span class="ms" aria-hidden="true">analytics</span><span>Auditoria</span>
+            </a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'configuracoes' %}active{% endif %}" href="{% url 'interface_no_code:configuracoes' %}" title="Configurações">
+                <span class="ms" aria-hidden="true">settings</span><span>Configurações</span>
+            </a>
+            {% endif %}
+
+            {% if request.user.is_superuser %}
+            <div class="nav-group mt-2">Plataforma</div>
+            <a class="nav-link {% if 'super_admin' in request.resolver_match.namespace|default:'' or 'super-admin' in request.resolver_match.url_name|default:'' %}active{% endif %}" href="{% url 'super_admin:portal' %}" title="Super Admin">
+                <span class="ms" aria-hidden="true">shield_person</span><span>Super Admin</span>
+            </a>
+            {% endif %}
+        </nav>
+        <div class="px-4 py-3 border-t border-white/10 text-xs text-nav-muted flex items-center gap-2">
+            <span class="ms sm {% if shell_prontidao.politica_ativa %}text-emerald-400 fill{% else %}text-amber-400{% endif %}" aria-hidden="true">{% if shell_prontidao.politica_ativa %}verified_user{% else %}gpp_maybe{% endif %}</span>
+            <span>{% if shell_prontidao.politica_ativa %}Política ativa{% if shell_prontidao.politica_versao %} v{{ shell_prontidao.politica_versao }}{% endif %}{% else %}Política pendente{% endif %}</span>
         </div>
-    </main>
-</div>
-{% else %}
-    {% block conteudo_publico %}{% endblock %}
-{% endif %}
-</main>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex-1 flex flex-col min-w-0 bg-background">
+        <header class="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-line px-4 md:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="mobile-sidebar-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobile-sidebar" class="md:hidden icon-btn !w-10 !h-10">
+                    <span class="ms" aria-hidden="true">menu</span>
+                </button>
+                <div class="min-w-0">
+                    <h2 class="font-head font-bold text-lg md:text-xl text-ink truncate">{% block header_titulo %}Início{% endblock %}</h2>
+                    <div class="text-xs text-muted truncate">Empresa: {% if request.tenant %}{{ request.tenant.name }}{% else %}—{% endif %}</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="tip" aria-label="Notificações">
+                    <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="icon-btn" title="Inbox e notificações"><span class="ms" aria-hidden="true">notifications</span></a>
+                    <span class="tiptext">Inbox e pendências</span>
+                </span>
+                <span class="tip" aria-label="Configurações">
+                    <a href="{% url 'interface_no_code:configuracoes' %}" class="icon-btn" title="Configurações"><span class="ms" aria-hidden="true">settings</span></a>
+                    <span class="tiptext">Configurações da Empresa</span>
+                </span>
+                <span class="tip" aria-label="Conta">
+                    <a href="{% url 'logout' %}" class="icon-btn" title="Sair ({{ request.user.username }})"><span class="ms" aria-hidden="true">account_circle</span></a>
+                    <span class="tiptext">Sair ({{ request.user.username }})</span>
+                </span>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+            <div class="max-w-7xl mx-auto space-y-5">
+                {% if request.tenant %}
+                <section aria-label="Prontidão da Empresa" class="flex flex-wrap items-center gap-2 bg-surface border border-line rounded-xl px-3 py-2">
+                    <span class="text-xs font-semibold text-muted mr-1">Prontidão</span>
+                    <span class="tip" tabindex="0">
+                        <span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg {% if shell_prontidao.politica_ativa %}bg-success-soft text-success{% else %}bg-warning-soft text-warning{% endif %}">
+                            <span class="ms sm {% if shell_prontidao.politica_ativa %}fill{% endif %}" aria-hidden="true">policy</span>
+                            <span>Política {% if shell_prontidao.politica_ativa %}ativa{% else %}pendente{% endif %}</span>
+                        </span>
+                        <span class="tiptext">Política de IA da Empresa {% if shell_prontidao.politica_ativa %}publicada e ativa{% if shell_prontidao.politica_versao %} (v{{ shell_prontidao.politica_versao }}){% endif %}{% else %}ainda não publicada — obrigatória para operar{% endif %}.</span>
+                    </span>
+                    <span class="tip" tabindex="0">
+                        <span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg {% if shell_prontidao.llm_conectado %}bg-success-soft text-success{% else %}bg-warning-soft text-warning{% endif %}">
+                            <span class="ms sm" aria-hidden="true">smart_toy</span>
+                            <span>IA {% if shell_prontidao.llm_conectado %}conectada{% else %}a configurar{% endif %}</span>
+                        </span>
+                        <span class="tiptext">{% if shell_prontidao.llm_conectado %}Modelo/chave de IA configurado para a Empresa.{% else %}Configure um provedor/modelo para os colaboradores conversarem.{% endif %}</span>
+                    </span>
+                    <span class="tip" tabindex="0">
+                        <span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg {% if shell_prontidao.colaboradores_ativos %}bg-success-soft text-success{% else %}bg-surface-muted text-muted{% endif %}">
+                            <span class="ms sm" aria-hidden="true">badge</span>
+                            <span>{{ shell_prontidao.colaboradores_ativos }} colaborador{{ shell_prontidao.colaboradores_ativos|pluralize:"es" }}</span>
+                        </span>
+                        <span class="tiptext">Colaboradores digitais ativos na Empresa.</span>
+                    </span>
+                    <span class="tip" tabindex="0">
+                        <span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg {% if shell_prontidao.conhecimento_indexando %}bg-warning-soft text-warning{% else %}bg-surface-muted text-muted{% endif %}">
+                            <span class="ms sm {% if shell_prontidao.conhecimento_indexando %}fill{% endif %}" aria-hidden="true">sync</span>
+                            <span>Conhecimento{% if shell_prontidao.conhecimento_indexando %} ({{ shell_prontidao.conhecimento_indexando }}){% endif %}</span>
+                        </span>
+                        <span class="tiptext">{% if shell_prontidao.conhecimento_indexando %}{{ shell_prontidao.conhecimento_indexando }} documento(s) em indexação.{% else %}Base de conhecimento sem indexações pendentes visíveis.{% endif %}</span>
+                    </span>
+                    <span class="tip" tabindex="0">
+                        <span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-surface-muted text-muted">
+                            <span class="ms sm" aria-hidden="true">hub</span>
+                            <span>{{ shell_prontidao.integracoes_ativas }} integração{{ shell_prontidao.integracoes_ativas|pluralize:"ões" }}</span>
+                        </span>
+                        <span class="tiptext">Integrações/ferramentas ativas detectadas.</span>
+                    </span>
+                </section>
+                {% endif %}
+
+                {% if messages %}
+                {% for message in messages %}
+                <div class="p-4 rounded-xl text-sm flex items-start gap-3 border {% if message.tags == 'success' %}bg-success-soft text-success border-success/20{% elif message.tags == 'error' %}bg-danger-soft text-danger border-danger/20{% else %}bg-warning-soft text-warning border-warning/20{% endif %}" role="alert">
+                    <span class="ms sm" aria-hidden="true">{% if message.tags == 'success' %}check_circle{% elif message.tags == 'error' %}error{% else %}info{% endif %}</span>
+                    <span>{{ message }}</span>
+                </div>
+                {% endfor %}
+                {% endif %}
+
+                {% block conteudo %}{% endblock %}
+            </div>
+        </main>
+    </div>
 </div>
 
 <!-- Mobile Sidebar Drawer -->
-<div id="mobile-sidebar" class="fixed inset-0 z-60 bg-primary-container p-4 md:hidden hidden">
-    <div class="flex items-center justify-between mb-6">
-        <div class="flex items-center gap-4">
-            <div class="w-10 h-10 bg-primary-fixed rounded-lg flex items-center justify-center">
-                <span class="material-symbols-outlined text-on-primary-fixed icon-fill text-2xl">shield_person</span>
+<div id="mobile-sidebar" class="fixed inset-0 z-[60] bg-nav/95 backdrop-blur-sm md:hidden hidden" aria-hidden="true">
+    <div class="h-full w-[86%] max-w-[320px] bg-nav text-slate-200 p-4 flex flex-col shadow-soft">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center"><span class="ms fill" aria-hidden="true">apartment</span></div>
+                <div class="min-w-0">
+                    <div class="font-head font-bold text-white truncate">{% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
+                    <div class="text-[11px] text-nav-muted">Harness Base PME</div>
+                </div>
             </div>
-            <div>
-                <h1 class="font-headline-md text-headline-md font-bold text-on-primary m-0">Harness Base</h1>
-                <p class="font-label-sm text-label-sm text-on-primary-container">Sovereign AI</p>
-            </div>
+            <button id="mobile-sidebar-close" aria-label="Fechar menu" class="icon-btn !bg-white/5 !border-white/10 !text-slate-200">
+                <span class="ms" aria-hidden="true">close</span>
+            </button>
         </div>
-        <button id="mobile-sidebar-close" aria-label="Fechar menu" class="p-2 rounded-lg bg-surface-container text-on-surface-variant">
-            <span class="material-symbols-outlined">close</span>
-        </button>
-    </div>
-    <div class="overflow-y-auto">
-        <!-- Reuse primary links (keeps parity with desktop sidebar) -->
-        <a href="{% url 'interface_no_code:home' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Dashboard</a>
-        <a href="{% url 'interface_no_code:chat_agente' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Chat</a>
-        <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Inbox</a>
-        {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin %}
-        <a href="{% url 'interface_no_code:equipe_organograma' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Orquestracao</a>
-        <a href="{% url 'interface_no_code:designer' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Agentes</a>
-        <a href="{% url 'interface_no_code:conhecimento' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Conhecimento</a>
-        <a href="{% url 'mcp_hub:mcp_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">MCP Hub</a>
-        <a href="{% url 'a2a_hub:a2a_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">A2A Hub</a>
-        <a href="{% url 'plugin:plugin_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Plugins</a>
-        <a href="{% url 'ferramentas:lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Ferramentas</a>
-        <a href="{% url 'skills:skill_lista' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Skills</a>
-        <a href="{% url 'interface_no_code:painel_custos' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Painel</a>
-        {% endif %}
+        <nav class="flex-1 overflow-y-auto space-y-0.5" aria-label="Menu">
+            <div class="nav-group">Usar</div>
+            <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'interface_no_code:home' %}"><span class="ms" aria-hidden="true">space_dashboard</span><span>Início</span><span class="sr-only">Dashboard</span></a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'chat_agente' or request.resolver_match.url_name == 'chat_agente_sessao' %}active{% endif %}" href="{% url 'interface_no_code:chat_agente' %}"><span class="ms" aria-hidden="true">chat</span><span>Chat</span></a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'inbox_aprovacao' %}active{% endif %}" href="{% url 'interface_no_code:inbox_aprovacao' %}"><span class="ms" aria-hidden="true">inbox</span><span>Inbox</span></a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'dashboard_tarefas' %}active{% endif %}" href="{% url 'interface_no_code:dashboard_tarefas' %}"><span class="ms" aria-hidden="true">event_note</span><span>Operação</span></a>
 
-        {% if request.user.employee.is_tenant_admin %}
-        <a href="{% url 'interface_no_code:compresa_portal' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">LGPD</a>
-        <a href="{% url 'interface_no_code:governanca' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Governanca</a>
-        <a href="{% url 'auditoria:dashboard' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Auditoria</a>
-        <a href="{% url 'interface_no_code:configuracoes' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Configuracoes</a>
-        {% endif %}
+            {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin or request.user.is_superuser %}
+            <div class="nav-group mt-2">Construir</div>
+            <a class="nav-link" href="{% url 'interface_no_code:equipe_organograma' %}"><span class="ms" aria-hidden="true">account_tree</span><span>Organograma</span></a>
+            <a class="nav-link" href="{% url 'interface_no_code:designer' %}"><span class="ms" aria-hidden="true">badge</span><span>Colaboradores</span></a>
+            <a class="nav-link" href="{% url 'interface_no_code:conhecimento' %}"><span class="ms" aria-hidden="true">database</span><span>Conhecimento</span></a>
+            {% endif %}
 
-        {% if request.user.is_superuser %}
-        <div class="mt-4 pt-2 border-t border-border-muted text-[10px] font-semibold text-on-primary-container/50 uppercase tracking-widest">Super Admin</div>
-        <a href="{% url 'super_admin:portal' %}" class="block px-3 py-2 rounded-lg mb-1 text-on-primary-container">Super Admin</a>
-        {% endif %}
+            {% if request.user.employee.is_tenant_admin or request.user.is_superuser %}
+            <div class="nav-group mt-2">Ativação</div>
+            <a class="nav-link" href="{% url 'interface_no_code:politica_ia_detalhe' %}"><span class="ms" aria-hidden="true">policy</span><span>Política de IA</span></a>
+            {% endif %}
+
+            {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin or request.user.is_superuser %}
+            <div class="nav-group mt-2">Admin &amp; Integrações</div>
+            <a class="nav-link" href="{% url 'mcp_hub:mcp_lista' %}"><span class="ms" aria-hidden="true">hub</span><span>MCP Hub</span></a>
+            <a class="nav-link" href="{% url 'a2a_hub:a2a_lista' %}"><span class="ms" aria-hidden="true">smart_toy</span><span>A2A Hub</span></a>
+            <a class="nav-link" href="{% url 'plugin:plugin_lista' %}"><span class="ms" aria-hidden="true">extension</span><span>Plugins</span></a>
+            <a class="nav-link" href="{% url 'ferramentas:lista' %}"><span class="ms" aria-hidden="true">build</span><span>Ferramentas</span></a>
+            <a class="nav-link" href="{% url 'skills:skill_lista' %}"><span class="ms" aria-hidden="true">school</span><span>Skills</span></a>
+            <a class="nav-link" href="{% url 'interface_no_code:painel_custos' %}"><span class="ms" aria-hidden="true">monitoring</span><span>Painel</span></a>
+            {% endif %}
+
+            {% if request.user.employee.is_tenant_admin or request.user.is_superuser %}
+            <a class="nav-link" href="{% url 'interface_no_code:compresa_portal' %}"><span class="ms" aria-hidden="true">person_off</span><span>LGPD</span></a>
+            <a class="nav-link" href="{% url 'interface_no_code:governanca' %}"><span class="ms" aria-hidden="true">admin_panel_settings</span><span>Governança</span></a>
+            <a class="nav-link" href="{% url 'auditoria:dashboard' %}"><span class="ms" aria-hidden="true">analytics</span><span>Auditoria</span></a>
+            <a class="nav-link" href="{% url 'interface_no_code:configuracoes' %}"><span class="ms" aria-hidden="true">settings</span><span>Configurações</span></a>
+            {% endif %}
+
+            {% if request.user.is_superuser %}
+            <div class="nav-group mt-2">Plataforma</div>
+            <a class="nav-link" href="{% url 'super_admin:portal' %}"><span class="ms" aria-hidden="true">shield_person</span><span>Super Admin</span></a>
+            {% endif %}
+        </nav>
+        <div class="pt-3 mt-3 border-t border-white/10">
+            <a href="{% url 'logout' %}" class="nav-link"><span class="ms" aria-hidden="true">logout</span><span>Sair ({{ request.user.username }})</span></a>
+        </div>
     </div>
 </div>
 
@@ -308,13 +366,16 @@
         var openBtn = document.getElementById('mobile-sidebar-toggle');
         var closeBtn = document.getElementById('mobile-sidebar-close');
         var drawer = document.getElementById('mobile-sidebar');
-        if(openBtn && drawer){
-            openBtn.addEventListener('click', function(e){ drawer.classList.remove('hidden'); });
-        }
-        if(closeBtn && drawer){
-            closeBtn.addEventListener('click', function(e){ drawer.classList.add('hidden'); });
-        }
+        function open(){ if(drawer){ drawer.classList.remove('hidden'); drawer.setAttribute('aria-hidden','false'); if(openBtn) openBtn.setAttribute('aria-expanded','true'); } }
+        function close(){ if(drawer){ drawer.classList.add('hidden'); drawer.setAttribute('aria-hidden','true'); if(openBtn) openBtn.setAttribute('aria-expanded','false'); } }
+        if(openBtn){ openBtn.addEventListener('click', function(e){ e.preventDefault(); open(); }); }
+        if(closeBtn){ closeBtn.addEventListener('click', function(e){ e.preventDefault(); close(); }); }
+        if(drawer){ drawer.addEventListener('click', function(e){ if(e.target === drawer){ close(); } }); }
+        document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ close(); } });
     })();
 </script>
+{% else %}
+    {% block conteudo_publico %}{% endblock %}
+{% endif %}
 </body>
 </html>

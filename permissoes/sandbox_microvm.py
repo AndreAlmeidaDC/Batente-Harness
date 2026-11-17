@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Provedor de microVM local (Firecracker/QEMU). | sha256:00000002
+# TRACE: 008-alta-coesao-baixo-acoplamento | Provedor de microVM local e descartável para execução de código de agentes. | sha256:d61be1a2
 """Provedor de microVM local e descartável para execução de código de agentes.
 
 Implementa a interface ``Sandbox`` (``permissoes/sandbox.py``) usando

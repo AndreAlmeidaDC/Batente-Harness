@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração tabelas PDF | sha256:6565fe4d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração tabelas PDF | sha256:726b9c8b
 """Tool nativa: ler_pdf_tabelas - Extrai tabelas de PDF como dados estruturados."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -34,6 +35,7 @@ class LerPDFTabelas(BaseModel):
     esquema=LerPDFTabelas,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_pdf_tabelas(caminho: str, paginas: str = "todas", ctx: dict | None = None) -> dict:
     try:
         import pymupdf

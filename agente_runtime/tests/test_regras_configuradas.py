@@ -270,6 +270,12 @@ def _estado_guarda(custo: float, limite: float) -> dict:
         "messages": [HumanMessage(content="oi")],
         "live_status": {"phase": "idle", "steps": []},
         "status": "RUNNING",
+        # Política liberada (fail-closed do AgenteNode): sem provedores
+        # permitidos o node falha antes de chegar na guarda de orçamento.
+        "politica_ia": {
+            "provedores_permitidos": ["openai"],
+            "categorias_tools_permitidas": ["leitura"],
+        },
     }
 
 
@@ -287,7 +293,12 @@ class TestGuardaOrcamentoAgenteNode:
         tipos = [s["type"] for s in resultado["live_status"]["steps"]]
         assert "limite_orcamento" in tipos
 
-    def test_abaixo_do_limite_segue_para_o_llm(self):
+    def test_abaixo_do_limite_segue_para_o_llm(self, monkeypatch):
+        from billing_byok.services.roteador import RoteadorLLM
+
+        # Isola a resolução de provedor (unitário, sem DB): o foco é a guarda
+        # de orçamento, não o roteador.
+        monkeypatch.setattr(RoteadorLLM, "resolver_provedor", lambda self, tid: ("openai", None))
         runtime = _RuntimeOk()
         node = AgenteNode([], weakref.ref(runtime))
         resultado = node(_estado_guarda(custo=1.0, limite=5.0))
@@ -295,7 +306,10 @@ class TestGuardaOrcamentoAgenteNode:
         assert resultado["status"] == "RUNNING"
         assert "terminal_motivo" not in resultado
 
-    def test_sem_limite_configurado_nao_bloqueia(self):
+    def test_sem_limite_configurado_nao_bloqueia(self, monkeypatch):
+        from billing_byok.services.roteador import RoteadorLLM
+
+        monkeypatch.setattr(RoteadorLLM, "resolver_provedor", lambda self, tid: ("openai", None))
         runtime = _RuntimeOk()
         node = AgenteNode([], weakref.ref(runtime))
         estado = _estado_guarda(custo=999.0, limite=5.0)

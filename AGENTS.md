@@ -33,6 +33,9 @@ Implementado e coberto por teste/gate — ao mexer em qualquer item, preserve a 
 | E2E e isolamento | `interface_no_code/tests/test_e2e_chat.py`, `test_isolamento.py` | caminho completo + vazamento probado como falha |
 | Release | `scripts/smoke_release.sh` | build → migrate → health → estáticos → chat autenticado (fora do PR) |
 | Backup/upgrade | `docs/operacao.md` | pg_dump, restore verificado, rollback por tag, retenção pós-upgrade |
+| Política de IA: canvas único | `interface_no_code/views_ia.py`, `politica_ia/canvas.html` | `/politica-ia/` em 10 seções; GET não cria rascunho; erros por seção (`#ancora`); fluxo antigo redireciona |
+| Política de IA: gate de publicação | `interface_no_code/middleware.py` (`PoliticaIAGateMiddleware`) | sem política `ativo=True` no tenant, toda rota autenticada → `/politica-ia/` (política é a página inicial); publicar libera e cai na home; fora do gate: sem tenant, anônimos, login/logout/health/static/media/admin |
+| Política de IA: enforcement | `agente_runtime/grafo/politica_guardrails.py` | fail-closed no `AgenteNode` (provedor), `FerramentaNode` (tool), `bridge.delegar_tarefa` (A2A), `plugin/views.py` (6 pts) e `skills/views.py` (5 pts); sem política ativa ⇒ tudo bloqueado; `politica_ia` **declarada** em `EstadoReact` (o LangGraph descarta chaves não declaradas) |
 
 Dívidas conhecidas (não "resolva" sem ação própria): nenhuma pendente de RAG.
 Resolvidas nesta ramificação: EpochDB como banco único do RAG (**feature 009
@@ -42,6 +45,10 @@ vault HashiCorp (`VaultHashicorp` KV v2 em `billing_byok/services/vault.py`),
 `interface_no_code/views.py` removido, `ruff format --check` cobre `scripts/`+raiz (CI),
 `traceability_matrix.md` sincronizado 502/502 com `--sync`/`--inject` e validação que **falha**
 para arquivo fora da matriz.
+**Rodada Política de IA (16/11/2026):** canvas único + enforcement fail-closed e 12 correções
+de bug (schema `EstadoReact`, fallback do roteador, vault fail-high, seed de superuser por
+teste, regex de anonimização, aviso de IA não conectada etc.) — detalhes em
+`docs/politica-ia-canvas-e-enforcement.md`.
 
 ## Feature 003: Motor de Agentes
 
@@ -237,3 +244,15 @@ tail -f logs/harness.log
 - Login: `demo` / `admin123` (Super Admin)
 - Tenant: "Empresa Demo" (sem chave LLM)
 - Servidor: `127.0.0.1:8000`
+
+
+## Política de edição do legado (Reversa)
+
+Antes de criar, modificar ou apagar qualquer arquivo fora das pastas próprias do Reversa, leia `.reversa/reversa-config.json` e obedeça ao resultado:
+
+- Arquivo ausente, JSON inválido ou campo com tipo errado: trate como `allowLegacyEdits: false` (falha segura, nenhuma escrita fora das pastas do Reversa).
+- `allowLegacyEdits: false`: recuse a escrita, informando o caminho recusado, o estado atual da config e o que o usuário deve editar para liberar.
+- `allowLegacyEdits: true` com `allowedPaths` não vazio: escreva apenas em caminhos que casem com algum glob da lista (globs relativos à raiz do projeto, com `/`, suportando `*` e `**`).
+- `allowLegacyEdits: true` com `allowedPaths` vazio ou ausente: projeto liberado; avise uma vez por sessão que a liberação é irrestrita.
+
+Nunca crie nem edite `.reversa/reversa-config.json` por iniciativa própria: pedido na conversa não é liberação implícita, alterações nesse arquivo são ato exclusivo do usuário.

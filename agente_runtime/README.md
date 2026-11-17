@@ -199,6 +199,23 @@ O loop de execucao segue o padrao ReAct (Reasoning + Acting):
 4. **Verificacao** valida o artefato gerado
 5. Repete ate atingir o objetivo ou limite de turnos
 
+### Guardrails de Política de IA (fail-closed)
+
+Antes do LLM e de cada tool, o ciclo aplica os guardrails de
+`grafo/politica_guardrails.py` com a política do tenant injetada no
+`state_data` (`runtime_react.py` → campo `politica_ia`, declarado no schema
+`EstadoReact` — o LangGraph descarta chaves não declaradas):
+
+- `AgenteNode` → `verificar_provedor_llm`: sem política ativa ou provedor fora
+  da whitelist ⇒ sessão `FAILED` antes de construir o modelo.
+- `FerramentaNode` → `verificar_tool`: tool bloqueada com
+  `Execução bloqueada: <motivo>` e auditoria.
+- Guardrails de domínio: `verificar_a2a` (bridge), `verificar_plugin`
+  (`plugin/views.py`), `verificar_skill` (`skills/views.py`).
+
+Sem política ativa para o tenant, **tudo é bloqueado** (fail-closed).
+Detalhes: [`docs/politica-ia-canvas-e-enforcement.md`](../docs/politica-ia-canvas-e-enforcement.md)
+
 ---
 
 ## Conexao com o Harness

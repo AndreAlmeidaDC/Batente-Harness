@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração texto PDF | sha256:e4abe086
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração texto PDF | sha256:09d58947
 """Tool nativa: ler_pdf - Extrai texto de arquivos PDF com seleção de páginas."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -35,6 +36,7 @@ class LerPDF(BaseModel):
     esquema=LerPDF,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_pdf(
     caminho: str, paginas: str = "todas", max_chars: int = 50000, ctx: dict | None = None
 ) -> dict:

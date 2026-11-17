@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Benchmark de precisão e performance do RAG (EpochDB + Vetor + Grafo). | sha256:2167e57a
 #!/usr/bin/env python3
 """
 Benchmark de precisão e performance do RAG (EpochDB + Vetor + Grafo).

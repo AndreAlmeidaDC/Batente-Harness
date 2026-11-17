@@ -83,7 +83,8 @@ def test_sweeper_expira_aprovacao_e_running_preso(db):
         department=dep, name="Agente Sweep", life_status="PRONTO", created_by=emp
     )
 
-    antiga = timezone.now() - timedelta(hours=3)
+    # TTL de aprovação é 72h (T126): envelhece além do prazo.
+    antiga = timezone.now() - timedelta(hours=75)
     waiting = AgentSession.objects.create(
         agent_template=template, employee=emp, status="WAITING_FOR_APPROVAL"
     )

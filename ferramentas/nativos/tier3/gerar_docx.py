@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração DOCX | sha256:67ad8613
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração DOCX | sha256:965d362b
 """Tool nativa: gerar_docx - Gera documento Word (.docx) a partir de texto."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -19,6 +20,7 @@ class GerarDocx(BaseModel):
     esquema=GerarDocx,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def gerar_docx(caminho: str, titulo: str = "", conteudo: str = "", ctx: dict | None = None) -> dict:
     try:
         from docx import Document

@@ -1,36 +1,27 @@
-# Legacy Impact: 005-mcp-hub-leigo
+# Impacto no Legado — 005-mcp-hub-leigo
 
-> Identificador: `005-mcp-hub-leigo`
-> Data: `2026-08-22`
-> Ancora: greenfield (prd.md + specs SDD)
+> Feature: `005-mcp-hub-leigo`
+> Data: `2026-11-14`
+> Estado da política de edição do legado: `allowLegacyEdits: true`, `allowedPaths: []`
 
-Feature greenfield, sem legado pre-existente. Ancora: prd.md + specs SDD.
+## Resumo
 
-## Arquivos criados
+Entrega o `McpActivationLog` (model com campos: employee FK, preset FK, connector_id UUID, metodo choices, message_text, created_at) com migração e índices, para registro de ativações de presets MCP no modo leigo.
 
-| Arquivo afetado | Componente | Tipo | Severidade | Justificativa |
-|-----------------|------------|------|------------|---------------|
-| `mcp_hub/models.py` | McpActivationLog | componente-novo | LOW | Model de audit log para ativações MCP |
-| `mcp_hub/migrations/0002_mcpactivationlog.py` | McpActivationLog | componente-novo | LOW | Migration do novo model |
-| `mcp_hub/tests/test_activation_log.py` | McpActivationLog | componente-novo | LOW | Testes do model |
-| `mcp_hub/tests/test_copilot.py` | Copilot | componente-novo | LOW | Testes do copilot |
-| `mcp_hub/tests/test_obtention_url.py` | Obtention URL | componente-novo | LOW | Testes do template |
+Ações concluídas: **15 de 15** (todas as ações de `actions.md` marcadas `[X]`).
 
-## Arquivos modificados
+## Arquivos afetados principais
 
-| Arquivo afetado | Componente | Tipo | Severidade | Justificativa |
-|-----------------|------------|------|------------|---------------|
-| `mcp_hub/views.py` | mcp_lista, mcp_instalar, mcp_ativar | regra-alterada | MEDIUM | Adicionado copilot LLM, audit log |
-| `mcp_hub/admin.py` | McpActivationLog | componente-novo | LOW | Admin do novo model |
-| `mcp_hub/templates/mcp_hub/mcp_lista.html` | mcp_lista | contrato-alterado | MEDIUM | Campo de busca com copilot, terminologia |
-| `mcp_hub/templates/mcp_hub/mcp_ativar.html` | mcp_ativar | contrato-alterado | MEDIUM | Renderiza obtention_url |
-| `mcp_hub/templates/mcp_hub/mcp_detalhe.html` | mcp_detalhe | regra-alterada | LOW | Terminologia traduzida |
-| `mcp_hub/management/commands/seed_mcp_presets.py` | seed | regra-alterada | MEDIUM | 26 presets com config_fields |
+| Arquivo | Componente | Tipo |
+|---------|------------|------|
+| `mcp_hub/models.py` | `McpActivationLog` | delta-de-dados |
+| `mcp_hub/migrations/0002_mcpactivationlog.py` | Migração | delta-de-dados |
 
 ## Preservadas
 
-N/A (greenfield).
+Nenhuma regra existente alterada — estende o model existente do mcp_hub.
 
 ## Modificadas
 
-N/A (greenfield).
+- `mcp_hub/models.py`: `McpActivationLog` adicionado.
+- `mcp_hub/migrations/`: migração 0002 adicionada.

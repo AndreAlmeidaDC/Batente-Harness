@@ -9,7 +9,7 @@
 - Retenção: 90 dias (completa) / 180 dias (total) / eliminação após 180 dias
 - `LOG_CONTEUDO_CONVERSA=False` em produção (apenas metadados vão para log)
 - DPIA (Relatório de Impacto) gerado automaticamente
-- `limpar_retidos()` com `dry_run` — 7 tabelas incluindo SessionIO/session_io
+- `limpar_retidos()` com `dry_run` — 8 tabelas incluindo SessionIO/session_io (7 originais + EpochDB purge via rota `/purge_tenant`, feature 009)
 - Compliance diário via Celery beat (`compliance_diario`)
 
 ---

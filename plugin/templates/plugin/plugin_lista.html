@@ -7,13 +7,21 @@
 {% block conteudo %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
-    <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-            Biblioteca de Plugins
-        </h1>
-        <p class="mt-2 text-gray-600 dark:text-gray-400">
-            Ative plugins para estender a funcionalidade dos seus agentes.
-        </p>
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+                Biblioteca de Plugins
+            </h1>
+            <p class="mt-2 text-gray-600 dark:text-gray-400">
+                Ative plugins para estender a funcionalidade dos seus agentes.
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{% url 'plugin:plugin_importar' %}"
+               class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                <span class="material-symbols-outlined text-base">import_contacts</span> Importar Plugin
+            </a>
+        </div>
     </div>
 
     <!-- Filtros e busca -->

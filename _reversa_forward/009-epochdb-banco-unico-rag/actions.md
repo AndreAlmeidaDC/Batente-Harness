@@ -74,6 +74,6 @@
 
 ## FASE 7: Gates finais (P3)
 
-- [ ] **T070** ruff check + format + ratchet + django check + migrations + traceability
-- [ ] **T071** **[M13·P3]** Suíte completa 1 arquivo/processo: zero `chromadb`/`neo4j`/`pgvector` em código de produção; 0 falhas; medir latência p95 do encode (2 hops)
-- [ ] **T072** **[M12·P3]** `investigation.md` confere com o clone; checklist P0–P3 de `melhorias.md` fechado; `requirements.md` status Concluído; `progress.jsonl`; `AGENTS.md`
+- [X] **T070** ruff check + format + ratchet + django check + migrations + traceability
+- [X] **T071** **[M13·P3]** Suíte completa 1 arquivo/processo: zero `chromadb`/`neo4j`/`pgvector` em código de produção; 0 falhas; medir latência p95 do encode (2 hops)
+- [X] **T072** **[M12·P3]** `investigation.md` confere com o clone; checklist P0–P3 de `melhorias.md` fechado; `requirements.md` status Concluído; `progress.jsonl`; `AGENTS.md`

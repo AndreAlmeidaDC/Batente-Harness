@@ -47,8 +47,8 @@ def test_hashicorp_sem_config_falha_alto():
 
 @pytest.mark.parametrize(
     "modo",
-    ["vault", "moco", "aws-secrets", "HASHICORP X", ""],
-    ids=["outro", "typo", "aws", "typo-hashicorp", "vazio"],
+    ["vault", "moco", "aws-secrets", "HASHICORP X"],
+    ids=["outro", "typo", "aws", "typo-hashicorp"],
 )
 def test_modo_desconhecido_falha_alto(modo):
     """Nada de degradação silenciosa para o mock."""
@@ -57,6 +57,17 @@ def test_modo_desconhecido_falha_alto(modo):
             obter_adaptador_vault()
 
     assert "VAULT_MODE desconhecido" in str(erro.value) or "hashicorp" in str(erro.value).lower()
+
+
+@override_settings(VAULT_MODE="", SETTINGS_MODULE="harness_base_pme.settings.dev")
+def test_modo_vazio_retorna_none_sem_vault():
+    """``VAULT_MODE`` vazio é um estado válido: sem Vault, lê do .env.
+
+    Não é "desconhecido" (que falha alto) — é a ausência explícita de
+    Vault. A escrita de segredos nesse estado falha alto no serviço
+    (``McpCredentialService.salvar_credencial``).
+    """
+    assert obter_adaptador_vault() is None
 
 
 @override_settings(

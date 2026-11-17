@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app rag. | sha256:c5a40898
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app rag. | sha256:4b50d43d
 """Configuração do app de RAG híbrido (vetor + grafo).
 
 O modelo de embeddings NÃO é pré-carregado no ``ready()`` para não travar

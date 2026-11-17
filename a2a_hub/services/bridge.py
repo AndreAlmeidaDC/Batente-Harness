@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Bridge A2A — delegacao de tarefas entre agentes via a2a-sdk. | sha256:0b8cb9be
 # TRACE: 008-alta-coesao-baixo-acoplamento | Bridge A2A — delegacao de tarefas entre agentes via a2a-sdk. | sha256:placeholder
 """Bridge A2A — delegacao de tarefas entre agentes via a2a-sdk.
 
@@ -152,6 +153,32 @@ def delegar_tarefa(
             "erro": "circuit_breaker_aberto",
             "duracao_ms": 0,
             "circuit_breaker": cb.state,
+        }
+
+    # Guardrail da Política de IA (fail-closed): sem política ativa com A2A
+    # habilitado, nenhuma delegação sai do tenant. Import local evita ciclo
+    # de carregamento (grafo → langgraph) no módulo do bridge.
+    from agente_runtime.grafo.politica_guardrails import (
+        carregar_politica_tenant,
+        verificar_a2a,
+    )
+
+    estado_politica = {"politica_ia": carregar_politica_tenant(card.tenant_id)}
+    endpoint = (card.endpoint_url or card.card_url or "").rstrip("/")
+    ok_politica, motivo_politica = verificar_a2a(
+        estado_politica, endpoint, auth_type=card.auth_type or "none"
+    )
+    if not ok_politica:
+        logger.warning(
+            "[a2a] delegação bloqueada pela política | tenant=%s card=%s motivo=%s",
+            card.tenant_id,
+            card.nome,
+            motivo_politica,
+        )
+        return {
+            "erro": f"bloqueado_por_politica: {motivo_politica}",
+            "duracao_ms": 0,
+            "politica_ia": True,
         }
 
     # Usa configurações do card se não fornecidas

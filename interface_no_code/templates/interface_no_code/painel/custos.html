@@ -1,91 +1,77 @@
 {% extends "base.html" %}
-{% block titulo %}Painel de Metricas e Custos — Sovereign AI{% endblock %}
-{% block header_titulo %}Metricas e Custos{% endblock %}
+{% block titulo %}Métricas e Custos — {{ request.tenant.name|default:"Empresa" }}{% endblock %}
+{% block header_titulo %}Métricas & Custos{% endblock %}
 {% block conteudo %}
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Metricas e Custos de Execucao</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Acompanhe consumo de tokens, orcamentos e sessoes ativas.</p>
+        <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Métricas e Custos</h2>
+        <p class="text-sm text-muted mt-1">Consumo de tokens, custos e sessões no escopo autorizado.</p>
     </div>
 </div>
 
-<!-- KPI Grid -->
-<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter mb-6">
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider mb-1">Sessoes no mes</p>
-        <h3 class="font-headline-lg text-2xl font-bold text-on-surface m-0">{{ sessoes_mes }}</h3>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider mb-1">Custo no mes (USD)</p>
-        <h3 class="font-headline-lg text-2xl font-bold text-success-vibrant m-0">${{ custo_mes|floatformat:4 }}</h3>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider mb-1">Custo acumulado</p>
-        <h3 class="font-headline-lg text-2xl font-bold text-on-surface m-0">${{ custo_total|floatformat:4 }}</h3>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-xs text-on-surface-variant uppercase tracking-wider mb-1">Total de sessoes</p>
-        <h3 class="font-headline-lg text-2xl font-bold text-on-surface m-0">{{ sessoes_total }}</h3>
-    </div>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-surface border border-line rounded-xl p-5"><p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Sessões no mês</p><h3 class="text-2xl font-bold text-ink m-0">{{ sessoes_mes }}</h3></div>
+    <div class="bg-surface border border-line rounded-xl p-5"><p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Custo no mês (USD)</p><h3 class="text-2xl font-bold text-success m-0">${{ custo_mes|floatformat:4 }}</h3></div>
+    <div class="bg-surface border border-line rounded-xl p-5"><p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Custo acumulado</p><h3 class="text-2xl font-bold text-ink m-0">${{ custo_total|floatformat:4 }}</h3></div>
+    <div class="bg-surface border border-line rounded-xl p-5"><p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Total de sessões</p><h3 class="text-2xl font-bold text-ink m-0">{{ sessoes_total }}</h3></div>
 </div>
 
-<!-- Grafico diario -->
-<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)] mb-6">
-    <h3 class="font-headline-md text-lg font-bold text-on-surface mb-2">Custo Diario (Ultimos 7 dias)</h3>
-    <div class="h-48 flex items-end gap-3 pt-6 border-b border-border-muted">
+<div class="bg-surface border border-line rounded-2xl p-5 md:p-6 mb-6">
+    <h3 class="text-base font-bold text-ink mb-1">Custo diário (últimos 7 dias)</h3>
+    <p class="text-xs text-muted mb-4">Comparativo relativo por dia.</p>
+    <div class="h-48 flex items-end gap-3 pt-4 border-b border-line">
         {% for dia in por_dia %}
         <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
-            <span class="text-[10px] font-mono text-on-surface-variant">${{ dia.custo|floatformat:3 }}</span>
-            <div class="w-full bg-surface-container-high rounded-t-sm h-full flex items-end">
-                <div class="w-full bg-primary rounded-t-sm transition-all group-hover:bg-surface-deep" style="height: {% widthratio dia.custo max_custo 100 %}%;"></div>
+            <span class="text-[10px] font-mono text-muted">${{ dia.custo|floatformat:3 }}</span>
+            <div class="w-full bg-surface-muted rounded-t-md h-full flex items-end border border-line border-b-0">
+                <div class="w-full bg-accent rounded-t-md transition-all group-hover:opacity-90" style="height: {% widthratio dia.custo max_custo 100 %}%;"></div>
             </div>
-            <span class="text-xs text-on-surface-variant font-medium">{{ dia.dia }}</span>
+            <span class="text-xs text-muted font-medium">{{ dia.dia }}</span>
         </div>
         {% endfor %}
     </div>
 </div>
 
-<!-- 3 colunas: Agente, Recurso, Departamento -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <h3 class="font-headline-md text-base font-bold text-on-surface mb-3">Consumo por Agente</h3>
-        <ul class="divide-y divide-border-muted text-xs">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="bg-surface border border-line rounded-2xl p-5">
+        <h3 class="text-base font-bold text-ink mb-3">Por agente</h3>
+        <ul class="divide-y divide-line text-sm">
             {% for item in por_agente %}
-            <li class="py-2.5 flex justify-between items-center">
-                <span class="font-bold text-on-surface">{{ item.agent_template__name|default:"Sem agente" }}</span>
-                <div class="text-right">
-                    <span class="font-mono font-semibold">${{ item.total|floatformat:4 }}</span>
-                    <span class="text-on-surface-variant block">{{ item.tokens }} tokens</span>
+            <li class="py-2.5 flex justify-between items-center gap-3">
+                <span class="font-medium text-ink truncate">{{ item.agent_template__name|default:"Sem agente" }}</span>
+                <div class="text-right shrink-0">
+                    <span class="font-mono font-semibold text-ink">${{ item.total|floatformat:4 }}</span>
+                    <span class="text-muted block text-xs">{{ item.tokens }} tokens</span>
                 </div>
             </li>
             {% empty %}
-            <li class="py-4 text-center text-on-surface-variant">Sem custos por agente registrados.</li>
+            <li class="py-4 text-center text-muted text-sm">Sem custos por agente registrados.</li>
             {% endfor %}
         </ul>
     </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <h3 class="font-headline-md text-base font-bold text-on-surface mb-3">Consumo por Recurso</h3>
-        <ul class="divide-y divide-border-muted text-xs">
+    <div class="bg-surface border border-line rounded-2xl p-5">
+        <h3 class="text-base font-bold text-ink mb-3">Por recurso</h3>
+        <ul class="divide-y divide-line text-sm">
             {% for item in por_recurso %}
             <li class="py-2.5 flex justify-between items-center">
-                <span class="font-bold text-on-surface">{{ item.recurso|upper }}</span>
-                <span class="font-mono font-semibold">${{ item.total|floatformat:4 }}</span>
+                <span class="font-medium text-ink">{{ item.recurso|upper }}</span>
+                <span class="font-mono font-semibold text-ink">${{ item.total|floatformat:4 }}</span>
             </li>
             {% empty %}
-            <li class="py-4 text-center text-on-surface-variant">Sem custos por recurso registrados.</li>
+            <li class="py-4 text-center text-muted text-sm">Sem custos por recurso registrados.</li>
             {% endfor %}
         </ul>
     </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <h3 class="font-headline-md text-base font-bold text-on-surface mb-3">Consumo por Departamento</h3>
-        <ul class="divide-y divide-border-muted text-xs">
+    <div class="bg-surface border border-line rounded-2xl p-5">
+        <h3 class="text-base font-bold text-ink mb-3">Por departamento</h3>
+        <ul class="divide-y divide-line text-sm">
             {% for item in por_departamento %}
             <li class="py-2.5 flex justify-between items-center">
-                <span class="font-bold text-on-surface">{{ item.department__name|default:"Geral" }}</span>
-                <span class="font-mono font-semibold">${{ item.total|floatformat:4 }}</span>
+                <span class="font-medium text-ink">{{ item.department__name|default:"Geral" }}</span>
+                <span class="font-mono font-semibold text-ink">${{ item.total|floatformat:4 }}</span>
             </li>
             {% empty %}
-            <li class="py-4 text-center text-on-surface-variant">Sem custos por departamento.</li>
+            <li class="py-4 text-center text-muted text-sm">Sem custos por departamento.</li>
             {% endfor %}
         </ul>
     </div>

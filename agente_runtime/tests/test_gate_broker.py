@@ -75,6 +75,13 @@ def _estado_com_tool(nome, aprovacao, args=None):
         "session_id": _SESSAO_FALSA,
         "aprovacao": aprovacao,
         "live_status": {"phase": "idle", "steps": []},
+        # Política liberada (fail-closed do runtime): sem ela o guardrail da
+        # política bloqueia antes do broker e o teste não exercita o INV-06.
+        "politica_ia": {
+            "provedores_permitidos": ["openai"],
+            "categorias_tools_permitidas": ["leitura", "escrita"],
+            "tools_proibidas": [],
+        },
     }
 
 

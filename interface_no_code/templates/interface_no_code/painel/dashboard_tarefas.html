@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% load dashboard_tags %}
+{% block titulo %}Operação & Agenda — {{ depto.name }}{% endblock %}
+{% block header_titulo %}Operação{% endblock %}
+{% block conteudo %}
+<div class="space-y-6">
+    <!-- Cabeçalho -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Operação & Agenda</h2>
+            <p class="text-sm text-muted mt-1">Tarefas, execuções e saúde operacional do departamento <strong class="text-ink">{{ depto.name }}</strong>. Referência: {{ mes_label }} · hoje {{ hoje|date:"d/m" }}.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1.5 rounded-full bg-surface border border-line text-xs font-semibold text-ink">{{ depto.name }}</span>
+            {% if e_admin %}<span class="px-3 py-1.5 rounded-full bg-accent-soft text-accent border border-accent/20 text-xs font-semibold">Visão admin</span>{% endif %}
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <section aria-label="Indicadores operacionais" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-surface border border-line rounded-xl p-4">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] uppercase tracking-wide text-muted font-semibold">Tarefas ativas</span><span class="ms sm text-accent" aria-hidden="true">event_repeat</span></div>
+            <div class="text-2xl font-bold text-ink">{{ kpis.ativas }}</div>
+            <div class="text-xs text-muted mt-0.5">agendamentos ligados</div>
+        </div>
+        <div class="bg-surface border border-line rounded-xl p-4">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] uppercase tracking-wide text-muted font-semibold">Próximas hoje</span><span class="ms sm text-accent" aria-hidden="true">today</span></div>
+            <div class="text-2xl font-bold text-ink">{{ kpis.proximas_hoje }}</div>
+            <div class="text-xs text-muted mt-0.5">previstas para hoje</div>
+        </div>
+        <div class="bg-surface border border-line rounded-xl p-4">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] uppercase tracking-wide text-muted font-semibold">Em execução</span><span class="ms sm text-warning" aria-hidden="true">play_circle</span></div>
+            <div class="text-2xl font-bold {% if kpis.em_execucao %}text-warning{% else %}text-ink{% endif %}">{{ kpis.em_execucao }}</div>
+            <div class="text-xs text-muted mt-0.5">rodando agora</div>
+        </div>
+        <div class="bg-surface border border-line rounded-xl p-4 {% if kpis.falhas_24h %}ring-1 ring-danger/30{% endif %}">
+            <div class="flex items-center justify-between mb-1"><span class="text-[11px] uppercase tracking-wide text-muted font-semibold">Falhas 24h</span><span class="ms sm {% if kpis.falhas_24h %}text-danger{% else %}text-success{% endif %}" aria-hidden="true">{% if kpis.falhas_24h %}error{% else %}check_circle{% endif %}</span></div>
+            <div class="text-2xl font-bold {% if kpis.falhas_24h %}text-danger{% else %}text-ink{% endif %}">{{ kpis.falhas_24h }}</div>
+            <div class="text-xs text-muted mt-0.5">execuções com erro</div>
+        </div>
+    </section>
+
+    <!-- Resumo de status + filtros -->
+    <section class="bg-surface border border-line rounded-2xl p-4 md:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <h3 class="font-head text-base font-bold text-ink m-0">Agenda e status</h3>
+                <p class="text-xs text-muted mt-0.5">Grade semanal (Seg–Dom) por horário e lista operacional. Filtre por estado da última execução.</p>
+            </div>
+            <div class="flex flex-wrap gap-2" aria-label="Filtros por status">
+                <a href="{% url 'interface_no_code:dashboard_tarefas' %}" class="px-3 py-1.5 rounded-lg text-xs font-semibold border {% if not filtro_status %}bg-accent text-white border-accent{% else %}bg-surface border-line text-ink hover:bg-surface-muted{% endif %}">Todas</a>
+                <a href="?status=COMPLETED" class="px-3 py-1.5 rounded-lg text-xs font-semibold border {% if filtro_status == 'COMPLETED' %}bg-success text-white border-success{% else %}bg-success-soft/50 text-success border-success/20 hover:bg-success-soft{% endif %}">Concluídas ({{ total_completed }})</a>
+                <a href="?status=FAILED" class="px-3 py-1.5 rounded-lg text-xs font-semibold border {% if filtro_status == 'FAILED' %}bg-danger text-white border-danger{% else %}bg-danger-soft/50 text-danger border-danger/20 hover:bg-danger-soft{% endif %}">Erros ({{ total_failed }})</a>
+                <a href="?status=RUNNING" class="px-3 py-1.5 rounded-lg text-xs font-semibold border {% if filtro_status == 'RUNNING' %}bg-warning text-white border-warning{% else %}bg-warning-soft/50 text-warning border-warning/20 hover:bg-warning-soft{% endif %}">Executando ({{ total_running }})</a>
+                <a href="?status=PENDING" class="px-3 py-1.5 rounded-lg text-xs font-semibold border {% if filtro_status == 'PENDING' %}bg-slate-600 text-white border-slate-600{% else %}bg-surface-muted text-muted border-line hover:bg-surface{% endif %}">Pendentes ({{ total_pending }})</a>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+            <div class="rounded-lg border border-line bg-surface-muted/40 p-3"><div class="text-[11px] uppercase text-muted font-semibold">Total</div><div class="text-xl font-bold text-ink">{{ total_tarefas }}</div></div>
+            <div class="rounded-lg border border-success/20 bg-success-soft/30 p-3"><div class="text-[11px] uppercase text-success font-semibold">Concluídas</div><div class="text-xl font-bold text-success">{{ total_completed }}</div></div>
+            <div class="rounded-lg border border-danger/20 bg-danger-soft/30 p-3"><div class="text-[11px] uppercase text-danger font-semibold">Erros</div><div class="text-xl font-bold text-danger">{{ total_failed }}</div></div>
+            <div class="rounded-lg border border-warning/20 bg-warning-soft/30 p-3"><div class="text-[11px] uppercase text-warning font-semibold">Executando</div><div class="text-xl font-bold text-warning">{{ total_running }}</div></div>
+        </div>
+    </section>
+
+    <!-- Agenda macro/operacional: grade semanal por dia e horário -->
+    <section aria-label="Agenda semanal" class="bg-surface border border-line rounded-2xl overflow-hidden">
+        <div class="px-4 md:px-5 py-3 border-b border-line flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="ms text-accent" aria-hidden="true">calendar_month</span>
+                <div>
+                    <h3 class="font-head text-base font-bold text-ink m-0">Calendário operacional</h3>
+                    <p class="text-xs text-muted m-0">Visão por dia da semana e horário (marcadores por status). Hoje: {{ hoje|date:"l, d/m" }}.</p>
+                </div>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[720px] text-left border-collapse text-sm">
+                <thead class="sticky top-0 z-10">
+                    <tr class="border-b border-line bg-surface-muted/60">
+                        <th class="px-3 py-3 text-left font-semibold text-muted text-xs w-20">Horário</th>
+                        {% for dia_num, dia_nome in dias_semana %}
+                        <th class="px-2 py-3 text-center font-semibold text-muted text-xs border-l border-line {% if hoje.isoweekday|stringformat:'s' == dia_num %}bg-accent-soft/40 text-ink{% endif %}">
+                            {{ dia_nome }}{% if hoje.isoweekday|stringformat:'s' == dia_num %} <span class="ml-1 text-[10px] font-bold text-accent">(hoje)</span>{% endif %}
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for horario in horarios %}
+                    <tr class="border-b border-line last:border-b-0">
+                        <td class="px-3 py-2 text-muted text-xs font-semibold whitespace-nowrap bg-surface-muted/20">{{ horario }}</td>
+                        {% for dia_num, dia_nome in dias_semana %}
+                        <td class="px-1.5 py-1.5 align-top border-l border-line min-h-[56px] {% if hoje.isoweekday|stringformat:'s' == dia_num %}bg-accent-soft/10{% endif %}">
+                            <div class="flex flex-col gap-1 min-h-[44px]">
+                                {% for t in tarefas_por_celula|get_item:horario %}
+                                {% if t.dia_semana == dia_num %}
+                                <div class="rounded-lg p-2 text-[10px] leading-tight border {{ t.cor_status }}" title="{{ t.nome }} · {{ t.agente }} · {{ t.horario }} · {{ t.status }}">
+                                    <div class="font-bold text-ink truncate">{{ t.nome }}</div>
+                                    <div class="text-muted truncate">{{ t.agente }}</div>
+                                    <div class="mt-0.5 flex items-center gap-1">
+                                        <span class="inline-block w-1.5 h-1.5 rounded-full {% if t.status == 'COMPLETED' %}bg-success{% elif t.status == 'FAILED' %}bg-danger{% elif t.status == 'RUNNING' %}bg-warning{% else %}bg-slate-400{% endif %}"></span>
+                                        <span class="text-[9px] text-muted">{{ t.status }}</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Próximas -->
+        <section class="bg-surface border border-line rounded-2xl p-5" aria-label="Próximas tarefas">
+            <h3 class="font-head text-base font-bold text-ink mb-1">Próximas tarefas</h3>
+            <p class="text-xs text-muted mb-3">Agendamentos ativos com próxima execução prevista.</p>
+            {% if proximas %}
+            <ul class="space-y-2">
+                {% for ag in proximas %}
+                <li class="flex items-center justify-between gap-3 p-3 rounded-xl border border-line bg-surface-muted/30">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-sm text-ink truncate">{{ ag.nome }}</div>
+                        <div class="text-xs text-muted truncate">{{ ag.agent_template.name }} · {{ ag.get_gatilho_tipo_display }} · {% if ag.next_run_at %}{{ ag.next_run_at|date:"d/m H:i" }}{% else %}sem previsão{% endif %}</div>
+                    </div>
+                    <a href="{% url 'interface_no_code:agendamentos_agente' ag.agent_template_id %}" class="shrink-0 text-xs font-semibold text-accent hover:underline">Detalhe</a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="py-6 text-center text-sm text-muted border border-dashed border-line rounded-xl">Nenhuma próxima execução prevista. <a href="{% url 'interface_no_code:designer' %}" class="text-accent font-semibold hover:underline">Gerencie colaboradores</a> para criar rotinas.</div>
+            {% endif %}
+        </section>
+
+        <!-- Execuções recentes -->
+        <section class="bg-surface border border-line rounded-2xl p-5" aria-label="Execuções recentes">
+            <h3 class="font-head text-base font-bold text-ink mb-1">Execuções recentes</h3>
+            <p class="text-xs text-muted mb-3">Últimas corridas com status e acesso ao detalhe.</p>
+            {% if recentes_exec %}
+            <ul class="space-y-2">
+                {% for ex in recentes_exec %}
+                <li class="flex items-center justify-between gap-3 p-3 rounded-xl border border-line bg-surface-muted/30">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-sm text-ink truncate">{{ ex.agendamento.nome }}</div>
+                        <div class="text-xs text-muted truncate">{{ ex.agendamento.agent_template.name }} · {{ ex.iniciada_em|date:"d/m H:i" }} · {{ ex.status }}</div>
+                    </div>
+                    <a href="{% url 'interface_no_code:execucao_detalhe' ex.agendamento.agent_template_id ex.id %}" class="shrink-0 text-xs font-semibold text-accent hover:underline">Acompanhar</a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="py-6 text-center text-sm text-muted border border-dashed border-line rounded-xl">Sem execuções registradas ainda.</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Lista de tarefas recentes / detalhada -->
+    <section class="bg-surface border border-line rounded-2xl overflow-hidden" aria-label="Tarefas recentes">
+        <div class="px-4 md:px-5 py-3 border-b border-line">
+            <h3 class="font-head text-base font-bold text-ink m-0">Tarefas recentes</h3>
+            <p class="text-xs text-muted m-0">Agendamentos do escopo, última execução e ações rápidas.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="border-b border-line bg-surface-muted/40">
+                        <th class="px-4 py-3 font-semibold text-muted text-xs">Tarefa</th>
+                        <th class="px-4 py-3 font-semibold text-muted text-xs">Agente</th>
+                        <th class="px-4 py-3 font-semibold text-muted text-xs">Horário</th>
+                        <th class="px-4 py-3 font-semibold text-muted text-xs">Status</th>
+                        <th class="px-4 py-3 font-semibold text-muted text-xs">Última execução</th>
+                        <th class="px-4 py-3 font-semibold text-muted text-xs text-right">Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in tarefas %}
+                    <tr class="border-b border-line last:border-b-0 hover:bg-surface-muted/30 transition-colors">
+                        <td class="px-4 py-3 text-ink font-medium">{{ t.nome }}</td>
+                        <td class="px-4 py-3 text-muted">{{ t.agente }}</td>
+                        <td class="px-4 py-3 text-muted">{{ t.horario }}</td>
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ t.cor_status }}">{{ t.status }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-muted text-xs">
+                            {% if t.resultado %}{{ t.resultado }}{% else %}Sem execução{% endif %}
+                            {% if t.duracao %} <span class="opacity-70">({{ t.duracao }}s)</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            {% if t.is_active %}
+                            <a href="{% url 'interface_no_code:agendamento_executar' t.agente_id t.id %}" class="inline-flex items-center justify-center px-3 py-1.5 bg-accent text-white text-[11px] font-semibold rounded-lg hover:opacity-95 transition-opacity">Executar</a>
+                            {% else %}
+                            <span class="inline-flex items-center px-3 py-1.5 text-[11px] text-muted rounded-lg bg-surface-muted border border-line">Pausado</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td class="px-4 py-8 text-muted text-center" colspan="6">Nenhuma tarefa encontrada para os filtros atuais.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

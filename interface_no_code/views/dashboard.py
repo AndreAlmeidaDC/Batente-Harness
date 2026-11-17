@@ -193,12 +193,13 @@ def home(request):
 
     from multi_tenant.models import ExecutionRequest
 
-    pendentes_execucao = ExecutionRequest.objects.filter(
+    pendentes_execucao_qs = ExecutionRequest.objects.filter(
         tenant=tenant,
         department=request.user.employee.department,
         status="pending_policy",
         approval_required=True,
-    ).count()
+    )
+    pendentes_execucao = pendentes_execucao_qs.count()
 
     # Métricas macro de negócio
     mes_atual = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -227,6 +228,68 @@ def home(request):
         department__tenant=tenant, life_status__in=["PRONTO", "ATIVO"]
     ).count()
 
+    pendentes_total = (
+        ApprovalRequest.objects.filter(employee=request.user.employee, status="PENDING").count()
+        + pendentes_execucao
+    )
+
+    # Fila "precisa de você" (agregação priorizada, best-effort)
+    from django.urls import reverse as _reverse
+
+    precisa_de_voce = []
+    if pendentes_total:
+        precisa_de_voce.append(
+            {
+                "tipo": "aprovacao",
+                "prioridade": "alta",
+                "titulo": f"{pendentes_total} aprovação(ões) pendente(s)",
+                "descricao": "Decisões aguardando sua ação no Inbox.",
+                "url": _reverse("interface_no_code:inbox_aprovacao"),
+                "cta": "Abrir Inbox",
+            }
+        )
+
+    sessoes_falhas = (
+        AgentSession.objects.filter(employee__department__tenant=tenant, status="FAILED")
+        .select_related("agent_template")
+        .order_by("-created_at")[:3]
+    )
+    for s in sessoes_falhas:
+        precisa_de_voce.append(
+            {
+                "tipo": "chat_falha",
+                "prioridade": "media",
+                "titulo": "Conversa com falha",
+                "descricao": f"{s.agent_template.name}: verifique e tente novamente.",
+                "url": _reverse("interface_no_code:chat_agente_sessao", args=[s.id]),
+                "cta": "Abrir conversa",
+            }
+        )
+
+    try:
+        from agente_runtime.models import AgendamentoExecucao
+
+        exec_falhas = (
+            AgendamentoExecucao.objects.filter(
+                agendamento__agent_template__department__tenant=tenant, status="FAILED"
+            )
+            .select_related("agendamento")
+            .order_by("-created_at")[:3]
+        )
+        for ex in exec_falhas:
+            precisa_de_voce.append(
+                {
+                    "tipo": "tarefa_falha",
+                    "prioridade": "media",
+                    "titulo": "Tarefa com falha",
+                    "descricao": f"{ex.agendamento.nome}: execução precisa de atenção.",
+                    "url": _reverse("interface_no_code:dashboard_tarefas"),
+                    "cta": "Ver operação",
+                }
+            )
+    except Exception:
+        pass
+
     context = {
         "tenant": tenant,
         "agentes": AgentTemplate.objects.filter(department__tenant=tenant).count(),
@@ -235,10 +298,7 @@ def home(request):
             employee__department__tenant=tenant, employee=request.user.employee
         ).count(),
         "sessoes_mes": sessoes_mes,
-        "pendentes": (
-            ApprovalRequest.objects.filter(employee=request.user.employee, status="PENDING").count()
-            + pendentes_execucao
-        ),
+        "pendentes": pendentes_total,
         "custo_mes": float(custo_mes),
         "total_tokens": total_tokens,
         "taxa_aprovacao": taxa_aprovacao,
@@ -247,6 +307,7 @@ def home(request):
         "meio_tokens_label": f"{int(max_tokens_dia / 2):,}" if max_tokens_dia > 1 else "50",
         "modelos_legenda": modelos_legenda,
         "atividades_recentes": atividades_recentes,
+        "precisa_de_voce": precisa_de_voce,
     }
     return render(request, "interface_no_code/home.html", context)
 

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}{{ acao }} Configuração de Email{% endblock %}
+{% block header_titulo %}{{ acao }} Configuração de Email{% endblock %}
+{% block conteudo %}
+<div class="max-w-md mx-auto">
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Provedor de email</label>
+                <select name="provedor" id="id_provedor" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                    {% for valor, rotulo in provedores %}
+                    <option value="{{ valor }}" {% if config and config.provedor == valor %}selected{% endif %}>{{ rotulo }}</option>
+                    {% endfor %}
+                </select>
+                <p class="text-xs text-on-surface-variant mt-1">Os servidores IMAP/SMTP são preenchidos automaticamente conforme o provedor.</p>
+            </div>
+
+            <div>
+                <label for="id_imap_usuario" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Usuário IMAP</label>
+                <input type="email" name="imap_usuario" id="id_imap_usuario" value="{{ config.imap_usuario if config else '' }}" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" placeholder="seuemail@dominio.com">
+            </div>
+
+            <div>
+                <label for="id_imap_senha" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Senha IMAP</label>
+                <input type="password" name="imap_senha" id="id_imap_senha" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" placeholder="{% if config %}Deixe em branco para manter a senha atual{% else }Sua senha de email{% endif %}">
+                {% if config %}
+                <p class="text-xs text-on-surface-variant mt-1">Deixe em branco para manter a senha atual.</p>
+                {% endif %}
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input type="checkbox" name="ativo" id="id_ativo" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if config and config.ativo %}checked{% elif not config %}checked{% endif %}>
+                <label for="id_ativo" class="text-sm text-on-surface">Ativo</label>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:justify-end gap-3 mt-6">
+                <a href="{% url 'interface_no_code:email_config_list' %}" class="px-6 py-2.5 text-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">Cancelar</a>
+                <button type="submit" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors">{{ acao }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,38 +1,37 @@
 {% extends "base.html" %}
-{% block titulo }LGPD — Correção de Dados{% endblock %}
-{% block header_titulo }Correção de Dados Pessoais{% endblock %}
+{% block titulo %}LGPD — Correção de Dados{% endblock %}
+{% block header_titulo %}LGPD · Correção{% endblock %}
 {% block conteudo %}
-<div class="max-w-lg mx-auto space-y-6">
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
-        <h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Correção de Dados (Art. 18, III)</h2>
-        <p class="text-sm text-on-surface-variant mb-4">
-            Se você identificou dados pessoais incorretos ou incompletos nos registros
-            da Harness Base PME, solicite a correção abaixo.
-        </p>
-        <p class="text-xs text-on-surface-variant mb-4">
-            Tenant: <strong>{{ tenant.name }}</strong>
-        </p>
-    </div>
+<div class="max-w-xl mx-auto space-y-5">
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0"><span class="ms" aria-hidden="true">edit</span></div>
+            <div>
+                <h2 class="font-head text-xl font-bold text-ink m-0">Correção de dados (Art. 18, III)</h2>
+                <p class="text-sm text-muted mt-1">Solicite a correção de dados pessoais incorretos ou incompletos.</p>
+                <p class="text-xs text-muted mt-2 m-0">Empresa: <strong class="text-ink">{{ tenant.name }}</strong></p>
+            </div>
+        </div>
+    </section>
 
-    <form method="post" class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 space-y-4">
+    <form method="post" class="bg-surface border border-line rounded-2xl p-5 md:p-6 space-y-4">
         {% csrf_token %}
         <div>
-            <label class="block text-xs font-semibold text-on-surface-variant uppercase mb-2">O que precisa ser corrigido?</label>
-            <textarea name="descricao" rows="4" class="w-full px-3 py-2 text-sm rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary" placeholder="Descreva quais dados estão incorretos e qual o valor correto."></textarea>
+            <label class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">O que precisa ser corrigido?</label>
+            <textarea name="descricao" rows="4" class="w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-surface focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20" placeholder="Descreva quais dados estão incorretos e qual o valor correto."></textarea>
         </div>
         <div>
-            <label class="block text-xs font-semibold text-on-surface-variant uppercase mb-2">Valor correto</label>
-            <input type="text" name="valor_correto" class="w-full px-3 py-2 text-sm rounded-lg border border-border-muted bg-surface focus:outline-none focus:border-primary" placeholder="Ex: CPF atualizado, endereço correto...">
+            <label class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Valor correto</label>
+            <input type="text" name="valor_correto" class="w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-surface focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20" placeholder="Ex.: CPF atualizado, endereço correto...">
         </div>
-        <div class="flex gap-3">
-            <button type="submit" class="flex-1 px-4 py-3 bg-primary text-on-primary font-semibold text-sm rounded-xl hover:bg-surface-deep transition-colors">Enviar Solicitação</button>
-            <a href="{% url 'interface_no_code:compresa_portal' %}" class="px-4 py-3 rounded-lg border border-border-muted bg-surface hover:bg-surface-variant/20 text-sm font-medium text-on-surface transition-colors">Cancelar</a>
+        <div class="flex flex-wrap gap-3 pt-1">
+            <button type="submit" class="flex-1 min-w-[180px] px-4 py-3 bg-accent text-white font-semibold text-sm rounded-xl hover:opacity-95 transition">Enviar solicitação</button>
+            <a href="{% url 'interface_no_code:compresa_portal' %}" class="px-4 py-3 rounded-xl border border-line bg-surface hover:bg-surface-muted text-sm font-semibold text-ink transition">Cancelar</a>
         </div>
     </form>
 
-    <div class="text-xs text-on-surface-variant p-4 rounded-lg bg-warning-amber/10 border border-warning-amber/30">
-        <p class="mb-2"><span class="material-symbols-outlined text-[10px] mr-1">info</span> Sua solicitação será analisada pelo DPO (Encarregado de Proteção de Dados).</p>
-        <p class="mb-0">O prazo de resposta é de até 15 dias conforme a LGPD.</p>
+    <div class="text-xs text-muted p-4 rounded-xl bg-warning-soft border border-warning/20">
+        <p class="m-0"><span class="font-semibold text-ink">Atenção:</span> a solicitação será analisada pelo responsável (DPO/encarregado) conforme prazos e procedimentos aplicáveis (LGPD).</p>
     </div>
 </div>
 {% endblock %}

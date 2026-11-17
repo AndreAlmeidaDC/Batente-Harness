@@ -156,8 +156,9 @@ class ModeloFake(BaseChatModel):
 
 
 @pytest.fixture
-def ambiente(db):
+def ambiente(db, politica_liberada):
     tenant = Tenant.objects.create(name="React Teste", active_plan_status="ACTIVE")
+    politica_liberada(tenant)  # runtime fail-closed: sem política, LLM/tools bloqueados
     dept = Department.objects.create(tenant=tenant, name="Financeiro")
     from django.contrib.auth.models import User
 

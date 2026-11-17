@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **532** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **625** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -47,7 +47,6 @@
 |---------|------------------|--------------|-------------|----------|-------------|
 | `ferramentas/toolbus.py` | Core ToolBus: registry global, execução com allowlist, auditoria | `tools_builtin`, `tools_nativos`, `tools_deterministicas` | `ferramentas.py`, `rest_bridge.py`, `react_loop.py` | **SIM** | Estável (auto-import preservado) |
 | `ferramentas/tools_builtin.py` | 7 tools built-in (file, web, sql, viz, supervisão) | `toolbus.registrar_tool` | `toolbus.py` (auto-import) | **SIM** | FASE 1: Mover para `builtins/` |
-| `ferramentas/tools_nativos.py` | 30 tools nativas (3 tiers) | `toolbus.registrar_tool` | `toolbus.py` (auto-import) | **SIM** | FASE 1: Separar em tier1/2/3 (T011-T013) |
 | `ferramentas/tools_deterministicas.py` | 6 tools determinísticas | `toolbus.registrar_tool` | `toolbus.py` (auto-import) | Baixo | FASE 1: Manter 2, mover 4 (T016-T017) |
 | `ferramentas/nativos/tier1/validar_cpf_cnpj.py` | Tool: validação CPF/CNPJ algoritmo | `toolbus.registrar_tool` | `nativos/__init__.py` | **SIM** | FASE 1: T011 |
 | `ferramentas/nativos/tier1/formatar_cpf_cnpj.py` | Tool: formatação CPF/CNPJ | `toolbus.registrar_tool` | `nativos/__init__.py` | **SIM** | FASE 1: T011 |
@@ -694,3 +693,157 @@
 
 | `rag/services/grafo_epochdb.py` | Consulta de grafo via ''multi_hop''/KG do EpochDB (T030). | — | — | Não | — |
 | `rag/tests/test_grafo_epochdb.py` | Consulta de grafo via ''multi_hop''/KG do EpochDB (T030). | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `a2a_hub/services/descoberta.py` | Descoberta automática de Agent Cards, circuit breaker e retry para A2A. | — | — | Não | — |
+| `agente_runtime/grafo/nodes/decidir_reflexivo.py` | DecidirReflexivoNode: Roteamento condicional para o blueprint reflexivo. | — | — | Não | — |
+| `agente_runtime/grafo/nodes/reflexao_node.py` | ReflexaoNode: Avalia a resposta final do agente e pede auto-correção quando necessário. | — | — | Não | — |
+| `agente_runtime/grafo/politica_guardrails.py` | Guardrails da Política de IA aplicados em tempo real no ciclo ReAct. | — | — | Não | — |
+| `agente_runtime/tests/test_correcoes_reversa.py` | Testes TDD para correções da revisão Reversa (fase 5). | — | — | Não | — |
+| `agente_runtime/tests/test_politica_guardrails.py` | Testes unitários puros dos guardrails da Política de IA. | — | — | Não | — |
+| `anonimizacao/__init__.py` | App isolado de anonimização de dados pessoais (PII) e conformidade LGPD. | — | — | Não | — |
+| `anonimizacao/apps.py` | Configuração do app anonimizacao (Django AppConfig) | — | — | Não | — |
+| `anonimizacao/models.py` | Modelos do app de anonimização LGPD. | — | — | Não | — |
+| `anonimizacao/services/__init__.py` | Pacote anonimizacao/services — importações e exports | — | — | Não | — |
+| `anonimizacao/services/anonimizador.py` | Anonimização de dados pessoais para LGPD. | — | — | Não | — |
+| `anonimizacao/services/pii_detector.py` | Detecção de dados pessoais sensíveis (PII) conforme LGPD Art. 11. | — | — | Não | — |
+| `anonimizacao/tests/__init__.py` | Pacote anonimizacao/tests — importações e exports | — | — | Não | — |
+| `anonimizacao/tests/test_anonimizador.py` | Testes do anonimizador LLM e Log. | — | — | Não | — |
+| `anonimizacao/tests/test_pii_detector.py` | Testes do detetor de PII (LGPD Art. 11). | — | — | Não | — |
+| `anonimizacao/urls.py` | URLs do app de anonimização LGPD. | — | — | Não | — |
+| `interface_no_code/services/politica_ia.py` | Service da Política de IA: etapas do fluxo guiado, geração da minuta padrão, | — | — | Não | — |
+| `interface_no_code/tests/test_politica_ia.py` | Testes do service e modelo da Política de IA. | — | — | Não | — |
+| `interface_no_code/views/compliance.py` | Views de conformidade LGPD: acesso, correção, eliminação, portabilidade. | — | — | Não | — |
+| `interface_no_code/views_ia.py` | Views do fluxo guiado de criação/revisão da Política de IA. | — | — | Não | — |
+| `mcp_hub/services/health_check.py` | Health check automático e circuit breaker para servidores MCP. | — | — | Não | — |
+| `permissoes/sandbox_microvm.py` | Provedor de microVM local e descartável para execução de código de agentes. | — | — | Não | — |
+| `permissoes/sandbox_vm.py` | Provedor de sandbox baseado em máquina virtual remota via SSH. | — | — | Não | — |
+| `permissoes/tests/test_sandbox_vm.py` | Testes TDD do provedor VM da sandbox (máquina virtual remota via SSH). | — | — | Não | — |
+| `plugin/services/manifest_validator.py` | Validador de manifest de plugins. | — | — | Não | — |
+| `scripts/benchmark_rag.py` | Benchmark de precisão e performance do RAG (EpochDB + Vetor + Grafo). | — | — | Não | — |
+| `scripts/benchmark_rag_antes.py` | Benchmark RAG — ESTADO ANTES (Legacy, sem melhorias). | — | — | Não | — |
+| `scripts/comparativo_benchmark.py` | Comparativo final — Benchmark RAG ANTES vs DEPOIS. | — | — | Não | — |
+| `super_admin/middleware.py` | Middleware que redireciona para o primeiro acesso quando nenhum super user existe. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/grafo/seguranca_input.py` | Guardrails de segurança de entrada do agente. | — | — | Não | — |
+| `agente_runtime/tests/test_seguranca_input.py` | Testes dos guardrails de segurança de entrada do agente. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `plugin/tests/test_importar.py` | Testes para a view de importacao de plugins (plugin:plugin_importar). | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/grafo/nodes/decidir_paralelo.py` | DecidirParaleloNode: Roteamento condicional para blueprint com paralelismo. | — | — | Não | — |
+| `agente_runtime/grafo/nodes/parallel_node.py` | ParallelNode: gateway de execução paralela de agentes. | — | — | Não | — |
+| `agente_runtime/grafo/nodes/verificacao_proativa_node.py` | VerificacaoProativaNode: verificação proativa entre turnos do loop ReAct. | — | — | Não | — |
+| `verificacao/servico_proativo.py` | Serviço de verificação proativa de sessões de agente. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/tests/test_paralelo.py` | Testes para os nós de execução paralela de agentes. | — | — | Não | — |
+| `verificacao/tests/__init__.py` | Pacote verificacao/tests — importações e exports | — | — | Não | — |
+| `verificacao/tests/test_servico_proativo.py` | Testes para os verificadores proativos (qualidade, PII, custo, compliance) | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `a2a/servico.py` | Servidor/cliente A2A e registro de AgentCards (stub). | — | — | Não | — |
+| `agente_runtime/grafos/react_loop.py` | React loop blueprint (stub). | — | — | Não | — |
+| `agente_runtime/grafos/registry.py` | Registry de blueprints (stub). | — | — | Não | — |
+| `agente_runtime/nos/__init__.py` | Nós determinísticos de gate de aprovação e verificação (stub). | — | — | Não | — |
+| `ferramentas/chain_tools.py` | ToolBus LangChain (stub). | — | — | Não | — |
+| `observabilidade/avaliacao.py` | Avaliação contínua (LLM-as-Judge) (stub). | — | — | Não | — |
+| `observabilidade/guardrails.py` | Guardrails de entrada/saída + identidade por agente (stub). | — | — | Não | — |
+| `observabilidade/paineis.py` | Painéis a partir do event store (stub). | — | — | Não | — |
+| `observabilidade/traco.py` | Rastreio replayável por sessão (stub). | — | — | Não | — |
+| `plugin/tests/test_integration.py` | Testes de integração para o sistema de plugins (feature 007). | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `a2a/__init__.py` | App 'a2a' — protocolo Agent-to-Agent (A2A). | — | — | Não | — |
+| `a2a/apps.py` | Configuracao do app 'a2a'. | — | — | Não | — |
+| `agente_runtime/grafos/geracao_loop.py` | Blueprint 'geracao_loop' (stub). | — | — | Não | — |
+| `agente_runtime/grafos/spec_loop.py` | Blueprint 'spec_loop' (stub). | — | — | Não | — |
+| `agente_runtime/grafos/vision_loop.py` | Blueprint 'vision_loop' (stub). | — | — | Não | — |
+| `agente_runtime/tests/test_fase1_kits.py` | Testes Fase 1: determinismo, kit espec_loop, allowlist, verificacao em loop. | — | — | Não | — |
+| `agente_runtime/vida.py` | Ativacao do analista de dados no ciclo de vida (provisionamento com custo). | — | — | Não | — |
+| `analise/__init__.py` | App 'analise' — engine DuckDB embedded para analise de dados. | — | — | Não | — |
+| `analise/apps.py` | Configuração do app 'analise' (DuckDB embedded). | — | — | Não | — |
+| `analise/duckdb_engine.py` | Engine DuckDB embedded para analise de dados. | — | — | Não | — |
+| `analise/ferramentas.py` | Tool 'analise_sql' (read-only, sandbox, isolamento por tenant, auditada). | — | — | Não | — |
+| `analise/ingestao.py` | Ingestão de uploads (CSV/Parquet/Excel) no DuckDB. | — | — | Não | — |
+| `analise/snapshots.py` | Snapshot read-only do Postgres → Parquet. | — | — | Não | — |
+| `ferramentas/tests/test_mcp_validation.py` | Testes de validacao de conexao MCP. | — | — | Não | — |
+| `interface_no_code/views_mcp.py` | Views MCP — incluido endpoint AJAX de teste de conexao. | — | — | Não | — |
+| `skills/dsh_adapter.py` | Adapter DSH — importa skill/plugin DSH como Skill + AgentSkill. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `a2a_hub/tests/test_politica_a2a.py` | Testes do enforcement da Política de IA em ''delegar_tarefa'' (A2A). | — | — | Não | — |
+| `interface_no_code/tests/test_canvas_politica_ia.py` | Testes do canvas único da Política de IA ('PoliticaIADetalheView'). | — | — | Não | — |
+| `plugin/tests/test_politica_plugin.py` | Testes do enforcement da Política de IA nas views de plugins. | — | — | Não | — |
+| `skills/tests/test_politica_skill.py` | Testes do enforcement da Política de IA na criação/importação de skills. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `interface_no_code/middleware.py` | Gate da Política de IA na interface. | — | — | Não | — |
+| `interface_no_code/tests/test_gate_politica_ia.py` | Testes do gate da Política de IA (''PoliticaIAGateMiddleware''). | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `ferramentas/nativos/tier3/ler_xml_nf_e.py` | Tool nativa: ler_xml_nf_e - Extrai campos principais de XML de NF-e/NFC-e. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/services/anonimizacao.py` | Anonimização de dados pessoais antes de enviar para modelos LLM. | — | — | Não | — |
+| `agente_runtime/tests/test_anonimizacao_pii.py` | Testes TDD para anonimização de dados pessoais antes de enviar para modelos LLM. | — | — | Não | — |
+| `interface_no_code/tests/test_email_config.py` | Testes TDD para configuração de provedores de email por tenant. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/tests/test_isolamento_departamento.py` | Testes TDD para isolamento de tarefas dos agentes por departamento. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `interface_no_code/tests/test_email_config_views.py` | Testes TDD para a view de gestão de configurações de email por usuário. | — | — | Não | — |
+| `interface_no_code/views_email_config.py` | Views para configuração de provedores de email (IMAP/SMTP) por usuário humano. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `interface_no_code/tests/test_dashboard_tarefas.py` | Testes TDD para o dashboard de tarefas dos agentes por departamento. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `interface_no_code/templatetags/dashboard_tags.py` | Template tags customizadas para o dashboard de tarefas. | — | — | Não | — |
+| `interface_no_code/tests/test_calendario_visual.py` | Testes TDD para o dashboard de tarefas com calendário visual estilo Google Calendar. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/services/polling_email.py` | Serviço de polling IMAP para disparar tarefas rotineiras por e-mail. | — | — | Não | — |
+| `agente_runtime/tests/test_polling_email.py` | Testes TDD para o serviço de polling IMAP de tarefas rotineiras. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/services/polling_email_task.py` | Task Celery de polling IMAP para disparar tarefas rotineiras por e-mail. | — | — | Não | — |
+| `agente_runtime/tests/test_polling_email_task.py` | Testes TDD para a task Celery de polling IMAP. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/grafo/nodes/subagente_node.py` | SubAgenteNode: dispara sub-sessões de agente para tarefas recursivas. | — | — | Não | — |
+| `agente_runtime/services/memoria_sessao.py` | Gestão de memória de curto prazo para sessões de agente. | — | — | Não | — |
+| `agente_runtime/tests/test_memoria_curto_prazo.py` | Testes TDD para gestão de contexto de curto prazo com compactação automática. | — | — | Não | — |
+| `agente_runtime/tests/test_memoria_curto_prazo_integracao.py` | Testes de integração: compactação de contexto aplicada no runtime do agente. | — | — | Não | — |
+| `agente_runtime/tests/test_subagente_recursivo.py` | Testes TDD para sub-agente recursivo (encadeamento de sessões). | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/services/cache_llm.py` | Cache de LLM por similaridade de prompt. | — | — | Não | — |
+| `agente_runtime/tests/test_cache_llm.py` | Testes TDD para cache de LLM por similaridade de prompt. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/services/notificacao_email.py` | Notificações de e-mail para falhas de tarefas rotineiras. | — | — | Não | — |
+| `agente_runtime/tests/test_notificacao_email.py` | Testes TDD para notificações de falha por e-mail em tarefas rotineiras. | — | — | Não | — |

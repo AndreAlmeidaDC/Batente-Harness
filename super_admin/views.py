@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app super_admin. | sha256:d506a4df
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app super_admin. | sha256:06380e58
 """Views do app super_admin.
 
 Gerenciamento de tenants e usuarios master (super users).
@@ -77,7 +77,7 @@ def primeiro_acesso(request):
         if erros:
             return render(
                 request,
-                "super_admin/primeiro_acesso.html",
+                "super_admin/primeiro_acesso_simples.html",
                 {
                     "erros": erros,
                     "dados": request.POST,
@@ -104,7 +104,7 @@ def primeiro_acesso(request):
             logger.exception("Falha ao criar primeiro super user")
             return render(
                 request,
-                "super_admin/primeiro_acesso.html",
+                "super_admin/primeiro_acesso_simples.html",
                 {
                     "erros": [f"Erro ao criar o primeiro acesso: {exc}"],
                     "dados": request.POST,
@@ -120,7 +120,7 @@ def primeiro_acesso(request):
 
     return render(
         request,
-        "super_admin/primeiro_acesso.html",
+        "super_admin/primeiro_acesso_simples.html",
     )
 
 

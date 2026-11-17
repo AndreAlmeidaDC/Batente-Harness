@@ -1,64 +1,53 @@
 {% extends "base.html" %}
 {% block titulo %}Super Admin — Harness Base{% endblock %}
-{% block header_titulo %}Super Admin Portal{% endblock %}
+{% block header_titulo %}Super Admin{% endblock %}
 {% block conteudo %}
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Super Admin Portal</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie todos os tenants da plataforma.</p>
+        <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Super Admin Portal</h2>
+        <p class="text-sm text-muted mt-1">Visão e gestão de tenants da plataforma (acesso restrito).</p>
     </div>
 </div>
 
-<!-- KPI Cards -->
-<div class="grid grid-cols-3 gap-4 mb-6">
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Tenants</p>
-        <span class="text-lg font-bold text-on-surface">{{ total_tenants }}</span>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Departamentos</p>
-        <span class="text-lg font-bold text-on-surface">{{ total_departments }}</span>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 shadow-sm">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Usuarios</p>
-        <span class="text-lg font-bold text-on-surface">{{ total_users }}</span>
-    </div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-surface border border-line rounded-xl p-5"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Total Tenants</p><span class="text-xl font-bold text-ink">{{ total_tenants }}</span></div>
+    <div class="bg-surface border border-line rounded-xl p-5"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Total Departamentos</p><span class="text-xl font-bold text-ink">{{ total_departments }}</span></div>
+    <div class="bg-surface border border-line rounded-xl p-5"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Total Usuários</p><span class="text-xl font-bold text-ink">{{ total_users }}</span></div>
 </div>
 
-<!-- Lista de Tenants -->
-<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
-    <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Tenants Cadastrados</h3>
+<div class="bg-surface border border-line rounded-2xl overflow-hidden">
+    <div class="px-5 py-4 border-b border-line"><h3 class="text-base font-bold text-ink m-0">Tenants cadastrados</h3></div>
     <div class="overflow-x-auto">
-        <table class="w-full text-xs">
+        <table class="w-full text-sm">
             <thead>
-                <tr class="border-b border-border-muted text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
-                    <th class="p-2 text-left">Nome</th>
-                    <th class="p-2 text-left">Status</th>
-                    <th class="p-2 text-right">Depts</th>
-                    <th class="p-2 text-right">Usuarios</th>
-                    <th class="p-2 text-right">Agentes</th>
-                    <th class="p-2 text-right">Sessoes</th>
-                    <th class="p-2 text-left">Criado em</th>
+                <tr class="border-b border-line text-[11px] font-semibold text-muted uppercase tracking-wider bg-surface-muted/40">
+                    <th class="p-3 text-left">Nome</th>
+                    <th class="p-3 text-left">Status</th>
+                    <th class="p-3 text-right">Depts</th>
+                    <th class="p-3 text-right">Usuários</th>
+                    <th class="p-3 text-right">Agentes</th>
+                    <th class="p-3 text-right">Sessões</th>
+                    <th class="p-3 text-left">Criado em</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-border-muted">
+            <tbody class="divide-y divide-line">
                 {% for item in tenants_com_stats %}
-                <tr class="hover:bg-surface transition-colors">
-                    <td class="p-2 font-semibold text-on-surface">{{ item.tenant.name }}</td>
-                    <td class="p-2">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if item.tenant.active_plan_status == 'ACTIVE' %}bg-success-vibrant/10 text-success-vibrant{% elif item.tenant.active_plan_status == 'SUSPENDED' %}bg-danger-bold/10 text-danger-bold{% else %}bg-warning-amber/10 text-warning-amber{% endif %}">
+                <tr class="hover:bg-surface-muted/30 transition-colors">
+                    <td class="p-3 font-semibold text-ink">{{ item.tenant.name }}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {% if item.tenant.active_plan_status == 'ACTIVE' %}bg-success-soft text-success border-success/20{% elif item.tenant.active_plan_status == 'SUSPENDED' %}bg-danger-soft text-danger border-danger/20{% else %}bg-warning-soft text-warning border-warning/20{% endif %}">
                             {{ item.tenant.get_active_plan_status_display }}
                         </span>
                     </td>
-                    <td class="p-2 text-right text-on-surface-variant">{{ item.dept_count }}</td>
-                    <td class="p-2 text-right text-on-surface-variant">{{ item.user_count }}</td>
-                    <td class="p-2 text-right text-on-surface-variant">{{ item.agent_count }}</td>
-                    <td class="p-2 text-right text-on-surface-variant">{{ item.session_count }}</td>
-                    <td class="p-2 text-on-surface-variant">{{ item.tenant.created_at|date:"d/m/Y" }}</td>
+                    <td class="p-3 text-right text-muted">{{ item.dept_count }}</td>
+                    <td class="p-3 text-right text-muted">{{ item.user_count }}</td>
+                    <td class="p-3 text-right text-muted">{{ item.agent_count }}</td>
+                    <td class="p-3 text-right text-muted">{{ item.session_count }}</td>
+                    <td class="p-3 text-muted">{{ item.tenant.created_at|date:"d/m/Y" }}</td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="7" class="p-4 text-center text-on-surface-variant">Nenhum tenant cadastrado.</td>
+                    <td colspan="7" class="p-6 text-center text-muted">Nenhum tenant cadastrado.</td>
                 </tr>
                 {% endfor %}
             </tbody>

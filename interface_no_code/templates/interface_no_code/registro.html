@@ -1,114 +1,54 @@
 {% extends "base.html" %}
-{% block titulo %}Criar empresa — Harness Base{% endblock %}
-{% block head_extra %}
-{# Estilos do form: utilitários Tailwind do CDN não estilizam descendentes arbitrários. #}
-<style>
-    .campo-cadastro { margin-bottom: 16px; }
-    .campo-cadastro label {
-        display: block; font-size: 11px; font-weight: 600; text-transform: uppercase;
-        letter-spacing: 0.05em; margin-bottom: 8px; color: #191c1e; font-family: 'JetBrains Mono', monospace;
-    }
-    .campo-cadastro input, .campo-cadastro select {
-        width: 100%; padding: 12px 16px; border: 1px solid #E2E8F0; border-radius: 8px;
-        background: #ffffff; font-size: 14px; font-family: 'Inter', sans-serif; color: #191c1e;
-    }
-    .campo-cadastro input:focus, .campo-cadastro select:focus { outline: none; border-color: #000000; }
-    .x-ray { margin-top: 24px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 16px; }
-    .x-ray__titulo { font-size: 12px; font-weight: 700; color: #6ffbbe; margin-bottom: 10px; letter-spacing: 0.04em; }
-    .x-ray__codigo { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #cbd5e1; white-space: normal; }
-    .x-ray__codigo .kw { color: #93c5fd; }
-    .x-ray__codigo .fn { color: #60a5fa; }
-    .x-ray__codigo .st { color: #86efac; }
-    .x-ray__codigo .cm { color: #94a3b8; }
-</style>
-{% endblock %}
+{% block titulo %}Criar conta — Harness Base PME{% endblock %}
 {% block conteudo_publico %}
-{# Mesmo padrão de centralização do login: raiz full-viewport + m-auto no bloco. #}
-<div class="w-full h-full overflow-y-auto bg-background flex p-6">
-    <div class="m-auto w-full max-w-3xl flex flex-col md:flex-row items-stretch gap-8">
-        <div class="w-full max-w-md bg-surface-container-lowest border border-border-muted rounded-2xl p-8 shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-10 h-10 bg-primary-container rounded-xl flex items-center justify-center">
-                    <span class="material-symbols-outlined text-on-primary icon-fill text-2xl">shield_person</span>
-                </div>
-                <div>
-                    <h1 class="font-headline-md text-xl font-bold text-on-surface m-0">Harness Base</h1>
-                    <p class="font-label-sm text-xs text-on-primary-container m-0">Sovereign AI</p>
-                </div>
+<div class="w-full h-full overflow-y-auto bg-gradient-to-b from-slate-100 to-slate-200/60 flex p-6">
+    <div class="m-auto w-full max-w-lg bg-surface border border-line rounded-2xl p-7 md:p-8 shadow-soft">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-11 h-11 bg-accent rounded-xl flex items-center justify-center shadow-sm">
+                <span class="ms fill text-white text-2xl" aria-hidden="true">apartment</span>
             </div>
-
-            <h2 class="font-headline-md text-lg font-bold text-on-surface mb-1">Crie sua empresa</h2>
-            <p class="text-xs text-on-surface-variant mb-4">Configure o tenant, escolha o plano e crie o Super Admin.</p>
-
-            {% if form.errors %}
-            <div class="p-3.5 rounded-lg bg-danger-soft border border-danger-bold/30 text-danger-bold text-xs mb-4 font-medium">
-                <strong class="block mb-1">Corrija os erros abaixo:</strong>
-                <ul class="list-disc pl-4">
-                    {% for campo, erros in form.errors.items %}
-                    {% for erro in erros %}<li>{{ erro }}</li>{% endfor %}
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}
-
-            <form method="post" class="space-y-1">
-                {% csrf_token %}
-                <div class="campo-cadastro">
-                    <label for="id_nome_empresa">Nome da empresa</label>
-                    {{ form.nome_empresa }}
-                </div>
-                <div class="campo-cadastro">
-                    <label for="id_nome_departamento">Primeiro departamento</label>
-                    {{ form.nome_departamento }}
-                </div>
-                <div class="campo-cadastro">
-                    <label for="id_plano">Plano de assinatura</label>
-                    {{ form.plano }}
-                </div>
-                <div class="campo-cadastro">
-                    <label for="id_username">Usuário do administrador</label>
-                    {{ form.username }}
-                </div>
-                <div class="campo-cadastro">
-                    <label for="id_nome_completo">Nome completo</label>
-                    {{ form.nome_completo }}
-                </div>
-                <div class="campo-cadastro">
-                    <label for="id_email">E-mail</label>
-                    {{ form.email }}
-                </div>
-                <div class="campo-cadastro">
-                    <label for="id_senha">Senha</label>
-                    {{ form.senha }}
-                </div>
-                <div class="campo-cadastro">
-                    <label for="id_confirmar_senha">Confirmar senha</label>
-                    {{ form.confirmar_senha }}
-                </div>
-                <button class="w-full py-3 bg-primary text-on-primary font-semibold text-sm rounded-lg hover:bg-surface-deep transition-colors shadow-sm" type="submit">Criar empresa e entrar</button>
-            </form>
-
-            <p class="text-xs text-center text-on-surface-variant mt-6">
-                Já tem conta? <a href="{% url 'login' %}" class="text-primary font-bold hover:underline">Entrar</a>
-            </p>
-        </div>
-
-        <div class="hidden md:flex w-full max-w-sm flex-col justify-center bg-primary-container border border-border-muted rounded-2xl p-8">
-            <h2 class="font-headline-md text-lg font-bold text-on-primary mb-2">Comece governando</h2>
-            <p class="text-sm text-on-primary-container">
-                Em poucos passos sua empresa estará pronta para modelar agentes,
-                ativar o motor LLM e operar com aprovação humana no Inbox.
-            </p>
-            <div class="x-ray">
-                <div class="x-ray__titulo">✦ X-Ray: Tenant → Plan → BYOK</div>
-                <div class="x-ray__codigo">
-                    <span class="kw">tenant</span> = <span class="fn">Tenant.objects.create</span>(<span class="st">"Minha Empresa"</span>)<br>
-                    dept = <span class="fn">Department.objects.create</span>(tenant=tenant)<br>
-                    admin = <span class="fn">Employee.objects.create</span>(is_tenant_admin=<span class="kw">True</span>)<br>
-                    <span class="cm"># BYOK ativável a qualquer momento</span>
-                </div>
+            <div>
+                <h1 class="font-head text-xl font-bold text-ink m-0">Criar Empresa</h1>
+                <p class="text-xs text-muted m-0">Cadastro inicial com segurança e isolamento</p>
             </div>
         </div>
+
+        <h2 class="font-head text-lg font-bold text-ink mb-1">Comece sua Empresa</h2>
+        <p class="text-sm text-muted mb-5">Crie a conta e o espaço da Empresa para configurar a Política de IA e ativar colaboradores.</p>
+
+        {% if form.non_field_errors %}
+        <div class="p-3.5 rounded-xl bg-danger-soft border border-danger/20 text-danger text-sm mb-4" role="alert">
+            {% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            {% for field in form %}
+            <div>
+                <label for="{{ field.id_for_label }}" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<p class="text-xs text-muted mt-1">{{ field.help_text|safe }}</p>{% endif %}
+                {% if field.errors %}
+                <div class="text-xs text-danger mt-1">{% for e in field.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <button class="w-full py-3 bg-accent text-white font-semibold text-sm rounded-xl hover:opacity-95 transition shadow-sm" type="submit">Criar conta</button>
+        </form>
+
+        <p class="text-xs text-center text-muted mt-6">
+            Já tem acesso? <a href="{% url 'login' %}" class="text-accent font-semibold hover:underline">Entrar</a>
+        </p>
     </div>
 </div>
+<script>
+(function(){
+  var inputs = document.querySelectorAll('form input, form select, form textarea');
+  inputs.forEach(function(el){
+    if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'hidden') return;
+    el.classList.add('w-full','px-4','py-3','rounded-xl','border','border-line','bg-surface','text-sm','text-ink','focus:outline-none','focus:border-accent','focus:ring-2','focus:ring-accent/20');
+  });
+})();
+</script>
 {% endblock %}

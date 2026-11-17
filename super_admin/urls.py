@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do app super_admin. | sha256:9850d1fc
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do app super_admin. | sha256:f892c4a3
 """URLs do app super_admin."""
 
 from django.urls import path

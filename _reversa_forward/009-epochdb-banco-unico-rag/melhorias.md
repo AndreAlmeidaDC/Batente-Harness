@@ -58,10 +58,10 @@ Gates finais (T070/T071): inalterados — ruff, ratchet, migrations, suíte, smo
 
 ## 4. Definição de pronto por prioridade
 
-- [ ] **P0**: `uv sync` importa epochdb · contrato de rotas = upstream · `test_env_e_rede` verde
-- [ ] **P1**: `RemoteEmbedder` com chave no vault apenas · `auto_extract` off testado · flag de rollback com teste · purga em 2 tenants
-- [ ] **P2**: dev não corrompe índice com celery · healthcheck sem flake · backup procedimentado · ingestão em batch
-- [ ] **P3**: investigation coerente · onboarding egress verde
+- [x] **P0**: `uv sync` importa epochdb · contrato de rotas = upstream · `test_env_e_rede` verde
+- [x] **P1**: `RemoteEmbedder` com chave no vault apenas · `auto_extract` off testado · flag de rollback com teste · purga em 2 tenants
+- [x] **P2**: dev não corrompe índice com celery · healthcheck sem flake · backup procedimentado · ingestão em batch
+- [x] **P3**: investigation coerente · onboarding egress verde
 
 ## 5. Impacto esperado
 

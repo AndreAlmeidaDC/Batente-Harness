@@ -76,7 +76,29 @@ def inbox_aprovacao(request):
             )
         )
 
-    pendentes.extend(InboxDeAprovacao.pendentes_do_funcionario(employee.id))
+    for pedido in InboxDeAprovacao.pendentes_do_funcionario(employee.id):
+        if not getattr(pedido, "risk_level", None):
+            pedido.risk_level = "medium"
+        if not getattr(pedido, "payload", None):
+            pedido.payload = getattr(pedido, "proposed_payload", {})
+        pendentes.append(pedido)
+
+    ordem_risco = {
+        "critical": 0,
+        "critico": 0,
+        "high": 1,
+        "alto": 1,
+        "medium": 2,
+        "medio": 2,
+        "low": 3,
+        "baixo": 3,
+    }
+    pendentes.sort(
+        key=lambda p: (
+            ordem_risco.get(str(getattr(p, "risk_level", "medium")).lower(), 2),
+            getattr(p, "created_at", None) or 0,
+        )
+    )
     return render(request, "interface_no_code/inbox.html", {"pendentes": pendentes})
 
 

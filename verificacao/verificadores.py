@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Verificadores de artefatos gerados pelo agente. | sha256:0d9d1955
+# TRACE: 008-alta-coesao-baixo-acoplamento | Verificadores de artefatos gerados pelo agente. | sha256:9eac07e6
 """Verificadores de artefatos gerados pelo agente.
 
 Cada verificador recebe o artefato produzido e devolve (ok, detalhes).
@@ -6,6 +6,7 @@ São plugáveis via registry, permitindo novos tipos sem mexer no runtime.
 """
 
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -81,3 +82,109 @@ class VerificadorPresencaArquivo(VerificadorBase):
         if not artefato:
             return "fail", {"motivo": "arquivo não gerado"}
         return "pass", {"arquivo": artefato}
+
+
+@registrar_verificador
+class VerificadorQualidadeResposta(VerificadorBase):
+    """Verifica se a resposta do agente é coerente com a solicitação (heurística).
+
+    Não chama LLM (evita custo infinito): usa heurísticas de tamanho, presença
+    de lugar-comum de erro e estrutura mínima. Pode ser estendido para LLM-as-judge.
+    """
+
+    tipo = "qualidade_resposta"
+
+    def verificar(self, artefato):
+        if not artefato:
+            return "fail", {"motivo": "resposta vazia"}
+        texto = str(artefato).strip()
+        if len(texto) < 10:
+            return "fail", {"motivo": "resposta muito curta (< 10 chars)"}
+        # Detecta placeholders de erro comuns do LLM
+        placeholders = [
+            "não sei como",
+            "não consigo",
+            "desculpe, não",
+            "não tenho informações",
+            "erro ao gerar",
+        ]
+        lower = texto.lower()
+        for ph in placeholders:
+            if ph in lower:
+                return "fail", {"motivo": f"resposta indica incapacidade: '{ph}'"}
+        return "pass", {"chars": len(texto)}
+
+
+@registrar_verificador
+class VerificadorPII(VerificadorBase):
+    """Detecta dados pessoais sensíveis (PII) no artefato (LGPD/PL 2338)."""
+
+    tipo = "pii_detectado"
+
+    PADROES = {
+        "cpf": r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b",
+        "cnpj": r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b",
+        "email": r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b",
+        "telefone": r"\b\(?\d{2}\)?\s?\d{4,5}-?\d{4}\b",
+        "cartao": r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b",
+    }
+
+    def verificar(self, artefato):
+        if not artefato:
+            return "pass", {}
+        texto = str(artefato)
+        encontrados = []
+        for nome, padrao in self.PADROES.items():
+            matches = re.findall(padrao, texto)
+            if matches:
+                encontrados.append(f"{nome}: {len(matches)} ocorrência(s)")
+        if encontrados:
+            return "fail", {"motivo": "PII detectado", "detalhes": encontrados}
+        return "pass", {}
+
+
+@registrar_verificador
+class VerificadorCustoProximoLimite(VerificadorBase):
+    """Verifica se o custo acumulado da sessão está próximo do limite."""
+
+    tipo = "custo_proximo_limite"
+
+    def verificar(self, artefato):
+        # artefato é esperado como dict com 'custo' e 'limite'
+        if not isinstance(artefato, dict):
+            return "pass", {}
+        custo = float(artefato.get("custo", 0) or 0)
+        limite = float(artefato.get("limite", 0) or 0)
+        if limite <= 0:
+            return "pass", {}
+        if custo / limite >= 0.9:
+            return "fail", {
+                "motivo": f"custo ${custo:.4f} atingiu 90% do limite ${limite:.2f}",
+                "custo": custo,
+                "limite": limite,
+            }
+        return "pass", {"custo": custo, "limite": limite}
+
+
+@registrar_verificador
+class VerificadorComplianceTenant(VerificadorBase):
+    """Verifica se o tenant tem permissão para ações de rede/sandbox."""
+
+    tipo = "compliance_tenant"
+
+    def verificar(self, artefato):
+        if not isinstance(artefato, dict):
+            return "pass", {}
+        tenant_id = artefato.get("tenant_id")
+        acao = artefato.get("acao", "")
+        if not tenant_id:
+            return "pass", {}
+        # Heurística: ações de rede/sandbox exigem tenant ativo com plano pago
+        acoes_restritas = {"network:egress", "sandbox:execute", "fs:write"}
+        if acao in acoes_restritas:
+            plano_ativo = artefato.get("plano_ativo", False)
+            if not plano_ativo:
+                return "fail", {
+                    "motivo": f"tenant não autorizado para ação '{acao}' (plano inativo/sem BYOK)"
+                }
+        return "pass", {}

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da pagina de configuracoes consolidada. | sha256:b3032a3f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da pagina de configuracoes consolidada. | sha256:9bfb2ad8
 """Testes da pagina de configuracoes consolidada.
 
 Verifica que:
@@ -9,7 +9,7 @@ Verifica que:
 
 import pytest
 from django.contrib.auth.models import User
-from django.test import Client
+from django.test import Client, override_settings
 from django.urls import reverse
 
 from billing_byok.models import TenantByokConfig
@@ -94,6 +94,7 @@ class TestConfigDepartamento:
 class TestConfigByokSeguranca:
     """Itens 2 e 3: a chave nunca vai ao banco em texto puro nem ao HTML."""
 
+    @override_settings(VAULT_MODE="mock", SETTINGS_MODULE="harness_base_pme.settings.dev")
     def test_post_byok_grava_vault_ref_nao_chave(self, admin_client, tenant):
         from billing_byok.models import BillingPlan
         from billing_byok.services.vault import obter_adaptador_vault

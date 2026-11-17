@@ -1,44 +1,45 @@
 {% extends "base.html" %}
 {% load static %}
-{% block titulo %}Entrar — Sovereign AI{% endblock %}
+{% block titulo %}Entrar — {{ request.tenant.name|default:"Harness Base PME" }}{% endblock %}
 {% block conteudo_publico %}
-{# Raiz full-viewport + m-auto: sem w-full o card ficava colado à esquerda do body flex. #}
-<div class="w-full h-full overflow-y-auto bg-background flex p-6">
-    <div class="m-auto w-full max-w-md bg-surface-container-lowest border border-border-muted rounded-2xl p-8 shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
+<div class="w-full h-full overflow-y-auto bg-gradient-to-b from-slate-100 to-slate-200/60 flex p-6">
+    <div class="m-auto w-full max-w-md bg-surface border border-line rounded-2xl p-7 md:p-8 shadow-soft">
         <div class="flex items-center gap-3 mb-6">
-            <div class="w-10 h-10 bg-primary-container rounded-xl flex items-center justify-center">
-                <span class="material-symbols-outlined text-on-primary icon-fill text-2xl">shield_person</span>
+            <div class="w-11 h-11 bg-accent rounded-xl flex items-center justify-center shadow-sm">
+                <span class="ms fill text-white text-2xl" aria-hidden="true">shield_person</span>
             </div>
             <div>
-                <h1 class="font-headline-md text-xl font-bold text-on-surface m-0">Harness Base</h1>
-                <p class="font-label-sm text-xs text-on-primary-container m-0">Sovereign AI</p>
+                <h1 class="font-head text-xl font-bold text-ink m-0">Harness Base</h1>
+                <p class="text-xs text-muted m-0">Acesso seguro · {{ request.tenant.name|default:"Sovereign AI" }}</p>
             </div>
         </div>
 
-        <h2 class="font-headline-md text-lg font-bold text-on-surface mb-4">Entrar no Control Room</h2>
+        <h2 class="font-head text-lg font-bold text-ink mb-1">Entrar</h2>
+        <p class="text-sm text-muted mb-5">Use suas credenciais para acessar a Empresa.</p>
 
         {% if form.errors %}
-        <div class="p-3.5 rounded-lg bg-danger-soft border border-danger-bold/30 text-danger-bold text-xs mb-4 font-medium flex items-center gap-2">
-            <span class="material-symbols-outlined text-base">error</span> Usuário ou senha inválidos.
+        <div class="p-3.5 rounded-xl bg-danger-soft border border-danger/20 text-danger text-sm mb-4 font-medium flex items-start gap-2" role="alert">
+            <span class="ms sm mt-0.5" aria-hidden="true">error</span>
+            <span>Usuário ou senha inválidos. Verifique e tente novamente.</span>
         </div>
         {% endif %}
 
         <form method="post" action="{% url 'login' %}" class="space-y-4">
             {% csrf_token %}
             <div>
-                <label for="id_username" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Usuário</label>
-                <input type="text" name="username" id="id_username" required autofocus class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface text-sm focus:outline-none focus:border-primary">
+                <label for="id_username" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Usuário</label>
+                <input type="text" name="username" id="id_username" required autofocus autocomplete="username" class="w-full px-4 py-3 rounded-xl border border-line bg-surface text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20">
             </div>
             <div>
-                <label for="id_password" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2">Senha</label>
-                <input type="password" name="password" id="id_password" required class="w-full px-4 py-3 rounded-lg border border-border-muted bg-surface text-sm focus:outline-none focus:border-primary">
+                <label for="id_password" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Senha</label>
+                <input type="password" name="password" id="id_password" required autocomplete="current-password" class="w-full px-4 py-3 rounded-xl border border-line bg-surface text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20">
             </div>
-            <button class="w-full py-3 bg-primary text-on-primary font-semibold text-sm rounded-lg hover:bg-surface-deep transition-colors shadow-sm" type="submit">Entrar no Sistema</button>
+            <button class="w-full py-3 bg-accent text-white font-semibold text-sm rounded-xl hover:opacity-95 transition shadow-sm" type="submit">Entrar no sistema</button>
             <input type="hidden" name="next" value="{{ next }}">
         </form>
 
-        <p class="text-xs text-center text-on-surface-variant mt-6">
-            Ainda não tem empresa? <a href="{% url 'interface_no_code:registro' %}" class="text-primary font-bold hover:underline">Crie sua conta</a>
+        <p class="text-xs text-center text-muted mt-6">
+            Ainda não tem empresa? <a href="{% url 'interface_no_code:registro' %}" class="text-accent font-semibold hover:underline">Crie sua conta</a>
         </p>
     </div>
 </div>

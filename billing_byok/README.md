@@ -164,6 +164,20 @@ resultado = roteador.chamar(tenant_id, messages, max_tokens=4096)
 5. Extrai resposta no formato padrao
 6. Registra metricas de custo
 
+**Hierarquia de `resolver_provedores` (failover):**
+
+1. `TenantByokConfig` com BYOK habilitado → `(byok_provider, config)`
+2. `TenantModelConfig` ativo → `(provider, config)`
+3. Provedores da plataforma com chave no `.env` → `(provider, None)`
+4. Provedor padrão do harness (`HARNESS_DEFAULT_PROVIDER`) →
+   `(default, config)` **quando existe `platform_api_key_vault_ref`**
+
+**Regra da chave (item 4 — nunca reaproveitar chave de outro provedor):**
+`extrair_vault_ref(provider, config)` é a fonte única; `RoteadorLLM._extract_vault_ref`
+é um alias estático que delega para ela. Com `TenantByokConfig`, a chave BYOK só vale
+quando o **próprio BYOK resolveu** o provedor (`byok_enabled` e mesmo `byok_provider`);
+no fallback usa-se só `platform_api_key_vault_ref`.
+
 ---
 
 ## Vault
@@ -174,6 +188,10 @@ Armazena chaves de API de forma segura.
 |------|-----|
 | `mock` | Desenvolvimento (chaves em texto plano) |
 | `hashicorp` | Producao (HashiCorp Vault) |
+| `""` (vazio) | Sem Vault: chaves lidas direto do `.env` — **escrita** de segredo falha alto (`VaultIndisponivel`) |
+
+`VAULT_MODE` desconhecido falha alto no boot (nunca cai no mock em silêncio);
+`mock` é recusado fora de `DEBUG` (`settings/_producao.py`).
 
 ---
 

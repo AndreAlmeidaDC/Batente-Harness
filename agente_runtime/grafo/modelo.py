@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Factory de chat models (BYOK) | sha256:3eb0d58c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Factory de chat models (BYOK) | sha256:039437aa
 """Fábrica de chat models LangChain por tenant/agente.
 
 Espelha a resolução de provedor do ``RoteadorLLM`` (BYOK ou plataforma),
@@ -12,7 +12,12 @@ from __future__ import annotations
 import logging
 
 from billing_byok.models import TenantByokConfig, TenantModelConfig
-from billing_byok.services.roteador import RoteadorLLM, RoteamentoError, extrair_vault_ref
+from billing_byok.services.roteador import (
+    RoteadorLLM,
+    RoteamentoError,
+    extrair_vault_ref,
+    _PROVIDER_ENV_KEY,
+)
 from billing_byok.services.vault import obter_adaptador_vault
 
 logger = logging.getLogger(__name__)
@@ -77,6 +82,38 @@ def _extract_vault_ref(provider, config):
     return extrair_vault_ref(provider, config)
 
 
+def _obter_chave_da_config(provider: str, vault_ref: str | None) -> str:
+    """Obtém a chave de API para o provedor (Vault primeiro, .env como fallback).
+
+    Espelha a lógica de ``RoteadorLLM._obter_api_key``, mas usando a
+    referência local de ``obter_adaptador_vault`` para permitir monkeypatch
+    nos testes.
+    """
+    import os
+
+    # 1. Tentar Vault (se houver referência)
+    if vault_ref:
+        try:
+            vault = obter_adaptador_vault()
+            if vault is not None:
+                return vault.get_secret(vault_ref)
+        except Exception:  # noqa: BLE001
+            pass  # Vault indisponível: cai para .env
+
+    # 2. Variável de ambiente específica do provedor
+    env_var = _PROVIDER_ENV_KEY.get(provider)
+    if env_var:
+        chave = os.environ.get(env_var)
+        if chave:
+            return chave
+
+    # 3. Sem chave disponível
+    raise RoteamentoError(
+        f"Configure um provedor de IA: sem chave de API para {provider}. "
+        "Defina a variável de ambiente ou configure o Vault."
+    )
+
+
 def _extract_model_name(config):
     if config is None:
         return None
@@ -126,10 +163,7 @@ def construir_chat_model(tenant_id: str, *, tools=None, agent_template_id: str |
         raise RoteamentoError("Tenant sem plano/configuração de provedor.")
 
     vault_ref = _extract_vault_ref(provider, config)
-    if not vault_ref:
-        raise RoteamentoError(f"Configure um provedor de IA: sem chave de API para {provider}.")
-
-    api_key = obter_adaptador_vault().get_secret(vault_ref)
+    api_key = _obter_chave_da_config(provider, vault_ref)
     model = _por_provedor(provider, config, api_key)
     if tools:
         model = model.bind_tools(tools)
@@ -162,9 +196,7 @@ def _modelo_do_template(agent_template_id: str | None, tenant_id: str):
 
     config = template.model_config
     vault_ref = config.api_key_vault_ref or None
-    if not vault_ref:
-        raise RoteamentoError(f"Sem chave de API configurada para {config.provider}.")
-    api_key = obter_adaptador_vault().get_secret(vault_ref)
+    api_key = _obter_chave_da_config(config.provider, vault_ref)
     return _por_provedor(config.provider, config, api_key)
 
 

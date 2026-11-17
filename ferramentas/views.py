@@ -9,7 +9,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from interface_no_code.permissoes_ui import departamento_do, requerir_supervisor
-from ferramentas.models import RestToolConfig
+from ferramentas.models import RestToolConfig, RaizAutorizada
 
 logger = logging.getLogger(__name__)
 
@@ -341,4 +341,134 @@ def biblioteca_tools(request):
             "categorias": CATEGORIAS_NATIVAS,
             "categoria_atual": categoria_filter,
         },
+    )
+
+
+# ── Raízes Autorizadas (ferramentas_os) ─────────────────────────────────────
+
+
+@requerir_supervisor
+def raizes_autorizadas_lista(request):
+    """Lista raízes autorizadas do departamento/tenant."""
+    depto = departamento_do(request)
+    busca = request.GET.get("q", "").strip()
+
+    raizes = RaizAutorizada.objects.filter(tenant=depto.tenant).select_related(
+        "department", "criado_por"
+    )
+
+    if busca:
+        raizes = raizes.filter(Q(caminho_absoluto__icontains=busca) | Q(modo__icontains=busca))
+
+    return render(
+        request,
+        "ferramentas/raizes_lista.html",
+        {"raizes": raizes, "departamento": depto, "busca": busca},
+    )
+
+
+@requerir_supervisor
+def raiz_autorizada_criar(request):
+    """Cria uma nova raiz autorizada."""
+    depto = departamento_do(request)
+    from multi_tenant.models import Department
+
+    departamentos = Department.objects.filter(tenant=depto.tenant)
+
+    if request.method == "POST":
+        caminho = request.POST.get("caminho_absoluto", "").strip()
+        modo = request.POST.get("modo", "leitura")
+        departamento_id = request.POST.get("department") or None
+        tamanho_max = int(request.POST.get("tamanho_max_arquivo_mb", 50) or 50)
+        profundidade_max = int(request.POST.get("profundidade_max", 5) or 5)
+        contagem_max = int(request.POST.get("contagem_max_listagem", 1000) or 1000)
+
+        if not caminho:
+            messages.error(request, "Caminho absoluto e obrigatorio.")
+        elif RaizAutorizada.objects.filter(tenant=depto.tenant, caminho_absoluto=caminho).exists():
+            messages.error(request, "Ja existe uma raiz para este caminho.")
+        else:
+            dept_obj = None
+            if departamento_id:
+                dept_obj = Department.objects.get(pk=departamento_id, tenant=depto.tenant)
+            RaizAutorizada.objects.create(
+                tenant=depto.tenant,
+                department=dept_obj,
+                caminho_absoluto=caminho,
+                modo=modo,
+                tamanho_max_arquivo_mb=tamanho_max,
+                profundidade_max=profundidade_max,
+                contagem_max_listagem=contagem_max,
+                criado_por=request.user,
+            )
+            messages.success(request, f"Raiz '{caminho}' criada com sucesso.")
+            return redirect("ferramentas:raizes_lista")
+
+    return render(
+        request,
+        "ferramentas/raiz_form.html",
+        {
+            "departamento": depto,
+            "departamentos": departamentos,
+            "modos": RaizAutorizada.MODO_CHOICES,
+        },
+    )
+
+
+@requerir_supervisor
+def raiz_autorizada_editar(request, raiz_id):
+    """Edita uma raiz autorizada existente."""
+    depto = departamento_do(request)
+    from multi_tenant.models import Department
+
+    raiz = get_object_or_404(RaizAutorizada, pk=raiz_id, tenant=depto.tenant)
+    departamentos = Department.objects.filter(tenant=depto.tenant)
+
+    if request.method == "POST":
+        raiz.caminho_absoluto = request.POST.get("caminho_absoluto", raiz.caminho_absoluto).strip()
+        raiz.modo = request.POST.get("modo", raiz.modo)
+        departamento_id = request.POST.get("department") or None
+        raiz.department = (
+            Department.objects.get(pk=departamento_id, tenant=depto.tenant)
+            if departamento_id
+            else None
+        )
+        raiz.tamanho_max_arquivo_mb = int(
+            request.POST.get("tamanho_max_arquivo_mb", raiz.tamanho_max_arquivo_mb)
+        )
+        raiz.profundidade_max = int(request.POST.get("profundidade_max", raiz.profundidade_max))
+        raiz.contagem_max_listagem = int(
+            request.POST.get("contagem_max_listagem", raiz.contagem_max_listagem)
+        )
+        raiz.ativo = request.POST.get("ativo") == "on"
+        raiz.save()
+        messages.success(request, f"Raiz '{raiz.caminho_absoluto}' atualizada.")
+        return redirect("ferramentas:raizes_lista")
+
+    return render(
+        request,
+        "ferramentas/raiz_form.html",
+        {
+            "departamento": depto,
+            "departamentos": departamentos,
+            "modos": RaizAutorizada.MODO_CHOICES,
+            "raiz": raiz,
+        },
+    )
+
+
+@requerir_supervisor
+def raiz_autorizada_excluir(request, raiz_id):
+    """Exclui uma raiz autorizada."""
+    depto = departamento_do(request)
+    raiz = get_object_or_404(RaizAutorizada, pk=raiz_id, tenant=depto.tenant)
+    if request.method == "POST":
+        nome = raiz.caminho_absoluto
+        raiz.delete()
+        messages.success(request, f"Raiz '{nome}' removida com sucesso.")
+        return redirect("ferramentas:raizes_lista")
+    return render(
+        request,
+        "ferramentas/raiz_confirmar_exclusao.html",
+        {"raiz": raiz, "departamento": depto},
     )

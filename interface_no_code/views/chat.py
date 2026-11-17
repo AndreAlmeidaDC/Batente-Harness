@@ -23,6 +23,7 @@ from django.views.decorators.http import require_http_methods
 from agente_runtime.models import AgentSession, AgentTemplate
 from agente_runtime.tasks import executar_sessao
 from billing_byok.models import TenantByokConfig, TenantModelConfig
+from agente_runtime.grafo.seguranca_input import validar_input_completo
 from interface_no_code.inbox import InboxDeAprovacao
 from interface_no_code.models import ApprovalRequest
 from interface_no_code.permissoes_ui import scoped_templates
@@ -59,11 +60,29 @@ def chat_agente(request, session_id=None):
         mensagem = request.POST.get("mensagem", "").strip()
         anexos = request.FILES.getlist("anexos")
 
-        # Processar anexos via markitdown
+        # ── Guardrails de input: prompt injection + anexos maliciosos ──
+        lista_anexos = [(a.name, a.size, a.content_type) for a in anexos]
+        validacao = validar_input_completo(mensagem, lista_anexos)
+        if not validacao.valido:
+            from django.contrib import messages as dj_messages
+
+            for motivo in validacao.motivos:
+                dj_messages.error(request, motivo)
+            return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
+
+        # Texto do usuário já sanitizado (tentativas de injeção marcadas).
+        mensagem_segura = validacao.texto_limpo
+
+        # Processar anexos apenas se seguros.
+        nomes_anexos_seguros = set(validacao.anexos_seguros)
         partes = []
-        if mensagem:
-            partes.append(mensagem)
+        if mensagem_segura:
+            partes.append(mensagem_segura)
         for anexo in anexos:
+            if anexo.name not in nomes_anexos_seguros:
+                # Anexo rejeitado pelos guardrails — não processa.
+                logger.warning("Anexo rejeitado por guardrails de input: %s", anexo.name)
+                continue
             try:
                 import tempfile
                 from pathlib import Path
@@ -76,7 +95,26 @@ def chat_agente(request, session_id=None):
                         tmp.write(chunk)
                     tmp_path = tmp.name
                 conteudo = ler_arquivo(tmp_path)
-                partes.append(f"[Arquivo: {anexo.name}]\n{conteudo[:8000]}")
+                # Guardrail adicional no conteúdo extraído do arquivo.
+                from agente_runtime.grafo.seguranca_input import (
+                    validar_conteudo_arquivo_extraido,
+                )
+
+                seguro_arquivo, motivos_arquivo, conteudo_limpo = validar_conteudo_arquivo_extraido(
+                    conteudo
+                )
+                if not seguro_arquivo:
+                    logger.warning(
+                        "Conteúdo de arquivo bloqueado por guardrails: %s | %s",
+                        anexo.name,
+                        motivos_arquivo,
+                    )
+                    partes.append(
+                        f"[Arquivo: {anexo.name}] (conteúdo bloqueado por políticas de segurança)"
+                    )
+                    Path(tmp_path).unlink(missing_ok=True)
+                    continue
+                partes.append(f"[Arquivo: {anexo.name}]\n{conteudo_limpo[:8000]}")
                 Path(tmp_path).unlink(missing_ok=True)
             except Exception:
                 partes.append(f"[Arquivo: {anexo.name}] (falha ao ler)")
@@ -90,6 +128,62 @@ def chat_agente(request, session_id=None):
             reabrir_para_continuacao(session_id)
             sid = str(session_id)
             transaction.on_commit(lambda: executar_sessao.delay(sid, mensagem_composta))
+
+            # ── T031: Captura de correções do usuário (👍/👎) ──
+            # Detecta correções explícitas no texto do usuário para armazenar
+            # como nota semântica na camada 3 da memória agêntica.
+            try:
+                from memoria_agentica.services.fachada import MemoriaService
+
+                contexto_memoria = {
+                    "tenant_id": str(tenant.id) if tenant else "",
+                    "department_id": str(request.user.employee.department_id)
+                    if request.user.employee and request.user.employee.department_id
+                    else "",
+                    "agente_id": str(request.user.employee.agent_template_id)
+                    if request.user.employee and hasattr(request.user.employee, "agent_template_id")
+                    else "",
+                    "usuario_id": str(request.user.id) if request.user.is_authenticated else "",
+                    "sessao_id": str(session_id),
+                    "query": mensagem_composta,
+                }
+                servico_memoria = MemoriaService(contexto=contexto_memoria)
+
+                # Detecta palavras-chave de correção
+                padroes_correcao = [
+                    "nao e",
+                    "não é",
+                    "deveria ser",
+                    "corrija",
+                    "correção",
+                    "inclua",
+                    "adicione",
+                    "mude para",
+                    "altere para",
+                    "esqueca",
+                    "esqueça",
+                    "remova",
+                    "apague",
+                ]
+                mensagem_lower = mensagem_composta.lower()
+                eh_correcao = any(p in mensagem_lower for p in padroes_correcao)
+
+                if eh_correcao and len(mensagem_composta) > 10:
+                    servico_memoria.armazenar_nota(
+                        nota={
+                            "conteudo": mensagem_composta[:2000],
+                            "tipo": "correcao",
+                            "confianca": 0.7,
+                            "tags": ["correcao_usuario", "chat"],
+                            "fonte": "correcao_usuario",
+                            "metadados": {
+                                "sessao_id": str(session_id),
+                                "mensagem_original": mensagem_composta[:500],
+                            },
+                        },
+                    )
+            except Exception:  # noqa: BLE001
+                logger.debug("Falha ao capturar correção do usuário na sessão %s", session_id)
         return redirect("interface_no_code:chat_agente_sessao", session_id=session_id)
 
     agentes = (

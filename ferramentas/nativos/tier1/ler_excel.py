@@ -1,10 +1,11 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: leitura Excel/CSV | sha256:54fbcb03
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: leitura Excel/CSV | sha256:20455202
 """Tool nativa: ler_excel - Lê planilhas Excel ou CSV e retorna dados estruturados."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -20,6 +21,7 @@ class LerExcel(BaseModel):
     esquema=LerExcel,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_excel(caminho: str, aba: str = "", limite: int = 1000, ctx: dict | None = None) -> dict:
     import pandas as pd
 

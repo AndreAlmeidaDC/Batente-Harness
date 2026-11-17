@@ -72,9 +72,7 @@ O Harness implementa um **menu de acesso do titular** com as seguintes funcional
 # observabilidade/compliance.py
 def eliminar_dados(tenant_id: str) -> None:
     """Elimina todos os dados do tenant (Art. 15 LGPD)."""
-    AgentTraceEvent.objects.filter(
-        session__employee__department__tenant_id=tenant_id
-    ).delete()
+    AgentTraceEvent.objects.filter(session__employee__department__tenant_id=tenant_id).delete()
     CustoRecurso.objects.filter(tenant_id=tenant_id).delete()
     SecurityEvent.objects.filter(tenant_id=tenant_id).delete()
 ```

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Divisao de texto em chunks com tamanho e overlap configuraveis. | sha256:5d9943d6
+# TRACE: 008-alta-coesao-baixo-acoplamento | Divisao de texto em chunks com tamanho e overlap configuraveis. | sha256:a8bd6ef9
 """Divisao de texto em chunks com tamanho e overlap configuraveis.
 
 Suporta dois modos de chunking:

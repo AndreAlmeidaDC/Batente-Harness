@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Transições de estado de ''AgentSession'' com claim atômico (T126). | sha256:7f8d70f3
+# TRACE: 008-alta-coesao-baixo-acoplamento | Transições de estado de ''AgentSession'' com claim atômico (T126). | sha256:e30e8007
 """Transições de estado de ``AgentSession`` com claim atômico (T126).
 
 Toda sessão precisa terminar em estado observável (``COMPLETED`` ou

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Regras de endurecimento e validação do perfil de produção (T175). | sha256:54098f65
+# TRACE: 008-alta-coesao-baixo-acoplamento | Regras de endurecimento e validação do perfil de produção (T175). | sha256:a3957583
 """Regras de endurecimento e validação do perfil de produção (T175).
 
 Módulo sem efeito colateral: define os flags de HTTP/TLS usados pelo

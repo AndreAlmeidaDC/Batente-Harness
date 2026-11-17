@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Servico de credenciais MCP via Vault. | sha256:f301e78d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Servico de credenciais MCP via Vault. | sha256:8503a98e
 """Servico de credenciais MCP via Vault.
 
 Encapsula o Vault existente (billing_byok.services.vault) para gerenciar
@@ -20,7 +20,11 @@ from typing import Any
 
 import httpx
 
-from billing_byok.services.vault import VaultRefInvalida, obter_adaptador_vault
+from billing_byok.services.vault import (
+    VaultIndisponivel,
+    VaultRefInvalida,
+    obter_adaptador_vault,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -52,8 +56,17 @@ class McpCredentialService:
     def salvar_credencial(
         self, tenant_id: str, preset_nome: str, campo_nome: str, valor: str
     ) -> str:
-        """Salva uma credencial no Vault e retorna a referencia."""
+        """Salva uma credencial no Vault e retorna a referencia.
+
+        Fail-closed: sem Vault configurado (``VAULT_MODE`` vazio) não há
+        onde gravar o segredo — falha alto em vez de AttributeError.
+        """
         vault = obter_adaptador_vault()
+        if vault is None:
+            raise VaultIndisponivel(
+                "VAULT_MODE vazio: não há Vault para gravar credenciais. "
+                "Configure VAULT_MODE=mock (dev) ou hashicorp (produção)."
+            )
         vault_ref = vault.set_secret(tenant_id, f"mcp_{preset_nome}_{campo_nome}", valor)
         logger.info(
             "Credencial salva no Vault: tenant=%s preset=%s campo=%s",

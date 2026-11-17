@@ -2,6 +2,7 @@
 
 > Identificador: `009-epochdb-banco-unico-rag`
 > Data: `2026-10-07` (revisão de escopo e governança)
+> Status: **Concluído** (2026-11-14) — T000–T064 entregues; T070/T071/T072 fechados
 > Pasta da extração reversa: `_reversa_sdd/`
 > Confidência: 🟢 CONFIRMADO, 🟡 INFERIDO, 🔴 LACUNA / DÚVIDA
 
@@ -244,3 +245,4 @@ Cenário: Regressão de dependências removidas
 | Data | Alteração | Autor |
 |------|-----------|-------|
 | 2026-10-02 | Versão inicial gerada por `/reversa-requirements` | reversa |
+| 2026-11-14 | Status Concluído — T000–T064 entregues; T070/T071/T072 fechados (ruff/format/ratchet/migrations/traceability verdes; suíte sem chromadb/neo4j/pgvector; checklist P0–P3 marcado) | codificação |

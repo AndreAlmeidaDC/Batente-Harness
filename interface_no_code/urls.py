@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da interface no-code. | sha256:bf3f2765
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da interface no-code. | sha256:cd58efa7
 """URLs da interface no-code."""
 
 from django.urls import include, path
@@ -14,7 +14,7 @@ from agent_designer import (
 )
 
 from . import views, views_billing, views_config, views_conhecimento, views_equipe
-from . import views_governanca, views_painel, views_tools
+from . import views_email_config, views_governanca, views_ia, views_painel, views_tools
 from .views import compliance as views_compliance
 
 app_name = "interface_no_code"
@@ -192,8 +192,47 @@ urlpatterns = [
     path("equipe/contratar/", views_equipe.equipe_contratar, name="equipe_contratar"),
     path("equipe/status/", views_equipe.equipe_status_execucao, name="equipe_status_execucao"),
     path("equipe/mover/", views_equipe.mover_agente, name="mover_agente"),
+    # Configuração de email por usuário (IMAP/SMTP para gatilho EMAIL de tarefas)
+    path(
+        "email-config/",
+        views_email_config.lista,
+        name="email_config_list",
+    ),
+    path(
+        "email-config/novo/",
+        views_email_config.novo,
+        name="email_config_novo",
+    ),
+    path(
+        "email-config/<uuid:config_id>/editar/",
+        views_email_config.editar,
+        name="email_config_editar",
+    ),
+    path(
+        "email-config/<uuid:config_id>/excluir/",
+        views_email_config.excluir,
+        name="email_config_excluir",
+    ),
+    # Dashboard de tarefas por departamento (estilo calendário)
+    path(
+        "painel/tarefas/",
+        views_painel.dashboard_tarefas,
+        name="dashboard_tarefas",
+    ),
     # Sequential UX helper
     path("sequence/", views.sequence, name="sequence"),
     # Painel executivo por departamento/recurso
     path("painel/executivo/", views.painel_executivo, name="painel_executivo"),
+    # Política de IA por tenant (canvas único de 10 seções; etapa redireciona)
+    path("politica-ia/", views_ia.PoliticaIADetalheView.as_view(), name="politica_ia_detalhe"),
+    path(
+        "politica-ia/etapa/<str:etapa>/",
+        views_ia.PoliticaIAFluxoView.as_view(),
+        name="politica_ia_etapa",
+    ),
+    path(
+        "politica-ia/ativacao/<int:etapa>/<str:acao>/",
+        views_ia.AtivacaoTrilhaAcaoView.as_view(),
+        name="ativacao_trilha_acao",
+    ),
 ]

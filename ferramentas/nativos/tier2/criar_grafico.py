@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: gráficos matplotlib | sha256:d16e418f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: gráficos matplotlib | sha256:7f95e193
 """Tool nativa: criar_grafico - Gera gráfico PNG a partir de dados."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -22,6 +23,7 @@ class CriarGrafico(BaseModel):
     esquema=CriarGrafico,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def criar_grafico(
     dados: list[dict],
     tipo: str = "barras",

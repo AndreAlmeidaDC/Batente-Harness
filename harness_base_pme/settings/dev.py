@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Configuracao do ambiente de desenvolvimento. | sha256:bf910773
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuracao do ambiente de desenvolvimento. | sha256:480e85cc
 """Configuracao do ambiente de desenvolvimento."""
 
 from .base import *  # noqa: F401,F403
@@ -9,6 +9,11 @@ LOG_CONTEUDO_CONVERSA = True  # item 32: conteudo em log so em dev
 # Sem Redis/Celery worker em desenvolvimento: tarefas rodam sincronas
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
+
+# Configuracao de e-mail para desenvolvimento/teste
+# Usa backend de memoria (locmem) para nao exigir servidor SMTP real
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+DEFAULT_FROM_EMAIL = "noreply@harness-base-pme.local"
 
 # WhiteNoise procura os arquivos pelos finders do Django em vez de exigir
 # collectstatic a cada mudanca (T172). O backend de STORAGES e o de producao.

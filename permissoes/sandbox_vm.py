@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Provedor VM da sandbox (máquina virtual remota via SSH). | sha256:00000001
+# TRACE: 008-alta-coesao-baixo-acoplamento | Provedor de sandbox baseado em máquina virtual remota via SSH. | sha256:0a58c9f8
 """Provedor de sandbox baseado em máquina virtual remota via SSH.
 
 Implementa a interface ``Sandbox`` (``permissoes/sandbox.py``) para

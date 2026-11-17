@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do contrato de resposta da delegação A2A (T150). | sha256:3675ae76
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do contrato de resposta da delegação A2A (T150). | sha256:85f206ad
 """Testes do contrato de resposta da delegação A2A (T150).
 
 Cobertura:
@@ -22,6 +22,17 @@ from multi_tenant.models import Department, Tenant
 def card(db):
     tenant = Tenant.objects.create(name="PME A2A")
     depto = Department.objects.create(tenant=tenant, name="Integrações")
+    # Política ativa liberando A2A (guardrail do bridge é fail-closed).
+    from interface_no_code.models import PoliticaIA
+
+    PoliticaIA.objects.create(
+        tenant=tenant,
+        versao=1,
+        ativo=True,
+        a2a_habilitado=True,
+        a2a_autenticacao_obrigatoria=False,
+        a2a_endpoints_permitidos="localhost",
+    )
     return A2aAgentCard.objects.create(
         tenant=tenant,
         department=depto,

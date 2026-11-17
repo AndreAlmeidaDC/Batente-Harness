@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Pacote de views da interface no-code: re-exporta módulos para compatibilidade. | sha256:da94942a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Pacote de views da interface no-code: re-exporta módulos para compatibilidade. | sha256:b59f0c9d
 """Pacote de views da interface no-code: re-exporta módulos para compatibilidade."""
 
 from .auth import LoginComLimite, registro

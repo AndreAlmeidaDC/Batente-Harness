@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views CRUD para skills reutilizáveis do catálogo. | sha256:2a48ba2b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views CRUD para skills reutilizáveis do catálogo. | sha256:9de96a6c
 """Views CRUD para skills reutilizáveis do catálogo."""
 
 import io
@@ -57,6 +57,28 @@ def _log_audit(skill_id, action, employee=None, agent_template_id=None, before=N
     )
 
 
+def _bloqueio_politica_skill(
+    tenant, skill_markdown: str, dependencias: list[str] | None = None
+) -> str | None:
+    """Retorna o motivo de bloqueio da Política de IA ou None (permitido).
+
+    Fail-closed: sem política ativa com skills habilitadas, criação e
+    importação são bloqueadas. Import local evita ciclo views ↔ grafo.
+    """
+    if tenant is None:
+        # Contexto de plataforma (sem tenant): não há política a aplicar.
+        return None
+
+    from agente_runtime.grafo.politica_guardrails import (
+        carregar_politica_tenant,
+        verificar_skill,
+    )
+
+    estado = {"politica_ia": carregar_politica_tenant(tenant.id)}
+    ok, motivo = verificar_skill(estado, skill_markdown, dependencias or [], is_system=False)
+    return None if ok else motivo
+
+
 @login_required
 def skill_lista(request):
     """Lista de skills do catálogo do tenant."""
@@ -100,6 +122,12 @@ def skill_nova(request):
             if not descricao:
                 messages.error(request, "Descreva o que a skill deve fazer.")
                 return render(request, "skills/skill_wizard.html", {"step": 1})
+            # Guardrail da Política de IA (fail-closed): avisa já no primeiro
+            # passo para o usuário não preencher o wizard inteiro à toa.
+            motivo = _bloqueio_politica_skill(tenant, descricao)
+            if motivo:
+                messages.error(request, f"Criação bloqueada pela Política de IA: {motivo}")
+                return render(request, "skills/skill_wizard.html", {"step": 1})
             from skills.creator import gerar_skill_markdown
 
             skill_md = gerar_skill_markdown(nome=nome or "Skill Custom", descricao=descricao)
@@ -133,6 +161,12 @@ def skill_nova(request):
             preview = request.session.pop("skill_preview", {})
             skill_md = request.POST.get("skill_markdown", preview.get("markdown", ""))
             nome = preview.get("nome", "Skill Custom")
+            # Guardrail da Política de IA (fail-closed): ponto autoritativo de
+            # criação — a verificação usa o markdown final que vai ao banco.
+            motivo = _bloqueio_politica_skill(tenant, skill_md)
+            if motivo:
+                messages.error(request, f"Criação bloqueada pela Política de IA: {motivo}")
+                return render(request, "skills/skill_wizard.html", {"step": 1})
             skill = Skill.objects.create(
                 tenant=tenant,
                 nome=nome,
@@ -178,16 +212,26 @@ def skill_editar(request, skill_id):
     if request.method == "POST":
         form = SkillForm(request.POST, instance=skill, tenant=tenant_do(request))
         if form.is_valid():
-            skill = form.save()
-            _log_audit(
-                skill.id,
-                "skill_atualizada",
-                employee=employee_atual(request),
-                before=before,
-                after={"nome": skill.nome, "categoria": skill.categoria},
+            # Guardrail da Política de IA: o form edita skill_markdown, então a
+            # edição é tratada como recriação (fail-closed).
+            motivo = _bloqueio_politica_skill(
+                tenant_do(request),
+                form.cleaned_data.get("skill_markdown") or "",
+                skill.dependencias or [],
             )
-            messages.success(request, f"Skill '{skill.nome}' atualizada.")
-            return redirect("skills:skill_detalhe", skill_id=skill.id)
+            if motivo:
+                messages.error(request, f"Alteração bloqueada pela Política de IA: {motivo}")
+            else:
+                skill = form.save()
+                _log_audit(
+                    skill.id,
+                    "skill_atualizada",
+                    employee=employee_atual(request),
+                    before=before,
+                    after={"nome": skill.nome, "categoria": skill.categoria},
+                )
+                messages.success(request, f"Skill '{skill.nome}' atualizada.")
+                return redirect("skills:skill_detalhe", skill_id=skill.id)
     else:
         form = SkillForm(instance=skill, tenant=tenant_do(request))
     return render(
@@ -340,6 +384,14 @@ def skill_importar(request):
             return redirect("skills:skill_importar")
 
         tenant = tenant_do(request)
+
+        # Guardrail da Política de IA (fail-closed): markdown importado passa
+        # pela mesma verificação da criação.
+        motivo = _bloqueio_politica_skill(tenant, conteudo)
+        if motivo:
+            messages.error(request, f"Importação bloqueada pela Política de IA: {motivo}")
+            return redirect("skills:skill_importar")
+
         skill, created = Skill.objects.update_or_create(
             tenant=tenant,
             nome=spec.nome,
@@ -432,6 +484,26 @@ def skill_importar_zip(request):
             return redirect("skills:skill_importar_zip")
 
         tenant = tenant_do(request)
+
+        # Guardrail da Política de IA (fail-closed): verifica o SKILL.md e as
+        # dependências do requirements.txt junto do pacote, antes de criar.
+        deps_zip: list[str] = []
+        for caminho_dep, conteudo_dep in artefatos.items():
+            if caminho_dep.endswith("requirements.txt"):
+                try:
+                    texto_dep = conteudo_dep.decode("utf-8")
+                except UnicodeDecodeError:
+                    texto_dep = ""
+                deps_zip = [
+                    linha.strip()
+                    for linha in texto_dep.splitlines()
+                    if linha.strip() and not linha.startswith("#")
+                ]
+                break
+        motivo = _bloqueio_politica_skill(tenant, spec.skill_markdown, deps_zip)
+        if motivo:
+            messages.error(request, f"Importação bloqueada pela Política de IA: {motivo}")
+            return redirect("skills:skill_importar_zip")
 
         # Cria ou atualiza a Skill
         skill, created = Skill.objects.update_or_create(

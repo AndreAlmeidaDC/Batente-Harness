@@ -193,6 +193,35 @@ def executar(connector, *, nome_ferramenta: str, argumentos: dict, tenant_id: st
     return {"resultado": _normalizar_resultado(resultado)}
 
 
+def testar_conexao(connector, *, tenant_id: str) -> dict:
+    """Testa a conexão com um servidor MCP e retorna status + tools.
+
+    Usado pelo endpoint AJAX de teste de conexão (T085/T086).
+    """
+    checar_gate_plano(tenant_id)
+    inicio = time.monotonic()
+    try:
+        ferramentas = asyncio.run(_listar_async(connector))
+        duracao_ms = int((time.monotonic() - inicio) * 1000)
+        return {
+            "status": "ok",
+            "tools": [
+                {
+                    "name": f.nome if hasattr(f, "nome") else f.name,
+                    "description": getattr(f, "description", "") or "",
+                }
+                for f in ferramentas
+            ],
+            "duracao_ms": duracao_ms,
+        }
+    except McpNaoPermitido as exc:
+        return {"status": "bloqueado_plano", "erro": str(exc)}
+    except Exception as exc:  # noqa: BLE001
+        duracao_ms = int((time.monotonic() - inicio) * 1000)
+        logger.warning("Falha no teste de conexao MCP %s: %s", connector.name, exc)
+        return {"status": "erro", "erro": str(exc), "duracao_ms": duracao_ms}
+
+
 def tools_mcp_para_agente(agente, *, tenant_id: str) -> list[StructuredTool]:
     """Converte as ferramentas MCP vinculadas ao agente em tools LangChain.
 

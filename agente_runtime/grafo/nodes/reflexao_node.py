@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | ReflexaoNode: Avalia a resposta final do agente e pede auto-correção quando necessário. | sha256:74697e64
 # TRACE: 008-alta-coesao-baixo-acoplamento | `ReflexaoNode` — auto-avaliação e correção de resposta final | sha256:placeholder
 """ReflexaoNode: Avalia a resposta final do agente e pede auto-correção quando necessário.
 

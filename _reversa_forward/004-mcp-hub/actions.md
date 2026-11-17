@@ -32,14 +32,14 @@
 
 | ID | Descricao | Dependencias | Paralelismo | Arquivo alvo | Confidencia | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T107 | Adicionar campo `config_fields` (JSONField) ao `McpPreset` em `mcp_hub/models.py` | T102 | - | `mcp_hub/models.py` | 🟢 | `[ ]` |
-| T108 | Adicionar campos `user_config` (JSONField), `api_key_vault_ref` (CharField), `preset_origin` (FK→McpPreset) ao `McpServerConnector` em `mcp_hub/models.py` | T102 | - | `mcp_hub/models.py` | 🟢 | `[ ]` |
-| T109 | Adicionar campo `health_status` (CharField) e `last_health_check` (DateTimeField) ao `McpServerConnector` | T108 | - | `mcp_hub/models.py` | 🟢 | `[ ]` |
-| T110 | Migration `0002_add_config_fields` para adicionar novos campos | T107, T108, T109 | - | `mcp_hub/migrations/0002_add_config_fields.py` | 🟢 | `[ ]` |
-| T111 | Remover `McpPreset` e `McpServerConnector` de `ferramentas/models.py` | T103 | - | `ferramentas/models.py` | 🟢 | `[ ]` |
-| T112 | Migration `ferramentas/0006_remove_mcp_models` para remover models antigos | T111 | - | `ferramentas/migrations/0006_remove_mcp_models.py` | 🟢 | `[ ]` |
-| T113 | Atualizar `AgentTemplate.mcp_servers` M2M para apontar para `"mcp_hub.McpServerConnector"` | T103 | - | `agente_runtime/models.py` | 🟢 | `[ ]` |
-| T114 | Migration `agente_runtime/0011_update_m2m_mcp` para atualizar M2M | T113 | - | `agente_runtime/migrations/0011_update_m2m_mcp.py` | 🟢 | `[ ]` |
+| T107 | Adicionar campo `config_fields` (JSONField) ao `McpPreset` em `mcp_hub/models.py` | T102 | - | `mcp_hub/models.py` | 🟢 | `[X]` |
+| T108 | Adicionar campos `user_config` (JSONField), `api_key_vault_ref` (CharField), `preset_origin` (FK→McpPreset) ao `McpServerConnector` em `mcp_hub/models.py` | T102 | - | `mcp_hub/models.py` | 🟢 | `[X]` |
+| T109 | Adicionar campo `health_status` (CharField) e `last_health_check` (DateTimeField) ao `McpServerConnector` | T108 | - | `mcp_hub/models.py` | 🟢 | `[X]` |
+| T110 | Migration `0002_add_config_fields` para adicionar novos campos | T107, T108, T109 | - | `mcp_hub/migrations/0002_add_config_fields.py` | 🟢 | `[X]` |
+| T111 | Remover `McpPreset` e `McpServerConnector` de `ferramentas/models.py` | T103 | - | `ferramentas/models.py` | 🟢 | `[X]` |
+| T112 | Migration `ferramentas/0006_remove_mcp_models` para remover models antigos | T111 | - | `ferramentas/migrations/0006_remove_mcp_models.py` | 🟢 | `[X]` |
+| T113 | Atualizar `AgentTemplate.mcp_servers` M2M para apontar para `"mcp_hub.McpServerConnector"` | T103 | - | `agente_runtime/models.py` | 🟢 | `[X]` |
+| T114 | Migration `agente_runtime/0011_update_m2m_mcp` para atualizar M2M | T113 | - | `agente_runtime/migrations/0011_update_m2m_mcp.py` | 🟢 | `[X]` |
 
 ---
 
@@ -47,7 +47,7 @@
 
 | ID | Descricao | Dependencias | Paralelismo | Arquivo alvo | Confidencia | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T115 | Migrar `seed_mcp_presets.py` de `ferramentas/` para `mcp_hub/management/commands/` | T102 | - | `mcp_hub/management/commands/seed_mcp_presets.py` | 🟢 | `[ ]` |
+| T115 | Migrar `seed_mcp_presets.py` de `ferramentas/` para `mcp_hub/management/commands/` | T102 | - | `mcp_hub/management/commands/seed_mcp_presets.py` | 🟢 | `[X]` |
 | T116 | Atualizar seed com `config_fields` para cada preset que requer API key | T115 | - | `mcp_hub/management/commands/seed_mcp_presets.py` | 🟢 | `[X]` |
 | T117 | Implementar `McpCredentialService.salvar_credencial()` | T106 | - | `mcp_hub/services/credentials.py` | 🟢 | `[X]` |
 | T118 | Implementar `McpCredentialService.obter_credencial()` | T117 | - | `mcp_hub/services/credentials.py` | 🟢 | `[X]` |
@@ -86,8 +86,8 @@
 | T137 | Criar `mcp_form.html` (migrado) para criar/editar connector manual | T135, T124 | - | `mcp_hub/templates/mcp_hub/mcp_form.html` | 🟢 | `[X]` |
 | T138 | Criar `mcp_ativar.html` (novo): formulario dinamico de ativacao de preset | T135, T125 | - | `mcp_hub/templates/mcp_hub/mcp_ativar.html` | 🟢 | `[X]` |
 | T139 | Criar `mcp_detalhe.html` (novo): painel do MCP ativo | T135, T128 | - | `mcp_hub/templates/mcp_hub/mcp_detalhe.html` | 🟢 | `[X]` |
-| T140 | Mover templates MCP de `interface_no_code/templates/interface_no_code/mcp/` para `mcp_hub/templates/mcp_hub/` | T136-T139 | - | `mcp_hub/templates/` | 🟢 | `[ ]` |
-| T141 | Deletar templates MCP antigos de `interface_no_code/templates/interface_no_code/mcp/` | T140 | - | `interface_no_code/templates/interface_no_code/mcp/` | 🟢 | `[ ]` |
+| T140 | Mover templates MCP de `interface_no_code/templates/interface_no_code/mcp/` para `mcp_hub/templates/mcp_hub/` | T136-T139 | - | `mcp_hub/templates/` | 🟢 | `[X]` |
+| T141 | Deletar templates MCP antigos de `interface_no_code/templates/interface_no_code/mcp/` | T140 | - | `interface_no_code/templates/interface_no_code/mcp/` | 🟢 | `[X]` |
 
 ---
 

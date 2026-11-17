@@ -1,0 +1,49 @@
+<!-- Modal de ação destrutiva para exclusões (HTMX) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center" id="modal-destrutivo-{{ operacao.id }}">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="document.getElementById('modal-destrutivo-{{ operacao.id }}').remove()"></div>
+
+    <div class="bg-surface-container-lowest border border-border-muted rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl">
+        <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-danger-bold text-2xl mt-0.5">delete_forever</span>
+            <div class="flex-1">
+                <h3 class="font-bold text-on-surface text-lg mb-1">Confirmação de Ação Destrutiva</h3>
+                <p class="text-sm text-on-surface-variant mb-4">
+                    Esta operação irá <strong class="text-danger-bold">excluir permanentemente</strong> os arquivos selecionados.
+                    Esta ação não pode ser desfeita.
+                </p>
+
+                <div class="bg-surface-variant rounded-lg p-3 mb-4 text-sm">
+                    <p class="text-[10px] font-bold text-on-surface-variant uppercase mb-1">Arquivos afetados:</p>
+                    <ul class="text-on-surface list-disc list-inside space-y-1">
+                        {% for arquivo in arquivos %}
+                        <li class="truncate">{{ arquivo }}</li>
+                        {% empty %}
+                        <li>Nenhum arquivo especificado.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="flex items-center gap-2 mb-4">
+                    <input type="checkbox" name="confirmar_exclusao" id="confirmar-{{ operacao.id }}"
+                           class="w-5 h-5 rounded border-border-muted text-primary focus:ring-primary" required>
+                    <label for="confirmar-{{ operacao.id }}" class="text-sm font-semibold text-on-surface">
+                        Confirmo que desejo excluir estes arquivos
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-border-muted">
+            <button type="button" onclick="document.getElementById('modal-destrutivo-{{ operacao.id }}').remove()"
+                    class="px-5 py-2.5 rounded-lg text-on-surface-variant font-semibold hover:bg-surface-variant/10 transition-colors">
+                Cancelar
+            </button>
+            <form hx-post="{% url 'ferramentas:confirmar_exclusao_arquivos' operacao.id %}" hx-target="#modal-destrutivo-{{ operacao.id }}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="bg-danger-bold text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[11px]">delete</span> Confirmar Exclusão
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

@@ -234,21 +234,21 @@ def test_analise_sql_usa_tenant_do_ctx(csv_vendas):
 
 
 def test_ler_pdf_bloqueia_traversal_pelo_decorator():
-    from ferramentas.tools_nativos import ler_pdf
+    from ferramentas.nativos.tier1.ler_pdf import ler_pdf
 
     resultado = ler_pdf(caminho="../etc/passwd", ctx=CTX_A)
     assert "erro" in resultado
 
 
 def test_ler_pdf_caminho_ok_falha_normal_de_leitura():
-    from ferramentas.tools_nativos import ler_pdf
+    from ferramentas.nativos.tier1.ler_pdf import ler_pdf
 
     resultado = ler_pdf(caminho="inexistente.pdf", ctx=CTX_A)
     assert "erro" in resultado
 
 
 def test_juntar_pdfs_bloqueia_item_da_lista():
-    from ferramentas.tools_nativos import juntar_pdfs
+    from ferramentas.nativos.tier3.juntar_pdfs import juntar_pdfs
 
     resultado = juntar_pdfs(arquivos=["ok.pdf", "../fora.pdf"], saida="out.pdf", ctx=CTX_A)
     assert "erro" in resultado

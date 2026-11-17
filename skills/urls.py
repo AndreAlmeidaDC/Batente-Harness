@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da app skills. | sha256:80a64997
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da app skills. | sha256:54b3b736
 """URLs da app skills."""
 
 from django.urls import path

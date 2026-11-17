@@ -1,6 +1,6 @@
 # mcp_hub
 
-> Marketplace MCP com 42 presets (incl. 3 verticais BR), instalacao, ativacao e auditoria. Controle de egress por allowlist de domínios.
+> Marketplace MCP com 60 presets (incl. 3 verticais BR), instalacao, ativacao e auditoria. Controle de egress por allowlist de domínios.
 
 **Conecta com:** ferramentas (McpServerConnector), agente_runtime (AgentTemplate)
 
@@ -142,6 +142,17 @@ Log de ativacao de presets (rastreabilidade).
         ▼
 7. Disponivel para AgentTemplate
 ```
+
+### Credenciais da API key (Vault)
+
+A chave digitada no passo 3 é gravada **só** no Vault e a UI guarda a referência
+(`McpCredentialService.salvar_credencial` → `mcp_<preset>_<campo>`); nada de chave em
+texto puro no banco ou no HTML.
+
+**Fail-closed:** com `VAULT_MODE` vazio (sem Vault configurado) não há onde gravar o
+segredo — o serviço levanta `VaultIndisponivel` em vez de falhar com `AttributeError`
+ou silenciosamente gravar em `.env`. Em produção use `VAULT_MODE=hashicorp`
+(`billing_byok/services/vault.py`); `VAULT_MODE=""` é válido só em dev sem Vault.
 
 ---
 

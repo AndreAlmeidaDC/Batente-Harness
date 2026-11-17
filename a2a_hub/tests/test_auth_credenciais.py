@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da credencial A2A via Vault (T137). | sha256:72dcd1cf
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da credencial A2A via Vault (T137). | sha256:28ea9161
 """Testes da credencial A2A via Vault (T137).
 
 Cobrem: headers resolvidos pelo Vault, fail-closed sem/ref-inválida,
@@ -6,7 +6,7 @@ rejeição de plaintext no form e gravação da chave pela view.
 """
 
 import pytest
-from django.test import Client
+from django.test import Client, override_settings
 from django.urls import reverse
 
 from a2a_hub.forms import A2aAgentCardForm
@@ -14,6 +14,13 @@ from a2a_hub.models import A2aAgentCard
 from a2a_hub.services.bridge import _auth_headers
 from mcp_hub.services.credentials import credential_service
 from multi_tenant.models import Department, Tenant
+
+
+@pytest.fixture(autouse=True)
+def _vault_mock():
+    """Vault ativo (mock) para gravar/recuperar as credenciais do teste."""
+    with override_settings(VAULT_MODE="mock", SETTINGS_MODULE="harness_base_pme.settings.dev"):
+        yield
 
 
 @pytest.fixture

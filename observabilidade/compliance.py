@@ -20,6 +20,7 @@ import json
 import logging
 import re
 from datetime import timedelta
+from pathlib import Path
 
 from django.utils import timezone
 
@@ -156,6 +157,7 @@ def _consultas_retencao(tenant_id: str, *, corte_operacional, corte_auditoria) -
     """
     from agente_runtime.models import AgentSession, AgentTraceEvent, CustoRecurso, SessionStep
     from auditoria.models import SessionIO
+    from memoria_agentica.models import DreamingJob, MemoriaNota
     from multi_tenant.models import ApprovalRecord, ExecutionAuditRecord
 
     caminho_tenant = "session__employee__department__tenant_id"
@@ -189,6 +191,22 @@ def _consultas_retencao(tenant_id: str, *, corte_operacional, corte_auditoria) -
         "aprovacoes": ApprovalRecord.objects.filter(
             execution_request__tenant_id=tenant_id,
             created_at__lt=corte_auditoria,
+        ),
+        "memoria_notas_expiradas": MemoriaNota.objects.filter(
+            tenant_id=tenant_id,
+            expirada=True,
+        ),
+        "memoria_notas_antigas": MemoriaNota.objects.filter(
+            tenant_id=tenant_id,
+            criado_em__lt=corte_operacional,
+            expirada=False,
+            confianca__lt=0.3,
+            verificado=False,
+        ),
+        "dreaming_jobs_antigos": DreamingJob.objects.filter(
+            tenant_id=tenant_id,
+            status__in=["concluido", "falhou"],
+            concluido_em__lt=corte_operacional,
         ),
     }
 
@@ -252,6 +270,103 @@ def limpar_retidos(
         str(tenant_id)[:8],
         dias_operacional,
         dias_completos,
+        dry_run,
+        removidos,
+    )
+    return removidos
+
+
+def limpar_quarentena_arquivos(
+    *,
+    dias_quarentena: int | None = None,
+    dias_backup: int | None = None,
+    dry_run: bool = False,
+) -> dict[str, int]:
+    """Remove arquivos antigos da quarentena e backups expirados.
+
+    A quarentena armazena exclusoes soft-delete (30 dias padrao) e backups
+    automáticos (7 dias padrao). Arquivos mais antigos que o prazo sao
+    removidos permanentemente.
+
+    Args:
+        dias_quarentena: prazo para arquivos em quarentena (default: 30, via
+            settings.FERRAMENTAS_OS_QUARANTENIA_DIAS).
+        dias_backup: prazo para backups (default: 7, via
+            settings.FERRAMENTAS_OS_BACKUP_RETENCAO_DIAS).
+        dry_run: quando True, apenas conta o que seria removido.
+
+    Returns:
+        Dicionario com contagens por categoria removida.
+    """
+    from django.conf import settings
+
+    quarentena_dir = Path(
+        getattr(
+            settings,
+            "FERRAMENTAS_OS_QUARANTENIA_DIR",
+            settings.BASE_DIR / "data" / "quarentena",
+        )
+    )
+
+    dias_q = (
+        dias_quarentena
+        if dias_quarentena is not None
+        else getattr(settings, "FERRAMENTAS_OS_QUARANTENIA_DIAS", 30)
+    )
+    dias_b = (
+        dias_backup
+        if dias_backup is not None
+        else getattr(settings, "FERRAMENTAS_OS_BACKUP_RETENCAO_DIAS", 7)
+    )
+
+    agora = timezone.now()
+    corte_quarentena = agora - timedelta(days=dias_q)
+    corte_backup = agora - timedelta(days=dias_b)
+
+    removidos: dict[str, int] = {"quarentena": 0, "backup": 0}
+
+    if not quarentena_dir.exists():
+        return removidos
+
+    for pasta_dia in sorted(quarentena_dir.iterdir()):
+        if not pasta_dia.is_dir():
+            continue
+        try:
+            data_pasta = timezone.datetime.fromisoformat(pasta_dia.name)
+        except ValueError:
+            # Nome de pasta nao e uma data valida: ignora ou trata como antigo
+            data_pasta = None
+
+        for arquivo in pasta_dia.iterdir():
+            if not arquivo.is_file():
+                continue
+            mtime = arquivo.stat().st_mtime
+            mtime_dt = timezone.datetime.fromtimestamp(mtime, tz=timezone.utc)
+
+            # Decide o prazo: backups (_backup) tem prazo diferente
+            eh_backup = pasta_dia.name == "_backup" or "_backup" in str(arquivo)
+            corte = corte_backup if eh_backup else corte_quarentena
+
+            if mtime_dt < corte:
+                if dry_run:
+                    categoria = "backup" if eh_backup else "quarentena"
+                    removidos[categoria] += 1
+                else:
+                    arquivo.unlink()
+                    categoria = "backup" if eh_backup else "quarentena"
+                    removidos[categoria] += 1
+
+        # Remove pasta de data vazia apos processar
+        if not dry_run and not any(pasta_dia.iterdir()):
+            try:
+                pasta_dia.rmdir()
+            except OSError:
+                pass
+
+    logger.info(
+        "Limpeza quarentena dias_q=%dd dias_b=%dd dry_run=%s removidos=%s",
+        dias_q,
+        dias_b,
         dry_run,
         removidos,
     )

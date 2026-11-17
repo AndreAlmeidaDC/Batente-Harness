@@ -515,6 +515,64 @@ class Agendamento(models.Model):
     is_active = models.BooleanField("Ativo", default=True)
     next_run_at = models.DateTimeField("Próxima execução", null=True, blank=True)
     last_run_at = models.DateTimeField("Última execução", null=True, blank=True)
+    tempo_limite_s = models.PositiveIntegerField(
+        "Limite de tempo (s)",
+        default=300,
+        help_text="Tempo máximo de execução da tarefa antes de timeout.",
+    )
+    max_tentativas = models.PositiveIntegerField(
+        "Máximo de tentativas",
+        default=3,
+        help_text="Tentativas automáticas em caso de falha transitória.",
+    )
+    tentativa_atual = models.PositiveIntegerField(
+        "Tentativa atual", default=0, help_text="Contador de tentativas da execução em curso."
+    )
+    exclusiva = models.BooleanField(
+        "Execução exclusiva",
+        default=True,
+        help_text="Impede iniciar nova execução se houver uma em andamento para esta tarefa.",
+    )
+    orcamento_override = models.DecimalField(
+        "Orçamento (US$)",
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Orçamento específico desta tarefa (usa o do agente se vazio).",
+    )
+    aprovacao_automatica = models.BooleanField(
+        "Aprovação automática",
+        default=False,
+        help_text="Em sessões autônomas, aprova ferramentas mutáveis sem intervenção humana.",
+    )
+    resultado_ultima_execucao = models.TextField(
+        "Último resultado",
+        blank=True,
+        default="",
+        help_text="Resultado da última execução bem-sucedida (memória entre corridas).",
+    )
+    falhas_consecutivas = models.PositiveIntegerField(
+        "Falhas consecutivas",
+        default=0,
+        help_text="Contador de falhas seguidas (retrocede em sucesso).",
+    )
+    depende_de = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="dependentes",
+        verbose_name="Depende de",
+        help_text="Só executa após esta tarefa concluir com sucesso.",
+    )
+    webhook_token = models.CharField(
+        "Token do webhook",
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="Token opcional para autenticar chamadas ao endpoint de webhook desta tarefa.",
+    )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     class Meta:

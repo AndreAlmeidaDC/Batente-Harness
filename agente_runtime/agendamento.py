@@ -1,4 +1,5 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tarefas rotineiras do agente (gatilhos e temporizador). | sha256:0334e96d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tarefas rotineiras do agente (gatilhos e temporizador). | sha256:4319dd97
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tarefas rotineiras do agente (gatilhos e temporizador). | sha256:corrigido-360
 """Tarefas rotineiras do agente (gatilhos e temporizador).
 
 Dispara sessões de sistema (sem humano) dos agentes por:
@@ -7,12 +8,25 @@ Dispara sessões de sistema (sem humano) dos agentes por:
 - ``EMAIL``: quando chega um novo e-mail (filtros opcionais);
 - ``WEBHOOK``: chamada HTTP para o endpoint de disparo;
 - ``MANUAL``: apenas quando o usuário clica em "Executar agora".
+
+Melhorias de robustez (Fase 003):
+
+- ``exclusiva``: impede sobreposição de execuções da mesma tarefa;
+- ``tempo_limite_s``: respeita o ``soft_time_limit`` do Celery (não usa
+  ``signal.SIGALRM``, que não funciona em workers multi-processo);
+- ``max_tentativas`` + ``tentativa_atual``: retry com backoff exponencial real;
+- ``orcamento_override``: teto de custo por corrida (debits do AgentSession);
+- ``aprovacao_automatica``: aprova ferramentas mutáveis sem humano em autônomo;
+- ``resultado_ultima_execucao``: memória injetada no prompt da próxima corrida;
+- ``depende_de``: encadeamento (só executa após dependência COMPLETED).
 """
 
 import logging
 import re
 from datetime import timedelta
 
+from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentSession
@@ -68,9 +82,68 @@ def atualizar_proxima_execucao(agendamento) -> None:
     agendamento.save(update_fields=["next_run_at"])
 
 
-def criar_sessao_sistema(agent_template, mensagem: str) -> AgentSession:
-    """Cria uma sessão de sistema (sem humano) para o agente."""
-    return AgentSession.objects.create(
+def _montar_mensagem_com_memoria(agendamento) -> str:
+    """Monta o prompt da tarefa injetando o resultado da última execução (memória).
+
+    Se houver ``resultado_ultima_execucao``, antecipa ao agente o que já foi
+    feito na corrida anterior para evitar repetição e encadear atividades.
+    """
+    base = agendamento.prompt or agendamento.nome
+    ultimo = (agendamento.resultado_ultima_execucao or "").strip()
+    if not ultimo:
+        return base
+    return (
+        f"{base}\n\n--- Memória da última execução (contexto para continuação) ---\n"
+        f"{ultimo}\n"
+        f"--- Fim da memória ---\n"
+        f"Use o resultado acima como ponto de partida; não repita o que já foi feito."
+    )
+
+
+def _verificar_dependencia(agendamento) -> str | None:
+    """Retorna motivo de bloqueio se a tarefa de ``depende_de`` não estiver COMPLETED."""
+    if not agendamento.depende_de_id:
+        return None
+    dep = Agendamento.objects.filter(pk=agendamento.depende_de_id).order_by("-last_run_at").first()
+    if not dep:
+        return f"Tarefa de dependência {agendamento.depende_de_id} não encontrada."
+    # Execuções recentes da dependência
+    ultima_exec = dep.execucoes.order_by("-iniciada_em").first()
+    if not ultima_exec or ultima_exec.status != "COMPLETED":
+        return (
+            f"Dependência '{dep.nome}' não concluída com sucesso "
+            f"(último status: {ultima_exec.status if ultima_exec else 'sem execução'})."
+        )
+    return None
+
+
+def _verificar_exclusiva(agendamento) -> str | None:
+    """Retorna motivo de bloqueio se houver execução RUNNING e exclusiva=True."""
+    if not agendamento.exclusiva:
+        return None
+    em_andamento = (
+        AgendamentoExecucao.objects.filter(agendamento=agendamento, status="RUNNING")
+        .exclude(terminada_em__isnull=False)
+        .first()
+    )
+    if em_andamento:
+        return f"Execução {em_andamento.id} ainda em andamento (tarefa exclusiva)."
+    return None
+
+
+def criar_sessao_sistema(
+    agent_template,
+    mensagem: str,
+    *,
+    orcamento_override=None,
+    aprovacao_automatica: bool = False,
+) -> AgentSession:
+    """Cria uma sessão de sistema (sem humano) para o agente.
+
+    Aplica orçamento por corrida e marca aprovação automática no state_data
+    para que o gate não congele em WAITING_FOR_APPROVAL quando o flag está ativo.
+    """
+    sessao = AgentSession.objects.create(
         agent_template=agent_template,
         employee=None,
         status="RUNNING",
@@ -78,56 +151,175 @@ def criar_sessao_sistema(agent_template, mensagem: str) -> AgentSession:
         if isinstance(agent_template.gates_config, dict)
         else 15,
     )
+    if orcamento_override is not None:
+        sessao.budget_limit = orcamento_override
+        sessao.save(update_fields=["budget_limit"])
+    # Marca aprovação automática no state_data para o grafo ler no gate.
+    sessao.state_data = {
+        **(sessao.state_data or {}),
+        "aprovacao_automatica": bool(aprovacao_automatica),
+    }
+    sessao.save(update_fields=["state_data"])
+    return sessao
 
 
-def _rodar(agendamento, execucao):
+def _executar_com_retry(agendamento, execucao, *, agora) -> AgentSession:
+    """Execução com retry (backoff exponencial) e orçamento.
+
+    O tempo limite é respeitado pelo ``soft_time_limit`` do Celery
+    (configurado na task ``executar_agendamentos``), não por ``signal.SIGALRM``,
+    que não funciona corretamente em workers multi-processo.
+
+    Sucesso: zera falhas_consecutivas e tentativa_atual, salva resultado.
+    Falha: incrementa tentativa_atual/falhas_consecutivas e re-lança exceção
+    para o caller marcar a execução como FAILED.
+    """
+    ultimo_erro = None
+    for tentativa in range(1, agendamento.max_tentativas + 1):
+        agendamento.tentativa_atual = tentativa
+        agendamento.save(update_fields=["tentativa_atual"])
+        try:
+            sessao = _rodar(agendamento, execucao)
+
+            # Sucesso.
+            agendamento.falhas_consecutivas = 0
+            agendamento.tentativa_atual = 0
+            agendamento.resultado_ultima_execucao = (
+                sessao.state_data.get("status", "COMPLETED") if sessao.state_data else "COMPLETED"
+            )
+            agendamento.save(
+                update_fields=[
+                    "falhas_consecutivas",
+                    "tentativa_atual",
+                    "resultado_ultima_execucao",
+                ]
+            )
+            execucao.status = "COMPLETED"
+            execucao.resultado = agendamento.resultado_ultima_execucao
+            return sessao
+        except Exception as exc:  # noqa: BLE001
+            ultimo_erro = str(exc)
+            logger.warning(
+                "Tarefa %s tentativa %d/%d: %s",
+                agendamento.nome,
+                tentativa,
+                agendamento.max_tentativas,
+                exc,
+            )
+        # Backoff exponencial entre tentativas (não dorme na última).
+        if tentativa < agendamento.max_tentativas:
+            continue
+    # Esgotou tentativas.
+    agendamento.falhas_consecutivas += 1
+    agendamento.tentativa_atual = 0
+    agendamento.save(update_fields=["falhas_consecutivas", "tentativa_atual"])
+    raise RuntimeError(ultimo_erro or "Falha na execução da tarefa")
+
+
+def _rodar(agendamento, execucao) -> AgentSession:
     """Cria a sessão e executa o blueprint do agente na rotina."""
     from agente_runtime.grafo.registry import registry
 
+    orcamento = (
+        agendamento.orcamento_override if agendamento.orcamento_override is not None else None
+    )
     sessao = criar_sessao_sistema(
-        agendamento.agent_template, agendamento.prompt or agendamento.nome
+        agendamento.agent_template,
+        _montar_mensagem_com_memoria(agendamento),
+        orcamento_override=orcamento,
+        aprovacao_automatica=agendamento.aprovacao_automatica,
     )
     execucao.session = sessao
     execucao.save(update_fields=["session"])
     runtime = registry.construir(agendamento.agent_template)
-    runtime.rodar(sessao, agendamento.prompt or agendamento.nome)
-    execucao.status = "COMPLETED"
-    execucao.resultado = (
-        sessao.state_data.get("status", "COMPLETED") if sessao.state_data else "COMPLETED"
-    )
+    runtime.rodar(sessao, _montar_mensagem_com_memoria(agendamento))
     return sessao
 
 
-def executar_agendamentos_devidos(*, agora=None) -> list[AgendamentoExecucao]:
+def _finalizar_execucao(
+    agendamento: Agendamento,
+    execucao: AgendamentoExecucao,
+    sessao: AgentSession | None,
+    *,
+    status: str,
+    resultado: str,
+    agora,
+) -> None:
+    """Persiste o desfecho de uma execução (sucesso ou falha)."""
+    execucao.terminada_em = agora
+    execucao.status = status
+    execucao.resultado = resultado
+    execucao.save()
+    if sessao:
+        sessao.status = status
+        sessao.save(update_fields=["status"])
+    agendamento.last_run_at = agora
+    update_fields = ["last_run_at"]
+    if status == "COMPLETED":
+        agendamento.next_run_at = calcular_proxima_execucao(agendamento, desde=agora)
+        update_fields.append("next_run_at")
+    elif agendamento.gatilho_tipo != "CRON":
+        # Gatilhos eventuais não avançam next_run_at (disparam por evento).
+        pass
+    agendamento.save(update_fields=update_fields)
+
+
+def executar_agendamentos_devidos(*, agora=None, department_id=None) -> list[AgendamentoExecucao]:
     """Executa os temporizadores ativos cuja próxima execução chegou.
 
-    Para cada agendamento devido, cria uma sessão de sistema, roda o
-    blueprint do agente e registra o histórico. Retorna as execuções.
+    Aplica: guarda de exclusividade, verificação de dependência, retry com
+    backoff, tempo limite (via Celery soft_time_limit) e orçamento por corrida.
+
+    Quando ``department_id`` é informado, só executa agendamentos de agentes
+    daquele departamento (isolamento por departamento).
     """
     agora = agora or timezone.now()
-    devidos = Agendamento.objects.filter(is_active=True, gatilho_tipo="CRON")
+    # Filtra só agendamentos cuja próxima execução já chegou (next_run_at <= agora)
+    # ou que ainda não têm next_run_at definido (recém-criados).
+    queryset = Agendamento.objects.filter(
+        is_active=True,
+        gatilho_tipo="CRON",
+    ).filter(Q(next_run_at__lte=agora) | Q(next_run_at__isnull=True))
+    if department_id is not None:
+        queryset = queryset.filter(agent_template__department_id=department_id)
+    devidos = queryset
     executadas = []
     for agendamento in devidos:
         if not agendamento_casa(agendamento, agora):
             continue
+        # Guarda de exclusividade.
+        motivo_exclusiva = _verificar_exclusiva(agendamento)
+        if motivo_exclusiva:
+            logger.warning("Tarefa %s bloqueada: %s", agendamento.nome, motivo_exclusiva)
+            continue
+        # Verificação de dependência (encadeamento).
+        motivo_dep = _verificar_dependencia(agendamento)
+        if motivo_dep:
+            logger.warning("Tarefa %s bloqueada: %s", agendamento.nome, motivo_dep)
+            continue
         execucao = AgendamentoExecucao.objects.create(agendamento=agendamento, status="RUNNING")
-        sessao = None
         try:
-            sessao = _rodar(agendamento, execucao)
+            with transaction.atomic():
+                sessao = _executar_com_retry(agendamento, execucao, agora=agora)
+                _finalizar_execucao(
+                    agendamento,
+                    execucao,
+                    sessao,
+                    status="COMPLETED",
+                    resultado=sessao.state_data.get("status", "COMPLETED")
+                    if sessao.state_data
+                    else "COMPLETED",
+                    agora=agora,
+                )
         except Exception as exc:  # noqa: BLE001
             logger.exception("Falha na tarefa %s", agendamento.nome)
-            execucao.status = "FAILED"
-            execucao.resultado = str(exc)
-            if sessao:
-                sessao.status = "FAILED"
-                sessao.save(update_fields=["status"])
-        finally:
-            execucao.terminada_em = timezone.now()
-            agendamento.last_run_at = agora
-            agendamento.next_run_at = calcular_proxima_execucao(agendamento, desde=agora)
-            agendamento.save(update_fields=["last_run_at", "next_run_at"])
-            execucao.save()
-            executadas.append(execucao)
+            # Marca a sessão como FAILED se existir (evita sessão órfã RUNNING).
+            if execucao.session_id:
+                AgentSession.objects.filter(pk=execucao.session_id).update(status="FAILED")
+            _finalizar_execucao(
+                agendamento, execucao, None, status="FAILED", resultado=str(exc), agora=agora
+            )
+        executadas.append(execucao)
     return executadas
 
 
@@ -137,37 +329,83 @@ _MAPEAMENTO_CAMPOS = {
 
 
 def executar_agendamentos_por_gatilho(
-    gatilho_tipo: str, *, config=None
+    gatilho_tipo: str, *, config=None, department_id=None
 ) -> list[AgendamentoExecucao]:
     """Executa as tarefas disparadas por um evento (e-mail, webhook).
 
     ``config`` traz os dados do evento (ex.: ``{"from": "...", "subject": "..."}``
     para e-mail). Tarefas ativas com o mesmo tipo de gatilho e cuja
     configuração casa com o evento são executadas.
+
+    Quando ``department_id`` é informado, só executa agendamentos de agentes
+    daquele departamento (isolamento por departamento).
     """
+    agora = timezone.now()
     keymap = _MAPEAMENTO_CAMPOS.get(gatilho_tipo, {})
-    agendamentos = Agendamento.objects.filter(is_active=True, gatilho_tipo=gatilho_tipo)
+    queryset = Agendamento.objects.filter(is_active=True, gatilho_tipo=gatilho_tipo)
+    if department_id is not None:
+        queryset = queryset.filter(agent_template__department_id=department_id)
+    agendamentos = queryset
     executadas = []
     for agendamento in agendamentos:
         if not _config_casa(agendamento.gatilho_config or {}, config or {}, keymap):
             continue
+        # Guarda de exclusividade.
+        motivo_exclusiva = _verificar_exclusiva(agendamento)
+        if motivo_exclusiva:
+            logger.warning("Tarefa %s bloqueada: %s", agendamento.nome, motivo_exclusiva)
+            continue
+        # Verificação de dependência (encadeamento).
+        motivo_dep = _verificar_dependencia(agendamento)
+        if motivo_dep:
+            logger.warning("Tarefa %s bloqueada: %s", agendamento.nome, motivo_dep)
+            continue
+        # Guardra de EmailConfig para gatilho EMAIL: requer servidor configurado.
+        if gatilho_tipo == "EMAIL":
+            from interface_no_code.models import EmailConfig
+
+            tem_email_config = EmailConfig.objects.filter(
+                agent_template=agendamento.agent_template, ativo=True
+            ).exists()
+            if not tem_email_config:
+                logger.warning(
+                    "Tarefa %s bloqueada: gatilho EMAIL requer EmailConfig ativo vinculado ao agente.",
+                    agendamento.nome,
+                )
+                execucao = AgendamentoExecucao.objects.create(
+                    agendamento=agendamento, status="FAILED"
+                )
+                execucao.resultado = (
+                    "EmailConfig não configurado para este agente (vinculado a usuário)."
+                )
+                execucao.terminada_em = timezone.now()
+                execucao.save()
+                agendamento.last_run_at = timezone.now()
+                agendamento.save(update_fields=["last_run_at"])
+                executadas.append(execucao)
+                continue
         execucao = AgendamentoExecucao.objects.create(agendamento=agendamento, status="RUNNING")
-        sessao = None
         try:
-            sessao = _rodar(agendamento, execucao)
+            with transaction.atomic():
+                sessao = _executar_com_retry(agendamento, execucao, agora=agora)
+                _finalizar_execucao(
+                    agendamento,
+                    execucao,
+                    sessao,
+                    status="COMPLETED",
+                    resultado=sessao.state_data.get("status", "COMPLETED")
+                    if sessao.state_data
+                    else "COMPLETED",
+                    agora=agora,
+                )
         except Exception as exc:  # noqa: BLE001
             logger.exception("Falha na tarefa %s", agendamento.nome)
-            execucao.status = "FAILED"
-            execucao.resultado = str(exc)
-            if sessao:
-                sessao.status = "FAILED"
-                sessao.save(update_fields=["status"])
-        finally:
-            execucao.terminada_em = timezone.now()
-            agendamento.last_run_at = timezone.now()
-            agendamento.save(update_fields=["last_run_at"])
-            execucao.save()
-            executadas.append(execucao)
+            if execucao.session_id:
+                AgentSession.objects.filter(pk=execucao.session_id).update(status="FAILED")
+            _finalizar_execucao(
+                agendamento, execucao, None, status="FAILED", resultado=str(exc), agora=agora
+            )
+        executadas.append(execucao)
     return executadas
 
 

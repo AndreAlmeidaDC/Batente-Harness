@@ -39,9 +39,10 @@ class ModeloFakeSemTool(BaseChatModel):
 
 
 @pytest.fixture
-def ambiente(db):
+def ambiente(db, politica_liberada):
     """Cria tenant, departamento, usuario e agente para testes."""
     tenant = Tenant.objects.create(name="LiveStatus Teste", active_plan_status="ACTIVE")
+    politica_liberada(tenant)  # runtime fail-closed: sem política, sem step llm
     dept = Department.objects.create(tenant=tenant, name="TI")
     from django.contrib.auth.models import User
 

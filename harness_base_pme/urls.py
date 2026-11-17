@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Rotas raiz do projeto Harness Base PME. | sha256:4f600bf0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Rotas raiz do projeto Harness Base PME. | sha256:0df51bc6
 """Rotas raiz do projeto Harness Base PME."""
 
 from django.contrib import admin, auth

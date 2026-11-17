@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Especificação declarativa do agente (AgentSpec). | sha256:4da92d0e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Especificação declarativa do agente (AgentSpec). | sha256:87a8447b
 """Especificação declarativa do agente (AgentSpec).
 
 Define o contrato entre o designer no-code e o runtime: persona (skill),

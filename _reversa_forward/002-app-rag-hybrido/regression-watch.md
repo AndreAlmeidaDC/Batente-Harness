@@ -1,41 +1,26 @@
-# Regression Watch: App RAG Híbrido
+# Regras sob Vigilância — 002-app-rag-hybrido
 
-> Identificador: `002-app-rag-hybrido`
-> Data: `2026-08-19`
+> Feature: `002-app-rag-hybrido`
 
-> **Cenário greenfield**: sem regras 🟢 extraídas de código existente, o
-> watch principal fica vazio. Os RFs implementados constam em "Observações"
-> sem peso de regressão — ganham peso quando uma futura extração `/reversa`
-> sobre o código novo os confirmar como 🟢.
-
-## Watch
+## Watch principal
 
 | ID | Origem (arquivo, seção) | Regra esperada após mudança | Tipo de verificação | Sinal de violação |
-|----|--------------------------|-----------------------------|---------------------|-------------------|
-| *(vazio)* | | | | |
+|----|-------------------------|-----------------------------|---------------------|-------------------|
+| W001 | `legacy-impact.md` — Armazenamento vetorial | ChromaDB removido; EpochDB é o único backend vetorial | `ausência` | `chromadb` aparece em imports, settings ou código do app `rag/` |
+| W002 | `legacy-impact.md` — Grafo de conhecimento | Neo4j removido; EpochDB KG de triplas via `multi_hop` | `ausência` | `neo4j` aparece em imports, settings, compose ou código do app `rag/` |
+| W003 | `legacy-impact.md` — Configurações removidas | `NEO4J_URI/USER/PASS`, `CHROMA_DB_PATH` ausentes | `ausência` | Qualquer uma dessas settings ainda lida ou definida |
+| W004 | `legacy-impact.md` — Modelos preservados | `RagDocumento`, `RagChunk`, `RagQueryLog` continuam no control plane | `presença` | Modelos do app `rag` removidos ou sem campos de escopo tenant/department |
+| W005 | `legacy-impact.md` — Isolamento | Recuperação com isolamento por department/tenant | `presença` | Busca sem filtro de tenant_id ou departamento |
+| W006 | `legacy-impact.md` — Geração aumentada | Augmentation vetor+grafo → prompt via `RoteadorLLM` | `presença` | Geração sem uso do roteador de LLM ou sem contexto de recuperação |
 
-## Observações (RFs implementados, sem peso de regressão)
+## Observações (sem peso de regressão)
 
-| Origem (spec) | Observação |
-|---------------|------------|
-| `memory-rag.md` | RF-01: ingestão multi-formato → markdown → chunks (ChromaDB) |
-| `memory-rag.md` | RF-02: embeddings ONNX em CPU (fastembed `intfloat/multilingual-e5-small`) |
-| `memory-rag.md` | RF-03: schema ontológico estrito em `rag/schema/entities_types.json` |
-| `memory-rag.md` | RF-04: extração de entidades/relações via LLM por chunk |
-| `memory-rag.md` | RF-05: agregação map-reduce sem LLM (snapshot) |
-| `memory-rag.md` | RF-06: grafo Neo4j com MERGE idempotente e escopo tenant/department |
-| `memory-rag.md` | RF-07: recuperação híbrida (vetor + grafo) |
-| `memory-rag.md` | RF-08: geração via roteador `billing_byok` (nunca chamada direta) |
-| `context-pipeline.md` | RF-09: `recuperar_contexto` com fallbacks graciosos |
-| `memory-rag.md` | RF-10: `debug_pipeline` por etapa (critério de pronto do usuário) |
-| `memory-rag.md` | RF-11: auditoria via `RagQueryLog` |
-| `memory-rag.md` | RF-12: isolamento cross-department/cross-tenant em código |
-| `verification.md` | RF-13 (Should): comunidades Leiden + Router/CRAG adiados para fatias seguintes |
+- A feature 002 foi entregue antes da migração para EpochDB (feature 009). Seus componentes ChromaDB/Neo4j foram substituídos, mas o control plane (modelos, serviço, auditoria, admin) permanece válido.
 
 ## Histórico de re-extrações
 
-*(vazio — será preenchido quando `/reversa` rodar novamente sobre o código novo)*
+*Inicialmente vazio.*
 
 ## Arquivadas
 
-*(vazio)*
+*Inicialmente vazio.*

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:fe1f787b
+# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:6ea91a8c
 """FerramentaNode: Executa tool_calls, registra ToolCallLog, AgentTraceEvent, live_status."""
 
 from __future__ import annotations
@@ -11,12 +11,14 @@ from typing import Any
 from langchain_core.messages import ToolMessage
 
 from agente_runtime.grafo.nodes.base import BaseNode
+from agente_runtime.grafo.politica_guardrails import verificar_tool
 from agente_runtime.grafo.react_loop_helpers import (
     EstadoReact,
     _adicionar_step,
     _autorizada_por_broker,
     _salvar_live_status,
 )
+from agente_runtime.services.anonimizacao import anonimizar_para_llm
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +52,35 @@ class FerramentaNode(BaseNode):
             ferramenta = por_nome.get(nome)
             inicio_tool = time.monotonic()
 
+            # Guardrail de Política de IA: verificar tool antes do broker.
+            politica = estado.get("politica_ia") or {}
+            categoria_tool = getattr(ferramenta, "categoria", None) if ferramenta else None
+            ok_politica, motivo_politica = verificar_tool(estado, nome, categoria_tool)
+            if not ok_politica:
+                conteudo = f"Execução bloqueada: {motivo_politica}"
+                logger.warning(
+                    "[S:%s] TOOL BLOQUEADA (política IA) | %s | %s",
+                    estado["session_id"][:8],
+                    nome,
+                    motivo_politica,
+                )
+                _adicionar_step(
+                    live,
+                    "tool",
+                    f"Bloqueou {nome} -> denied (política IA: {motivo_politica})",
+                    phase="tool",
+                    tool_name=nome,
+                    result="denied",
+                )
+                respostas.append(
+                    ToolMessage(
+                        content=conteudo,
+                        tool_call_id=id_chamada,
+                        name=nome,
+                    )
+                )
+                continue
+
             # T132: decisão do broker é obrigatória ANTES de invocar (fail-closed)
             autorizada, motivo_bloqueio = _autorizada_por_broker(estado, nome)
 
@@ -67,6 +98,36 @@ class FerramentaNode(BaseNode):
                 try:
                     resultado = ferramenta.invoke(args)
                     conteudo = resultado if isinstance(resultado, str) else str(resultado)
+
+                    # ── Anonimização PII antes de enviar para LLM externo ──
+                    # Se há dados sensíveis e o provedor é externo, anonimiza
+                    # o conteúdo para que o LLM nunca receba PII em texto plano.
+                    politica = estado.get("politica_ia") or {}
+                    rede_externa = politica.get("rede_externa_permitida", False)
+                    dados_sensiveis_externo = politica.get(
+                        "dados_sensiveis_externo_permitido", False
+                    )
+                    anonimizacao_obrigatoria = politica.get("anonimizacao_obrigatoria", False)
+
+                    if rede_externa or dados_sensiveis_externo:
+                        from agente_runtime.services.anonimizacao import detectar_pii
+
+                        pii_encontrada = detectar_pii(conteudo)
+                        if pii_encontrada:
+                            sessao_id = estado.get("session_id", "")
+                            if sessao_id:
+                                anon = anonimizar_para_llm(conteudo, sessao_id)
+                                conteudo = anon["texto_anonimizado"]
+                                # Guarda o mapa no state_data para exibição interna (nunca para o LLM)
+                                mapa_existente = estado.get("mapa_anonimizacao", {})
+                                mapa_existente[sessao_id] = anon["mapa_desmascaramento"]
+                                estado["mapa_anonimizacao"] = mapa_existente
+                                logger.info(
+                                    "[S:%s] PII anonimizada antes do LLM | %s | %d campos",
+                                    estado["session_id"][:8],
+                                    nome,
+                                    len(pii_encontrada),
+                                )
                 except Exception as exc:  # noqa: BLE001
                     conteudo = f"Erro ao executar {nome}: {exc}"
 

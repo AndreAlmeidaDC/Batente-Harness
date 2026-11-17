@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "a2a_hub",
     "permissoes",
     "memoria",
+    "memoria_agentica",
     "verificacao",
     "interface_no_code",
     "agent_designer",
@@ -86,6 +87,7 @@ INSTALLED_APPS = [
     "auditoria",
     "super_admin",
     "plugin",
+    "anonimizacao",
 ]
 
 MIDDLEWARE = [
@@ -103,6 +105,10 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "billing_byok.middleware.TenantGatekeeperMiddleware",
+    # Gate da Política de IA: até o tenant publicar a política, toda rota
+    # autenticada redireciona para /politica-ia/ (depende do request.tenant
+    # do TenantGatekeeperMiddleware, acima).
+    "interface_no_code.middleware.PoliticaIAGateMiddleware",
     # CSP só quando o perfil define settings.CSP (produção) — item 25.
     "harness_base_pme.middleware.CabecalhoCSPMiddleware",
 ]
@@ -124,6 +130,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "interface_no_code.context_processors.organograma",
+                "interface_no_code.context_processors.shell_prontidao",
             ],
         },
     },
@@ -149,6 +156,12 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "interface_no_code" / "static"]
+
+# Uploads de arquivos (pacotes .zip de plugins, etc.).
+# Estado de runtime: `media/` esta no .gitignore e no .dockerignore (T179),
+# nunca versionado nem embarcado na imagem.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 # Django 5.1+: Armazenamento de arquivos estaticos. WhiteNoise comprime e
 # cacheia a partir de STATIC_ROOT; em desenvolvimento o dev.py reverte para
@@ -202,6 +215,23 @@ CELERY_BEAT_SCHEDULE = {
         "task": "observabilidade.tasks.compliance_diario",
         "schedule": 86400.0,
     },
+    # T184: verificação proativa de sessões ativas (qualidade, PII, custo, compliance).
+    # Roda a cada 5 minutos para injetar feedback de correção em sessões RUNNING.
+    "varrer-verificacao-proativa": {
+        "task": "agente_runtime.tasks.varrer_verificacao_proativa",
+        "schedule": 300.0,
+    },
+    # T185: polling IMAP para gatilho EMAIL de tarefas rotineiras.
+    # Roda a cada 5 minutos para ler e-mails não lidos e disparar agendamentos.
+    "polling-email-imap": {
+        "task": "agente_runtime.tasks.task_polling_email",
+        "schedule": 300.0,
+    },
+    # T186: dreaming diário de memória agêntica (3h da manhã).
+    "dreaming-diario": {
+        "task": "memoria_agentica.tasks.dreaming_run",
+        "schedule": 86400.0,  # uma vez por dia
+    },
 }
 
 # Configuração de sandbox
@@ -221,8 +251,8 @@ EGRESS_ALLOWED_DOMAINS = env.list(
     default=["api.openai.com", "api.anthropic.com", "pypi.org", "files.pythonhosted.org"],
 )
 
-# Configuracao do Vault (mock para desenvolvimento, hashicorp para producao)
-VAULT_MODE = env("VAULT_MODE", default="mock")
+# Configuração do Vault (opcional: quando vazio, chaves lidas diretamente do .env)
+VAULT_MODE = env("VAULT_MODE", default="")
 # Adaptador HashiCorp (KV v2): obrigatorios quando VAULT_MODE=hashicorp.
 VAULT_ADDR = env("VAULT_ADDR", default="")
 VAULT_TOKEN = env("VAULT_TOKEN", default="")
@@ -255,6 +285,22 @@ LANGGRAPH_CHECKPOINTER_SQLITE = env(
     "LANGGRAPH_CHECKPOINTER_SQLITE",
     default=str(BASE_DIR / "data" / "langgraph.sqlite3"),
 )
+
+# ── ferramentas_os (tools de manipulação de arquivos do SO) ─────────
+# Rate limit por sessão: 60 operações/minuto por (tenant_id, session_id),
+# armazenado em Redis (compartilhado entre workers Celery/gunicorn).
+FERRAMENTAS_OS_RATE_LIMIT_MAX_OPERACOES = env.int(
+    "FERRAMENTAS_OS_RATE_LIMIT_MAX_OPERACOES", default=60
+)
+FERRAMENTAS_OS_RATE_LIMIT_JANELA_SEGUNDOS = env.int(
+    "FERRAMENTAS_OS_RATE_LIMIT_JANELA_SEGUNDOS", default=60
+)
+# Diretório de quarentena para exclusões soft-delete (30 dias) e backup
+# automático (7 dias). Fica sob data/, ignorado no Git/imagem.
+FERRAMENTAS_OS_QUARANTENIA_DIR = env(
+    "FERRAMENTAS_OS_QUARANTENIA_DIR", default=str(BASE_DIR / "data" / "quarentena")
+)
+FERRAMENTAS_OS_BACKUP_RETENCAO_DIAS = env.int("FERRAMENTAS_OS_BACKUP_RETENCAO_DIAS", default=7)
 
 # ── Observabilidade LLM ─────────────────────────────────────────────
 OTEL_HABILITADO = env.bool("OTEL_HABILITADO", default=False)

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Correções da revisão Reversa (fase 5): L-01 editar(), P2 TTL 72h, expiração de aprovação. | sha256:00000001
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para correções da revisão Reversa (fase 5). | sha256:9828e4b3
 """Testes TDD para correções da revisão Reversa (fase 5).
 
 Cobre:

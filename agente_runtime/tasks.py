@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tasks Celery de execução e retomada de sessões do agente. | sha256:1581bb5a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tasks Celery de execução e retomada de sessões do agente. | sha256:69a44edf
 """Tasks Celery de execução e retomada de sessões do agente."""
 
 import logging
@@ -12,6 +12,7 @@ from agente_runtime.models import AgentSession
 from agente_runtime.services.estado_sessao import expirar_sessoes_presas, finalizar_sessao
 from billing_byok.services.gatekeeper import Gatekeeper
 from agente_runtime.seguranca.observador_custo import ObservadorDeCusto
+from verificacao.servico_proativo import ServicoVerificacaoProativa
 
 logger = logging.getLogger(__name__)
 
@@ -216,7 +217,7 @@ def retomar_sessao(self, sessao_id, decisao):
 
 
 @shared_task(bind=True, max_retries=2, default_retry_delay=5)
-def executar_agendamentos():
+def executar_agendamentos(self):
     """Dispara as rotinas programadas (Celery beat, a cada minuto)."""
     t_inicio = time.monotonic()
     from agente_runtime.agendamento import executar_agendamentos_devidos
@@ -244,3 +245,50 @@ def expirar_sessoes(self):
         duracao_ms,
     )
     return contagem
+
+
+@shared_task(bind=True, max_retries=2, default_retry_delay=10)
+def varrer_verificacao_proativa(self):
+    """Task Celery periódica: varre sessões ativas e dispara verificações proativas.
+
+    Inspirado em Claude Code/Codex: monitora sessões RUNNING/WAITING_FOR_APPROVAL
+    e injeta feedback de correção quando qualidade, PII, custo ou compliance
+    estão abaixo do esperado.
+    """
+    t_inicio = time.monotonic()
+    try:
+        servico = ServicoVerificacaoProativa()
+        resultado = servico.varrer_sessoes_ativas()
+        duracao_ms = int((time.monotonic() - t_inicio) * 1000)
+        logger.info(
+            "CELERY_FIM varrer_verificacao_proativa | sessoes=%d verificacoes=%d duracao=%dms",
+            resultado.get("sessoes_varridas", 0),
+            resultado.get("verificacoes_disparadas", 0),
+            duracao_ms,
+        )
+        return resultado
+    except Exception as exc:  # noqa: BLE001
+        duracao_ms = int((time.monotonic() - t_inicio) * 1000)
+        logger.exception(
+            "CELERY_ERRO varrer_verificacao_proativa | erro=%s duracao=%dms",
+            exc,
+            duracao_ms,
+        )
+        if self.request.retries >= self.max_retries:
+            return {"status": "FAILED", "motivo": str(exc)}
+        raise self.retry(exc=exc)
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=60)
+def task_polling_email(self) -> dict:
+    """Task Celery: faz polling de e-mails em todas as EmailConfig ativas.
+
+    Conecta em servidores IMAP via SSL, lê e-mails não lidos, aplica filtros
+    de gatilho e dispara os agendamentos compatíveis.
+
+    Returns:
+        Dicionário com estatísticas da execução.
+    """
+    from agente_runtime.services.polling_email_task import task_polling_email as _task_polling_email
+
+    return _task_polling_email()

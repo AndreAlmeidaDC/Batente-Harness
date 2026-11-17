@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `GateNode` — aprovação humana via `interrupt()` | sha256:0a6f75d0
+# TRACE: 008-alta-coesao-baixo-acoplamento | `GateNode` — aprovação humana via `interrupt()` | sha256:50767222
 """GateNode: Interrompe para aprovação humana quando tool mutável é chamada."""
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ from agente_runtime.grafo.nodes.base import BaseNode
 from agente_runtime.grafo.react_loop_helpers import (
     EstadoReact,
     _adicionar_step,
-    _salvar_live_status,
     _registrar_io_por_id,
     _requer_aprovacao,
+    _salvar_live_status,
     _verificar_decisao_broker,
 )
 
@@ -66,6 +66,36 @@ class GateNode(BaseNode):
         ultima = estado["messages"][-1]
         chamadas = list(getattr(ultima, "tool_calls", None) or [])
         exigidas = [c for c in chamadas if _requer_aprovacao(c.get("name", ""), estado)]
+
+        # ── Aprovação automática (sessões autônomas / tarefas rotineiras) ──
+        # Não congela em WAITING_FOR_APPROVAL: aprova diretamente e prossegue.
+        if estado.get("aprovacao_automatica") and exigidas:
+            live = estado.setdefault("live_status", {"phase": "idle", "steps": []})
+            _adicionar_step(
+                live,
+                "gate",
+                f"Gate: {', '.join(c['name'] for c in exigidas)} -> aprovado (automático)",
+                phase="gate",
+                tools=[c["name"] for c in exigidas],
+                result="approved_auto",
+            )
+            _salvar_live_status(estado["session_id"], live)
+            _registrar_io_por_id(
+                estado,
+                "gate_output",
+                "Ações mutáveis aprovadas automaticamente (sessão autônoma): "
+                + ", ".join(c["name"] for c in exigidas),
+                metadata={"tools": [c["name"] for c in exigidas]},
+            )
+            return {
+                "aprovacao": {
+                    "status": "approved",
+                    "aprovado": True,
+                    "executar": True,
+                    "automatico": True,
+                    "tools": [c["name"] for c in exigidas],
+                }
+            }
 
         if not exigidas:
             # T132: decisão EXPLÍCITA — sem ferramentas mutáveis não há

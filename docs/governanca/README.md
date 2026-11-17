@@ -11,6 +11,7 @@ Este conjunto de documentos estabelece o **Sistema de Gestão de IA (SGIA)** do 
 | Documento | Descrição | Norma de referência |
 |-----------|-----------|---------------------|
 | `politica-ia.md` | Política oficial de IA — apresentada na instalação e referenciada pelos agentes | ISO 42001 (5.2) · PL 2338 Art. 5º |
+| `../politica-ia-canvas-e-enforcement.md` | Canvas único de edição da política (UX leigo) + enforcement fail-closed em runtime | Implementação dos controles desta política |
 | `escopo-sgia.md` | Escopo do Sistema de Gestão de IA (SGIA) | ISO 42001 (4.3) |
 | `gestao-risco.md` | Gestão de risco da IA — identificação, avaliação, tratamento e monitoramento | ISO 42001 (6.1.2, 8.1) · PL 2338 Art. 8º |
 | `lgpd.md` | Conformidade LGPD — direitos do titular, acesso, correção, eliminação, anonimização | LGPD 13.709/2018 |

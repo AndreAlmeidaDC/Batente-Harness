@@ -39,10 +39,12 @@ class _VaultFake:
 
 
 @pytest.fixture
-def cenario(db):
+def cenario(db, politica_liberada):
     """Tenant A com config própria + tenant B distinto."""
     tenant_a = Tenant.objects.create(name="PME A")
     tenant_b = Tenant.objects.create(name="PME B")
+    politica_liberada(tenant_a)  # runtime fail-closed: sem política, LLM é bloqueado
+    politica_liberada(tenant_b)
     depto_a = Department.objects.create(tenant=tenant_a, name="TI")
     depto_b = Department.objects.create(tenant=tenant_b, name="RH")
     return {"tenant_a": tenant_a, "tenant_b": tenant_b, "depto_a": depto_a, "depto_b": depto_b}
@@ -230,6 +232,11 @@ class TestEstadoEAgenteNode:
                 "current_turn": 1,
                 "messages": [],
                 "live_status": {"phase": "idle", "steps": []},
+                # Política liberada (fail-closed do AgenteNode).
+                "politica_ia": {
+                    "provedores_permitidos": ["openai"],
+                    "categorias_tools_permitidas": ["leitura"],
+                },
             }
         )
 

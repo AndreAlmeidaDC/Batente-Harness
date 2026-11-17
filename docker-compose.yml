@@ -28,7 +28,7 @@ services:
       - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data
+      - ./data:/app/data:Z
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
       interval: 30s
@@ -201,7 +201,7 @@ services:
       - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data
+      - ./data:/app/data:Z
     healthcheck:
       test: ["CMD-SHELL", "celery -A harness_base_pme inspect ping --timeout 10"]
       interval: 60s
@@ -243,7 +243,7 @@ services:
       - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data
+      - ./data:/app/data:Z
     depends_on:
       migrate:
         condition: service_completed_successfully

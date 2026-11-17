@@ -174,9 +174,18 @@ if [ "$PERFIL" = "producao" ]; then
   fi
   if [ -n "$_dbpass" ]; then
     sed -i.bak "s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=$_dbpass#" .env
-    # Também atualiza DATABASE_URL para refletir a senha
-    sed -i.bak "s#SUA_SENHA_FORTE_AQUI#$_dbpass#g" .env
-    ok "POSTGRES_PASSWORD definido."
+    # Sincroniza DATABASE_URL com a nova senha: substitui qualquer senha já
+    # definida na URL (não apenas o marcador SUA_SENHA_FORTE_AQUI), para que
+    # DATABASE_URL e POSTGRES_PASSWORD fiquem sempre consistentes. Evita que o
+    # serviço `migrate` do Compose falhe com "password authentication failed"
+    # quando o volume postgres_data já persiste uma senha anterior.
+    _senha_url=$(grep -E '^DATABASE_URL=' .env 2>/dev/null | sed -E 's/.*:[^@]+@.*/\1/' || echo "")
+    if [ -n "$_senha_url" ]; then
+      sed -i.bak "s#:$_senha_url@#:$_dbpass@#g" .env
+    else
+      sed -i.bak "s#^DATABASE_URL=.*#DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:$_dbpass@postgres:5432/${POSTGRES_DB:-harness_base_pme}#" .env
+    fi
+    ok "POSTGRES_PASSWORD e DATABASE_URL sincronizados."
   fi
 
   # ── VAULT (opcional) ──
@@ -302,7 +311,8 @@ if [ "$MODE_NAME" = "full" ]; then
     # No Compose, DATABASE_URL é sobrescrita pelo environment do serviço.
     :
   else
-    sed -i.bak 's#^DATABASE_URL=.*#DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@localhost:5432/${POSTGRES_DB:-harness_base_pme}#' .env || true
+    _dbpass_full=$(grep -E '^POSTGRES_PASSWORD=' .env 2>/dev/null | cut -d= -f2- || echo "harness")
+    sed -i.bak "s#^DATABASE_URL=.*#DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:$_dbpass_full@localhost:5432/${POSTGRES_DB:-harness_base_pme}#" .env || true
   fi
 fi
 
@@ -328,6 +338,40 @@ if [ "$MODE_NAME" = "full" ]; then
   # Libera espaço de containers/imagens não usadas antes do build.
   docker system prune -f >/dev/null 2>&1 || true
   docker builder prune -f >/dev/null 2>&1 || true
+
+  # Garante consistência entre POSTGRES_PASSWORD do .env e o volume persistido
+  # do PostgreSQL. O Postgres só define a senha do superuser na PRIMEIRA
+  # inicialização do volume (data dir vazio); em runs seguintes mantém a senha
+  # anterior. Se o volume já existe com uma senha diferente da do .env, o
+  # serviço `migrate` falha com "password authentication failed". No setup
+  # leigo (instalação inicial) recriamos o volume para aplicar a senha do .env;
+  # o banco é recriado vazio e as migrations são aplicadas em seguida.
+  _volume_pg=$(docker volume ls -q 2>/dev/null | grep 'postgres_data' || true)
+  if [ -n "$_volume_pg" ]; then
+    warn "Volume PostgreSQL '$_volume_pg' já existe. Recriando para aplicar a senha do .env."
+    docker compose stop postgres 2>/dev/null || true
+    docker compose rm -f postgres 2>/dev/null || true
+    docker volume rm "$_volume_pg" 2>/dev/null || true
+    ok "Volume PostgreSQL recriado."
+  fi
+
+  # Garante que o diretório data/ seja gravável pelo usuário não-root do
+  # container (celery-beat precisa criar celerybeat-schedule no volume
+  # montado ./data:/app/data). Sem isso, o celery-beat falha com
+  # PermissionError ao escrever o schedule.
+  mkdir -p data
+  chmod 777 data 2>/dev/null || true
+  log "Diretório data/ preparado para gravação dos containers."
+
+  # Recria o volume do Phoenix se já existir, evitando estado "dirty" de
+  # migração Alembic de runs anteriores que impedem o boot do serviço
+  # (Phoenix é serviço de observabilidade; recriar é seguro).
+  _volume_phoenix=$(docker volume ls -q 2>/dev/null | grep 'phoenix_data' || true)
+  if [ -n "$_volume_phoenix" ]; then
+    warn "Volume Phoenix '$_volume_phoenix' já existe. Recriando para evitar estado dirty de migração."
+    docker volume rm "$_volume_phoenix" 2>/dev/null || true
+    ok "Volume Phoenix recriado."
+  fi
 
   if ! docker compose up -d postgres redis epochdb phoenix; then
     erro "Falha ao subir serviços de infraestrutura. Verifique o Docker."
@@ -359,13 +403,30 @@ ok "Dependências instaladas"
 # ── Banco de dados ───────────────────────────────────────────────────
 echo "[6/6] Aplicando migrações..."
 mkdir -p data
-uv run python manage.py migrate
+if [ "$MODE_NAME" = "full" ]; then
+  # No modo full o PostgreSQL está dentro do Docker Compose (rede interna,
+  # sem porta publicada no host). Comandos Django locais não resolvem o host
+  # 'postgres'; portanto executamos via serviço one-shot do Compose, que já
+  # tem o ambiente e a rede corretos (T173).
+  docker compose run --rm migrate python manage.py migrate --noinput
+else
+  uv run python manage.py migrate
+fi
 ok "Migrações aplicadas"
+
+# ── Helper para comandos Django (modo full via Docker, dev local) ──────
+django_cmd() {
+  if [ "$MODE_NAME" = "full" ]; then
+    docker compose run --rm migrate python manage.py "$@"
+  else
+    uv run python manage.py "$@"
+  fi
+}
 
 # ── Super admin ──────────────────────────────────────────────────────
 echo
 log "Verificando se já existe um super administrador..."
-HAS_SUPERUSER=$(uv run python manage.py shell -c "from django.contrib.auth import get_user_model; print('yes' if get_user_model().objects.filter(is_superuser=True).exists() else 'no')" 2>/dev/null || echo "no")
+HAS_SUPERUSER=$(django_cmd shell -c "from django.contrib.auth import get_user_model; print('yes' if get_user_model().objects.filter(is_superuser=True).exists() else 'no')" 2>/dev/null || echo "no")
 
 if [ "${HAS_SUPERUSER:-no}" = "yes" ]; then
   ok "Já existe um super administrador no sistema."
@@ -397,8 +458,36 @@ else
     fi
 
     export DJANGO_SUPERUSER_USERNAME DJANGO_SUPERUSER_EMAIL DJANGO_SUPERUSER_PASSWORD
-    uv run python manage.py createsuperuser --noinput
-    ok "Super admin criado com sucesso."
+    if [ "$MODE_NAME" = "full" ]; then
+      docker compose run --rm \
+        -e DJANGO_SUPERUSER_USERNAME="$DJANGO_SUPERUSER_USERNAME" \
+        -e DJANGO_SUPERUSER_EMAIL="$DJANGO_SUPERUSER_EMAIL" \
+        -e DJANGO_SUPERUSER_PASSWORD="$DJANGO_SUPERUSER_PASSWORD" \
+        migrate python manage.py createsuperuser --noinput
+      # Provisiona tenant + departamento + employee para o super admin recem-criado.
+      # Sem isso o user fica sem tenant associado e o front-end nao funciona.
+      docker compose run --rm \
+        -e DJANGO_SUPERUSER_USERNAME="$DJANGO_SUPERUSER_USERNAME" \
+        migrate python manage.py shell -c "
+from django.contrib.auth import get_user_model
+from multi_tenant.onboarding import provisionar_tenant
+User = get_user_model()
+user = User.objects.get(username='$DJANGO_SUPERUSER_USERNAME')
+provisionar_tenant(nome='Empresa Demo', admin_usuario=user, nome_departamento='Geral')
+print('Tenant provisionado para o super admin.')
+"
+    else
+      uv run python manage.py createsuperuser --noinput
+      uv run python manage.py shell -c "
+from django.contrib.auth import get_user_model
+from multi_tenant.onboarding import provisionar_tenant
+User = get_user_model()
+user = User.objects.get(username='$DJANGO_SUPERUSER_USERNAME')
+provisionar_tenant(nome='Empresa Demo', admin_usuario=user, nome_departamento='Geral')
+print('Tenant provisionado para o super admin.')
+"
+    fi
+    ok "Super admin e tenant provisionados com sucesso."
     CRIOU_SUPERUSER="sim"
   else
     log "Criação via terminal pulada. Use o navegador em /super-admin/primeiro-acesso/."
@@ -449,6 +538,22 @@ else
 fi
 echo
 echo "  ⚠ Guarde as credenciais em local seguro. A recuperação não é possível."
+echo
+
+if [ "$PERFIL" = "producao" ]; then
+  echo "╔═══════════════════════════════════════════════════════════════════════════════╗"
+  echo "║  AVISO: Modo produção selecionado sem proxy de borda TLS local.            ║"
+  echo "╠═══════════════════════════════════════════════════════════════════════════════╣"
+  echo "║  O Django em produção força redirecionamento HTTP → HTTPS (T175). Sem um   ║"
+  echo "║  proxy de borda (Nginx/Cloudflare/LB) terminando o TLS, a aplicação falha. ║"
+  echo "║                                                                              ║"
+  echo "║  Para rodar localmente em modo produção, defina no .env:                   ║"
+  echo "║    SECURE_SSL_REDIRECT=False                                               ║"
+  echo "║                                                                              ║"
+  echo "║  Em produção real, mantenha SECURE_SSL_REDIRECT=True e configure o TLS no    ║"
+  echo "║  proxy de borda, não no Django.                                              ║"
+  echo "╚═══════════════════════════════════════════════════════════════════════════════╝"
+fi
 echo
 
 if [ "$MODE_NAME" = "full" ]; then

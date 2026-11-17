@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Roteamento LLM, 13 providers, cache | sha256:6e2a903c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Roteamento LLM, 13 providers, cache | sha256:0b4a25ac
 """Roteador de provedores de LLM com suporte a BYOK.
 
 Decide, por tenant e plano, se a chamada vai para o provedor da
@@ -10,16 +10,43 @@ reasoning e metricas de cada chamada LLM.
 """
 
 import logging
+import os
 import time
 from unittest.mock import MagicMock
 
 import httpx
 from django.conf import settings
 
+from anonimizacao.services.anonimizador import AnonimizadorLLM
 from billing_byok.models import TenantByokConfig, TenantModelConfig
-from billing_byok.services.vault import obter_adaptador_vault
+from billing_byok.services.vault import (
+    VaultIndisponivel,
+    obter_adaptador_vault,
+)
 
 logger = logging.getLogger(__name__)
+
+# Mapeamento de provedor para variável de ambiente com chave API (fallback
+# quando o Vault não está configurado ou não possui a chave).
+_PROVIDER_ENV_KEY = {
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "azure": "AZURE_API_KEY",
+    "ollama": "OLLAMA_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "nvidia": "NVIDIA_API_KEY",
+    "grok": "GROK_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "together": "TOGETHER_API_KEY",
+    "fireworks": "FIREWORKS_API_KEY",
+    "perplexity": "PERPLEXITY_API_KEY",
+    "deepinfra": "DEEPINFRA_API_KEY",
+    "google": "GOOGLE_API_KEY",
+    "bedrock": "BEDROCK_API_KEY",
+    "alibaba": "ALIBABA_API_KEY",
+    "maritaca": "MARITACA_API_KEY",
+}
 
 PROVEDORES_BYOK = {
     "openai": "openai",
@@ -98,7 +125,32 @@ class RoteadorLLM:
         1. TenantByokConfig do tenant (BYOK global)
         2. TenantModelConfig ativo do tenant (fallback)
         3. Provedor padrao do harness (settings)
+
+        Mantido por compatibilidade. Use ``resolver_provedores`` para failover.
         """
+        provedores = self.resolver_provedores(tenant_id)
+        return (
+            provedores[0]
+            if provedores
+            else (getattr(settings, "HARNESS_DEFAULT_PROVIDER", "openai"), None)
+        )
+
+    def resolver_provedores(self, tenant_id):
+        """Retorna lista ordenada de (provider, config) para failover.
+
+        Ordem de tentativas:
+        1. TenantByokConfig do tenant (BYOK global, se habilitado)
+        2. TenantModelConfig ativo do tenant (modelo específico)
+        3. Provedores da plataforma com chave configurada
+        4. Provedor padrao do harness (settings)
+
+        Returns:
+            Lista de tuplas (provider, config) em ordem de preferencia.
+        """
+        provedores = []
+        vistos = set()
+
+        # 1. TenantByokConfig do tenant (BYOK global)
         try:
             config = TenantByokConfig.objects.select_related("plan", "tenant").get(
                 tenant_id=tenant_id
@@ -107,19 +159,222 @@ class RoteadorLLM:
             config = None
 
         if config and config.byok_enabled and config.byok_provider:
-            return config.byok_provider, config
+            provedores.append((config.byok_provider, config))
+            vistos.add(config.byok_provider)
 
-        # Fallback: usar TenantModelConfig ativo do tenant
+        # 2. TenantModelConfig ativo do tenant
         model_config = TenantModelConfig.objects.filter(tenant_id=tenant_id, is_active=True).first()
-        if model_config:
-            return model_config.provider, model_config
+        if model_config and model_config.provider not in vistos:
+            provedores.append((model_config.provider, model_config))
+            vistos.add(model_config.provider)
 
-        provider = getattr(settings, "HARNESS_DEFAULT_PROVIDER", "openai")
-        return provider, config
+        # 3. Provedores da plataforma com chave configurada (.env ou Vault)
+        # Item 4: o provedor padrão da plataforma usa a chave da PLATAFORMA
+        # (platform_api_key_vault_ref) — nunca a BYOK de outro provedor.
+        default_provider = getattr(settings, "HARNESS_DEFAULT_PROVIDER", "openai")
+        config_plataforma = (
+            config if config is not None and config.platform_api_key_vault_ref else None
+        )
+        for provider in ("openai", "anthropic", "deepseek"):
+            if provider in vistos:
+                continue
+            env_var = _PROVIDER_ENV_KEY.get(provider)
+            if env_var and os.environ.get(env_var):
+                provedores.append(
+                    (provider, config_plataforma if provider == default_provider else None)
+                )
+                vistos.add(provider)
+
+        # 4. Provedor padrao do harness como ultimo recurso
+        if default_provider not in vistos:
+            provedores.append((default_provider, config_plataforma))
+            vistos.add(default_provider)
+
+        return provedores
+
+    def _chamar_provedor(self, tenant_id, provider, config, messages, max_tokens):
+        """Executa a chamada de chat em um provedor específico.
+
+        Esse metodo contem a logica que antes estava inteira em ``chamar``:
+        resolucao de chave, montagem de headers/body, chamada HTTP e
+        extracao da resposta.
+
+        Raises:
+            ChaveInvalida, RateLimit, RoteamentoError
+        """
+        vault_ref = self._extract_vault_ref(provider, config)
+
+        # Verificar cache antes de chamar API
+        cache = self._obter_cache()
+        modelo = self.plan_model(provider, config)
+
+        # --- PRÉ-LLM: sanitizar mensagens antes de enviar ao provedor -------
+        anonimizador = AnonimizadorLLM()
+        messages_para_enviar = anonimizador.sanitizar_mensagens(
+            messages, tenant_id, contexto="llm_prompt"
+        )
+
+        if cache:
+            from billing_byok.services.cache import calcular_chave
+
+            system_prompt = ""
+            ultima_mensagem = ""
+            for msg in reversed(messages_para_enviar):
+                if isinstance(msg, dict):
+                    role = msg.get("role", "")
+                    content = msg.get("content", "")
+                    if role == "system" and not system_prompt:
+                        system_prompt = content
+                    elif role == "user" and not ultima_mensagem:
+                        ultima_mensagem = content
+                        break
+                elif hasattr(msg, "content"):
+                    if not ultima_mensagem:
+                        ultima_mensagem = str(msg.content)
+                        break
+
+            if ultima_mensagem:
+                chave = calcular_chave(modelo, system_prompt, ultima_mensagem)
+                resultado_cache = cache.buscar(tenant_id, chave)
+                if resultado_cache:
+                    logger.info(
+                        "[CACHE HIT] tenant=%s modelo=%s chave=%s",
+                        tenant_id[:8],
+                        modelo,
+                        chave[:8],
+                    )
+                    if isinstance(resultado_cache, dict) and "content" in resultado_cache:
+                        resultado_cache["content"] = anonimizador.revelar_no_output(
+                            resultado_cache["content"], tenant_id
+                        )
+                    return resultado_cache
+
+        # Obter chave de API: Vault primeiro, .env como fallback.
+        api_key = self._obter_api_key(provider, vault_ref)
+        headers = self._headers(provider, api_key, self._extract_base_url(config))
+        body = self._tokens_body(provider, messages_para_enviar, max_tokens)
+
+        # Azure: _chat_path ja inclui a URL base completa
+        if provider == "azure":
+            url = self._chat_path(provider, config)
+        else:
+            base = self._base_url(provider, config)
+            url = f"{base}/{self._chat_path(provider, config)}"
+
+        # Callback de observabilidade
+        callback = _obter_callback()
+        metadados = None
+        if callback:
+            metadados = callback.antes_da_chamada(tenant_id, messages_para_enviar, max_tokens)
+
+        inicio = time.monotonic()
+        try:
+            resp = httpx.post(url, headers=headers, json=body, timeout=60)
+            resp.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status in (401, 403):
+                raise ChaveInvalida(f"Chave invalida para {provider}.") from exc
+            if status == 429:
+                raise RateLimit(f"Limite de requisicoes atingido para {provider}.") from exc
+            if status == 404:
+                modelo = self.plan_model(provider, config)
+                raise RoteamentoError(
+                    f"Modelo '{modelo}' nao encontrado no provedor {provider}. "
+                    "Verifique se o nome do modelo esta correto na configuracao."
+                ) from exc
+            raise RoteamentoError(f"Provedor {provider} respondeu {status}.") from exc
+        except httpx.TimeoutException as exc:
+            raise RoteamentoError(f"Timeout ao chamar {provider}.") from exc
+        finally:
+            duracao_ms = int((time.monotonic() - inicio) * 1000)
+
+        dados = resp.json()
+        resultado = self._extrair_resposta(provider, dados)
+
+        # --- PÓS-LLM: revelar máscaras na resposta antes de entregar -------
+        if isinstance(resultado, dict) and "content" in resultado:
+            resultado["content"] = anonimizador.revelar_no_output(resultado["content"], tenant_id)
+
+        # Salvar no cache
+        if cache and ultima_mensagem:
+            from billing_byok.services.cache import calcular_chave
+
+            chave = calcular_chave(modelo, system_prompt, ultima_mensagem)
+            cache.salvar(tenant_id, chave, resultado)
+            logger.info(
+                "[CACHE SAVE] tenant=%s modelo=%s chave=%s",
+                tenant_id[:8],
+                modelo,
+                chave[:8],
+            )
+
+        # Registrar no callback de observabilidade
+        if callback and metadados:
+            callback.depois_da_chamada(metadados, resultado, provider, modelo)
+
+        return resultado
+
+    def chamar(self, tenant_id, messages, max_tokens=4096):
+        """Executa a chamada de chat com failover automatico entre provedores.
+
+        Tenta cada provedor da lista ordenada (``resolver_provedores``) ate
+        um ter bem-sucedido. Erros transitórios (timeout, 503, 429) disparam
+        retry dentro do mesmo provedor (via AgenteNode); erros definitivos
+        (401, 403, 404, chave invalida) pulam para o proximo provedor.
+
+        Returns:
+            Dict com content, usage, provider, modelo.
+
+        Raises:
+            RoteamentoError: se todos os provedores falharem.
+        """
+        provedores = self.resolver_provedores(tenant_id)
+        if not provedores:
+            raise RoteamentoError(
+                "Nenhum provedor de IA disponível para este tenant. "
+                "Configure um provedor no Billing > LLM ou defina "
+                "HARNESS_DEFAULT_PROVIDER."
+            )
+
+        erros = []
+        ultimo_resultado = None
+        provedor_usado = None
+        modelo_usado = None
+
+        for provider, config in provedores:
+            try:
+                resultado = self._chamar_provedor(tenant_id, provider, config, messages, max_tokens)
+                provedor_usado = provider
+                modelo_usado = self.plan_model(provider, config)
+                # Enriquecer o resultado com metadados de provedor
+                if isinstance(resultado, dict):
+                    resultado["provider"] = provider
+                    resultado["modelo"] = modelo_usado
+                return resultado
+            except (ChaveInvalida, RateLimit, RoteamentoError) as exc:
+                erros.append(f"{provider}: {exc}")
+                logger.warning("Provedor %s falhou para tenant %s: %s", provider, tenant_id, exc)
+                continue
+            except Exception as exc:  # noqa: BLE001
+                erros.append(f"{provider}: erro inesperado ({exc})")
+                logger.exception(
+                    "Provedor %s falhou inesperadamente para tenant %s", provider, tenant_id
+                )
+                continue
+
+        # Todos os provedores falharam
+        detalhe = "; ".join(erros)
+        raise RoteamentoError(f"Todos os provedores de IA falharam para este tenant: {detalhe}")
 
     @staticmethod
     def _extract_vault_ref(provider, config):
-        """Encaminha para a funcao unica ``extrair_vault_ref`` (item 4)."""
+        """Extrai a referencia de Vault do provedor/config (compatibilidade).
+
+        Delega para :func:`extrair_vault_ref` (fonte única da regra de
+        BYOK/plataforma — item 4: a chave de um provedor nunca reaproveita
+        a de outro).
+        """
         return extrair_vault_ref(provider, config)
 
     @staticmethod
@@ -168,11 +423,53 @@ class RoteadorLLM:
         ):
             return config.byok_api_base_url or None
         return None
-        if hasattr(config, "byok_api_base_url") and not isinstance(
-            getattr(config, "byok_api_base_url", None), MagicMock
-        ):
-            return config.byok_api_base_url or None
-        return None
+
+    def _obter_api_key(self, provider: str, vault_ref: str | None) -> str:
+        """Obtém a chave de API para o provedor.
+
+        Ordem de prioridade:
+        1. Vault (se houver vault_ref e adaptador configurado)
+        2. Variável de ambiente específica do provedor (ex: OPENAI_API_KEY)
+        3. Levanta RoteamentoError com mensagem amigável.
+
+        Isso permite usar o sistema mesmo sem Vault configurado, bastando
+        definir a chave de API direto no .env.
+        """
+        # 1. Tentar Vault (se houver referência)
+        if vault_ref:
+            try:
+                vault = obter_adaptador_vault()
+                return vault.get_secret(vault_ref)
+            except VaultIndisponivel:
+                # Vault não configurado ou indisponível: cai para .env
+                logger.warning(
+                    "Vault indisponível, tentando chave de API do .env para %s",
+                    provider,
+                )
+
+        # 2. Variável de ambiente específica do provedor
+        env_var = _PROVIDER_ENV_KEY.get(provider)
+        if env_var:
+            chave = os.environ.get(env_var)
+            if chave:
+                return chave
+
+        # 3. Sem chave disponível
+        raise RoteamentoError(
+            f"Configure um provedor de IA: sem chave de API para {provider}. "
+            "Defina a variável de ambiente "
+            f"{_PROVIDER_ENV_KEY.get(provider, 'CHAVE_API')} ou configure o Vault."
+        )
+
+    @classmethod
+    def obter_api_key_para_provedor(cls, provider: str, vault_ref: str | None) -> str:
+        """Obtém a chave de API para o provedor (Vault primeiro, .env como fallback).
+
+        Método de classe para ser usado fora da instância do roteador,
+        por exemplo em ``agente_runtime.grafo.modelo``.
+        """
+        instancia = cls()
+        return instancia._obter_api_key(provider, vault_ref)
 
     def _headers(self, provider, api_key, base_url=None):
         if provider == "anthropic":
@@ -330,162 +627,49 @@ class RoteadorLLM:
         }
         return defaults.get(provider, settings.HARNESS_DEFAULT_MODEL)
 
-    def chamar(self, tenant_id, messages, max_tokens=4096):
-        """Executa a chamada de chat no provedor ativo e devolve a resposta.
 
-        Suporta callback de observabilidade para capturar prompt, resposta
-        e reasoning de cada chamada LLM.
-        """
-        provider, config = self.resolver_provedor(tenant_id)
-
-        vault_ref = self._extract_vault_ref(provider, config)
-
-        if not vault_ref:
-            raise RoteamentoError(
-                f"Configure um provedor de IA: sem chave de API para {provider}. "
-                "Escolha um provedor no billing ou defina HARNESS_DEFAULT_PROVIDER no .env."
-            )
-
-        # Verificar cache antes de chamar API
-        cache = self._obter_cache()
-        modelo = self.plan_model(provider, config)
-
-        if cache:
-            from billing_byok.services.cache import calcular_chave
-
-            # Extrair system_prompt e última mensagem para cache
-            system_prompt = ""
-            ultima_mensagem = ""
-            for msg in reversed(messages):
-                if isinstance(msg, dict):
-                    role = msg.get("role", "")
-                    content = msg.get("content", "")
-                    if role == "system" and not system_prompt:
-                        system_prompt = content
-                    elif role == "user" and not ultima_mensagem:
-                        ultima_mensagem = content
-                        break
-                elif hasattr(msg, "content"):
-                    # Langchain message object
-                    if not ultima_mensagem:
-                        ultima_mensagem = str(msg.content)
-                        break
-
-            if ultima_mensagem:
-                chave = calcular_chave(modelo, system_prompt, ultima_mensagem)
-                resultado_cache = cache.buscar(tenant_id, chave)
-                if resultado_cache:
-                    logger.info(
-                        "[CACHE HIT] tenant=%s modelo=%s chave=%s",
-                        tenant_id[:8],
-                        modelo,
-                        chave[:8],
-                    )
-                    return resultado_cache
-
-        api_key = self.vault.get_secret(vault_ref)
-        headers = self._headers(provider, api_key, self._extract_base_url(config))
-        body = self._tokens_body(provider, messages, max_tokens)
-
-        # Azure: _chat_path ja inclui a URL base completa
-        if provider == "azure":
-            url = self._chat_path(provider, config)
-        else:
-            base = self._base_url(provider, config)
-            url = f"{base}/{self._chat_path(provider, config)}"
-
-        # Callback de observabilidade
-        callback = _obter_callback()
-        metadados = None
-        if callback:
-            metadados = callback.antes_da_chamada(tenant_id, messages, max_tokens)
-
-        inicio = time.monotonic()
-        try:
-            resp = httpx.post(url, headers=headers, json=body, timeout=60)
-            resp.raise_for_status()
-        except httpx.HTTPStatusError as exc:
-            status = exc.response.status_code
-            if status in (401, 403):
-                raise ChaveInvalida(f"Chave invalida para {provider}.") from exc
-            if status == 429:
-                raise RateLimit(f"Limite de requisicoes atingido para {provider}.") from exc
-            if status == 404:
-                modelo = self.plan_model(provider, config)
-                raise RoteamentoError(
-                    f"Modelo '{modelo}' nao encontrado no provedor {provider}. "
-                    "Verifique se o nome do modelo esta correto na configuracao."
-                ) from exc
-            raise RoteamentoError(f"Provedor {provider} respondeu {status}.") from exc
-        except httpx.TimeoutException as exc:
-            raise RoteamentoError(f"Timeout ao chamar {provider}.") from exc
-        finally:
-            duracao_ms = int((time.monotonic() - inicio) * 1000)
-
-        dados = resp.json()
-        resultado = self._extrair_resposta(provider, dados)
-
-        # Salvar no cache
-        if cache and ultima_mensagem:
-            from billing_byok.services.cache import calcular_chave
-
-            chave = calcular_chave(modelo, system_prompt, ultima_mensagem)
-            cache.salvar(tenant_id, chave, resultado)
-            logger.info(
-                "[CACHE SAVE] tenant=%s modelo=%s chave=%s",
-                tenant_id[:8],
-                modelo,
-                chave[:8],
-            )
-
-        # Registrar no callback de observabilidade
-        if callback and metadados:
-            callback.depois_da_chamada(metadados, resultado, provider, modelo)
-
-        return resultado
-
-    def _extrair_resposta(self, provider, dados):
-        if provider == "anthropic":
-            content = "".join(b.get("text", "") for b in dados.get("content", []))
-            tokens = dados.get("usage", {})
-        elif provider == "google":
-            candidates = dados.get("candidates", [])
-            content = candidates[0]["content"]["parts"][0]["text"] if candidates else ""
-            usage = dados.get("usageMetadata", {})
-            tokens = {
-                "prompt_tokens": usage.get("promptTokenCount", 0),
-                "completion_tokens": usage.get("candidatesTokenCount", 0),
-                "total_tokens": usage.get("totalTokenCount", 0),
-            }
-        elif provider == "bedrock":
-            output = dados.get("output", {})
-            content_parts = output.get("message", {}).get("content", [])
-            content = "".join(p.get("text", "") for p in content_parts)
-            usage = dados.get("usage", {})
-            tokens = {
-                "prompt_tokens": usage.get("inputTokens", 0),
-                "completion_tokens": usage.get("outputTokens", 0),
-                "total_tokens": usage.get("totalTokens", 0),
-            }
-        elif provider == "ollama":
-            msg = dados.get("message", {})
-            content = msg.get("content", "")
-            tokens = {
-                "prompt_tokens": dados.get("prompt_eval_count", 0),
-                "completion_tokens": dados.get("eval_count", 0),
-                "total_tokens": dados.get("prompt_eval_count", 0) + dados.get("eval_count", 0),
-            }
-        else:
-            content = dados["choices"][0]["message"]["content"]
-            tokens = dados.get("usage", {})
-        return {
-            "content": content,
-            "usage": {
-                "prompt_tokens": tokens.get("prompt_tokens", 0),
-                "completion_tokens": tokens.get("completion_tokens", 0),
-                "total_tokens": tokens.get("total_tokens", 0),
-            },
+def _extrair_resposta(self, provider, dados):
+    if provider == "anthropic":
+        content = "".join(b.get("text", "") for b in dados.get("content", []))
+        tokens = dados.get("usage", {})
+    elif provider == "google":
+        candidates = dados.get("candidates", [])
+        content = candidates[0]["content"]["parts"][0]["text"] if candidates else ""
+        usage = dados.get("usageMetadata", {})
+        tokens = {
+            "prompt_tokens": usage.get("promptTokenCount", 0),
+            "completion_tokens": usage.get("candidatesTokenCount", 0),
+            "total_tokens": usage.get("totalTokenCount", 0),
         }
+    elif provider == "bedrock":
+        output = dados.get("output", {})
+        content_parts = output.get("message", {}).get("content", [])
+        content = "".join(p.get("text", "") for p in content_parts)
+        usage = dados.get("usage", {})
+        tokens = {
+            "prompt_tokens": usage.get("inputTokens", 0),
+            "completion_tokens": usage.get("outputTokens", 0),
+            "total_tokens": usage.get("totalTokens", 0),
+        }
+    elif provider == "ollama":
+        msg = dados.get("message", {})
+        content = msg.get("content", "")
+        tokens = {
+            "prompt_tokens": dados.get("prompt_eval_count", 0),
+            "completion_tokens": dados.get("eval_count", 0),
+            "total_tokens": dados.get("prompt_eval_count", 0) + dados.get("eval_count", 0),
+        }
+    else:
+        content = dados["choices"][0]["message"]["content"]
+        tokens = dados.get("usage", {})
+    return {
+        "content": content,
+        "usage": {
+            "prompt_tokens": tokens.get("prompt_tokens", 0),
+            "completion_tokens": tokens.get("completion_tokens", 0),
+            "total_tokens": tokens.get("total_tokens", 0),
+        },
+    }
 
 
 def _obter_callback():

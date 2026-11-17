@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Forms da interface no-code (Django Forms). | sha256:cf7b0ed8
+# TRACE: 008-alta-coesao-baixo-acoplamento | Forms da interface no-code (Django Forms). | sha256:cefd49a0
 """Forms da interface no-code (Django Forms).
 
 Centraliza a entrada de dados das telas: onboarding, governança,
@@ -12,6 +12,7 @@ from django.contrib.auth.models import User
 
 from agente_runtime.models import AgentTemplate
 from billing_byok.models import BillingPlan, TenantByokConfig, TenantModelConfig
+from billing_byok.services.planos import plano_gratuito
 from multi_tenant.models import Department, Employee, GovernanceLevel, Tenant
 
 
@@ -22,7 +23,9 @@ class OnboardingForm(forms.Form):
     nome_departamento = forms.CharField(
         label="Primeiro departamento", max_length=200, initial="Geral"
     )
-    plano = forms.ModelChoiceField(label="Plano de assinatura", queryset=BillingPlan.objects.all())
+    plano = forms.ModelChoiceField(
+        label="Plano de assinatura", queryset=BillingPlan.objects.all(), required=False
+    )
     username = forms.CharField(label="Usuário do administrador", max_length=150)
     nome_completo = forms.CharField(label="Nome completo", max_length=150)
     email = forms.EmailField(label="E-mail")
@@ -65,7 +68,9 @@ class OnboardingForm(forms.Form):
         Employee.objects.create(
             user=user, department=departamento, is_tenant_admin=True, is_department_admin=True
         )
-        TenantByokConfig.objects.get_or_create(tenant=tenant, defaults={"plan": dados["plano"]})
+        TenantByokConfig.objects.get_or_create(
+            tenant=tenant, defaults={"plan": dados["plano"] or plano_gratuito()}
+        )
         return user
 
 
@@ -223,10 +228,12 @@ class ModeloLLMForm(forms.ModelForm):
     """Configuração de um modelo LLM do motor (TenantModelConfig)."""
 
     api_key = forms.CharField(
-        label="Chave da API (opcional, armazenada no Vault)",
+        label="Chave da API (opcional)",
         required=False,
         widget=forms.PasswordInput(render_value=False),
-        help_text="Se informada, é gravada como referência no Vault.",
+        help_text="Se informada e houver Vault configurado, é gravada como referência no Vault. "
+        "Se não houver Vault, defina a variável de ambiente correspondente no .env "
+        "(ex: OPENAI_API_KEY=...).",
     )
 
     class Meta:
@@ -246,9 +253,16 @@ class ModeloLLMForm(forms.ModelForm):
         if self.cleaned_data.get("api_key"):
             from billing_byok.services.vault import obter_adaptador_vault
 
-            instancia.api_key_vault_ref = obter_adaptador_vault().set_secret(
-                str(self.tenant_id()), instancia.provider, self.cleaned_data["api_key"]
-            )
+            adaptador = obter_adaptador_vault()
+            if adaptador is not None:
+                instancia.api_key_vault_ref = adaptador.set_secret(
+                    str(self.tenant_id()), instancia.provider, self.cleaned_data["api_key"]
+                )
+            else:
+                # Sem Vault configurado: a chave deve ser definida como
+                # variável de ambiente no .env (ex: OPENAI_API_KEY=...).
+                # Não armazenamos a chave em claro no banco.
+                pass
         if commit:
             instancia.save()
             if instancia.is_active:
@@ -265,15 +279,19 @@ class ByokForm(forms.ModelForm):
     """Painel BYOK editável (chave, provedor, orçamento)."""
 
     byok_api_key = forms.CharField(
-        label="Chave BYOK (opcional, gravada no Vault)",
+        label="Chave BYOK (opcional)",
         required=False,
         widget=forms.PasswordInput(render_value=False),
+        help_text="Se informada e houver Vault configurado, é gravada como referência no Vault. "
+        "Se não houver Vault, defina a variável de ambiente correspondente no .env.",
     )
 
     platform_api_key = forms.CharField(
-        label="Chave da plataforma (opcional, gravada no Vault)",
+        label="Chave da plataforma (opcional)",
         required=False,
         widget=forms.PasswordInput(render_value=False),
+        help_text="Se informada e houver Vault configurado, é gravada como referência no Vault. "
+        "Se não houver Vault, defina a variável de ambiente correspondente no .env.",
     )
 
     class Meta:
@@ -298,19 +316,23 @@ class ByokForm(forms.ModelForm):
         if self.cleaned_data.get("byok_api_key") or self.cleaned_data.get("platform_api_key"):
             from billing_byok.services.vault import obter_adaptador_vault
 
-            vault = obter_adaptador_vault()
-            if self.cleaned_data.get("byok_api_key"):
-                instancia.byok_api_key_vault_ref = vault.set_secret(
-                    str(instancia.tenant_id),
-                    instancia.byok_provider or "byok",
-                    self.cleaned_data["byok_api_key"],
-                )
-            if self.cleaned_data.get("platform_api_key"):
-                instancia.platform_api_key_vault_ref = vault.set_secret(
-                    str(instancia.tenant_id),
-                    "platform",
-                    self.cleaned_data["platform_api_key"],
-                )
+            adaptador = obter_adaptador_vault()
+            if adaptador is not None:
+                if self.cleaned_data.get("byok_api_key"):
+                    instancia.byok_api_key_vault_ref = adaptador.set_secret(
+                        str(instancia.tenant_id),
+                        instancia.byok_provider or "byok",
+                        self.cleaned_data["byok_api_key"],
+                    )
+                if self.cleaned_data.get("platform_api_key"):
+                    instancia.platform_api_key_vault_ref = adaptador.set_secret(
+                        str(instancia.tenant_id),
+                        "platform",
+                        self.cleaned_data["platform_api_key"],
+                    )
+            # Sem Vault: as chaves devem ser definidas como variáveis de
+            # ambiente no .env (ex: OPENAI_API_KEY=...). Não armazenamos
+            # a chave em claro no banco.
         if commit:
             instancia.save()
         return instancia

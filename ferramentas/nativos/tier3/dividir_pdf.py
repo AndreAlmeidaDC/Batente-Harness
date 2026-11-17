@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: split PDF | sha256:920d5d8b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: split PDF | sha256:51f0a8d7
 """Tool nativa: dividir_pdf - Extrai páginas específicas de um PDF para novo arquivo."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -34,6 +35,7 @@ class DividirPDF(BaseModel):
     esquema=DividirPDF,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def dividir_pdf(caminho: str, paginas: str, ctx: dict | None = None) -> dict:
     try:
         import pymupdf

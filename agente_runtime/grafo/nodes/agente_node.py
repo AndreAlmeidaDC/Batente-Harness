@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `AgenteNode` — LLM + retry + live_status steps | sha256:2d9cfbe9
+# TRACE: 008-alta-coesao-baixo-acoplamento | `AgenteNode` — LLM + retry + live_status steps | sha256:e3e045c6
 """AgenteNode: Chama LLM com ferramentas, retry transiente, registra live_status."""
 
 from __future__ import annotations
@@ -7,16 +7,18 @@ import logging
 import time
 from typing import Any
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import Command
 
 from agente_runtime.grafo.modelo import provider_do_modelo
 from agente_runtime.grafo.nodes.base import BaseNode
+from agente_runtime.grafo.politica_guardrails import verificar_provedor_llm
 from agente_runtime.grafo.react_loop_helpers import (
     EstadoReact,
     _adicionar_step,
     _salvar_live_status,
 )
+from agente_runtime.services.anonimizacao import anonimizar_para_llm, detectar_pii
 from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
 from billing_byok.services.pricing import calcular_custo_llm
 
@@ -61,6 +63,40 @@ class AgenteNode(BaseNode):
                 "live_status": live,
             }
 
+        # Guardrail de Política de IA: verificar provedor LLM antes de construir o modelo.
+        política = estado.get("politica_ia") or {}
+        provedores_permitidos = política.get("provedores_permitidos", [])
+        if not provedores_permitidos:
+            logger.warning(
+                "[S:%s] Nenhum provedor LLM autorizado pela política (fail-closed).", session_id
+            )
+            return {
+                "status": "FAILED",
+                "aprovacao": {
+                    "erro": "Nenhum provedor de LLM autorizado pela política do tenant (fail-closed)."
+                },
+            }
+
+        # Resolve o provedor que será usado para esta chamada.
+        try:
+            provedor_resolvido, _config = RoteadorLLM().resolver_provedor(estado["tenant_id"])
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[S:%s] Falha ao resolver provedor: %s", session_id, exc)
+            return {"status": "FAILED", "aprovacao": {"erro": str(exc)}}
+
+        if provedor_resolvido not in provedores_permitidos:
+            logger.warning(
+                "[S:%s] Provedor '%s' não autorizado pela política (fail-closed).",
+                session_id,
+                provedor_resolvido,
+            )
+            return {
+                "status": "FAILED",
+                "aprovacao": {
+                    "erro": f"Provedor de LLM '{provedor_resolvido}' não está autorizado pela política do tenant."
+                },
+            }
+
         # Constrói modelo (pode lançar RoteamentoError)
         runtime = self._get_runtime()
         if not runtime:
@@ -95,7 +131,59 @@ class AgenteNode(BaseNode):
         for tentativa in range(self.MAX_TENTATIVAS):
             inicio = time.monotonic()
             try:
-                resposta = modelo.invoke(list(estado["messages"]))
+                # ── Anonimização PII antes de enviar mensagens para LLM externo ──
+                politica = estado.get("politica_ia") or {}
+                rede_externa = politica.get("rede_externa_permitida", False)
+                dados_sensiveis_externo = politica.get("dados_sensiveis_externo_permitido", False)
+                if rede_externa or dados_sensiveis_externo:
+                    mensagens_anonimas = []
+                    sessao_id = estado.get("session_id", "")
+                    for msg in estado["messages"]:
+                        conteudo = getattr(msg, "content", "") or ""
+                        if detectar_pii(conteudo) and sessao_id:
+                            anon = anonimizar_para_llm(conteudo, sessao_id)
+                            conteudo = anon["texto_anonimizado"]
+                            # Guarda o mapa no state_data para exibição interna
+                            mapa_existente = estado.get("mapa_anonimizacao", {})
+                            mapa_existente[sessao_id] = anon["mapa_desmascaramento"]
+                            estado["mapa_anonimizacao"] = mapa_existente
+                        # Cria uma cópia da mensagem com conteúdo anonimizado
+                        if isinstance(msg, HumanMessage):
+                            mensagens_anonimas.append(
+                                HumanMessage(
+                                    content=conteudo, additional_kwargs=msg.additional_kwargs
+                                )
+                            )
+                        elif isinstance(msg, AIMessage):
+                            mensagens_anonimas.append(
+                                AIMessage(
+                                    content=conteudo,
+                                    tool_calls=getattr(msg, "tool_calls", None) or [],
+                                    additional_kwargs=msg.additional_kwargs,
+                                )
+                            )
+                        elif isinstance(msg, SystemMessage):
+                            mensagens_anonimas.append(
+                                SystemMessage(
+                                    content=conteudo, additional_kwargs=msg.additional_kwargs
+                                )
+                            )
+                        elif isinstance(msg, ToolMessage):
+                            mensagens_anonimas.append(
+                                ToolMessage(
+                                    content=conteudo,
+                                    tool_call_id=getattr(msg, "tool_call_id", ""),
+                                    name=getattr(msg, "name", ""),
+                                    additional_kwargs=msg.additional_kwargs,
+                                )
+                            )
+                        else:
+                            mensagens_anonimas.append(msg)
+                    mensagens_para_llm = mensagens_anonimas
+                else:
+                    mensagens_para_llm = estado["messages"]
+
+                resposta = modelo.invoke(list(mensagens_para_llm))
                 duracao_ms = int((time.monotonic() - inicio) * 1000)
 
                 # Custo e tokens — provider/modelo reais da chamada (T146):

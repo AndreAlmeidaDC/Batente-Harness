@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:38dca024
+# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:75c984d0
 """GraphCache: Cache de grafo compilado por fingerprint de tools + model_builder.
 
 Evita recompilação do StateGraph a cada sessão.
@@ -15,13 +15,19 @@ from langgraph.graph import END, StateGraph
 from agente_runtime.grafo.react_loop_helpers import EstadoReact
 from agente_runtime.grafo.nodes import (
     AgenteNode,
-    GateNode,
-    FerramentaNode,
-    DecidirNode,
-    DecidirReflexivoNode,
     AposGateNode,
+    AnonimizacaoNode,
+    DecidirNode,
+    DecidirParaleloNode,
+    DecidirReflexivoNode,
+    DesanonimizacaoNode,
+    FerramentaNode,
+    GateNode,
+    JoinNode,
     LimiteNode,
+    ParallelNode,
     ReflexaoNode,
+    VerificacaoProativaNode,
 )
 from agente_runtime.grafo.checkpointer import obter_checkpointer
 
@@ -89,6 +95,9 @@ class GraphCache:
         ferramenta_node = FerramentaNode(tools, runtime_ref)
         apos_gate_node = AposGateNode(tools, runtime_ref)
         limite_node = LimiteNode(tools, runtime_ref)
+        verificacao_proativa_node = VerificacaoProativaNode(tools, runtime_ref)
+        anonimizacao_node = AnonimizacaoNode(tools, runtime_ref)
+        desanonimizacao_node = DesanonimizacaoNode(tools, runtime_ref)
 
         if blueprint == "react_reflexivo":
             decidir_node = DecidirReflexivoNode(tools, runtime_ref)
@@ -96,14 +105,27 @@ class GraphCache:
 
             builder = StateGraph(EstadoReact)
             builder.add_node("agente", agente_node)
+            builder.add_node("anonimizacao", anonimizacao_node)
+            builder.add_node("desanonimizacao", desanonimizacao_node)
+            builder.add_node("verificacao_proativa", verificacao_proativa_node)
             builder.add_node("gate", gate_node)
             builder.add_node("ferramenta", ferramenta_node)
             builder.add_node("reflexao", reflexao_node)
             builder.add_node("limite", limite_node)
 
-            builder.add_edge("__start__", "agente")
+            builder.add_edge("__start__", "anonimizacao")
+            builder.add_edge("anonimizacao", "agente")
+            builder.add_edge("agente", "verificacao_proativa")
             builder.add_conditional_edges(
-                "agente",
+                "verificacao_proativa",
+                lambda estado: (
+                    "agente" if estado.get("verificacao_proativa_falhas", 0) > 0 else "decidir"
+                ),
+                {"agente": "agente", "decidir": "decidir"},
+            )
+            builder.add_node("decidir", decidir_node)
+            builder.add_conditional_edges(
+                "decidir",
                 decidir_node,
                 {"gate": "gate", "limite": "limite", "reflexao": "reflexao", "__end__": END},
             )
@@ -116,18 +138,84 @@ class GraphCache:
                 lambda estado: "agente" if estado.get("status") == "RUNNING" else END,
                 {"agente": "agente", "__end__": END},
             )
-            builder.add_edge("ferramenta", "agente")
+            builder.add_edge("ferramenta", "desanonimizacao")
+            builder.add_edge("desanonimizacao", "agente")
+            builder.add_edge("limite", END)
+
+        elif blueprint == "react_paralelo":
+            decidir_node = DecidirParaleloNode(tools, runtime_ref)
+            paralelo_node = ParallelNode(tools, runtime_ref)
+            join_node = JoinNode(tools, runtime_ref)
+            reflexao_node = ReflexaoNode(tools, runtime_ref)
+
+            builder = StateGraph(EstadoReact)
+            builder.add_node("agente", agente_node)
+            builder.add_node("anonimizacao", anonimizacao_node)
+            builder.add_node("desanonimizacao", desanonimizacao_node)
+            builder.add_node("verificacao_proativa", verificacao_proativa_node)
+            builder.add_node("gate", gate_node)
+            builder.add_node("ferramenta", ferramenta_node)
+            builder.add_node("paralelo", paralelo_node)
+            builder.add_node("join", join_node)
+            builder.add_node("reflexao", reflexao_node)
+            builder.add_node("limite", limite_node)
+
+            builder.add_edge("__start__", "anonimizacao")
+            builder.add_edge("anonimizacao", "agente")
+            builder.add_edge("agente", "verificacao_proativa")
+            builder.add_conditional_edges(
+                "verificacao_proativa",
+                lambda estado: (
+                    "agente" if estado.get("verificacao_proativa_falhas", 0) > 0 else "decidir"
+                ),
+                {"agente": "agente", "decidir": "decidir"},
+            )
+            builder.add_node("decidir", decidir_node)
+            builder.add_conditional_edges(
+                "decidir",
+                decidir_node,
+                {
+                    "gate": "gate",
+                    "limite": "limite",
+                    "reflexao": "reflexao",
+                    "paralelo": "paralelo",
+                    "join": "join",
+                    "__end__": END,
+                },
+            )
+            builder.add_conditional_edges(
+                "gate", apos_gate_node, {"ferramenta": "ferramenta", "__end__": END}
+            )
+            # Após reflexão: volta ao agente para correção, ou encerra.
+            builder.add_conditional_edges(
+                "reflexao",
+                lambda estado: "agente" if estado.get("status") == "RUNNING" else END,
+                {"agente": "agente", "__end__": END},
+            )
+            # Após paralelo: se ainda pendente, aguarda (join cuida); se terminou, volta ao agente.
+            builder.add_conditional_edges(
+                "paralelo",
+                lambda estado: "join" if estado.get("status") == "WAITING_PARALLEL" else "agente",
+                {"join": "join", "agente": "agente", "__end__": END},
+            )
+            # Após join: agregou resultados, volta ao agente para continuar.
+            builder.add_edge("join", "agente")
+            builder.add_edge("ferramenta", "desanonimizacao")
+            builder.add_edge("desanonimizacao", "agente")
             builder.add_edge("limite", END)
         else:
             decidir_node = DecidirNode(tools, runtime_ref)
 
             builder = StateGraph(EstadoReact)
             builder.add_node("agente", agente_node)
+            builder.add_node("anonimizacao", anonimizacao_node)
+            builder.add_node("desanonimizacao", desanonimizacao_node)
             builder.add_node("gate", gate_node)
             builder.add_node("ferramenta", ferramenta_node)
             builder.add_node("limite", limite_node)
 
-            builder.add_edge("__start__", "agente")
+            builder.add_edge("__start__", "anonimizacao")
+            builder.add_edge("anonimizacao", "agente")
             builder.add_conditional_edges(
                 "agente",
                 decidir_node,
@@ -136,7 +224,8 @@ class GraphCache:
             builder.add_conditional_edges(
                 "gate", apos_gate_node, {"ferramenta": "ferramenta", "__end__": END}
             )
-            builder.add_edge("ferramenta", "agente")
+            builder.add_edge("ferramenta", "desanonimizacao")
+            builder.add_edge("desanonimizacao", "agente")
             builder.add_edge("limite", END)
 
         return builder.compile(checkpointer=obter_checkpointer())

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Benchmark RAG — ESTADO ANTES (Legacy, sem melhorias). | sha256:d0f7d6db
 #!/usr/bin/env python3
 """
 Benchmark RAG — ESTADO ANTES (Legacy, sem melhorias).

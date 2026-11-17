@@ -1,21 +1,32 @@
-# Regression-Watch: Motor de Agentes
+# Regras sob Vigilância — 003-motor-de-agentes
 
-> Identificador: `003-motor-de-agentes`
-> Data: `2026-08-20`
+> Feature: `003-motor-de-agentes`
 
-## Itens sob vigia
+## Watch principal
 
-| # | Watch item | Verificação | Status |
-|---|-----------|-------------|--------|
-| W-01 | Isolamento multi-tenant mantido em todas as consultas novas (TenantModelConfig, CustoRecurso, AgentTraceEvent, DuckDB) | Teste de isolamento cross-department em cada model novo | Vigente |
-| W-02 | `RoteadorLLM` continua funcional (BYOK/plataforma, Vault, custo) após a criação do `ServicoDeModelos` | Testes existentes do roteador seguem verdes | Vigente |
-| W-03 | Ferramentas `file_skill_office`, `web_skill`, `comm_skill` mantêm nome e contrato após conversão para `@tool` | Testes de ferramentas seguem verdes | Vigente |
-| W-04 | Aprovação humana continua congelando a sessão e retomando após decisão | Teste de HITL com interrupt | Vigente |
-| W-05 | Estado de sessões antigas (state_data JSON) continua legível | Compatibilidade de leitura retroativa | Vigente |
-| W-06 | Chaves nunca em claro (referências de Vault apenas) em todas as novas configurações de modelo | Inspeção de código + teste | Vigente |
-| W-07 | App `rag` segue independente de `memoria` e `agente_runtime` | import ausente no código | Vigente |
-| W-08 | Reversa intocado: nenhum arquivo de `.agents/skills/` ou `.claude/skills/` alterado | diff limpo nos diretórios de skills | Vigente |
+| ID | Origem | Regra esperada | Tipo | Sinal de violação |
+|----|--------|----------------|------|-------------------|
+| W001 | legacy-impact.md | `AgentSpec` (Pydantic) com allowlist de ferramentas, gates, verificadores | presença | Model `AgentSpec` ausente ou sem campos obrigatórios |
+| W002 | legacy-impact.md | Checkpointer Postgres com thread_id, replay, time-travel | presença | Checkpointer não suporta replay de thread |
+| W003 | legacy-impact.md | Aprovação via `interrupt()`/`Command(resume)` (fim do polling) | presença | Código ainda usa polling para aprovação |
+| W004 | legacy-impact.md | Event store `AgentTraceEvent` com nó, LLM, tool, gate | presença | Traces não gravam nós/tool/gate |
+| W005 | legacy-impact.md | `CustoRecurso` mede criação, ativação, execução | presença | Mediçāo de custo ausente ou incompleta |
+| W006 | legacy-impact.md | Blueprints registrados no `BlueprintRegistry` | presença | Blueprint não resolvido pelo registry |
+| W007 | legacy-impact.md | ToolBus converte ferramentas para `@tool` com schema Pydantic | presença | Tools sem schema Pydantic válido |
+| W008 | legacy-impact.md | Bridge MCP com STDIO/SSE/Streamable HTTP via `langchain-mcp-adapters` | presença | Bridge MCP não usa `langchain-mcp-adapters` |
+| W009 | legacy-impact.md | Nós de gate de aprovação e verificação determinísticos | presença | Nós de gate não determinísticos ou ausentes |
+| W010 | legacy-impact.md | Guardrails de entrada/saída + identidade por agente | presença | Guardrails não validam entrada/saída |
+| W011 | legacy-impact.md | Rastreio replayável por sessão (prompt, raciocínio, tools, resposta) | presença | Traces não incluem prompt/resposta |
+| W012 | legacy-impact.md | Servidor/cliente A2A com AgentCards e delegation log | presença | A2A sem registro de delegação |
+
+## Observações (sem peso de regressão)
+
+Todas as 91 ações da feature foram implementadas nesta rodada (stubs + código real).
 
 ## Histórico de re-extrações
 
-(Atualizado automaticamente pelo Reversa em re-extrações. Nenhuma re-extração até a data.)
+*Inicialmente vazio.*
+
+## Arquivadas
+
+*Inicialmente vazio.*
