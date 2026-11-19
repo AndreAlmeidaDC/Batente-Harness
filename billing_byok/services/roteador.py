@@ -46,6 +46,7 @@ _PROVIDER_ENV_KEY = {
     "bedrock": "BEDROCK_API_KEY",
     "alibaba": "ALIBABA_API_KEY",
     "maritaca": "MARITACA_API_KEY",
+    "magalu": "MAGALU_API_KEY",
 }
 
 PROVEDORES_BYOK = {
@@ -65,6 +66,7 @@ PROVEDORES_BYOK = {
     "bedrock": "bedrock",
     "alibaba": "alibaba",
     "maritaca": "maritaca",
+    "magalu": "magalu",
 }
 PROVEDORES_PLATAFORMA = {
     "openai": "openai",
@@ -249,8 +251,8 @@ class RoteadorLLM:
                         )
                     return resultado_cache
 
-        # Obter chave de API: Vault primeiro, .env como fallback.
-        api_key = self._obter_api_key(provider, vault_ref)
+        # Obter chave de API: Vault primeiro, banco cifrado, .env como fallback.
+        api_key = self._obter_api_key(provider, vault_ref, config)
         headers = self._headers(provider, api_key, self._extract_base_url(config))
         body = self._tokens_body(provider, messages_para_enviar, max_tokens)
 
@@ -424,16 +426,17 @@ class RoteadorLLM:
             return config.byok_api_base_url or None
         return None
 
-    def _obter_api_key(self, provider: str, vault_ref: str | None) -> str:
+    def _obter_api_key(self, provider: str, vault_ref: str | None, config=None) -> str:
         """Obtém a chave de API para o provedor.
 
         Ordem de prioridade:
         1. Vault (se houver vault_ref e adaptador configurado)
-        2. Variável de ambiente específica do provedor (ex: OPENAI_API_KEY)
-        3. Levanta RoteamentoError com mensagem amigável.
+        2. Chave cifrada no banco do tenant (Opção A, sem Vault)
+        3. Variável de ambiente específica do provedor (ex: OPENAI_API_KEY)
+        4. Levanta RoteamentoError com mensagem amigável.
 
         Isso permite usar o sistema mesmo sem Vault configurado, bastando
-        definir a chave de API direto no .env.
+        definir a chave de API direto no banco (via UI do tenant) ou no .env.
         """
         # 1. Tentar Vault (se houver referência)
         if vault_ref:
@@ -441,35 +444,75 @@ class RoteadorLLM:
                 vault = obter_adaptador_vault()
                 return vault.get_secret(vault_ref)
             except VaultIndisponivel:
-                # Vault não configurado ou indisponível: cai para .env
+                # Vault não configurado ou indisponível: cai para banco/.env
                 logger.warning(
-                    "Vault indisponível, tentando chave de API do .env para %s",
+                    "Vault indisponível, tentando chave de API do banco/.env para %s",
                     provider,
                 )
 
-        # 2. Variável de ambiente específica do provedor
+        # 2. Tentar chave cifrada no banco do tenant
+        chave_banco = self._chave_cifrada_banco(config, provider)
+        if chave_banco:
+            return chave_banco
+
+        # 3. Variável de ambiente específica do provedor
         env_var = _PROVIDER_ENV_KEY.get(provider)
         if env_var:
             chave = os.environ.get(env_var)
             if chave:
                 return chave
 
-        # 3. Sem chave disponível
+        # 4. Sem chave disponível
         raise RoteamentoError(
             f"Configure um provedor de IA: sem chave de API para {provider}. "
             "Defina a variável de ambiente "
             f"{_PROVIDER_ENV_KEY.get(provider, 'CHAVE_API')} ou configure o Vault."
         )
 
+    def _chave_cifrada_banco(self, config, provider: str) -> str | None:
+        """Lê a chave de API cifrada do banco do tenant (Opção A).
+
+        Args:
+            config: ``TenantModelConfig`` ou ``TenantByokConfig`` do tenant.
+            provider: provedor de LLM solicitado.
+
+        Returns:
+            Chave de API decifrada, ou ``None`` se não houver chave cifrada.
+        """
+        from billing_byok.services.criptografia import decifrar
+
+        if config is None:
+            return None
+
+        if isinstance(config, TenantModelConfig):
+            if config.api_key_cifrada:
+                return decifrar(config.api_key_cifrada)
+            return None
+
+        if isinstance(config, TenantByokConfig):
+            # BYOK do próprio provedor tem prioridade
+            if (
+                config.byok_enabled
+                and config.byok_provider == provider
+                and config.byok_api_key_cifrada
+            ):
+                return decifrar(config.byok_api_key_cifrada)
+            # Fallback para chave da plataforma
+            if config.platform_api_key_cifrada:
+                return decifrar(config.platform_api_key_cifrada)
+            return None
+
+        return None
+
     @classmethod
-    def obter_api_key_para_provedor(cls, provider: str, vault_ref: str | None) -> str:
+    def obter_api_key_para_provedor(cls, provider: str, vault_ref: str | None, config=None) -> str:
         """Obtém a chave de API para o provedor (Vault primeiro, .env como fallback).
 
         Método de classe para ser usado fora da instância do roteador,
         por exemplo em ``agente_runtime.grafo.modelo``.
         """
         instancia = cls()
-        return instancia._obter_api_key(provider, vault_ref)
+        return instancia._obter_api_key(provider, vault_ref, config)
 
     def _headers(self, provider, api_key, base_url=None):
         if provider == "anthropic":
@@ -534,6 +577,8 @@ class RoteadorLLM:
             return custom_url or "https://dashscope-intl.aliyuncs.com/compatible-mode"
         if provider == "maritaca":
             return custom_url or "https://chat.maritaca.ai/api"
+        if provider == "magalu":
+            return custom_url or "https://api.inferencia.llm.mglu.io/v1"
         return "https://api.openai.com"
 
     def _tokens_body(self, provider, messages, max_tokens):
@@ -624,6 +669,7 @@ class RoteadorLLM:
             "bedrock": "anthropic.claude-3-5-haiku-20241022-v1:0",
             "alibaba": "qwen-plus",
             "maritaca": "sabia-4-thinking",
+            "magalu": "gemma-4-12b-it",
         }
         return defaults.get(provider, settings.HARNESS_DEFAULT_MODEL)
 

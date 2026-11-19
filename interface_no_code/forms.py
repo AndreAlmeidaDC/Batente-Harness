@@ -351,6 +351,12 @@ class ModeloLLMForm(forms.ModelForm):
         instancia = super().save(commit=False)
         instancia.tenant = self.tenant
         if self.cleaned_data.get("api_key"):
+            # Sempre cifra e grava no banco (isolamento por tenant, sem depender de Vault)
+            from billing_byok.services.criptografia import cifrar
+
+            instancia.api_key_cifrada = cifrar(self.cleaned_data["api_key"])
+
+            # Se houver Vault, também grava como referência (compatibilidade)
             from billing_byok.services.vault import obter_adaptador_vault
 
             adaptador = obter_adaptador_vault()
@@ -358,11 +364,6 @@ class ModeloLLMForm(forms.ModelForm):
                 instancia.api_key_vault_ref = adaptador.set_secret(
                     str(self.tenant_id()), instancia.provider, self.cleaned_data["api_key"]
                 )
-            else:
-                # Sem Vault configurado: a chave deve ser definida como
-                # variável de ambiente no .env (ex: OPENAI_API_KEY=...).
-                # Não armazenamos a chave em claro no banco.
-                pass
         if commit:
             instancia.save()
             if instancia.is_active:

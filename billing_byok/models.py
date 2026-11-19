@@ -96,6 +96,20 @@ class TenantByokConfig(models.Model):
     current_monthly_spend = models.DecimalField(
         "Gasto mensal atual", max_digits=12, decimal_places=2, default=0
     )
+    byok_api_key_cifrada = models.TextField(
+        "Chave BYOK cifrada (banco)",
+        blank=True,
+        default="",
+        help_text="Chave BYOK cifrada com Fernet + SECRET_KEY do Django. "
+        "Usada quando não há Vault configurado (VAULT_MODE vazio).",
+    )
+    platform_api_key_cifrada = models.TextField(
+        "Chave da plataforma cifrada (banco)",
+        blank=True,
+        default="",
+        help_text="Chave da plataforma cifrada com Fernet + SECRET_KEY do Django. "
+        "Usada quando não há Vault configurado (VAULT_MODE vazio).",
+    )
 
     class Meta:
         verbose_name = "Configuração BYOK"
@@ -139,6 +153,7 @@ class TenantModelConfig(models.Model):
         ("bedrock", "Amazon Bedrock"),
         ("alibaba", "Alibaba (Qwen/DashScope)"),
         ("maritaca", "Maritaca AI"),
+        ("magalu", "Magalu Cloud AI Hub"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -153,6 +168,13 @@ class TenantModelConfig(models.Model):
         "Consulte a documentação do provedor para IDs válidos.",
     )
     api_key_vault_ref = models.CharField("Referência Vault da chave", max_length=255, blank=True)
+    api_key_cifrada = models.TextField(
+        "Chave de API cifrada (banco)",
+        blank=True,
+        default="",
+        help_text="Chave de API cifrada com Fernet + SECRET_KEY do Django. "
+        "Usada quando não há Vault configurado (VAULT_MODE vazio).",
+    )
     api_base_url = models.CharField("URL base da API", max_length=255, blank=True)
     is_active = models.BooleanField("Ativo", default=True)
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
@@ -192,6 +214,7 @@ class ModelPricing(models.Model):
         ("bedrock", "Amazon Bedrock"),
         ("alibaba", "Alibaba (Qwen/DashScope)"),
         ("maritaca", "Maritaca AI"),
+        ("magalu", "Magalu Cloud AI Hub"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
