@@ -80,7 +80,7 @@ class ReflexaoNode(BaseNode):
                 result="aprovado",
             )
             _salvar_live_status(estado["session_id"], estado["live_status"])
-            return {}
+            return {"status": "COMPLETED"}
 
         # Há violações: pede auto-correção se ainda houver ciclos.
         proximo_ciclo = ciclo_atual + 1
@@ -96,7 +96,7 @@ class ReflexaoNode(BaseNode):
                 violacoes=len(violacoes),
             )
             _salvar_live_status(estado["session_id"], estado["live_status"])
-            return {}
+            return {"status": "COMPLETED"}
 
         # Monta mensagem de auto-correção e retorna ao agente.
         lista_violacoes = "\n".join(f"- {v}" for v in violacoes[:5])

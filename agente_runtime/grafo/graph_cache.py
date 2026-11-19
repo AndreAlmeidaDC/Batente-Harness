@@ -205,6 +205,7 @@ class GraphCache:
             builder.add_edge("limite", END)
         else:
             decidir_node = DecidirNode(tools, runtime_ref)
+            reflexao_node = ReflexaoNode(tools, runtime_ref)
 
             builder = StateGraph(EstadoReact)
             builder.add_node("agente", agente_node)
@@ -212,6 +213,7 @@ class GraphCache:
             builder.add_node("desanonimizacao", desanonimizacao_node)
             builder.add_node("gate", gate_node)
             builder.add_node("ferramenta", ferramenta_node)
+            builder.add_node("reflexao", reflexao_node)
             builder.add_node("limite", limite_node)
 
             builder.add_edge("__start__", "anonimizacao")
@@ -219,10 +221,16 @@ class GraphCache:
             builder.add_conditional_edges(
                 "agente",
                 decidir_node,
-                {"gate": "gate", "limite": "limite", "__end__": END},
+                {"gate": "gate", "limite": "limite", "reflexao": "reflexao", "__end__": END},
             )
             builder.add_conditional_edges(
                 "gate", apos_gate_node, {"ferramenta": "ferramenta", "__end__": END}
+            )
+            # Após reflexão: volta ao agente para auto-correção, ou encerra.
+            builder.add_conditional_edges(
+                "reflexao",
+                lambda estado: "agente" if estado.get("status") == "RUNNING" else END,
+                {"agente": "agente", "__end__": END},
             )
             builder.add_edge("ferramenta", "desanonimizacao")
             builder.add_edge("desanonimizacao", "agente")

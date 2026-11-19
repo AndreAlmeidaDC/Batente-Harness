@@ -95,11 +95,11 @@ if (typeof marked !== 'undefined') {
 .trace-step--success{color:#059669}.trace-step--llm_call{color:#2563eb}
 .trace-step--tool_call,.trace-step--tool_result{color:#7c3aed}
 .trace-step--rag{color:#0891b2}.trace-step--input{color:#475569}
-details.trace-accordion{margin-top:.5rem}
-details.trace-accordion > summary{cursor:pointer;font-size:.6875rem;color:#64748b;user-select:none;list-style:none;display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .5rem;border-radius:.4rem}
-details.trace-accordion > summary:hover{background:#f1f5f9;color:#334155}
-details.trace-accordion > summary::-webkit-details-marker{display:none}
-details.trace-accordion[open] > summary{margin-bottom:.25rem}
+details.agent-trace{margin-top:.5rem}
+details.agent-trace > summary{cursor:pointer;font-size:.6875rem;color:#64748b;user-select:none;list-style:none;display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .5rem;border-radius:.4rem}
+details.agent-trace > summary:hover{background:#f1f5f9;color:#334155}
+details.agent-trace > summary::-webkit-details-marker{display:none}
+details.agent-trace[open] > summary{margin-bottom:.25rem}
 .status-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .55rem;border-radius:999px;font-size:.6875rem;font-weight:700;border:1px solid}
 .status-running{background:#fffbeb;color:#92400e;border-color:#fde68a}
 .status-waiting{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
@@ -183,7 +183,7 @@ details.trace-accordion[open] > summary{margin-bottom:.25rem}
         </div>
 
         <div class="chat-messages" id="chat-messages">
-            {% for msg in mensagens %}
+            {% for msg in historico %}
             {% if msg.role == "user" or msg.role == "assistant" or msg.role == "system" %}
             <div class="message message-{{ msg.role }}">
                 <div class="message-role">{% if msg.role == 'user' %}Você{% elif msg.role == 'assistant' %}Colaborador{% else %}{{ msg.role }}{% endif %}</div>
@@ -191,7 +191,7 @@ details.trace-accordion[open] > summary{margin-bottom:.25rem}
                     {% if msg.role == "assistant" %}
                     <span class="chat_md">{{ msg.content|escape }}</span>
                     {% if msg.trace and msg.trace.steps %}
-                    <details class="trace-accordion">
+                    <details class="agent-trace">
                         <summary><span class="ms" style="font-size:14px" aria-hidden="true">manage_search</span> {{ msg.trace.steps|length }} etapas &middot; {{ msg.trace.turn }} turno{{ msg.trace.turn|pluralize:"s" }}{% if msg.trace.duration_ms %} &middot; {{ msg.trace.duration_ms }}ms{% endif %} <span class="opacity-60">(trace)</span></summary>
                         <div class="trace-steps" aria-label="Etapas de execução, ferramentas e RAG">
                             {% for step in msg.trace.steps %}

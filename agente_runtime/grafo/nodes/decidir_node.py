@@ -23,4 +23,9 @@ class DecidirNode(BaseNode):
         if tem_tools:
             # T127: limite estourado com tool_calls pendentes → fecha no node
             return "limite"
+        # Sem tool_calls: resposta final do assistente.
+        # ReAct + Reflexao: quando o modo reflexivo esta ativo, roteia para
+        # auto-avaliacao antes de encerrar (T116-T121).
+        if estado.get("modo_reflexivo", False):
+            return "reflexao"
         return END

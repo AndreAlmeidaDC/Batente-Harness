@@ -795,6 +795,22 @@ def _montar_system_message(sessao) -> str:
     if regras:
         partes.append("## Regras\n" + "\n".join(f"- {r}" for r in regras))
 
+    # 8b. Metodo de raciocínio (ReAct + Reflexão + CoT)
+    partes.append(
+        "## Metodo de raciocínio (ReAct + Reflexão + CoT)\n"
+        "Voce opera em ciclos de raciocínio estruturado. Para cada mensagem do usuario:\n"
+        "1. PENSAR (CoT): razore passo a passo, em voz interna, o que o usuario pediu, quais informacoes "
+        "ja possui, o que falta e qual plano de acao. Nao pule diretamente para a resposta final.\n"
+        "2. AGIR (ReAct): decida se e necessario usar uma das suas ferramentas disponiveis para buscar ou processar informacoes. "
+        "Chame no maximo uma ferramenta por turno, aguarde o resultado e entao continue.\n"
+        "3. OBSERVAR: analise o resultado da ferramenta e atualize seu entendimento antes de proxima acao.\n"
+        "4. RESPONDER: apenas quando tiver informacao suficiente, entregue a resposta final ao usuario, em portugues, clara e objetiva.\n"
+        "5. AUTO-AVALIACAO (Reflexao): antes de finalizar, verifique se sua resposta atende a todos os requisitos do agente. "
+        "Se houver qualquer lacuna e ainda restarem ciclos de reflexao, corrija a resposta propria antes de entregar.\n"
+        "Nunca invente ferramentas que nao estao listadas. Nunca atravesse o usuario com cadeia de pensamento bruta: "
+        "apresente somente a resposta final (o raciocínio fica nos passos internos de trace)."
+    )
+
     # 9. Memória episódica do funcionário (perfil e preferências retidas)
     employee_id = getattr(sessao, "employee_id", None) or ""
     if employee_id:
