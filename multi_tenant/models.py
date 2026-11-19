@@ -672,3 +672,48 @@ class ExecutionAuditRecord(models.Model):
 
     def __str__(self):
         return f"{self.execution_request_id} / {self.outcome}"
+
+
+# ── Sinal: instalar MCPs base do sistema ao criar um novo tenant ─────────────
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+
+@receiver(post_save, sender=Tenant)
+def instalar_mcps_base_do_sistema(sender, instance, created, **kwargs):
+    """Ao criar um novo Tenant, instala os presets MCP marcados como
+    ``is_system_base=True`` no departamento ``Geral`` (ou primeiro depto).
+
+    Isso garante que a biblioteca de MCPs do Batente esteja disponível
+    imediatamente apos o setup, sem comando manual.
+    """
+    if not created:
+        return
+
+    from mcp_hub.models import McpPreset, McpServerConnector
+
+    # Garante que exista um departamento "Geral" no tenant novo.
+    depto = (
+        Department.objects.filter(tenant=instance, name="Geral").first()
+        or Department.objects.filter(tenant=instance).first()
+    )
+    if depto is None:
+        return
+
+    presets_base = McpPreset.objects.filter(is_active=True, is_system_base=True)
+    for preset in presets_base:
+        McpServerConnector.objects.get_or_create(
+            tenant=instance,
+            department=depto,
+            preset_origin=preset,
+            defaults={
+                "name": preset.nome,
+                "transport_type": preset.transport_type,
+                "command": preset.command,
+                "args": preset.args,
+                "endpoint_url": preset.endpoint_url,
+                "user_config": {},
+                "health_status": "unknown",
+                "is_active": True,
+            },
+        )
