@@ -109,6 +109,25 @@ class PoliticaIA(models.Model):
         verbose_name="Atualizado por",
     )
 
+    # ── Grupo K: Rastreabilidade do Criador
+    nome_pf = models.CharField(
+        "Nome da pessoa física (criador)",
+        max_length=200,
+        blank=True,
+        help_text="Nome da pessoa que criou esta política dentro da empresa",
+    )
+    cargo = models.CharField(
+        "Cargo dentro da empresa",
+        max_length=100,
+        blank=True,
+        help_text="Cargo/função da pessoa criadora da política",
+    )
+    email_empresa = models.EmailField(
+        "Email institucional do criador",
+        blank=True,
+        help_text="Email corporativo da pessoa criadora da política",
+    )
+
     # ── Grupo A: Provedores LLM (whitelist, não modelos) ──────────────────
     provedores_permitidos = models.CharField(
         "Provedores LLM autorizados",
@@ -299,6 +318,58 @@ class PoliticaIA(models.Model):
         help_text="Só skills marcadas como is_system podem acessar sandbox/fs/rede.",
     )
 
+    # ── Grupo J: MCPs (conectores externos) ───────────────────────────────
+    mcp_habilitado = models.BooleanField(
+        "Conexões MCP habilitadas",
+        default=False,
+        help_text="Permitir que agentes se conectem a servidores MCP externos.",
+    )
+    mcp_categorias_permitidas = models.TextField(
+        "Categorias de MCP permitidas",
+        blank=True,
+        default="",
+        help_text=(
+            "Categorias separadas por vírgula: email, docs, messaging, gestao, "
+            "code, financeiro, crm, busca, dados, infra, monitor, fiscal, juridico, agro, outros. "
+            "Vazio = nenhuma categoria é liberada (fail-closed)."
+        ),
+    )
+    mcp_presets_permitidos = models.TextField(
+        "Presets MCP permitidos",
+        blank=True,
+        default="",
+        help_text=(
+            "IDs dos presets MCP globais que este tenant pode ativar, separados por vírgula. "
+            "Vazio = nenhum MCP é liberado (fail-closed)."
+        ),
+    )
+    mcp_presets_proibidos = models.TextField(
+        "Presets MCP proibidos",
+        blank=True,
+        default="",
+        help_text=(
+            "IDs dos presets MCP expressamente proibidos. "
+            "Prevale sobre a permissão de presets permitidos."
+        ),
+    )
+
+    # ── Grupo K: Validação da política ────────────────────────────────────
+    validada_em = models.DateTimeField(
+        "Validada em",
+        null=True,
+        blank=True,
+        help_text="Data e hora em que um responsável validou a política.",
+    )
+    validada_por = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="politicas_validadas",
+        verbose_name="Validada por",
+        help_text="Responsável que validou a política deste tenant.",
+    )
+
     class Meta:
         verbose_name = "Política de IA"
         verbose_name_plural = "Políticas de IA"
@@ -368,6 +439,18 @@ class PoliticaIA(models.Model):
             d.strip().lower() for d in self.skill_dependencias_aprovadas.split(",") if d.strip()
         ]
 
+    @property
+    def mcp_categorias_lista(self) -> list[str]:
+        return [c.strip().lower() for c in self.mcp_categorias_permitidas.split(",") if c.strip()]
+
+    @property
+    def mcp_presets_permitidos_lista(self) -> list[str]:
+        return [p.strip() for p in self.mcp_presets_permitidos.split(",") if p.strip()]
+
+    @property
+    def mcp_presets_proibidos_lista(self) -> list[str]:
+        return [p.strip() for p in self.mcp_presets_proibidos.split(",") if p.strip()]
+
     def to_dict(self) -> dict:
         """Devolve a política como dicionário para injeção no state_data do grafo."""
         return {
@@ -401,6 +484,10 @@ class PoliticaIA(models.Model):
             "skill_scan_estatico_obrigatorio": self.skill_scan_estatico_obrigatorio,
             "skill_dependencias_aprovadas": self.skill_dependencias_lista,
             "skill_apenas_sistema_sensivel": self.skill_apenas_sistema_sensivel,
+            "mcp_habilitado": self.mcp_habilitado,
+            "mcp_categorias_permitidas": self.mcp_categorias_lista,
+            "mcp_presets_permitidos": self.mcp_presets_permitidos_lista,
+            "mcp_presets_proibidos": self.mcp_presets_proibidos_lista,
         }
 
 

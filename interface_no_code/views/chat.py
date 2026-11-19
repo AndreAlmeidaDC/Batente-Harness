@@ -200,10 +200,16 @@ def chat_agente(request, session_id=None):
     # e responder 200 com o chat vazio mascara erro de autorização (T193).
     active = _sessao_do_usuario(request, session_id, tenant) if session_id else None
     config = TenantByokConfig.objects.filter(tenant=tenant).first()
-    tem_modelo = TenantModelConfig.objects.filter(tenant=tenant, is_active=True).exists()
+    # Modelos completos: ativos e com chave de API configurada (disponíveis ao usuário).
+    modelos_completos = (
+        TenantModelConfig.objects.filter(tenant=tenant, is_active=True)
+        .exclude(api_key_vault_ref__isnull=True)
+        .exclude(api_key_vault_ref="")
+    )
+    tem_modelo = modelos_completos.exists()
     # Pré-carrega o modelo padrão das settings quando o tenant não configurou
-    # nenhum TenantModelConfig. Assim um usuário iniciante consegue usar o
-    # chat imediatamente após o setup (HARNESS_DEFAULT_PROVIDER/MODEL).
+    # nenhum TenantModelConfig completo. Assim um usuário iniciante consegue
+    # usar o chat imediatamente após o setup (HARNESS_DEFAULT_PROVIDER/MODEL).
     modelo_padrao = None
     if not tem_modelo:
         from django.conf import settings as _settings
@@ -246,6 +252,7 @@ def chat_agente(request, session_id=None):
                 or not (config.byok_api_key_vault_ref or config.platform_api_key_vault_ref)
             ),
             "modelo_padrao": modelo_padrao,
+            "modelos_completos": modelos_completos,
             "fontes_rag": fontes_rag,
         },
     )

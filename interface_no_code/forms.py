@@ -13,7 +13,9 @@ from django.contrib.auth.models import User
 from agente_runtime.models import AgentTemplate
 from billing_byok.models import BillingPlan, TenantByokConfig, TenantModelConfig
 from billing_byok.services.planos import plano_gratuito
-from multi_tenant.models import Department, Employee, GovernanceLevel, Tenant
+from mcp_hub.models import McpServerConnector
+from multi_tenant.models import Department, Employee, GovernanceLevel, Tenant, UsuarioPermissao
+from skills.models import Skill
 
 
 class OnboardingForm(forms.Form):
@@ -170,7 +172,12 @@ class NivelGovernancaForm(forms.ModelForm):
 
 
 class UsuarioForm(forms.Form):
-    """Criação de usuário + Employee com papel e departamento."""
+    """Criação de usuário + Employee com papel, departamento e privilégios granulares.
+
+    O admin do tenant seleciona, com o menor privilégio possível, o que cada
+    usuário humano pode usar e criar: modelos LLM, tools, MCPs, skills,
+    orçamento disponível, entre outros recursos do Batente da empresa.
+    """
 
     PAPEIS = (
         ("funcionario", "Funcionário"),
@@ -190,12 +197,79 @@ class UsuarioForm(forms.Form):
         required=False,
         empty_label="— Sem nível —",
     )
+    # ── Privilégios granulares (menor privilégio) ──────────────────────────
+    modelos_llm = forms.ModelMultipleChoiceField(
+        label="Modelos LLM disponíveis",
+        queryset=TenantModelConfig.objects.none(),
+        required=False,
+        help_text="Modelos homologados pelo admin que este usuário pode selecionar nos agentes.",
+    )
+    tools_permitidas = forms.ModelMultipleChoiceField(
+        label="Tools permitidas",
+        queryset=None,  # preenchido no __init__ com slugs disponíveis
+        required=False,
+        help_text="Tools nativas que este usuário pode usar nos agentes.",
+        widget=forms.CheckboxSelectMultiple,
+    )
+    mcps_permitidos = forms.ModelMultipleChoiceField(
+        label="MCPs disponíveis",
+        queryset=McpServerConnector.objects.none(),
+        required=False,
+        help_text="Conectores MCP que este usuário pode ativar nos agentes.",
+    )
+    skills_permitidas = forms.ModelMultipleChoiceField(
+        label="Skills disponíveis",
+        queryset=Skill.objects.none(),
+        required=False,
+        help_text="Skills que este usuário pode vincular a agentes.",
+    )
+    orcamento_disponivel = forms.DecimalField(
+        label="Orçamento disponível (USD/mês)",
+        required=False,
+        decimal_places=2,
+        min_value=0,
+        help_text="Limite de gasto mensal deste usuário. Deixe em branco para sem limite.",
+    )
+    pode_criar_agentes = forms.BooleanField(
+        label="Pode criar agentes",
+        required=False,
+        initial=False,
+        help_text="Permite criar e configurar novos agentes no designer.",
+    )
+    pode_ver_custos = forms.BooleanField(
+        label="Pode ver custos",
+        required=False,
+        initial=False,
+        help_text="Permite consultar painel de custos e trace de execução.",
+    )
 
     def __init__(self, *args, tenant=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.tenant = tenant
         self.fields["departamento"].queryset = Department.objects.filter(tenant=tenant)
         self.fields["governance_level"].queryset = GovernanceLevel.objects.filter(tenant=tenant)
+        # Recursos do tenant (menor privilégio: nada selecionado por padrão).
+        self.fields["modelos_llm"].queryset = (
+            TenantModelConfig.objects.filter(tenant=tenant)
+            .exclude(api_key_vault_ref__isnull=True)
+            .exclude(api_key_vault_ref="")
+        )
+        self.fields["mcps_permitidos"].queryset = McpServerConnector.objects.filter(
+            tenant=tenant, is_active=True
+        )
+        self.fields["skills_permitidas"].queryset = Skill.objects.filter(tenant=tenant)
+
+        # Tools nativas disponíveis (slugs do ToolBus).
+        from ferramentas.toolbus import nomes_disponiveis
+
+        self.fields["tools_permitidas"].queryset = None  # não é ModelChoiceField
+        self.fields["tools_permitidas"] = forms.MultipleChoiceField(
+            label="Tools permitidas",
+            choices=[(slug, slug) for slug in sorted(nomes_disponiveis())],
+            required=False,
+            help_text="Tools nativas que este usuário pode usar nos agentes.",
+            widget=forms.CheckboxSelectMultiple,
+        )
 
     def clean_username(self):
         username = self.cleaned_data["username"]
@@ -204,7 +278,7 @@ class UsuarioForm(forms.Form):
         return username
 
     def executar(self):
-        """Cria o User e o Employee com o papel escolhido."""
+        """Cria o User, Employee e UsuarioPermissao com os privilégios escolhidos."""
         dados = self.cleaned_data
         user = User.objects.create_user(
             username=dados["username"],
@@ -214,26 +288,42 @@ class UsuarioForm(forms.Form):
         )
 
         papel = dados["papel"]
-        Employee.objects.create(
+        employee = Employee.objects.create(
             user=user,
             department=dados["departamento"],
             governance_level=dados.get("governance_level"),
             is_department_admin=papel in ("supervisor", "admin"),
             is_tenant_admin=papel == "admin",
         )
+
+        # Cria a permissão granular (menor privilégio).
+        UsuarioPermissao.objects.create(
+            employee=employee,
+            modelos_llm_permitidos=[str(m.id) for m in dados.get("modelos_llm", [])],
+            tools_permitidas=dados.get("tools_permitidas", []),
+            mcps_permitidos=[str(m.id) for m in dados.get("mcps_permitidos", [])],
+            skills_permitidas=[str(s.id) for s in dados.get("skills_permitidas", [])],
+            orcamento_disponivel=dados.get("orcamento_disponivel"),
+            pode_criar_agentes=dados.get("pode_criar_agentes", False),
+            pode_ver_custos=dados.get("pode_ver_custos", False),
+        )
         return user
 
 
 class ModeloLLMForm(forms.ModelForm):
-    """Configuração de um modelo LLM do motor (TenantModelConfig)."""
+    """Configuração de um modelo LLM do motor (TenantModelConfig).
+
+    A chave da API é obrigatória: é a chave do Batente da empresa e é
+    necessária para que o modelo seja considerado completo e disponível
+    aos usuários.
+    """
 
     api_key = forms.CharField(
-        label="Chave da API (opcional)",
-        required=False,
+        label="Chave da API",
+        required=True,
         widget=forms.PasswordInput(render_value=False),
-        help_text="Se informada e houver Vault configurado, é gravada como referência no Vault. "
-        "Se não houver Vault, defina a variável de ambiente correspondente no .env "
-        "(ex: OPENAI_API_KEY=...).",
+        help_text="Chave da API do provedor. Cifrada e salva no Vault do tenant. "
+        "Sem chave o modelo não fica disponível aos usuários.",
     )
 
     class Meta:
@@ -246,6 +336,16 @@ class ModeloLLMForm(forms.ModelForm):
     def __init__(self, *args, tenant=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.tenant = tenant
+        # Na edição, não exige a chave novamente se já houver uma salva.
+        if self.instance and self.instance.pk and self.instance.api_key_vault_ref:
+            self.fields["api_key"].required = False
+            self.fields["api_key"].widget.attrs["placeholder"] = (
+                "Deixe em branco para manter a chave atual"
+            )
+            self.fields["api_key"].help_text = (
+                "Deixe em branco para manter a chave já cadastrada no Vault. "
+                "Preencha apenas para alterar."
+            )
 
     def save(self, commit=True):
         instancia = super().save(commit=False)
@@ -276,7 +376,12 @@ class ModeloLLMForm(forms.ModelForm):
 
 
 class ByokForm(forms.ModelForm):
-    """Painel BYOK editável (chave, provedor, orçamento)."""
+    """Painel BYOK editável (chave, provedor, modelo).
+
+    O plano é sempre o único plano open-source (ilimitado) e o orçamento
+    mensal não se aplica (sem limite). Apenas chave, provedor e modelo são
+    configuráveis pelo administrador do tenant.
+    """
 
     byok_api_key = forms.CharField(
         label="Chave BYOK (opcional)",
@@ -302,9 +407,9 @@ class ByokForm(forms.ModelForm):
             "byok_provider",
             "byok_model_name",
             "byok_api_base_url",
-            "max_monthly_budget",
         ]
         widgets = {
+            "plan": forms.Select(attrs={"disabled": "disabled"}),
             "byok_provider": forms.Select(
                 choices=[("", "Selecione o provedor")] + list(TenantModelConfig.PROVIDER_CHOICES)
             ),

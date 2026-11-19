@@ -15,32 +15,41 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
+
+import uuid
 
 from interface_no_code.models import AtivacaoTrilhaEtapa, PoliticaIA
 from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
 from interface_no_code.services.ativacao import definir_status_etapa, resumo_trilha
 from interface_no_code.services.politica_ia import (
+    CATEGORIAS_MCP_VALIDAS,
     CATEGORIAS_TOOLS_VALIDAS,
     PERMISSOES_PLUGIN_VALIDAS,
     PROVEDORES_VALIDOS,
     criar_rascunho,
     gerar_minuta,
     publicar,
+    secoes_obrigatorias_preenchidas,
+    validar_categorias_mcp,
     validar_categorias_tools,
+    validar_mcp_presets,
     validar_permissoes_plugin,
     validar_provedores,
     validar_tools_nativas,
 )
 
 from ferramentas.toolbus import listar_ferramentas
+from mcp_hub.models import McpPreset
 
 # Seções do canvas, em ordem de leitura (slug, título).
 SECOES: list[tuple[str, str]] = [
     ("conformidade", "Conformidade e propósito"),
     ("provedores", "Provedores de LLM"),
     ("tools", "Ferramentas e capacidades"),
+    ("mcp", "Conectores MCP"),
     ("isolamento", "Isolamento e execução"),
     ("a2a", "Conexões entre agentes (A2A)"),
     ("plugins", "Plugins"),
@@ -75,6 +84,7 @@ def _resumos(p: PoliticaIA) -> dict[str, str]:
         ),
         "a2a": "Ligado" if p.a2a_habilitado else "Desligado",
         "plugins": "Ligados" if p.plugin_habilitado else "Desligados",
+        "mcp": "Ligado" if p.mcp_habilitado else "Desligado",
         "skills": "Ligadas" if p.skill_habilitada else "Desligadas",
         "autonomia": p.get_autonomia_nivel_display(),
         "lgpd": (
@@ -132,6 +142,15 @@ def _aplicar_secao(rascunho: PoliticaIA, secao: str, dados) -> None:
         rascunho.tools_proibidas = dados.get("tools_proibidas", rascunho.tools_proibidas)
         ferramentas_nativas = dados.getlist("tools_nativas_permitidas")
         rascunho.tools_nativas_permitidas = ",".join(validar_tools_nativas(ferramentas_nativas))
+
+    elif secao == "mcp":
+        rascunho.mcp_habilitado = "mcp_habilitado" in dados
+        categorias_mcp = dados.getlist("mcp_categorias_permitidas")
+        rascunho.mcp_categorias_permitidas = ",".join(validar_categorias_mcp(categorias_mcp))
+        presets_permitidos = dados.getlist("mcp_presets_permitidos")
+        rascunho.mcp_presets_permitidos = ",".join(validar_mcp_presets(presets_permitidos))
+        presets_proibidos = dados.getlist("mcp_presets_proibidos")
+        rascunho.mcp_presets_proibidos = ",".join(validar_mcp_presets(presets_proibidos))
 
     elif secao == "isolamento":
         rascunho.micro_vm_obrigatorio = "micro_vm_obrigatorio" in dados
@@ -201,6 +220,16 @@ def _contexto_canvas(tenant, rascunho: PoliticaIA) -> dict:
         "permissoes_plugin_opcoes": [
             (perm, PERMISSOES_PLUGIN_LABELS.get(perm, perm)) for perm in PERMISSOES_PLUGIN_VALIDAS
         ],
+        "presets_mcp_globais": McpPreset.objects.filter(is_active=True).order_by(
+            "categoria", "nome"
+        ),
+        "categorias_mcp_validas": CATEGORIAS_MCP_VALIDAS,
+        "mcp_presets_permitidos_uuids": {
+            uuid.UUID(p) for p in rascunho.mcp_presets_permitidos_lista if p
+        },
+        "mcp_presets_proibidos_uuids": {
+            uuid.UUID(p) for p in rascunho.mcp_presets_proibidos_lista if p
+        },
         "documento_gerado": gerar_minuta(tenant.name, rascunho),
         "ativacao_trilha": resumo_trilha(tenant),
     }
@@ -213,13 +242,19 @@ class PoliticaIADetalheView(View):
 
     def get(self, request):
         tenant = tenant_do(request)
+        if tenant is None:
+            return render(request, "interface_no_code/erro_tenant.html", status=403)
         rascunho = _rascunho_para_edicao(tenant)
         return render(
-            request, "interface_no_code/politica_ia/canvas.html", _contexto_canvas(tenant, rascunho)
+            request,
+            "interface_no_code/politica_ia/canvas.html",
+            _contexto_canvas(tenant, rascunho),
         )
 
     def post(self, request):
         tenant = tenant_do(request)
+        if tenant is None:
+            return render(request, "interface_no_code/erro_tenant.html", status=403)
         rascunho = _obter_ou_criar_rascunho(request, tenant)
         acao = request.POST.get("acao", "salvar")
 
@@ -238,6 +273,17 @@ class PoliticaIADetalheView(View):
             ancora = f"secao-{erros[0][0] if erros else 'publicacao'}"
 
         if acao == "publicar" and not erros:
+            # Valida seções obrigatórias — avisa na UI mas não bloqueia a
+            # publicação (o bloqueio real é fail-closed nos guardrails do
+            # agente: sem provedores/categorias, nada sai para LLM externo).
+            politica_ok, secoes_faltando = secoes_obrigatorias_preenchidas(rascunho)
+            if not politica_ok:
+                for secao in secoes_faltando:
+                    messages.warning(
+                        request,
+                        f"Atenção: {secao} ainda não preenchida. A política será publicada "
+                        "mas os agentes ficarão em modo protegido (fail-closed) até completar.",
+                    )
             try:
                 with transaction.atomic():
                     rascunho.documento_gerado = gerar_minuta(tenant.name, rascunho)
@@ -284,6 +330,8 @@ class AtivacaoTrilhaAcaoView(View):
 
     def post(self, request, etapa: int, acao: str):
         tenant = tenant_do(request)
+        if tenant is None:
+            return render(request, "interface_no_code/erro_tenant.html", status=403)
         if acao == "pular":
             status = AtivacaoTrilhaEtapa.STATUS_PULADA
         elif acao == "retomar":
@@ -303,3 +351,38 @@ class AtivacaoTrilhaAcaoView(View):
         else:
             messages.success(request, "Etapa retomada. Continue quando quiser.")
         return redirect(f"{reverse('interface_no_code:politica_ia_detalhe')}#ativacao-trilha")
+
+
+@method_decorator(login_required, name="dispatch")
+@method_decorator(requerir_supervisor, name="dispatch")
+class ValidarPoliticaIAView(View):
+    """Valida a Política de IA do tenant.
+
+    O responsável da empresa lê o documento formatado no pop-up e, ao
+    aprovar, registra quem validou e quando. Sem validação, a política
+    não é considerada formalmente aceita pelo tenant.
+    """
+
+    def post(self, request):
+        tenant = tenant_do(request)
+        if tenant is None:
+            return render(request, "interface_no_code/erro_tenant.html", status=403)
+
+        politica = PoliticaIA.objects.filter(tenant=tenant, ativo=True).order_by("-versao").first()
+        if politica is None:
+            messages.error(request, "Não há política publicada para validar.")
+            return redirect("interface_no_code:politica_ia_detalhe")
+
+        acao = request.POST.get("acao")
+        if acao == "aprovar":
+            politica.validada_em = timezone.now()
+            politica.validada_por = request.user
+            politica.save(update_fields=["validada_em", "validada_por"])
+            messages.success(
+                request,
+                f"Política de IA validada por {request.user.get_full_name() or request.user.username}.",
+            )
+        else:
+            messages.error(request, "Ação inválida.")
+
+        return redirect("interface_no_code:politica_ia_detalhe")

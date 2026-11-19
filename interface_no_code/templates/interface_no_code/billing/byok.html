@@ -5,12 +5,12 @@
 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
     <div>
         <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Painel BYOK (Bring Your Own Key)</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Configure o plano do tenant, limite mensal e teste conexões com provedores LLM.</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Configure o provedor LLM, modelo e chave da API do tenant. Plano: open-source (ilimitado).</p>
     </div>
 </div>
 
 <!-- KPI Grid -->
-<div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
     <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
         <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Status das Sessões</p>
         <span class="text-sm font-bold {% if config.can_start_session %}text-success-vibrant{% else %}text-danger-bold{% endif %}">
@@ -22,14 +22,8 @@
         <span class="text-sm font-bold text-on-surface">${{ config.current_monthly_spend }}</span>
     </div>
     <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Orçamento Limite</p>
-        <span class="text-sm font-bold text-on-surface">${{ config.max_monthly_budget|default:"∞" }}</span>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Modo BYOK</p>
-        <span class="text-sm font-bold {% if config.byok_enabled %}text-success-vibrant{% else %}text-warning-amber{% endif %}">
-            {{ config.byok_enabled|yesno:"Habilitado,Desabilitado" }}
-        </span>
+        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Plano</p>
+        <span class="text-sm font-bold text-on-surface">{{ config.plan.name }}</span>
     </div>
     <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
         <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Chave no Vault</p>
@@ -54,6 +48,7 @@
         <div>
             <label for="id_plan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1">Plano Ativo</label>
             {{ form.plan }}
+            <p class="text-[11px] text-on-surface-variant mt-1">Plano único open-source (ilimitado). Não é alterável.</p>
         </div>
         <div class="flex items-center gap-2 py-1">
             {{ form.byok_enabled }}
@@ -82,10 +77,6 @@
             <label for="id_platform_api_key" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1">Chave da Plataforma</label>
             {{ form.platform_api_key }}
             <p class="text-[11px] text-on-surface-variant mt-1">Usada quando o provedor padrão da plataforma resolve a chamada. Deixe em branco para manter a atual.</p>
-        </div>
-        <div>
-            <label for="id_max_monthly_budget" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1">Orçamento Mensal Máximo ($)</label>
-            {{ form.max_monthly_budget }}
         </div>
 
         <div class="flex items-center gap-3 pt-4 border-t border-border-muted">

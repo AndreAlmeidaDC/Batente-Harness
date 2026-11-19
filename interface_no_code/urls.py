@@ -235,4 +235,9 @@ urlpatterns = [
         views_ia.AtivacaoTrilhaAcaoView.as_view(),
         name="ativacao_trilha_acao",
     ),
+    path(
+        "politica-ia/validar/",
+        views_ia.ValidarPoliticaIAView.as_view(),
+        name="politica_ia_validar",
+    ),
 ]

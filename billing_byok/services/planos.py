@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from billing_byok.models import BillingPlan
 
-NOME_PLANO_PADRAO = "Plano Pro"
+NOME_PLANO_PADRAO = "open-source"
 NOME_PLANO_GRATUITO = "open-source"
 
 
@@ -45,8 +45,9 @@ class DefinicaoPlano:
         }
 
 
-# Catálogo mínimo: open-source (gratuito, ilimitado, para uso livre da empresa),
-# entrada (Starter), padrão (Pro) e topo (Enterprise).
+# Catálogo único: open-source (gratuito, ilimitado, para uso livre da empresa).
+# Os demais planos (Starter, Pro, Enterprise) foram descontinuados em favor
+# do modelo open-source com tudo ilimitado.
 CATALOGO_PADRAO: tuple[DefinicaoPlano, ...] = (
     DefinicaoPlano(
         name=NOME_PLANO_GRATUITO,
@@ -54,31 +55,6 @@ CATALOGO_PADRAO: tuple[DefinicaoPlano, ...] = (
         max_departments=99,
         max_agents_per_dept=999,
         max_monthly_tokens=999_999_999_999,
-        allow_custom_llm_provider=True,
-        allow_external_mcp=True,
-    ),
-    DefinicaoPlano(
-        name="Plano Starter",
-        price_monthly=49.00,
-        max_departments=1,
-        max_agents_per_dept=3,
-        max_monthly_tokens=500_000,
-    ),
-    DefinicaoPlano(
-        name="Plano Pro",
-        price_monthly=199.00,
-        max_departments=5,
-        max_agents_per_dept=10,
-        max_monthly_tokens=2_000_000,
-        allow_custom_llm_provider=True,
-        allow_external_mcp=True,
-    ),
-    DefinicaoPlano(
-        name="Plano Enterprise",
-        price_monthly=799.00,
-        max_departments=50,
-        max_agents_per_dept=100,
-        max_monthly_tokens=20_000_000,
         allow_custom_llm_provider=True,
         allow_external_mcp=True,
     ),

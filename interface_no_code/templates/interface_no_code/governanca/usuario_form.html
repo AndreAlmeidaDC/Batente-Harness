@@ -65,6 +65,51 @@
             {{ form.governance_level }}
         </div>
 
+        <!-- Privilégios granulares (menor privilégio) -->
+        <div class="border-t border-border-muted pt-6 mb-6">
+            <h3 class="font-headline-md text-sm font-bold text-on-surface mb-4 uppercase tracking-wider">Privilégios do usuário (menor privilégio)</h3>
+            <p class="text-xs text-on-surface-variant mb-4">Selecione apenas o que este usuário pode usar e criar. Tudo não selecionado fica bloqueado.</p>
+
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_modelos_llm">Modelos LLM disponíveis</label>
+                {{ form.modelos_llm }}
+                <p class="text-[11px] text-on-surface-variant mt-1">Apenas modelos com chave de API configurada pelo admin aparecem aqui.</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_tools_permitidas">Tools permitidas</label>
+                {{ form.tools_permitidas }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_mcps_permitidos">MCPs disponíveis</label>
+                {{ form.mcps_permitidos }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_skills_permitidas">Skills disponíveis</label>
+                {{ form.skills_permitidas }}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-2" for="id_orcamento_disponivel">Orçamento disponível (USD/mês)</label>
+                    {{ form.orcamento_disponivel }}
+                    <p class="text-[11px] text-on-surface-variant mt-1">Deixe em branco para sem limite.</p>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        {{ form.pode_criar_agentes }}
+                        <label class="text-sm font-semibold text-on-surface" for="id_pode_criar_agentes">Pode criar agentes</label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        {{ form.pode_ver_custos }}
+                        <label class="text-sm font-semibold text-on-surface" for="id_pode_ver_custos">Pode ver custos</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="flex gap-3 pt-2">
             <button class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors" type="submit">Salvar usuario</button>
             <a class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors" href="{% url 'interface_no_code:usuarios' %}">Cancelar</a>

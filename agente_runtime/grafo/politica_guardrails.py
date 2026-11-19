@@ -217,6 +217,36 @@ def verificar_rede_externa(estado: dict) -> tuple[bool, str]:
     return True, ""
 
 
+def verificar_mcp(estado: dict, preset_id: str, categoria: str | None = None) -> tuple[bool, str]:
+    """Verifica se uma conexão MCP é permitida pela política do tenant.
+
+    Regras (fail-closed):
+    - Se mcp_habilitado for False → bloqueado.
+    - Se o preset estiver na lista de proibidos → bloqueado (prevalece).
+    - Se houver lista de presets permitidos e o preset não estiver nela → bloqueado.
+    - Se categoria for informada e não estiver nas categorias permitidas → bloqueado.
+    """
+    politica = estado.get("politica_ia") or {}
+
+    if not politica.get("mcp_habilitado"):
+        return False, "Conexões MCP não estão habilitadas pela política do tenant."
+
+    proibidos = politica.get("mcp_presets_proibidos", [])
+    if proibidos and preset_id in proibidos:
+        return False, f"MCP '{preset_id}' está na lista de presets proibidos pela política."
+
+    permitidos = politica.get("mcp_presets_permitidos", [])
+    if permitidos and preset_id not in permitidos:
+        return False, f"MCP '{preset_id}' não está na lista de presets autorizados pela política."
+
+    if categoria:
+        categorias = politica.get("mcp_categorias_permitidas", [])
+        if categorias and categoria not in categorias:
+            return False, f"Categoria MCP '{categoria}' não está autorizada pela política."
+
+    return True, ""
+
+
 def verificar_tool_os_arquivo(estado: dict, nome_tool: str) -> tuple[bool, str]:
     """Verifica se uma tool de sistema de arquivos (categoria os_arquivo) é permitida.
 

@@ -58,20 +58,27 @@ def llm_config_form(request, config_id=None):
 
 @requerir_tenant_admin
 def byok(request):
-    """Painel BYOK editável (chaves, provedor, orçamento).
+    """Painel BYOK editável (chave, provedor, modelo).
 
-    Suporta três ações via `request.POST["acao"]`:
-    - `salvar`  — grava a configuração (e a chave, se informada).
-    - `testar`  — chama o provedor com uma mensagem mínima e reporta.
-    - `remover` — revoga a chave no Vault e limpa a referência.
+    O plano é sempre o único plano open-source (ilimitado). Ao criar a
+    configuração pela primeira vez, já associa o plano open-source e
+    orçamento ilimitado (max_monthly_budget = None).
     """
     tenant = tenant_do(request)
+    from billing_byok.services.planos import plano_gratuito
+
     config, _criado = TenantByokConfig.objects.get_or_create(
         tenant=tenant,
         defaults={
-            "plan": BillingPlan.objects.first(),
+            "plan": plano_gratuito(),
+            "max_monthly_budget": None,
         },
     )
+    # Garante plano e orçamento ilimitado mesmo em registros existentes.
+    if config.plan_id is None or config.plan.name != "open-source":
+        config.plan = plano_gratuito()
+        config.max_monthly_budget = None
+        config.save(update_fields=["plan", "max_monthly_budget"])
 
     if request.method == "POST":
         acao = request.POST.get("acao")

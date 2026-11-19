@@ -259,14 +259,14 @@
                 <div>
                     <h4 class="font-bold text-on-surface text-sm mb-3">Ferramentas nativas do ToolBus (Python)</h4>
                     <p class="text-xs text-on-surface-variant mb-3">Selecione as ferramentas nativas dos agentes. Sem seleção, nenhuma tool nativa é liberada.</p>
-                    <div class="space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {% for ferramenta in ferramentas_nativas %}
-                        <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer group">
-                            <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
+                        <label class="flex flex-col gap-2 p-3 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer group">
+                            <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="mt-0.5 text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
                             <div class="flex-1 min-w-0">
                                 <div class="text-sm font-semibold text-on-surface group-hover:text-primary">{{ ferramenta.nome }}</div>
                                 <p class="text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">{{ ferramenta.descricao }}</p>
-                                <span class="text-[10px] uppercase tracking-wider text-on-surface-variant mt-1 font-semibold">{{ ferramenta.categoria }}</span>
+                                <span class="text-[10px] uppercase tracking-wider text-on-surface-variant mt-1 font-semibold inline-block">{{ ferramenta.categoria }}</span>
                             </div>
                         </label>
                         {% empty %}
@@ -278,13 +278,82 @@
             </div>
         </section>
 
-        <!-- 4. Isolamento -->
+        <!-- 4. MCPs (Conectores Externos) -->
+        <section id="secao-mcp" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">extension</span> Conectores MCP
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.3.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controle quais servidores MCP (Model Context Protocol) os agentes deste tenant podem usar. Os presets abaixo são a biblioteca global do Batente, pré-configurada e pronta para ativação.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Princípio de menor privilégio</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Nenhum MCP é liberado por padrão. O admin do tenant escolhe quais presets globais do Batente podem ser usados. Presets proibidos prevalecem sobre os permitidos.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <h4 class="font-bold text-on-surface text-sm mb-3">Habilitar MCPs</h4>
+                    <div class="space-y-3">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" name="mcp_habilitado" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.mcp_habilitado %}checked{% endif %}>
+                            <div>
+                                <div class="font-semibold text-on-surface">Ligar conexões MCP <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">expande superfície de ataque</span></div>
+                                <p class="text-xs text-on-surface-variant mt-1">Permite que agentes se conectem a servidores MCP externos (ex.: Google Drive, Slack, GitHub, bancos de dados).</p>
+                            </div>
+                        </label>
+                    </div>
+                    <label for="id_mcp_categorias_permitidas" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2 mt-6">Categorias de MCP permitidas</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-4">
+                        {% for cat in categorias_mcp_validas %}
+                        <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
+                            <input type="checkbox" name="mcp_categorias_permitidas" value="{{ cat }}" class="text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.mcp_categorias_lista %}checked{% endif %}>
+                            <span class="text-xs text-on-surface capitalize">{{ cat }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="text-xs text-on-surface-variant mt-1">Vazio = nenhuma categoria de MCP é liberada.</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-on-surface text-sm mb-3">Biblioteca global do Batente — Presets MCP</h4>
+                    <p class="text-xs text-on-surface-variant mb-3">Presets pré-configurados a nível global. Selecione os que este tenant pode usar.</p>
+                    <div class="space-y-2 max-h-[400px] overflow-y-auto border border-border-muted rounded-lg p-3 bg-surface">
+                        {% for preset in presets_mcp_globais %}
+                        <label class="flex items-start gap-3 p-2.5 border border-border-muted rounded hover:bg-surface-container-high cursor-pointer group">
+                            <input type="checkbox" name="mcp_presets_permitidos" value="{{ preset.id }}" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if preset.id in mcp_presets_permitidos_uuids %}checked{% endif %}>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="text-sm font-semibold text-on-surface group-hover:text-primary">{{ preset.nome }}</div>
+                                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant {% if preset.is_system_base %}text-primary border border-primary/30{% endif %}">{{ preset.categoria }}{% if preset.is_system_base %} · base{% endif %}</span>
+                                </div>
+                                <p class="text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">{{ preset.descricao }}</p>
+                                {% if preset.requires_api_key %}
+                                <span class="text-[10px] text-warning-ink mt-1 font-semibold inline-block">Requer API key</span>
+                                {% endif %}
+                            </div>
+                        </label>
+                        {% empty %}
+                        <p class="text-xs text-on-surface-variant">Nenhum preset MCP global disponível.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <label for="id_mcp_presets_proibidos" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2 mt-6">Presets MCP proibidos (IDs separados por vírgula)</label>
+            <textarea id="id_mcp_presets_proibidos" name="mcp_presets_proibidos" rows="2" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">{{ rascunho.mcp_presets_proibidos }}</textarea>
+            <p class="text-xs text-on-surface-variant mt-1">IDs dos presets que este tenant NUNCA pode usar. Prevale sobre a lista de permitidos.</p>
+        </section>
+
+        <!-- 5. Isolamento -->
         <section id="secao-isolamento" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">vault</span> Isolamento e execução
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.3.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.4.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Controle onde os agentes executam e se podem acessar a internet.</p>
 
@@ -330,7 +399,7 @@
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">hub</span> Conexões entre agentes (A2A)
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.4.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.5.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Controla a comunicação deste tenant com outros agentes (protocolo A2A).</p>
 
@@ -389,7 +458,7 @@
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">extension</span> Plugins
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.5.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.6.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Controla a instalação e ativação de plugins neste tenant.</p>
 
@@ -446,7 +515,7 @@
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">school</span> Skills
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.6.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.7.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Controla a criação e o uso de skills (instruções reutilizáveis) no tenant.</p>
 
@@ -496,7 +565,7 @@
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">person</span> Autonomia e aprovação
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.7.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.8.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Defina o quanto os agentes agem sozinhos e quando precisam de aprovação humana.</p>
 
@@ -537,7 +606,7 @@
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">memory</span> Memória e aprendizado
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.8.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.9.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Controle se o agente pode reter conhecimento entre sessões, aprender com correções e usar dreaming offline para consolidar memórias.</p>
 
@@ -628,7 +697,7 @@
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">shield</span> Dados e privacidade (LGPD)
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.8.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.9.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Controle o envio de dados sensíveis para fora e por quanto tempo os registros ficam guardados.</p>
 
@@ -670,29 +739,55 @@
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">description</span> Revisão e publicação
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">{{ secoes.9.resumo }}</span>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.10.resumo }}</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Revise o documento gerado a partir das suas escolhas e publique para ativar a política.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Revise as seções acima e publique para ativar a política. Após publicar, um responsável da empresa deve validar a política.</p>
 
             <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
-                <h4 class="font-bold text-on-surface text-sm mb-1">Documento gerado das suas seleções</h4>
+                <h4 class="font-bold text-on-surface text-sm mb-1">Antes de publicar</h4>
                 <p class="text-xs text-on-surface-variant mb-0">Sem revisão por IA: o texto é montado a partir das opções marcadas acima, o que garante rastreabilidade total.</p>
             </div>
 
-            <div class="bg-surface border border-border-muted rounded-xl p-4 mb-4 xl:hidden">
-                <h4 class="font-bold text-on-surface text-sm mb-2">Minuta da política</h4>
-                <pre class="text-xs leading-relaxed text-on-surface-variant bg-surface-container-low p-3 rounded-lg overflow-auto max-h-[420px] whitespace-pre-wrap">{{ documento_gerado }}</pre>
-            </div>
-
-            <div class="bg-surface border border-border-muted rounded-xl p-4">
+            <div class="bg-surface border border-border-muted rounded-xl p-4 mb-4">
                 <p class="text-sm text-on-surface mb-0">Ao publicar, a política fica ativa para todos os agentes deste tenant e as travas de segurança passam a valer imediatamente.</p>
             </div>
+
+            <!-- Status de validação -->
+            {% if politica_ativa and politica_ativa.validada_em %}
+            <div class="bg-success-vibrant/10 border border-success-vibrant/20 rounded-xl p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-success-vibrant text-2xl">verified</span>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-on-surface text-sm mb-1">Política validada</h4>
+                        <p class="text-xs text-on-surface-variant mb-1">
+                            Validado por <strong>{{ politica_ativa.validada_por.get_full_name|default:politica_ativa.validada_por.username }}</strong>
+                            em <strong>{{ politica_ativa.validada_em|date:"d/m/Y H:i" }}</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% elif politica_ativa %}
+            <div class="bg-warning-amber/10 border border-warning-amber/20 rounded-xl p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-warning-amber text-2xl">pending</span>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-on-surface text-sm mb-1">Aguardando validação</h4>
+                        <p class="text-xs text-on-surface-variant mb-1">A política está publicada, mas ainda não foi validada por um responsável da empresa.</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- Barra de ações fixa -->
             <div class="sticky bottom-0 bg-background border-t border-border-muted mt-6 pt-4 pb-6 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div class="flex items-center gap-3">
                     <button type="submit" name="acao" value="salvar" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors">Salvar alterações</button>
                     <button type="submit" name="acao" value="publicar" class="px-6 py-2.5 bg-success-vibrant text-on-surface text-sm font-semibold rounded-lg hover:bg-[#0c9c72] transition-colors" onclick="return confirm('Publicar esta política agora? Ela passa a valer imediatamente para todos os agentes do tenant.');">Publicar política</button>
+                    {% if politica_ativa %}
+                    <button type="button" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors" onclick="abrirModalValidar()">
+                        Validar Política de Batente de IA da empresa {{ tenant.name }}
+                    </button>
+                    {% endif %}
                 </div>
                 <span class="text-xs text-on-surface-variant hidden sm:block">As alterações só valem depois de <strong>Salvar</strong>. <strong>Publicar</strong> ativa a política para os agentes.</span>
             </div>
@@ -711,38 +806,94 @@
     </aside>
 </div>
 
-<!-- Histórico -->
-<div class="mt-8">
-    <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 mb-3">Histórico de versões</h3>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 overflow-x-auto">
-        <table class="w-full text-xs text-on-surface-variant border-collapse min-w-[420px]">
-            <thead>
-                <tr class="text-left border-b border-border-muted">
-                    <th class="pb-2">Versão</th>
-                    <th class="pb-2">Status</th>
-                    <th class="pb-2">Atualizado em</th>
-                    <th class="pb-2">Atualizado por</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for p in todas %}
-                <tr class="border-b border-border-muted">
-                    <td class="py-2 text-on-surface">{{ p.versao }}</td>
-                    <td class="py-2">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {% if p.ativo %}bg-success-vibrant/10 text-success-ink{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
-                            {% if p.ativo %}Ativa{% else %}Rascunho{% endif %}
-                        </span>
-                    </td>
-                    <td class="py-2">{{ p.atualizado_em|date:"d/m/Y H:i" }}</td>
-                    <td class="py-2">{{ p.atualizado_por|default:"-" }}</td>
-                </tr>
-                {% empty %}
-                <tr><td class="py-2" colspan="4">Nenhuma versão ainda.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<!-- Modal de validação da política -->
+<dialog id="modal-validar-politica" class="modal modal-open max-w-4xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
+    <div class="p-6">
+        <div class="flex items-start justify-between mb-4">
+            <div>
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">description</span> Política de IA — {{ tenant.name }}
+                </h3>
+                <p class="text-xs text-on-surface-variant mt-1">Leia atentamente antes de aprovar. Marcando a opção abaixo, você confirma ter lido e concorda com os termos.</p>
+            </div>
+            <form method="dialog" class="m-0">
+                <button class="text-on-surface-variant hover:text-primary" aria-label="Fechar">✕</button>
+            </form>
+        </div>
+
+        <div id="conteudo-politica-modal" class="max-h-[60vh] overflow-y-auto pr-2 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
+            {{ documento_gerado|safe }}
+        </div>
+
+        <div class="flex items-center gap-3 mb-6">
+            <input type="checkbox" id="concordo-politica" class="mt-1 text-primary focus:ring-2 focus:ring-primary">
+            <label for="concordo-politica" class="text-sm text-on-surface font-medium cursor-pointer">
+                Li e concordo com a Política de IA da empresa {{ tenant.name }} acima.
+            </label>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <form method="dialog" class="m-0">
+                <button class="px-6 py-2.5 border border-border-muted text-on-surface font-semibold rounded-lg hover:bg-surface-container-high transition-colors">Cancelar</button>
+            </form>
+            <form method="post" action="{% url 'interface_no_code:politica_ia_validar' %}" class="m-0" onsubmit="return validarPolitica()">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="aprovar">
+                <button type="submit" class="px-6 py-2.5 bg-success-vibrant text-on-surface font-semibold rounded-lg hover:bg-[#0c9c72] transition-colors" id="btn-aprovar-politica" disabled>
+                    Aprovar política
+                </button>
+            </form>
+        </div>
     </div>
-</div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+(function () {
+    var btnAprovar = document.getElementById('btn-aprovar-politica');
+    var checkbox = document.getElementById('concordo-politica');
+    var conteudo = document.getElementById('conteudo-politica-modal');
+
+    // Renderiza o markdown como HTML para leitura (não como código)
+    if (conteudo) {
+        conteudo.innerHTML = marked.parse(conteudo.textContent || '');
+    }
+
+    // Habilita o botão de aprovar apenas quando o checkbox for marcado
+    if (checkbox && btnAprovar) {
+        checkbox.addEventListener('change', function () {
+            btnAprovar.disabled = !this.checked;
+        });
+    }
+
+    // Fecha o modal quando clica fora
+    var modal = document.getElementById('modal-validar-politica');
+    if (modal) {
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) modal.close();
+        });
+    }
+});
+
+function abrirModalValidar() {
+    var modal = document.getElementById('modal-validar-politica');
+    var checkbox = document.getElementById('concordo-politica');
+    var btnAprovar = document.getElementById('btn-aprovar-politica');
+    if (modal) {
+        checkbox.checked = false;
+        btnAprovar.disabled = true;
+        modal.showModal();
+    }
+}
+
+function validarPolitica() {
+    var checkbox = document.getElementById('concordo-politica');
+    if (!checkbox || !checkbox.checked) {
+        return false;
+    }
+    return true;
+}
+</script>
 
 <script>
 (function () {

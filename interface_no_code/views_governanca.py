@@ -17,7 +17,7 @@ from interface_no_code.permissoes_ui import (
     requerir_tenant_admin,
     tenant_do,
 )
-from multi_tenant.models import Department, Employee, GovernanceLevel
+from multi_tenant.models import Department, Employee, GovernanceLevel, UsuarioPermissao
 
 
 @requerir_tenant_admin
@@ -143,19 +143,98 @@ def usuarios(request):
 
 @requerir_tenant_admin
 def usuario_form(request, user_id=None):
-    """Cria ou edita um usuário/employee com papel e departamento."""
+    """Cria ou edita um usuário/employee com papel, departamento e privilégios."""
     tenant = tenant_do(request)
     usuario = None
+    permissao_existente = None
     if user_id:
         usuario = get_object_or_404(
             Employee.objects.select_related("user"), pk=user_id, department__tenant=tenant
         )
+        try:
+            permissao_existente = usuario.permissao
+        except UsuarioPermissao.DoesNotExist:
+            permissao_existente = None
 
     if request.method == "POST":
         form = UsuarioForm(request.POST, tenant=tenant)
         if form.is_valid():
-            form.executar()
-            messages.success(request, "Usuário criado com sucesso.")
+            dados = form.cleaned_data
+
+            if usuario:
+                # ── Atualização ──
+                user = usuario.user
+                user.username = dados["username"]
+                user.email = dados["email"]
+                user.first_name = dados["nome_completo"]
+                if dados.get("senha"):
+                    user.set_password(dados["senha"])
+                user.save()
+
+                papel = dados["papel"]
+                usuario.department = dados["departamento"]
+                usuario.governance_level = dados.get("governance_level")
+                usuario.is_department_admin = papel in ("supervisor", "admin")
+                usuario.is_tenant_admin = papel == "admin"
+                usuario.save()
+
+                # Atualiza ou cria a permissão granular.
+                if permissao_existente:
+                    permissao_existente.modelos_llm_permitidos = [
+                        str(m.id) for m in dados.get("modelos_llm", [])
+                    ]
+                    permissao_existente.tools_permitidas = dados.get("tools_permitidas", [])
+                    permissao_existente.mcps_permitidos = [
+                        str(m.id) for m in dados.get("mcps_permitidos", [])
+                    ]
+                    permissao_existente.skills_permitidas = [
+                        str(s.id) for s in dados.get("skills_permitidas", [])
+                    ]
+                    permissao_existente.orcamento_disponivel = dados.get("orcamento_disponivel")
+                    permissao_existente.pode_criar_agentes = dados.get("pode_criar_agentes", False)
+                    permissao_existente.pode_ver_custos = dados.get("pode_ver_custos", False)
+                    permissao_existente.save()
+                else:
+                    UsuarioPermissao.objects.create(
+                        employee=usuario,
+                        modelos_llm_permitidos=[str(m.id) for m in dados.get("modelos_llm", [])],
+                        tools_permitidas=dados.get("tools_permitidas", []),
+                        mcps_permitidos=[str(m.id) for m in dados.get("mcps_permitidos", [])],
+                        skills_permitidas=[str(s.id) for s in dados.get("skills_permitidas", [])],
+                        orcamento_disponivel=dados.get("orcamento_disponivel"),
+                        pode_criar_agentes=dados.get("pode_criar_agentes", False),
+                        pode_ver_custos=dados.get("pode_ver_custos", False),
+                    )
+                messages.success(request, "Usuário atualizado com sucesso.")
+            else:
+                # ── Criação ──
+                user = User.objects.create_user(
+                    username=dados["username"],
+                    email=dados["email"],
+                    password=dados["senha"],
+                    first_name=dados["nome_completo"],
+                )
+
+                papel = dados["papel"]
+                employee = Employee.objects.create(
+                    user=user,
+                    department=dados["departamento"],
+                    governance_level=dados.get("governance_level"),
+                    is_department_admin=papel in ("supervisor", "admin"),
+                    is_tenant_admin=papel == "admin",
+                )
+
+                UsuarioPermissao.objects.create(
+                    employee=employee,
+                    modelos_llm_permitidos=[str(m.id) for m in dados.get("modelos_llm", [])],
+                    tools_permitidas=dados.get("tools_permitidas", []),
+                    mcps_permitidos=[str(m.id) for m in dados.get("mcps_permitidos", [])],
+                    skills_permitidas=[str(s.id) for s in dados.get("skills_permitidas", [])],
+                    orcamento_disponivel=dados.get("orcamento_disponivel"),
+                    pode_criar_agentes=dados.get("pode_criar_agentes", False),
+                    pode_ver_custos=dados.get("pode_ver_custos", False),
+                )
+                messages.success(request, "Usuário criado com sucesso.")
             return redirect("interface_no_code:usuarios")
         return render(request, "interface_no_code/governanca/usuario_form.html", {"form": form})
 
@@ -174,6 +253,27 @@ def usuario_form(request, user_id=None):
                     else "supervisor"
                     if usuario.is_department_admin
                     else "funcionario"
+                ),
+                "modelos_llm": (
+                    permissao_existente.modelos_llm_permitidos if permissao_existente else []
+                ),
+                "tools_permitidas": (
+                    permissao_existente.tools_permitidas if permissao_existente else []
+                ),
+                "mcps_permitidos": (
+                    permissao_existente.mcps_permitidos if permissao_existente else []
+                ),
+                "skills_permitidas": (
+                    permissao_existente.skills_permitidas if permissao_existente else []
+                ),
+                "orcamento_disponivel": (
+                    permissao_existente.orcamento_disponivel if permissao_existente else None
+                ),
+                "pode_criar_agentes": (
+                    permissao_existente.pode_criar_agentes if permissao_existente else False
+                ),
+                "pode_ver_custos": (
+                    permissao_existente.pode_ver_custos if permissao_existente else False
                 ),
             },
         )

@@ -27,6 +27,25 @@ CATEGORIAS_TOOLS_VALIDAS = (
     "sistema",
 )
 
+# Categorias de MCP válidas (de mcp_hub.models.McpPreset.CATEGORIAS).
+CATEGORIAS_MCP_VALIDAS = (
+    "email",
+    "docs",
+    "messaging",
+    "gestao",
+    "code",
+    "financeiro",
+    "crm",
+    "busca",
+    "dados",
+    "infra",
+    "monitor",
+    "fiscal",
+    "juridico",
+    "agro",
+    "outros",
+)
+
 # Permissões de plugin válidas.
 PERMISSOES_PLUGIN_VALIDAS = (
     "sandbox:execute",
@@ -79,6 +98,33 @@ def validar_permissoes_plugin(permissoes: list[str]) -> list[str]:
     invalidos = [p for p in normalizados if p not in PERMISSOES_PLUGIN_VALIDAS]
     if invalidos:
         raise ValueError(f"Permissões de plugin inválidas: {', '.join(invalidos)}")
+    return normalizados
+
+
+def validar_categorias_mcp(categorias: list[str]) -> list[str]:
+    """Valida categorias de MCP."""
+    normalizados = [c.strip().lower() for c in categorias if c.strip()]
+    invalidos = [c for c in normalizados if c not in CATEGORIAS_MCP_VALIDAS]
+    if invalidos:
+        raise ValueError(f"Categorias de MCP inválidas: {', '.join(invalidos)}")
+    return normalizados
+
+
+def validar_mcp_presets(ids_preset: list[str]) -> list[str]:
+    """Valida que todos os IDs de preset MCP informados existem no catálogo global.
+
+    Retorna a lista normalizada (sem vazios). Levanta ValueError se algum ID
+    não for reconhecido.
+    """
+    from mcp_hub.models import McpPreset
+
+    normalizados = [p.strip() for p in ids_preset if p.strip()]
+    if not normalizados:
+        return []
+    existentes = set(McpPreset.objects.filter(id__in=normalizados).values_list("id", flat=True))
+    invalidos = [p for p in normalizados if p not in existentes]
+    if invalidos:
+        raise ValueError(f"Presets MCP não reconhecidos: {', '.join(invalidos)}")
     return normalizados
 
 
@@ -177,7 +223,16 @@ garantir conformidade.
 - Dependências aprovadas: {lista_ou(politica.skill_dependencias_lista, "Nenhuma")}
 - Apenas skills do sistema acessam recursos sensíveis: {{"Sim" if politica.skill_apenas_sistema_sensivel else "Não"}}
 
-## 10. Auditoria e Revisão
+## 10. MCPs (Conectores Externos)
+
+- Conexões MCP habilitadas: {{"Sim" if politica.mcp_habilitado else "Não"}}
+- Categorias permitidas: {lista_ou(politica.mcp_categorias_lista, "Nenhuma categoria de MCP autorizada.")}
+- Presets MCP permitidos: {lista_ou([str(p) for p in politica.mcp_presets_permitidos_lista], "Nenhum preset MCP autorizado (fail-closed).")}
+- Presets MCP proibidos: {lista_ou([str(p) for p in politica.mcp_presets_proibidos_lista], "Nenhum preset MCP expressamente proibido.")}
+
+> Em caso de conflito entre permissão e proibição de preset, a proibição prevalece.
+
+## 11. Auditoria e Revisão
 
 - Auditoria obrigatória: {{"Sim" if politica.auditoria_obrigatoria else "Não"}}
 - Revisão periódica da política: a cada {politica.revisao_periodica_dias} dias
@@ -256,7 +311,7 @@ def secoes_obrigatorias_preenchidas(politica: PoliticaIA) -> tuple[bool, list[st
     - micro_vm_obrigatorio, execucao_isolada, rede_externa_permitida
     - autonomia_nivel, requer_aprovacao_mutacao
     - dados_sensiveis_externo_permitido, anonimizacao_obrigatoria, retencao_dias
-    - a2a_*, plugin_*, skill_*
+    - a2a_*, plugin_*, skill_*, mcp_*
     """
     faltando: list[str] = []
 

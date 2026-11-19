@@ -57,7 +57,15 @@ class Tenant(models.Model):
     PENDING = "PENDING"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Nome da empresa", max_length=200)
+    name = models.CharField("Razão social", max_length=200)
+    cnpj = models.CharField(
+        "CNPJ",
+        max_length=18,
+        unique=True,
+        help_text="Número do CNPJ da empresa (formato: 00.000.000/0000-00)",
+        blank=True,
+        null=True,
+    )
     active_plan_status = models.CharField(
         "Status do plano", max_length=20, choices=PLAN_STATUS, default=ACTIVE
     )
@@ -198,6 +206,78 @@ class Employee(models.Model):
     def get_tenant(self):
         """Retorna o tenant do funcionário."""
         return self.department.tenant
+
+
+class UsuarioPermissao(models.Model):
+    """Privilégios granulares de um funcionário dentro do tenant.
+
+    O admin do tenant seleciona, com o menor privilégio possível, o que cada
+    usuário humano pode usar e criar: modelos LLM, tools, MCPs, skills,
+    orçamento disponível, entre outros recursos do Batente da empresa.
+    """
+
+    employee = models.OneToOneField(
+        Employee,
+        on_delete=models.CASCADE,
+        related_name="permissao",
+        verbose_name="Funcionário",
+    )
+    modelos_llm_permitidos = models.JSONField(
+        "Modelos LLM permitidos",
+        default=list,
+        blank=True,
+        help_text="IDs dos TenantModelConfig que este usuário pode selecionar.",
+    )
+    tools_permitidas = models.JSONField(
+        "Tools permitidas",
+        default=list,
+        blank=True,
+        help_text="Slugs de tools nativas que este usuário pode usar nos agentes.",
+    )
+    mcps_permitidos = models.JSONField(
+        "MCPs permitidos",
+        default=list,
+        blank=True,
+        help_text="IDs dos McpServerConnector que este usuário pode ativar.",
+    )
+    skills_permitidas = models.JSONField(
+        "Skills permitidas",
+        default=list,
+        blank=True,
+        help_text="IDs de Skill que este usuário pode vincular a agentes.",
+    )
+    orcamento_disponivel = models.DecimalField(
+        "Orçamento disponível (USD/mês)",
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Limite de gasto mensal deste usuário. Nulo = sem limite.",
+    )
+    pode_criar_agentes = models.BooleanField(
+        "Pode criar agentes",
+        default=False,
+        help_text="Permite criar e configurar novos agentes no designer.",
+    )
+    pode_ver_custos = models.BooleanField(
+        "Pode ver custos",
+        default=False,
+        help_text="Permite consultar painel de custos e trace de execução.",
+    )
+    criado_em = models.DateTimeField("Criado em", auto_now_add=True)
+    atualizado_em = models.DateTimeField("Atualizado em", auto_now=True)
+
+    objects = TenantScopedManager()
+
+    class Meta:
+        verbose_name = "Permissão de usuário"
+        verbose_name_plural = "Permissões de usuários"
+
+    def __str__(self):
+        return f"Permissão de {self.employee}"
+
+    def get_tenant(self):
+        return self.employee.get_tenant()
 
 
 class GovernanceLevel(models.Model):
