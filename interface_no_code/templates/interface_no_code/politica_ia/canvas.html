@@ -18,6 +18,18 @@
     </div>
 </div>
 
+{% if rascunho.pendente_publicacao %}
+<div class="bg-warning-amber/10 border border-warning-amber/30 rounded-xl p-4 mb-6" role="status" aria-live="polite">
+    <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-warning-ink text-xl" aria-hidden="true">pending_actions</span>
+        <div>
+            <h4 class="font-bold text-on-surface text-sm mb-1">Atribuições do painel aguardando publicação</h4>
+            <p class="text-xs text-on-surface-variant mb-0">MCPs, skills, plugins, agentes ou ferramentas atribuídos no painel foram incluídos neste rascunho. <strong>Revise as seções abaixo e publique a política</strong> para que essas alterações tenham validade. Até lá, a política ativa (ou o modo protegido) continua valendo.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Indicador de completude das seções -->
 {% if not politica_ativa %}
 <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 mb-6">
@@ -258,23 +270,19 @@
 
                 <!-- Coluna direita: tools nativas -->
                 <div>
-                    <h4 class="font-bold text-on-surface text-sm mb-2">Ferramentas nativas do ToolBus (Python)</h4>
-                    <p class="text-xs text-on-surface-variant mb-3">Selecione as ferramentas nativas dos agentes. Sem seleção, nenhuma tool nativa é liberada.</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <h4 class="font-bold text-on-surface text-sm mb-2">Ferramentas nativas do ToolBus</h4>
+                    <p class="text-xs text-on-surface-variant mb-3">Selecione as que os agentes podem usar. Sem seleção, nenhuma tool nativa é liberada.</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                         {% for ferramenta in ferramentas_nativas %}
-                        <label class="flex flex-col gap-2 p-3 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer group">
-                            <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="mt-0.5 text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
-                            <div class="flex-1 min-w-0">
-                                <div class="text-sm font-semibold text-on-surface group-hover:text-primary">{{ ferramenta.nome }}</div>
-                                <p class="text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">{{ ferramenta.descricao }}</p>
-                                <span class="text-[10px] uppercase tracking-wider text-on-surface-variant mt-1 font-semibold inline-block">{{ ferramenta.categoria }}</span>
-                            </div>
+                        <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
+                            <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
+                            <span class="text-xs text-on-surface capitalize">{{ ferramenta.nome }}</span>
                         </label>
                         {% empty %}
-                        <p class="text-xs text-on-surface-variant">Nenhuma tool nativa registrada no ToolBus.</p>
+                        <p class="text-xs text-on-surface-variant">Nenhuma ferramenta nativa registrada no ToolBus.</p>
                         {% endfor %}
                     </div>
-                    <p class="text-[11px] text-on-surface-variant mt-3">Ferramentas nativas são utilitários de validação BR, leitura de PDF/Excel/DOCX, geração de arquivos, hash, tokens, etc. Veja a lista completa no catálogo do ToolBus.</p>
+                    <p class="text-[11px] text-on-surface-variant mt-2">Utilitários nativos (validação BR, PDF/Excel/DOCX, geração de arquivos, hash, tokens). O catálogo completo está em Ferramentas &gt; Biblioteca.</p>
                 </div>
             </div>
         </section>
@@ -352,7 +360,7 @@
         <section id="secao-isolamento" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
                 <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">vault</span> Isolamento e execução
+                    <span class="material-symbols-outlined text-primary">lock</span> Isolamento e execução
                 </h3>
                 <span class="text-[11px] text-on-surface-variant">{{ secoes.4.resumo }}</span>
             </div>
@@ -508,6 +516,17 @@
                 </label>
                 {% endfor %}
             </div>
+            {% if plugins_sincronizados %}
+            <div class="mt-4 border border-border-muted rounded-xl p-4 bg-surface-container-low">
+                <h4 class="font-bold text-on-surface text-sm mb-1 flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">sync</span> Plugins atribuídos no painel</h4>
+                <p class="text-xs text-on-surface-variant mb-2">Incluídos neste rascunho ao atribuir/ativar no painel. Valem após publicação da política.</p>
+                <ul class="text-xs text-on-surface space-y-1">
+                    {% for pl in plugins_sincronizados %}
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">extension</span>{{ pl.name }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
         </section>
 
         <!-- 7. Skills -->
@@ -558,6 +577,17 @@
             <label for="id_skill_dependencias_aprovadas" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Dependências aprovadas (pacotes separados por vírgula)</label>
             <textarea id="id_skill_dependencias_aprovadas" name="skill_dependencias_aprovadas" rows="2" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">{{ rascunho.skill_dependencias_aprovadas }}</textarea>
             <p class="text-xs text-on-surface-variant mt-1">Ex.: pandas, requests, numpy — vazio = nenhuma dependência externa é aceita.</p>
+            {% if skills_sincronizadas %}
+            <div class="mt-4 border border-border-muted rounded-xl p-4 bg-surface-container-low">
+                <h4 class="font-bold text-on-surface text-sm mb-1 flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">sync</span> Skills atribuídas no painel</h4>
+                <p class="text-xs text-on-surface-variant mb-2">Incluídas neste rascunho ao atribuir/criar no painel. Valem após publicação da política.</p>
+                <ul class="text-xs text-on-surface space-y-1">
+                    {% for sk in skills_sincronizadas %}
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">school</span>{{ sk.nome }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
         </section>
 
         <!-- 8. Autonomia -->
@@ -928,8 +958,6 @@ function validarPolitica() {
 }
 </script>
 
-<script>
-(function () {
     var nav = document.querySelector('nav[data-secoes]');
     if (!nav) return;
     var links = Array.prototype.slice.call(nav.querySelectorAll('a[data-secao]'));
