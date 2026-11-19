@@ -183,6 +183,8 @@ cd <nome-do-repositorio>
 bash scripts/setup_leigo.sh 2
 ```
 
+> No modo full, o `setup_leigo.sh` constrói automaticamente a imagem da aplicação com `docker compose build app` antes de subir a stack. Isso mantém o ambiente isolado e não depende de imagens públicas em registry externo, atendendo diretrizes de segurança corporativa.
+>
 > Depois do modo full, **crie o super admin** antes de usar a plataforma (veja "Primeiros passos" acima).
 
 ### Iniciar a aplicação

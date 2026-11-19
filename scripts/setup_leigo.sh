@@ -332,6 +332,12 @@ if [ "$MODE_NAME" = "full" ]; then
   mkdir -p "$DOCKER_TMPDIR"
   log "Usando DOCKER_TMPDIR=$DOCKER_TMPDIR para evitar falta de espaço em /tmp."
 
+  # Construir a imagem da aplicação (isola o ambiente, evita dependência de registry público
+  # e atende diretrizes de segurança corporativa que restringem pull de imagens externas).
+  log "Construindo imagem da aplicação (docker compose build app)..."
+  docker compose build app
+  ok "Imagem da aplicação construída com sucesso."
+
   # Limpa arquivos temporários antigos do Docker em /tmp (se houver).
   rm -f /tmp/.tmp-compose-build-metadataFile-*.json 2>/dev/null || true
 
