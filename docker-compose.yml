@@ -29,6 +29,8 @@ services:
       - TZ=America/Sao_Paulo
     volumes:
       - ./data:/app/data:Z
+      # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
+      - ./.vault:/app/.vault:Z
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
       interval: 30s
@@ -151,6 +153,8 @@ services:
         condition: service_completed_successfully
 
   # ── Phoenix (Observabilidade) ──────────────────────────────────
+  # Usa PostgreSQL (mesmo banco do app) em vez de SQLite para evitar
+  # falha de migração com arquivo SQLite bloqueado/corrompido.
   phoenix:
     networks:
       - backend
@@ -161,10 +165,10 @@ services:
     # do Django; recebe só o que é dele, no bloco environment abaixo.
     # Sem `ports`: telemetria interna (T177).
     environment:
-      - PHOENIX_SQL_DATABASE_URL=sqlite:///phoenix/data/phoenix.db
+      - PHOENIX_SQL_DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
+      - PHOENIX_HOST=0.0.0.0
+      - PHOENIX_PORT=6006
       - TZ=America/Sao_Paulo
-    volumes:
-      - phoenix_data:/phoenix/data
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:6006')\" || exit 1"]
       interval: 15s
@@ -202,6 +206,8 @@ services:
       - TZ=America/Sao_Paulo
     volumes:
       - ./data:/app/data:Z
+      # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
+      - ./.vault:/app/.vault:Z
     healthcheck:
       test: ["CMD-SHELL", "celery -A harness_base_pme inspect ping --timeout 10"]
       interval: 60s
@@ -244,6 +250,8 @@ services:
       - TZ=America/Sao_Paulo
     volumes:
       - ./data:/app/data:Z
+      # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
+      - ./.vault:/app/.vault:Z
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -256,7 +264,6 @@ volumes:
   postgres_data:
   redis_data:
   epochdb_data:
-  phoenix_data:
 
 networks:
   # Rede sem saída: PostgreSQL, Redis, EpochDB e Phoenix conversam entre si e
