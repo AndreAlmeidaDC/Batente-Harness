@@ -241,7 +241,8 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Coluna esquerda: categorias -->
                 <div>
-                    <h4 class="font-bold text-on-surface text-sm mb-3">Categorias permitidas</h4>
+                    <h4 class="font-bold text-on-surface text-sm mb-2">Categorias permitidas</h4>
+                    <p class="text-xs text-on-surface-variant mb-3">Escolha quais categorias de ferramentas os agentes deste tenant podem usar. Nenhuma categoria selecionada = todas bloqueadas (fail-closed).</p>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
                         {% for cat in categorias_tools_validas %}
                         <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
@@ -257,7 +258,7 @@
 
                 <!-- Coluna direita: tools nativas -->
                 <div>
-                    <h4 class="font-bold text-on-surface text-sm mb-3">Ferramentas nativas do ToolBus (Python)</h4>
+                    <h4 class="font-bold text-on-surface text-sm mb-2">Ferramentas nativas do ToolBus (Python)</h4>
                     <p class="text-xs text-on-surface-variant mb-3">Selecione as ferramentas nativas dos agentes. Sem seleção, nenhuma tool nativa é liberada.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {% for ferramenta in ferramentas_nativas %}
@@ -794,17 +795,38 @@
         </section>
     </form>
 
-    <!-- Pré-visualização persistente -->
-    <aside aria-label="Pré-visualização do documento" class="hidden xl:block xl:sticky xl:top-4 xl:self-start">
-        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4">
-            <div class="flex items-center justify-between mb-2">
-                <h3 class="text-sm font-bold text-on-surface m-0">Documento gerado</h3>
-                <span class="text-[11px] text-on-surface-variant">atualiza ao salvar</span>
-            </div>
-            <pre class="text-[11px] leading-relaxed text-on-surface-variant bg-surface-container-low p-3 rounded-lg overflow-auto max-h-[70vh] whitespace-pre-wrap">{{ documento_gerado }}</pre>
-        </div>
-    </aside>
+    <!-- Botão de revisão do documento (pop-up) -->
+    <button type="button" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors mb-6" onclick="abrirModalRevisarDocumento()">
+        Revisar minuta da política ({{ tenant.name }})
+    </button>
 </div>
+
+<!-- Modal de revisão da minuta (pop-up com leitura formatada) -->
+<dialog id="modal-revisar-documento" class="modal modal-open max-w-4xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
+    <div class="p-6">
+        <div class="flex items-start justify-between mb-4">
+            <div>
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">description</span> Minuta da Política de IA — {{ tenant.name }}
+                </h3>
+                <p class="text-xs text-on-surface-variant mt-1">Leia atentamente a minuta gerada a partir das suas seleções.</p>
+            </div>
+            <form method="dialog" class="m-0">
+                <button class="text-on-surface-variant hover:text-primary" aria-label="Fechar">✕</button>
+            </form>
+        </div>
+
+        <div id="conteudo-revisao-modal" class="max-h-[60vh] overflow-y-auto pr-2 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
+            {{ documento_gerado|safe }}
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <form method="dialog" class="m-0">
+                <button class="px-6 py-2.5 border border-border-muted text-on-surface font-semibold rounded-lg hover:bg-surface-container-high transition-colors">Fechar</button>
+            </form>
+        </div>
+    </div>
+</dialog>
 
 <!-- Modal de validação da política -->
 <dialog id="modal-validar-politica" class="modal modal-open max-w-4xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
@@ -882,6 +904,17 @@ function abrirModalValidar() {
     if (modal) {
         checkbox.checked = false;
         btnAprovar.disabled = true;
+        modal.showModal();
+    }
+}
+
+function abrirModalRevisarDocumento() {
+    var modal = document.getElementById('modal-revisar-documento');
+    var conteudo = document.getElementById('conteudo-revisao-modal');
+    if (conteudo) {
+        conteudo.innerHTML = marked.parse(conteudo.textContent || '');
+    }
+    if (modal) {
         modal.showModal();
     }
 }
