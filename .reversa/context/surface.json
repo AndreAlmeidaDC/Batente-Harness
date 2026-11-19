@@ -31,7 +31,7 @@
     { "path": "pytest.ini", "type": "test_config" }
   ],
   "config_files": [
-    "pyproject.toml", ".env.example", "docker-compose.yml", "docker-compose.dev.yml", "Dockerfile", "AGENTS.md", "prd-harness-base-v2.md"
+    "pyproject.toml", ".env.example", "docker-compose.yml", "docker-compose.dev.yml", "Dockerfile", "AGENTS.md", "_reversa_sdd/prd/prd-harness-base-v2.md"
   ],
   "ci_cd": [
     ".github/workflows/ci.yml"

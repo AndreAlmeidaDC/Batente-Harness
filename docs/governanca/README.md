@@ -1,12 +1,12 @@
 # Governança de IA — Índice e Matriz de Responsabilidade
 
-> Harness Base PME — Plataforma Multi-Tenant de Agentes IA No-Code  
+> Batente — Plataforma Multi-Tenant de Agentes IA No-Code  
 > Versão: 0.2.0 · Data: 11/11/2026  
 > Base normativa: LGPD (Lei 13.709/2018), PL 2338/2023 (Lei 15.160/2025), ISO/IEC 42001:2023
 
 ## 1. Visão Geral
 
-Este conjunto de documentos estabelece o **Sistema de Gestão de IA (SGIA)** do Harness Base PME, definindo políticas, controles, responsabilidades e procedimentos para o desenvolvimento, implantação e operação de agentes de IA no ambiente multi-tenant de PMEs.
+Este conjunto de documentos estabelece o **Sistema de Gestão de IA (SGIA)** do Batente, definindo políticas, controles, responsabilidades e procedimentos para o desenvolvimento, implantação e operação de agentes de IA no ambiente multi-tenant de PMEs.
 
 | Documento | Descrição | Norma de referência |
 |-----------|-----------|---------------------|

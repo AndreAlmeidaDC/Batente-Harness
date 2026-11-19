@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O `memoria_agentica` é o app de memória de longo prazo do Harness Base PME. Diferente do app `memoria` (memória de sessão/turno), este app implementa uma arquitetura de **memória agêntica** baseada em 4 camadas (framework CoALA), persistida em EpochDB (banco único do RAG, feature 009), com aprendizado via dreaming (processo offline de consolidação).
+O `memoria_agentica` é o app de memória de longo prazo do Batente. Diferente do app `memoria` (memória de sessão/turno), este app implementa uma arquitetura de **memória agêntica** baseada em 4 camadas (framework CoALA), persistida em EpochDB (banco único do RAG, feature 009), com aprendizado via dreaming (processo offline de consolidação).
 
 O `memoria_agentica` permite que agentes multi-sessão retenham conhecimento entre sessões — evitando que repitam erros, esqueçam preferências ou não acumulem procedimentos. O agente lembra do que aprendeu e injeta esse conhecimento no system prompt de sessões futuras.
 

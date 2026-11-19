@@ -1,6 +1,6 @@
-# App Plugin - Harness Base PME
+# App Plugin - Batente
 
-Sistema de plugins para o Harness Base PME. Compatível com plugins do Claude Code e formato nativo. Todas as ações de plugins são registradas em PluginAuditLog (LGPD/PL 2338).
+Sistema de plugins para o Batente. Compatível com plugins do Claude Code e formato nativo. Todas as ações de plugins são registradas em PluginAuditLog (LGPD/PL 2338).
 
 **Conecta com:** agente_runtime (ferramentas, skills), multi_tenant (tenant isolation)
 

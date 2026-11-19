@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block titulo %}Harness Base — Tarefas Rotineiras{% endblock %}
+{% block titulo %}{{ site_nome }} — Tarefas Rotineiras{% endblock %}
 {% block header_titulo %}Tarefas Rotineiras{% endblock %}
 
 {% block conteudo %}
@@ -23,7 +23,7 @@
         <span class="material-symbols-outlined text-[16px]">smart_toy</span>
         Agente: {{ template.name }}
     </div>
-    <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Tarefas Rotineiras</h2>
+    <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Tarefas do Batente</h2>
     <p class="font-body-lg text-body-lg text-on-surface-variant">Configure fluxos automatizados e defina os gatilhos que acionam a execucao do agente.</p>
 </div>
 
@@ -33,7 +33,7 @@
         <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
             <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
                 <span class="material-symbols-outlined text-secondary">add_task</span>
-                Nova tarefa rotineira
+                Nova tarefa do Batente
             </h3>
 
             <form method="post" action="{% url 'interface_no_code:agendamento_novo' template_id=template.id %}" class="flex flex-col gap-6">
@@ -165,7 +165,7 @@
                 <div class="flex justify-end">
                     <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm flex items-center gap-2">
                         <span class="material-symbols-outlined text-sm">save</span>
-                        Criar tarefa
+                        Colocar no batente
                     </button>
                 </div>
             </form>
@@ -220,7 +220,7 @@
                         <span class="material-symbols-outlined text-3xl">inbox</span>
                     </div>
                     <p class="font-body-md text-on-surface-variant">Nenhuma tarefa criada ainda.</p>
-                    <p class="font-label-sm text-on-surface-variant mt-1">Configure a primeira tarefa ao lado.</p>
+                    <p class="font-label-sm text-on-surface-variant mt-1">Configure a primeira tarefa do Batente ao lado.</p>
                 </div>
                 {% endfor %}
             </div>

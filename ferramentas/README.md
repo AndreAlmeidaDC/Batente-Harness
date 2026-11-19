@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O app `ferramentas` é o núcleo compartilhado de tools do Harness Base PME (princípio A003: "ferramentas = ToolBus + tools built-in/nativas/determinísticas").
+O app `ferramentas` é o núcleo compartilhado de tools do Batente (princípio A003: "ferramentas = ToolBus + tools built-in/nativas/determinísticas").
 
 Esta documentação cobre a categoria **`os_arquivo`** — 16 tools unitárias para manipulação de arquivos do sistema operacional, implementadas segundo o princípio **D003: "Código impõe, Prompt sugere"**. O LLM propõe a operação, mas a segurança (sandbox, allowlist, gate humano, quarentena, rate limit, anti-TOCTOU, backup automático) vive no código.
 

@@ -1,6 +1,6 @@
 # Plugins Nativos
 
-Plugins embarcados com o Harness Base PME. Estes plugins vêm pré-instalados e podem ser ativados por qualquer tenant.
+Plugins embarcados com o Batente. Estes plugins vêm pré-instalados e podem ser ativados por qualquer tenant.
 
 ## Plugins Disponíveis
 

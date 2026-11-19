@@ -151,7 +151,7 @@ def _montar_corpo_email(agendamento, execucao) -> str:
         "  4. Reexecute a tarefa manualmente através do designer de agentes.",
         "",
         "---",
-        "Este e-mail foi enviado automaticamente pelo Harness Base PME.",
+        "Este e-mail foi enviado automaticamente pelo Batente.",
         "Não responda a esta mensagem.",
     ]
     return "\n".join(linhas)

@@ -7,6 +7,7 @@ Responsabilidade: Onboarding inicial, criação de tenant, departamento e super 
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as login_usuario
 from django.contrib.auth.views import LoginView as LoginBase
@@ -60,7 +61,10 @@ def registro(request):
         user = form.executar()
         login_usuario(request, user)
         limpar_tentativas("registro", ip_do_request(request))
-        messages.success(request, "Empresa criada. Bem-vindo ao Harness Base!")
+        messages.success(
+            request,
+            f"Empresa criada. Bem-vindo ao {settings.SITE_NOME}! {settings.SITE_SLOGAN_INFORMAL}",
+        )
         return redirect("interface_no_code:home")
 
     return render(request, "interface_no_code/registro.html", {"form": form})

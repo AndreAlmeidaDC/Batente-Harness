@@ -1,6 +1,6 @@
 # RAG — Motor de Recuperação Híbrida (Vetor + Grafo)
 
-> Harness Base PME — RAG sobre EpochDB (banco único: vetor + triplas de grafo)  
+> Batente — RAG sobre EpochDB (banco único: vetor + triplas de grafo)  
 > Versão: 1.1 · Data: 12/11/2026  
 > Parte da documentação de governança — [Índice Geral →](../governanca/README.md)
 
@@ -8,7 +8,7 @@
 
 ## 1. Visão Geral
 
-O RAG (Retrieval-Augmented Generation) do Harness Base PME é um motor de
+O RAG (Retrieval-Augmented Generation) do Batente é um motor de
 recuperação híbrida que combina:
 
 - **Busca vetorial** (similaridade de embeddings) sobre chunks de documentos indexados

@@ -131,6 +131,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "interface_no_code.context_processors.organograma",
                 "interface_no_code.context_processors.shell_prontidao",
+                "interface_no_code.context_processors.marca",
             ],
         },
     },
@@ -172,6 +173,13 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Identidade da marca (Batente) -------------------------------------------
+# Nome oficial do produto, slogan fixo e slogan informal (dia a dia).
+# Usados em templates via context processor `marca`.
+SITE_NOME = "Batente"
+SITE_SLOGAN_OFICIAL = "IA que pega no Batente"
+SITE_SLOGAN_INFORMAL = "Bora pro batente!"
 
 # Autenticação
 LOGIN_URL = "login"

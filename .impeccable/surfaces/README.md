@@ -1,4 +1,4 @@
-# Surface briefs — redesenho UX Harness Base PME
+# Surface briefs — redesenho UX Batente
 
 Briefs de superfície para execução incremental com `@impeccable`, alinhados a `PRODUCT.md`, `DESIGN.md`, `docs/ux-mock-pos-configurado.html` e `_reversa_sdd/front-end/01-09`.
 

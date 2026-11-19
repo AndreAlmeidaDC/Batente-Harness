@@ -39,6 +39,9 @@ venv/
 .reversa/config.user.toml
 _reversa_sdd/
 
+# Agentes e skills do OpenCode (instalados localmente, não versionados)
+.claude/skills/
+
 # Junk de execução (T179): arquivos soltos criados por engano em dev
 _tmp_*
 *.tmp

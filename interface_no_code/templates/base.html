@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>{% block titulo %}Harness Base — Empresa{% endblock %}</title>
+    <link rel="icon" href="{% static 'images/batente/batente-icone.svg' %}" type="image/svg+xml"/>
+    <title>{% block titulo %}{{ site_nome }} — {{ request.tenant.name|default:"Empresa" }}{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
@@ -120,12 +121,12 @@
     <!-- Sidebar desktop -->
     <aside class="hidden md:flex w-[260px] shrink-0 bg-nav text-slate-200 flex-col border-r border-slate-800/60">
         <div class="px-4 pt-5 pb-4 flex items-center gap-3 border-b border-white/10">
-            <div class="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center">
-                <span class="ms fill" aria-hidden="true">apartment</span>
+            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+                <img src="{% static 'images/batente/batente-logo-fundo-escuro.svg' %}" alt="Marca" class="w-full h-full object-contain"/>
             </div>
             <div class="min-w-0">
-                <div class="font-head font-bold text-white truncate" title="{% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa{% endif %}">{% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
-                <div class="text-[11px] text-nav-muted">Harness Base PME</div>
+                <div class="font-head font-bold text-white truncate" title="{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
+                <div class="text-[11px] text-nav-muted">{{ site_slogan_oficial }}</div>
             </div>
         </div>
         <nav class="flex-1 overflow-y-auto px-2 py-3 space-y-0.5" aria-label="Navegação principal">
@@ -222,7 +223,7 @@
                 </button>
                 <div class="min-w-0">
                     <h2 class="font-head font-bold text-lg md:text-xl text-ink truncate">{% block header_titulo %}Início{% endblock %}</h2>
-                    <div class="text-xs text-muted truncate">Empresa: {% if request.tenant %}{{ request.tenant.name }}{% else %}—{% endif %}</div>
+                    <div class="text-xs text-muted truncate">Batente da Empresa: {% if request.tenant %}{{ request.tenant.name }}{% else %}—{% endif %}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -304,10 +305,10 @@
     <div class="h-full w-[86%] max-w-[320px] bg-nav text-slate-200 p-4 flex flex-col shadow-soft">
         <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center"><span class="ms fill" aria-hidden="true">apartment</span></div>
+                <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center"><img src="{% static 'images/batente/batente-logo-fundo-escuro.svg' %}" alt="Marca" class="w-full h-full object-contain"/></div>
                 <div class="min-w-0">
-                    <div class="font-head font-bold text-white truncate">{% if request.tenant %}{{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
-                    <div class="text-[11px] text-nav-muted">Harness Base PME</div>
+                    <div class="font-head font-bold text-white truncate">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
+                    <div class="text-[11px] text-nav-muted">{{ site_slogan_oficial }}</div>
                 </div>
             </div>
             <button id="mobile-sidebar-close" aria-label="Fechar menu" class="icon-btn !bg-white/5 !border-white/10 !text-slate-200">

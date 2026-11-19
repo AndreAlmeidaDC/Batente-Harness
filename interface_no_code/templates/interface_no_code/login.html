@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% load static %}
-{% block titulo %}Entrar — {{ request.tenant.name|default:"Harness Base PME" }}{% endblock %}
+{% block titulo %}Entrar — {{ site_nome }}{% endblock %}
 {% block conteudo_publico %}
 <div class="w-full h-full overflow-y-auto bg-gradient-to-b from-slate-100 to-slate-200/60 flex p-6">
     <div class="m-auto w-full max-w-md bg-surface border border-line rounded-2xl p-7 md:p-8 shadow-soft">
         <div class="flex items-center gap-3 mb-6">
-            <div class="w-11 h-11 bg-accent rounded-xl flex items-center justify-center shadow-sm">
-                <span class="ms fill text-white text-2xl" aria-hidden="true">shield_person</span>
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shadow-sm bg-surface border border-line p-1">
+                <img src="{% static 'images/batente/batente-logo.svg' %}" alt="Marca" class="w-full h-full object-contain"/>
             </div>
             <div>
-                <h1 class="font-head text-xl font-bold text-ink m-0">Harness Base</h1>
-                <p class="text-xs text-muted m-0">Acesso seguro · {{ request.tenant.name|default:"Sovereign AI" }}</p>
+                <h1 class="font-head text-xl font-bold text-ink m-0">{{ site_nome }}</h1>
+                <p class="text-xs text-muted m-0">{{ site_slogan_oficial }}</p>
+                <p class="text-[10px] text-muted m-0 mt-1">Acesso ao {{ site_nome }} da Empresa {{ request.tenant.name|default:"Empresa" }}</p>
             </div>
         </div>
 

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block titulo %}Harness Base — Criar Agente{% endblock %}
+{% block titulo %}{{ site_nome }} — Criar Agente{% endblock %}
 {% block header_titulo %}Criar Agente{% endblock %}
 
 {% block conteudo %}
@@ -33,7 +33,7 @@
             </a>
             <div>
                 <h2 class="font-headline-lg text-headline-lg text-on-background m-0">Criar Agente Humanizado</h2>
-                <p class="font-body-lg text-body-lg text-on-surface-variant">Configure um agente de IA modelado a partir do perfil e comportamento de uma pessoa real da sua equipe.</p>
+                <p class="font-body-lg text-body-lg text-on-surface-variant">Configure um agente de IA modelado a partir do perfil e comportamento de uma pessoa real da sua equipe e coloque-o no batente.</p>
             </div>
         </div>
         <button type="button" id="btn-avancado" class="px-3 py-1.5 text-xs font-semibold bg-surface-container-high border border-border-muted rounded-lg text-on-surface-variant hover:bg-surface-variant/20 transition-colors flex items-center gap-1">
@@ -437,7 +437,7 @@
 
     <div class="flex justify-end gap-4 mt-stack-md">
         <a href="{% url 'interface_no_code:equipe_organograma' %}" class="px-6 py-3 border border-border-muted text-on-surface-variant rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition-colors">Cancelar</a>
-        <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm">Salvar e Treinar Agente</button>
+        <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm">Salvar e colocar no batente</button>
     </div>
 </div>
 

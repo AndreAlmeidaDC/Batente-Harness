@@ -110,7 +110,7 @@ def gerar_minuta(tenant_nome: str, politica: PoliticaIA) -> str:
 ## 1. Propósito e Conformidade
 
 Esta política estabelece as regras de uso de inteligência artificial, modelos
-de linguagem (LLM) e agentes autônomos dentro do ambiente Harness Base PME do
+de linguagem (LLM) e agentes autônomos dentro do ambiente Batente do
 tenant {tenant_nome}. Está alinhada aos princípios de:
 
 - **LGPD** (Lei Geral de Proteção de Dados)
@@ -185,7 +185,7 @@ garantir conformidade.
 ## 11. Aplicação Técnica (Guardrails)
 
 Esta política é aplicada automaticamente em tempo real pelos guardrails do
-Harness Base PME:
+Batente:
 
 1. Bloqueio de provedores de LLM não listados na seção 2.
 2. Bloqueio de tools em categorias não autorizadas ou na lista nominal proibida.
@@ -200,7 +200,7 @@ Todas as decisões de bloqueio ou liberação são registradas para fins de
 auditoria e rastreabilidade.
 
 ---
-*Documento gerado pelo módulo de Política de IA do Harness Base PME. Não editar
+*Documento gerado pelo módulo de Política de IA do Batente. Não editar
 manualmente; alterações devem ser feitas pela interface de configuração do tenant.*
 """
 
@@ -238,3 +238,36 @@ def publicar(politica: PoliticaIA, usuario=None) -> PoliticaIA:
     politica.atualizado_por = usuario
     politica.save()
     return politica
+
+
+def secoes_obrigatorias_preenchidas(politica: PoliticaIA) -> tuple[bool, list[str]]:
+    """Verifica se as seções obrigatórias da política estão preenchidas.
+
+    Retorna ``(ok, faltando)``. Quando ``ok`` é False, ``faltando`` lista
+    os nomes das seções obrigatórias ainda vazias. A publicação só é
+    liberada quando todas as obrigatórias estão preenchidas.
+
+    Seções obrigatórias:
+    - provedores_permitidos (sem provedor = fail-closed total)
+    - categorias_tools_permitidas (sem categoria = fail-closed total)
+
+    Seções opcionais (podem ficar vazias):
+    - tools_proibidas, tools_nativas_permitidas
+    - micro_vm_obrigatorio, execucao_isolada, rede_externa_permitida
+    - autonomia_nivel, requer_aprovacao_mutacao
+    - dados_sensiveis_externo_permitido, anonimizacao_obrigatoria, retencao_dias
+    - a2a_*, plugin_*, skill_*
+    """
+    faltando: list[str] = []
+
+    provedores = politica.provedores_lista if hasattr(politica, "provedores_lista") else []
+    categorias = (
+        politica.categorias_tools_lista if hasattr(politica, "categorias_tools_lista") else []
+    )
+
+    if not provedores:
+        faltando.append("Provedores de LLM (pelo menos um é obrigatório)")
+    if not categorias:
+        faltando.append("Categorias de tools (pelo menos uma é obrigatória)")
+
+    return (len(faltando) == 0, faltando)
