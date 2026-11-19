@@ -2,8 +2,10 @@
 """Context processors da interface no-code.
 
 Fornece a árvore hierárquica Empresa → Departamentos → Agentes para a
-navegação lateral (organograma).
+navegação lateral (organograma) e a identidade da marca Batente.
 """
+
+from django.conf import settings
 
 
 def organograma(request):
@@ -133,3 +135,16 @@ def shell_prontidao(request):
     # Trilha persistida: ainda não implementada (O2). Pendência informativa.
     data["pendencias_trilha"] = 0 if data["politica_ativa"] else 1
     return {"shell_prontidao": data}
+
+
+def marca(request):
+    """Identidade da marca Batente para todos os templates.
+
+    Expoe constantes unicas (nome, slogan oficial, slogan informal)
+    evitando hardcode de strings da marca em cada tela.
+    """
+    return {
+        "site_nome": getattr(settings, "SITE_NOME", "Batente"),
+        "site_slogan_oficial": getattr(settings, "SITE_SLOGAN_OFICIAL", "IA que pega no Batente"),
+        "site_slogan_informal": getattr(settings, "SITE_SLOGAN_INFORMAL", "Bora pro batente!"),
+    }
