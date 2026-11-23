@@ -36,7 +36,7 @@
                 <p class="font-body-lg text-body-lg text-on-surface-variant">Configure um agente de IA modelado a partir do perfil e comportamento de uma pessoa real da sua equipe e coloque-o no batente.</p>
             </div>
         </div>
-        <button type="button" id="btn-avancado" class="px-3 py-1.5 text-xs font-semibold bg-surface-container-high border border-border-muted rounded-lg text-on-surface-variant hover:bg-surface-variant/20 transition-colors flex items-center gap-1">
+        <button type="button" id="btn-avancado" class="px-3 py-1.5 text-xs font-semibold bg-surface-container-high border border-border-muted rounded-lg text-on-surface-variant hover:bg-surface-variant/20 transition-colors flex items-center gap-1" onclick="toggleAccordion('accordion-avancado')">
             <span id="chevron-avancado" class="material-symbols-outlined text-sm chevron">expand_more</span>
             Configurações Avançadas
         </button>
@@ -564,6 +564,23 @@
 <script>
 function openModal(id) { document.getElementById('modal-' + id).classList.add('active'); }
 function closeModal(id) { document.getElementById('modal-' + id).classList.remove('active'); }
+
+function toggleAccordion(id) {
+    var accordion = document.getElementById(id);
+    var body = document.getElementById('body-' + id);
+    var chevron = document.getElementById('chevron-' + id);
+    if (!accordion || !body) return;
+    var isOpen = body.classList.contains('open');
+    if (isOpen) {
+        body.classList.remove('open');
+        accordion.setAttribute('aria-expanded', 'false');
+        if (chevron) chevron.classList.remove('open');
+    } else {
+        body.classList.add('open');
+        accordion.setAttribute('aria-expanded', 'true');
+        if (chevron) chevron.classList.add('open');
+    }
+}
 
 function melhorarTexto(fieldId) {
     var textarea = document.getElementById(fieldId);

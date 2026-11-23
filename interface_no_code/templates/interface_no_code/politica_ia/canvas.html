@@ -847,33 +847,6 @@
 
 </div>
 
-<!-- Modal de revisão da minuta (pop-up com leitura formatada) -->
-<dialog id="modal-revisar-documento" class="modal modal-open max-w-6xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
-    <div class="p-6">
-        <div class="flex items-start justify-between mb-4">
-            <div>
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">description</span> Minuta da Política de IA — {{ tenant.name }}
-                </h3>
-                <p class="text-xs text-on-surface-variant mt-1">Leia atentamente a minuta gerada a partir das suas seleções.</p>
-            </div>
-            <form method="dialog" class="m-0">
-                <button class="text-on-surface-variant hover:text-primary" aria-label="Fechar">✕</button>
-            </form>
-        </div>
-
-        <div id="conteudo-revisao-modal" class="policy-content max-h-[70vh] overflow-y-auto pr-6 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
-            {{ documento_gerado|safe }}
-        </div>
-
-        <div class="flex justify-end gap-3">
-            <form method="dialog" class="m-0">
-                <button class="px-6 py-2.5 border border-border-muted text-on-surface font-semibold rounded-lg hover:bg-surface-container-high transition-colors">Fechar</button>
-            </form>
-        </div>
-    </div>
-</dialog>
-
 <!-- Modal de validação da política -->
 <dialog id="modal-validar-politica" class="modal modal-open max-w-4xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
     <div class="p-6">
@@ -950,17 +923,6 @@ function abrirModalValidar() {
     if (modal) {
         checkbox.checked = false;
         btnAprovar.disabled = true;
-        modal.showModal();
-    }
-}
-
-function abrirModalRevisarDocumento() {
-    var modal = document.getElementById('modal-revisar-documento');
-    var conteudo = document.getElementById('conteudo-revisao-modal');
-    if (conteudo) {
-        conteudo.innerHTML = conteudo.textContent || '';
-    }
-    if (modal) {
         modal.showModal();
     }
 }
