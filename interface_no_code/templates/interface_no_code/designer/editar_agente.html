@@ -148,9 +148,9 @@
                 <span class="material-symbols-outlined text-secondary">school</span>
                 Skills do Catalogo
             </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {% for skill in skills %}
-                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
+                <label class="flex items-start gap-4 p-5 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
                     <input name="skills" type="checkbox" value="{{ skill.id }}" {% if skill.id in skill_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -176,9 +176,9 @@
                 <span class="material-symbols-outlined text-secondary">extension</span>
                 Conectores MCP
             </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {% for f in ferramentas %}
-                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
+                <label class="flex items-start gap-4 p-5 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
                     <input name="mcp_servers" type="checkbox" value="{{ f.id }}" {% if f.id in mcp_server_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -208,9 +208,9 @@
                 <span class="material-symbols-outlined text-secondary">http</span>
                 Ferramentas REST
             </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {% for tool in rest_tools %}
-                <label class="flex items-start gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
+                <label class="flex items-start gap-4 p-5 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
                     <input name="tool_allowlist" type="checkbox" value="{{ tool.id }}" {% if tool.id in tool_allowlist_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
