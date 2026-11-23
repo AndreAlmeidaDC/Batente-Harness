@@ -33,7 +33,9 @@ cp .env.example .env
 $EDITOR .env
 
 # 1) build da imagem com a tag do release
-HARNESS_VERSION=0.2.0 docker compose build app
+HARNESS_VERSION=0.2.3 docker compose build app
+# A tag da imagem é sempre harness-base-pme:<HARNESS_VERSION> (ex.: 0.2.3).
+# O nome da imagem já carrega a versão: nunca usar :latest em produção.
 
 # 2) banco + janela de migrations (serviço one-shot, antes de qualquer tráfego)
 docker compose up -d postgres
@@ -59,6 +61,22 @@ Regras que evitam susto em produção:
 | Backupe | Ver `docs/operacao.md` (T197) — `pg_dump` por tenant e por volume. |
 | Upgrade | Ver `docs/operacao.md` (T198) — ordem migrate → app, com rollback por tag. |
 | Smoke de release | `scripts/smoke_release.sh` (T194) valida build, migrate, health, estáticos e chat autenticado. |
+
+---
+
+### Versionamento da imagem Docker (regra global)
+
+A imagem do Harness Base PME deve sempre ser publicada com uma tag de versão semântica, nunca com `:latest` em produção.
+
+| Item | Regra |
+|------|-------|
+| Nome da imagem | `harness-base-pme` |
+| Tag | `harness-base-pme:<MAJOR>.<MINOR>.<PATCH>` (ex.: `harness-base-pme:0.2.3`) |
+| Fonte da versão | `version` do `pyproject.toml` = `HARNESS_VERSION` no `.env` = tag `vX.Y.Z` do git |
+| Como construir | `HARNESS_VERSION=0.2.3 docker compose build app` |
+| Onde aparece | Sidebar da UI (`v{{ site_versao }}`), endpoint `GET /health/` (`"versao"`), e tag da imagem no Docker Compose |
+
+> Nunca use `:latest` em produção. O rollback por tag (T198) só é confiável se cada imagem tem uma tag única e imutável.
 
 ---
 
