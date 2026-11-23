@@ -4,45 +4,8 @@
 {% block conteudo %}
 <style>
     .policy-content {
-        line-height: 1.6;
-    }
-    /* Antes do marked.parse (ou sem CDN) o texto é markdown cru. */
-    .policy-content:not(.md-rendered) {
         white-space: pre-wrap;
-    }
-    .policy-content.md-rendered strong {
-        color: var(--mira-primary, #ff904d);
-        font-weight: 600;
-    }
-    .policy-content.md-rendered h1,
-    .policy-content.md-rendered h2,
-    .policy-content.md-rendered h3 {
-        display: block;
-        font-size: 1.1rem;
-        font-weight: bold;
-        color: var(--on-surface);
-        margin-top: 1.5rem;
-        margin-bottom: 0.5rem;
-        border-bottom: 1px solid var(--border-muted);
-        padding-bottom: 0.2rem;
-    }
-    .policy-content.md-rendered h1 {
-        font-size: 1.25rem;
-        margin-top: 0;
-    }
-    .policy-content.md-rendered ul {
-        list-style: disc;
-        padding-left: 1.25rem;
-        margin: 0.5rem 0;
-    }
-    .policy-content.md-rendered p {
-        margin: 0.5rem 0;
-    }
-    .policy-content.md-rendered blockquote {
-        border-left: 3px solid var(--mira-primary, #ff904d);
-        margin: 0.75rem 0;
-        padding: 0.25rem 0 0.25rem 0.75rem;
-        color: var(--on-surface-variant);
+        line-height: 1.6;
     }
 </style>
 <!-- Cabeçalho -->
@@ -878,10 +841,6 @@
         </section>
     </form>
 
-    <!-- Botão de revisão do documento (pop-up) -->
-    <button type="button" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors mb-6" onclick="abrirModalRevisarDocumento()">
-        Revisar minuta da política ({{ tenant.name }})
-    </button>
 </div>
 
 <!-- Modal de revisão da minuta (pop-up com leitura formatada) -->
@@ -952,17 +911,16 @@
     </div>
 </dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script>
 (function () {
     var btnAprovar = document.getElementById('btn-aprovar-politica');
     var checkbox = document.getElementById('concordo-politica');
     var conteudo = document.getElementById('conteudo-politica-modal');
 
-    // Renderiza o markdown como HTML para leitura (não como código)
-    if (conteudo && window.marked) {
-        conteudo.innerHTML = marked.parse(conteudo.textContent || '');
-        conteudo.classList.add('md-rendered');
+    // Renderiza o texto puro da minuta (já formatado, sem Markdown).
+    // As quebras de linha são preservadas pelo CSS white-space: pre-wrap.
+    if (conteudo) {
+        conteudo.innerHTML = conteudo.textContent || '';
     }
 
     // Habilita o botão de aprovar apenas quando o checkbox for marcado
@@ -995,9 +953,8 @@ function abrirModalValidar() {
 function abrirModalRevisarDocumento() {
     var modal = document.getElementById('modal-revisar-documento');
     var conteudo = document.getElementById('conteudo-revisao-modal');
-    if (conteudo && window.marked) {
-        conteudo.innerHTML = marked.parse(conteudo.textContent || '');
-        conteudo.classList.add('md-rendered');
+    if (conteudo) {
+        conteudo.innerHTML = conteudo.textContent || '';
     }
     if (modal) {
         modal.showModal();

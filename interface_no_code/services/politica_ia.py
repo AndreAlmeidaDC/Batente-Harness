@@ -141,123 +141,228 @@ def gerar_minuta(tenant_nome: str, politica: PoliticaIA) -> str:
 
     Não usa LLM: é um template preenchido com as flags, garantindo
     rastreabilidade e conformidade com ISO 42001 / PL 2338 / LGPD.
+
+    O texto é gerado em formato puro (sem marcação Markdown), seguindo o
+    padrão de redação de contratos (estilo ABNT), pronto para leitura
+    direta pelo usuário.
     """
 
     def lista_ou(valor: list[str], texto_vazio: str) -> str:
         return ", ".join(valor) if valor else texto_vazio
 
-    return f"""# Política de IA — Tenant: {tenant_nome}
+    def sim_nao(valor: bool) -> str:
+        return "Sim" if valor else "Não"
 
-**Versão:** {politica.versao}  
-**Status:** {{"Ativa" if politica.ativo else "Rascunho"}}  
-**Última atualização:** {politica.atualizado_em.strftime("%d/%m/%Y %H:%M") if politica.atualizado_em else "-"}  
-**Princípio:** Menor privilégio — nenhum recurso está liberado por padrão.
+    def permitido_ou_nao(valor: bool) -> str:
+        return "Permitido" if valor else "Não permitido"
 
-## 1. Propósito e Conformidade
+    linhas: list[str] = []
 
-Esta política estabelece as regras de uso de inteligência artificial, modelos
-de linguagem (LLM) e agentes autônomos dentro do ambiente Batente do
-tenant {tenant_nome}. Está alinhada aos princípios de:
+    linhas.append("POLÍTICA DE IA — Tenant: " + tenant_nome)
+    linhas.append("")
+    linhas.append("Versão: " + str(politica.versao))
+    linhas.append("Status: " + ("Ativa" if politica.ativo else "Rascunho"))
+    linhas.append(
+        "Última atualização: "
+        + (politica.atualizado_em.strftime("%d/%m/%Y %H:%M") if politica.atualizado_em else "-")
+    )
+    linhas.append("Princípio: Menor privilégio — nenhum recurso está liberado por padrão.")
+    linhas.append("")
+    linhas.append("=" * 72)
+    linhas.append("")
 
-- **LGPD** (Lei Geral de Proteção de Dados)
-- **PL 2338/2023** (Brasil — Inteligência Artificial), nível de risco: {politica.nivel_risco_pl2338}
-- **ISO/IEC 42001** (Sistema de Gestão de IA): {{"alinhado" if politica.iso_42001_alinhado else "não alinhado"}}
+    linhas.append("1. Propósito e Conformidade")
+    linhas.append("")
+    linhas.append(
+        "Esta política estabelece as regras de uso de inteligência artificial, "
+        "modelos de linguagem (LLM) e agentes autônomos dentro do ambiente "
+        "Batente do tenant " + tenant_nome + ". Está alinhada aos princípios de:"
+    )
+    linhas.append("")
+    linhas.append("- LGPD (Lei Geral de Proteção de Dados)")
+    linhas.append(
+        "- PL 2338/2023 (Brasil — Inteligência Artificial), nível de risco: "
+        + str(politica.nivel_risco_pl2338)
+    )
+    alinhado = "alinhado" if politica.iso_42001_alinhado else "não alinhado"
+    linhas.append("- ISO/IEC 42001 (Sistema de Gestão de IA): " + alinhado)
+    linhas.append("")
+    linhas.append(
+        "Nenhum recurso está liberado por padrão. O administrador do tenant opta "
+        "explicitamente por cada provedor, tool, categoria e ação."
+    )
+    linhas.append("")
 
-Nenhum recurso está liberado por padrão. O administrador do tenant opta
-explicitamente por cada provedor, tool, categoria e ação.
+    linhas.append("2. Provedores de LLM Autorizados")
+    linhas.append("")
+    linhas.append(
+        "Apenas os provedores listados abaixo podem receber processamento externo. "
+        "Modelos específicos não são restritos individualmente; cabe ao provedor "
+        "garantir conformidade."
+    )
+    linhas.append("")
+    linhas.append(
+        "- " + lista_ou(politica.provedores_lista, "Nenhum provedor autorizado (fail-closed).")
+    )
+    linhas.append("")
 
-## 2. Provedores de LLM Autorizados
+    linhas.append("3. Tools e Capacidades dos Agentes")
+    linhas.append("")
+    linhas.append("3.1 Categorias permitidas")
+    linhas.append(
+        "- " + lista_ou(politica.categorias_tools_lista, "Nenhuma categoria de tool autorizada.")
+    )
+    linhas.append("")
+    linhas.append("3.2 Tools proibidas (lista nominal)")
+    linhas.append(
+        "- " + lista_ou(politica.tools_proibidas_lista, "Nenhuma tool expressamente proibida.")
+    )
+    linhas.append("")
+    linhas.append("Em caso de conflito entre permissão e proibição, a proibição prevalece.")
+    linhas.append("")
 
-Apenas os provedores listados abaixo podem receber processamento externo.
-Modelos específicos não são restritos individualmente; cabe ao provedor
-garantir conformidade.
+    linhas.append("4. Isolamento e Execução")
+    linhas.append("")
+    linhas.append("- Micro VM obrigatória: " + sim_nao(politica.micro_vm_obrigatorio))
+    linhas.append("- Execução isolada: " + sim_nao(politica.execucao_isolada))
+    linhas.append(
+        "- Rede externa permitida para tools do agente: " + sim_nao(politica.rede_externa_permitida)
+    )
+    linhas.append("")
 
-{lista_ou(politica.provedores_lista, "Nenhum provedor autorizado (fail-closed).")}
+    linhas.append("5. Autonomia e Aprovação Humana")
+    linhas.append("")
+    linhas.append("- Nível de autonomia: " + politica.get_autonomia_nivel_display())
+    linhas.append(
+        "- Requer aprovação humana para ações mutáveis: "
+        + sim_nao(politica.requer_aprovacao_mutacao)
+    )
+    linhas.append("")
 
-## 3. Tools e Capacidades dos Agentes
+    linhas.append("6. Dados Pessoais e Privacidade (LGPD)")
+    linhas.append("")
+    linhas.append(
+        "- Envio de dados sensíveis para provedores externos: "
+        + permitido_ou_nao(politica.dados_sensiveis_externo_permitido)
+    )
+    linhas.append("- Anonimização obrigatória: " + sim_nao(politica.anonimizacao_obrigatoria))
+    linhas.append("- Retenção de logs e sessões: " + str(politica.retencao_dias) + " dias")
+    linhas.append("")
 
-### 3.1 Categorias permitidas
-{lista_ou(politica.categorias_tools_lista, "Nenhuma categoria de tool autorizada.")}
+    linhas.append("7. A2A (Agent-to-Agent)")
+    linhas.append("")
+    linhas.append("- Habilitado: " + sim_nao(politica.a2a_habilitado))
+    linhas.append("- Autenticação obrigatória: " + sim_nao(politica.a2a_autenticacao_obrigatoria))
+    linhas.append(
+        "- Circuit breaker obrigatório: " + sim_nao(politica.a2a_circuit_breaker_obrigatorio)
+    )
+    linhas.append(
+        "- Delegação de dados sensíveis via A2A: "
+        + sim_nao(politica.a2a_delegacao_dados_sensiveis_permitida)
+    )
+    linhas.append("- Endpoints permitidos: " + lista_ou(politica.a2a_endpoints_lista, "Nenhum"))
+    linhas.append("")
 
-### 3.2 Tools proibidas (lista nominal)
-{lista_ou(politica.tools_proibidas_lista, "Nenhuma tool expressamente proibida.")}
+    linhas.append("8. Plugins")
+    linhas.append("")
+    linhas.append("- Habilitados: " + sim_nao(politica.plugin_habilitado))
+    linhas.append(
+        "- Classificação máxima de segurança: "
+        + str(politica.get_plugin_classificacao_maxima_display())
+    )
+    linhas.append(
+        "- Checksum SHA-256 obrigatório: " + sim_nao(politica.plugin_checksum_obrigatorio)
+    )
+    linhas.append(
+        "- Permissões permitidas: " + lista_ou(politica.plugin_permissoes_lista, "Nenhuma")
+    )
+    linhas.append("")
 
-> Em caso de conflito entre permissão e proibição, a proibição prevalece.
+    linhas.append("9. Skills")
+    linhas.append("")
+    linhas.append("- Skills customizadas habilitadas: " + sim_nao(politica.skill_habilitada))
+    linhas.append(
+        "- Scan estático de SKILL.md obrigatório: "
+        + sim_nao(politica.skill_scan_estatico_obrigatorio)
+    )
+    linhas.append(
+        "- Dependências aprovadas: " + lista_ou(politica.skill_dependencias_lista, "Nenhuma")
+    )
+    linhas.append(
+        "- Apenas skills do sistema acessam recursos sensíveis: "
+        + sim_nao(politica.skill_apenas_sistema_sensivel)
+    )
+    linhas.append("")
 
-## 4. Isolamento e Execução
+    linhas.append("10. MCPs (Conectores Externos)")
+    linhas.append("")
+    linhas.append("- Conexões MCP habilitadas: " + sim_nao(politica.mcp_habilitado))
+    linhas.append(
+        "- Categorias permitidas: "
+        + lista_ou(politica.mcp_categorias_lista, "Nenhuma categoria de MCP autorizada.")
+    )
+    linhas.append(
+        "- Presets MCP permitidos: "
+        + lista_ou(
+            [str(p) for p in politica.mcp_presets_permitidos_lista],
+            "Nenhum preset MCP autorizado (fail-closed).",
+        )
+    )
+    linhas.append(
+        "- Presets MCP proibidos: "
+        + lista_ou(
+            [str(p) for p in politica.mcp_presets_proibidos_lista],
+            "Nenhum preset MCP expressamente proibido.",
+        )
+    )
+    linhas.append("")
+    linhas.append(
+        "Em caso de conflito entre permissão e proibição de preset, a proibição prevalece."
+    )
+    linhas.append("")
 
-- Micro VM obrigatória: {{"Sim" if politica.micro_vm_obrigatorio else "Não"}}
-- Execução isolada: {{"Sim" if politica.execucao_isolada else "Não"}}
-- Rede externa permitida para tools do agente: {{"Sim" if politica.rede_externa_permitida else "Não"}}
+    linhas.append("11. Auditoria e Revisão")
+    linhas.append("")
+    linhas.append("- Auditoria obrigatória: " + sim_nao(politica.auditoria_obrigatoria))
+    linhas.append(
+        "- Revisão periódica da política: a cada " + str(politica.revisao_periodica_dias) + " dias"
+    )
+    linhas.append("")
 
-## 5. Autonomia e Aprovação Humana
+    linhas.append("12. Aplicação Técnica (Guardrails)")
+    linhas.append("")
+    linhas.append(
+        "Esta política é aplicada automaticamente em tempo real pelos guardrails do Batente:"
+    )
+    linhas.append("")
+    linhas.append("1. Bloqueio de provedores de LLM não listados na seção 2.")
+    linhas.append(
+        "2. Bloqueio de tools em categorias não autorizadas ou na lista nominal proibida."
+    )
+    linhas.append("3. Ativação de micro VM quando configurado.")
+    linhas.append("4. Pausa para aprovação humana em ações mutáveis, quando exigido.")
+    linhas.append(
+        "5. Bloqueio de envio de dados sensíveis para provedores externos, quando não permitido."
+    )
+    linhas.append("6. Bloqueio de conexões A2A não autenticadas ou endpoints não permitidos.")
+    linhas.append(
+        "7. Bloqueio de plugins acima da classificação máxima ou sem checksum de integridade."
+    )
+    linhas.append("8. Bloqueio de skills com padrões perigosos ou dependências não aprovadas.")
+    linhas.append("")
+    linhas.append(
+        "Todas as decisões de bloqueio ou liberação são registradas para fins de "
+        "auditoria e rastreabilidade."
+    )
+    linhas.append("")
+    linhas.append("-" * 72)
+    linhas.append("")
+    linhas.append(
+        "Documento gerado pelo módulo de Política de IA do Batente. Não editar "
+        "manualmente; alterações devem ser feitas pela interface de configuração do tenant."
+    )
 
-- Nível de autonomia: {politica.get_autonomia_nivel_display()}
-- Requer aprovação humana para ações mutáveis: {{"Sim" if politica.requer_aprovacao_mutacao else "Não"}}
-
-## 6. Dados Pessoais e Privacidade (LGPD)
-
-- Envio de dados sensíveis para provedores externos: {{"Permitido" if politica.dados_sensiveis_externo_permitido else "Não permitido"}}
-- Anonimização obrigatória: {{"Sim" if politica.anonimizacao_obrigatoria else "Não"}}
-- Retenção de logs e sessões: {politica.retencao_dias} dias
-
-## 7. A2A (Agent-to-Agent)
-
-- Habilitado: {{"Sim" if politica.a2a_habilitado else "Não"}}
-- Autenticação obrigatória: {{"Sim" if politica.a2a_autenticacao_obrigatoria else "Não"}}
-- Circuit breaker obrigatório: {{"Sim" if politica.a2a_circuit_breaker_obrigatorio else "Não"}}
-- Delegação de dados sensíveis via A2A: {{"Sim" if politica.a2a_delegacao_dados_sensiveis_permitida else "Não"}}
-- Endpoints permitidos: {lista_ou(politica.a2a_endpoints_lista, "Nenhum")}
-
-## 8. Plugins
-
-- Habilitados: {{"Sim" if politica.plugin_habilitado else "Não"}}
-- Classificação máxima de segurança: {politica.get_plugin_classificacao_maxima_display()}
-- Checksum SHA-256 obrigatório: {{"Sim" if politica.plugin_checksum_obrigatorio else "Não"}}
-- Permissões permitidas: {lista_ou(politica.plugin_permissoes_lista, "Nenhuma")}
-
-## 9. Skills
-
-- Skills customizadas habilitadas: {{"Sim" if politica.skill_habilitada else "Não"}}
-- Scan estático de SKILL.md obrigatório: {{"Sim" if politica.skill_scan_estatico_obrigatorio else "Não"}}
-- Dependências aprovadas: {lista_ou(politica.skill_dependencias_lista, "Nenhuma")}
-- Apenas skills do sistema acessam recursos sensíveis: {{"Sim" if politica.skill_apenas_sistema_sensivel else "Não"}}
-
-## 10. MCPs (Conectores Externos)
-
-- Conexões MCP habilitadas: {{"Sim" if politica.mcp_habilitado else "Não"}}
-- Categorias permitidas: {lista_ou(politica.mcp_categorias_lista, "Nenhuma categoria de MCP autorizada.")}
-- Presets MCP permitidos: {lista_ou([str(p) for p in politica.mcp_presets_permitidos_lista], "Nenhum preset MCP autorizado (fail-closed).")}
-- Presets MCP proibidos: {lista_ou([str(p) for p in politica.mcp_presets_proibidos_lista], "Nenhum preset MCP expressamente proibido.")}
-
-> Em caso de conflito entre permissão e proibição de preset, a proibição prevalece.
-
-## 11. Auditoria e Revisão
-
-- Auditoria obrigatória: {{"Sim" if politica.auditoria_obrigatoria else "Não"}}
-- Revisão periódica da política: a cada {politica.revisao_periodica_dias} dias
-
-## 11. Aplicação Técnica (Guardrails)
-
-Esta política é aplicada automaticamente em tempo real pelos guardrails do
-Batente:
-
-1. Bloqueio de provedores de LLM não listados na seção 2.
-2. Bloqueio de tools em categorias não autorizadas ou na lista nominal proibida.
-3. Ativação de micro VM quando configurado.
-4. Pausa para aprovação humana em ações mutáveis, quando exigido.
-5. Bloqueio de envio de dados sensíveis para provedores externos, quando não permitido.
-6. Bloqueio de conexões A2A não autenticadas ou endpoints não permitidos.
-7. Bloqueio de plugins acima da classificação máxima ou sem checksum de integridade.
-8. Bloqueio de skills com padrões perigosos ou dependências não aprovadas.
-
-Todas as decisões de bloqueio ou liberação são registradas para fins de
-auditoria e rastreabilidade.
-
----
-*Documento gerado pelo módulo de Política de IA do Batente. Não editar
-manualmente; alterações devem ser feitas pela interface de configuração do tenant.*
-"""
+    return "\n".join(linhas)
 
 
 def dados_para_estado(politica: PoliticaIA | None) -> dict[str, Any]:
@@ -291,6 +396,8 @@ def publicar(politica: PoliticaIA, usuario=None) -> PoliticaIA:
     PoliticaIA.objects.filter(tenant=politica.tenant, ativo=True).update(ativo=False)
     politica.ativo = True
     politica.atualizado_por = usuario
+    # Limpa pendências vindas do painel: a publicação consolida o rascunho.
+    politica.pendente_publicacao = False
     politica.save()
     return politica
 
