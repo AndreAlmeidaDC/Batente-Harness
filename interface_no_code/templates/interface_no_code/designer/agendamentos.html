@@ -18,20 +18,20 @@
 </style>
 
 <!-- Header -->
-<div class="mb-stack-lg">
-    <div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm mb-2">
+<div class="mb-6">
+    <div class="flex items-center gap-2 text-on-surface-variant text-xs font-semibold uppercase mb-2">
         <span class="material-symbols-outlined text-[16px]">smart_toy</span>
         Agente: {{ template.name }}
     </div>
     <h2 class="font-headline-lg text-headline-lg text-on-background mb-2">Tarefas Rotineiras</h2>
-    <p class="font-body-lg text-body-lg text-on-surface-variant">Configure fluxos automatizados e defina os gatilhos que acionam a execucao do agente.</p>
+    <p class="text-xs text-on-surface-variant mb-0">Configure fluxos automatizados e defina os gatilhos que acionam a execucao do agente.</p>
 </div>
 
-<div class="grid grid-cols-1 xl:grid-cols-12 gap-stack-lg">
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
     <!-- Left Column: Form Nova Tarefa -->
     <div class="xl:col-span-7">
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-container-padding shadow-sm">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-stack-sm mb-stack-md flex items-center gap-2">
+        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
+            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
                 <span class="material-symbols-outlined text-secondary">add_task</span>
                 Nova tarefa rotineira
             </h3>
@@ -173,7 +173,7 @@
     </div>
 
     <!-- Right Column: Listas -->
-    <div class="xl:col-span-5 flex flex-col gap-stack-lg">
+    <div class="xl:col-span-5 flex flex-col gap-6">
         <!-- Lista de Tarefas -->
         <section class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-sm">
             <div class="p-4 border-b border-border-muted bg-surface-container-low flex items-center justify-between">
