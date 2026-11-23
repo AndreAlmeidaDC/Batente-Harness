@@ -1,6 +1,6 @@
 [project]
 name = "harness-base-pme"
-version = "0.2.4"
+version = "0.2.5"
 description = "Plataforma Agent Harness Multi-Tenant — PMEs criam agentes de IA no-code seguros com cobrança recorrente e BYOK."
 requires-python = ">=3.13"
 dependencies = [
