@@ -15,6 +15,37 @@
     .badge-red { background: #FEE2E2; color: #991B1B; }
     .badge-blue { background: #DBEAFE; color: #1E40AF; }
     .badge-gray { background: #F3F4F6; color: #374151; }
+    /* Separacao visual forte entre secoes (padrao Politica de IA) */
+    .secao-bloco {
+        background: #ffffff;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .secao-bloco .secao-cabecalho {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    .secao-bloco .secao-titulo {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: #111827;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .secao-bloco .secao-descricao {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin: 0.25rem 0 0 0;
+    }
 </style>
 
 <div class="mb-8">
@@ -27,13 +58,12 @@
     <div class="flex flex-col gap-12">
 
         <!-- 0. Departamento e Responsavel -->
-        <section id="secao-departamento" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">business</span> Departamento e Responsavel
-                </h3>
+        <section id="secao-departamento" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">business</span>
+                <h2 class="secao-titulo">Departamento e Responsavel</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Estrutura organizacional e quem é o responsável pelo agente dentro da empresa.</p>
+            <p class="secao-descricao">Estrutura organizacional e quem é o responsável pelo agente dentro da empresa.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_departamento">Departamento</label>
@@ -56,13 +86,12 @@
         </section>
 
         <!-- 1. Perfil de Referencia -->
-        <section id="secao-perfil" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">person_add</span> Perfil de Referencia (Personificacao)
-                </h3>
+        <section id="secao-perfil" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">person_add</span>
+                <h2 class="secao-titulo">Perfil de Referencia (Personificacao)</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Identidade do agente: nome, papel/cargo e foto de referência.</p>
+            <p class="secao-descricao">Identidade do agente: nome, papel/cargo e foto de referência.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_nome">Nome do Agente</label>
@@ -76,13 +105,12 @@
         </section>
 
         <!-- 1b. Objetivos do Agente -->
-        <section id="secao-objetivos" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">flag</span> O que este agente faz
-                </h3>
+        <section id="secao-objetivos" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">flag</span>
+                <h2 class="secao-titulo">O que este agente faz</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Objetivos, metas e responsabilidades do agente para orientar seu comportamento.</p>
+            <p class="secao-descricao">Objetivos, metas e responsabilidades do agente para orientar seu comportamento.</p>
             <div class="relative">
                 <textarea name="objetivos" id="objetivos" rows="4" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none pr-24" placeholder="Ex: Atender clientes via WhatsApp...">{{ template.objetivos }}</textarea>
                 <button type="button" onclick="melhorarTexto('objetivos')" class="absolute bottom-2 right-2 px-3 py-1.5 bg-secondary-container text-on-secondary-container rounded-lg text-xs font-semibold hover:bg-secondary-container/80 transition-colors flex items-center gap-1 shadow-sm" title="Melhorar com IA">
@@ -93,13 +121,12 @@
         </section>
 
         <!-- 2. DNA da Personalidade -->
-        <section id="secao-dna" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">psychology</span> DNA da Personalidade
-                </h3>
+        <section id="secao-dna" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">psychology</span>
+                <h2 class="secao-titulo">DNA da Personalidade</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Traços de personalidade que moldam o tom e o comportamento do agente.</p>
+            <p class="secao-descricao">Traços de personalidade que moldam o tom e o comportamento do agente.</p>
             <div class="space-y-6">
                 <div>
                     <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2"><span>Formal</span><span>Casual</span></div>
@@ -120,24 +147,22 @@
         </section>
 
         <!-- 3. Amostra de Tom de Voz -->
-        <section id="secao-voz" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">record_voice_over</span> Amostra de Tom de Voz
-                </h3>
+        <section id="secao-voz" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">record_voice_over</span>
+                <h2 class="secao-titulo">Amostra de Tom de Voz</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Exemplo de como o agente deve se expressar nas respostas.</p>
+            <p class="secao-descricao">Exemplo de como o agente deve se expressar nas respostas.</p>
             <textarea name="amostra_voz" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none" rows="5">{{ amostra_voz }}</textarea>
         </section>
 
         <!-- 4. Modelo LLM -->
-        <section id="secao-llm" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">smart_toy</span> Modelo LLM
-                </h3>
+        <section id="secao-llm" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">smart_toy</span>
+                <h2 class="secao-titulo">Modelo LLM</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Provedor e modelo de linguagem usados pelo agente para raciocinar e gerar respostas.</p>
+            <p class="secao-descricao">Provedor e modelo de linguagem usados pelo agente para raciocinar e gerar respostas.</p>
             <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_model_config">Modelo LLM</label>
             <select name="model_config_id" id="id_model_config" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
                 <option value="">Padrao do tenant</option>
@@ -154,13 +179,12 @@
         </section>
 
         <!-- 5. Skills do Catalogo -->
-        <section id="secao-skills" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">school</span> Skills do Catalogo
-                </h3>
+        <section id="secao-skills" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">school</span>
+                <h2 class="secao-titulo">Skills do Catalogo</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Capacidades reutilizáveis que podem ser acopladas ao agente. Cada skill é compilada a partir de um SKILL.md.</p>
+            <p class="secao-descricao">Capacidades reutilizáveis que podem ser acopladas ao agente. Cada skill é compilada a partir de um SKILL.md.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for skill in skills %}
                 <div class="border border-border-muted rounded-xl p-4">
@@ -183,13 +207,12 @@
         </section>
 
         <!-- 6. Conectores MCP -->
-        <section id="secao-mcp" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">extension</span> Conectores MCP
-                </h3>
+        <section id="secao-mcp" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">extension</span>
+                <h2 class="secao-titulo">Conectores MCP</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Servidores MCP (Model Context Protocol) para integrar ferramentas e serviços externos ao agente.</p>
+            <p class="secao-descricao">Servidores MCP (Model Context Protocol) para integrar ferramentas e serviços externos ao agente.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for f in ferramentas %}
                 <div class="border border-border-muted rounded-xl p-4">
@@ -216,13 +239,12 @@
         </section>
 
         <!-- 7. Ferramentas REST -->
-        <section id="secao-tools" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">http</span> Ferramentas REST
-                </h3>
+        <section id="secao-tools" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">http</span>
+                <h2 class="secao-titulo">Ferramentas REST</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">APIs HTTP expostas como ferramentas para o agente, com allowlist e auditoria.</p>
+            <p class="secao-descricao">APIs HTTP expostas como ferramentas para o agente, com allowlist e auditoria.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for tool in rest_tools %}
                 <div class="border border-border-muted rounded-xl p-4">
@@ -248,13 +270,12 @@
         </section>
 
         <!-- 8. Conhecimento do Agente -->
-        <section id="secao-conhecimento" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">menu_book</span> Conhecimento do Agente
-                </h3>
+        <section id="secao-conhecimento" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">menu_book</span>
+                <h2 class="secao-titulo">Conhecimento do Agente</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Camadas de conhecimento (RAG) que o agente pode acessar para responder com base em documentos.</p>
+            <p class="secao-descricao">Camadas de conhecimento (RAG) que o agente pode acessar para responder com base em documentos.</p>
             <div class="mb-4">
                 <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Camadas de Conhecimento (RAG)</label>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -302,13 +323,12 @@
         </section>
 
         <!-- 9. Hiperparametros -->
-        <section id="secao-hiperparametros" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
-            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">tune</span> Hiperparametros
-                </h3>
+        <section id="secao-hiperparametros" class="scroll-mt-24 secao-bloco">
+            <div class="secao-cabecalho">
+                <span class="material-symbols-outlined text-primary">tune</span>
+                <h2 class="secao-titulo">Hiperparametros</h2>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Parâmetros de ajuste fino do modelo de linguagem (temperatura, top-p, tokens máximos, etc.).</p>
+            <p class="secao-descricao">Parâmetros de ajuste fino do modelo de linguagem (temperatura, top-p, tokens máximos, etc.).</p>
             <div class="space-y-4">
                 <div class="flex items-center gap-3">
                     <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_temperature">Temperature</label>
