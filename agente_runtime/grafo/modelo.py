@@ -9,6 +9,7 @@ nunca exposta ao agente.
 
 from __future__ import annotations
 
+import inspect
 import logging
 
 from billing_byok.models import TenantByokConfig, TenantModelConfig
@@ -143,6 +144,11 @@ def construir_chat_model(tenant_id: str, *, tools=None, agent_template_id: str |
       2. modelo padrão do tenant resolvido pelo ``RoteadorLLM`` (BYOK ou
          plataforma).
 
+    Os hiperparâmetros do agente (temperature, top_p, top_k, max_tokens,
+    frequency/presence penalty) são aplicados ao modelo construído,
+    independentemente de o modelo vir do template ou do tenant — cada
+    agente chama o LLM com a sua própria amostragem.
+
     Args:
         tenant_id: tenant em execução (UUID str).
         tools: ferramentas a vincular via ``bind_tools`` (react loop).
@@ -151,8 +157,10 @@ def construir_chat_model(tenant_id: str, *, tools=None, agent_template_id: str |
     Raises:
         RoteamentoError: tenant sem plano, sem chave ou provedor inválido.
     """
+    hiperparams = hiperparametros_do_template(agent_template_id, tenant_id)
     modelo_agente = _modelo_do_template(agent_template_id, tenant_id)
     if modelo_agente is not None:
+        modelo_agente = _aplicar_hiperparametros(modelo_agente, hiperparams)
         if tools:
             return modelo_agente.bind_tools(tools)
         return modelo_agente
@@ -164,10 +172,98 @@ def construir_chat_model(tenant_id: str, *, tools=None, agent_template_id: str |
 
     vault_ref = _extract_vault_ref(provider, config)
     api_key = _obter_chave_da_config(provider, vault_ref)
-    model = _por_provedor(provider, config, api_key)
+    model = _aplicar_hiperparametros(_por_provedor(provider, config, api_key), hiperparams)
     if tools:
         model = model.bind_tools(tools)
     return model
+
+
+def hiperparametros_do_template(agent_template_id: str | None, tenant_id: str) -> dict | None:
+    """Lê os hiperparâmetros de amostragem do ``AgentTemplate`` do tenant.
+
+    Args:
+        agent_template_id: UUID (str) do template, quando conhecido.
+        tenant_id: tenant em execução (restringe a leitura ao tenant).
+
+    Returns:
+        Dict com ``temperature``, ``top_p``, ``top_k``, ``max_tokens``,
+        ``frequency_penalty`` e ``presence_penalty``, ou ``None`` quando o
+        template não existe/não pertence ao tenant (sem hiperparâmetros
+        próprios: o modelo fica com o comportamento padrão).
+    """
+    if not agent_template_id:
+        return None
+
+    from agente_runtime.models import AgentTemplate
+
+    template = AgentTemplate.objects.filter(
+        pk=agent_template_id,
+        department__tenant_id=tenant_id,
+    ).first()
+    if template is None:
+        return None
+    return template.hiperparametros
+
+
+def _aplicar_hiperparametros(modelo, hiperparams: dict | None):
+    """Aplica os hiperparâmetros do agente a uma instância de chat model.
+
+    A aplicação é feita por ``model_copy`` (Pydantic) sobre a instância:
+    só são repassados os parâmetros que a classe do modelo aceita (ex.:
+    ``top_k`` existe no Anthropic, não no OpenAI), evitando erro de
+    validação por parâmetro desconhecido.
+
+    Args:
+        modelo: chat model LangChain (ou ``RunnableBinding``).
+        hiperparams: dict de hiperparâmetros ou ``None`` (sem alteração).
+
+    Returns:
+        O modelo com a amostragem aplicada (ou o original, sem mudanças).
+    """
+    if not hiperparams:
+        return modelo
+
+    alvo = getattr(modelo, "bound", modelo)
+    # Pydantic v2 expõe os campos em ``model_fields``; a assinatura de
+    # __init__ dos modelos LangChain é gerada dinamicamente e não é
+    # confiável via ``inspect.signature``.
+    campos_modelo = getattr(alvo, "model_fields", None)
+    if campos_modelo is not None:
+        aceitos = set(campos_modelo)
+    else:
+        try:
+            aceitos = set(inspect.signature(type(alvo).__init__).parameters)
+        except (TypeError, ValueError):  # pragma: sem cobertura — classe sem assinatura
+            return modelo
+
+    candidatos = {
+        "temperature": "temperature",
+        "top_p": "top_p",
+        "top_k": "top_k",
+        "max_tokens": "max_tokens",
+        "frequency_penalty": "frequency_penalty",
+        "presence_penalty": "presence_penalty",
+    }
+    kwargs = {
+        nome: hiperparams[chave]
+        for chave, nome in candidatos.items()
+        if chave in hiperparams and hiperparams[chave] is not None and nome in aceitos
+    }
+    if not kwargs:
+        return modelo
+
+    try:
+        return alvo.model_copy(update=kwargs)
+    except AttributeError:
+        try:
+            # Compatibilidade com Pydantic v1 / langchain legado.
+            return alvo.copy(update=kwargs)
+        except Exception:  # noqa: BLE001
+            logger.debug("Não foi possível aplicar hiperparâmetros; usando padrão do modelo.")
+            return modelo
+    except Exception:  # noqa: BLE001 — melhor esforço: sem aplicar a amostragem
+        logger.debug("Não foi possível aplicar hiperparâmetros ao modelo; usando padrão.")
+        return modelo
 
 
 def _modelo_do_template(agent_template_id: str | None, tenant_id: str):

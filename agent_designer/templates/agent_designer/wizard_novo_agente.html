@@ -416,6 +416,11 @@
                             <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">1.0</span>
                         </div>
                         <div class="flex items-center gap-3">
+                            <label class="font-label-sm text-label-sm text-on-surface-variant w-32 shrink-0" title="Top K: considera só os K tokens mais prováveis (0 = desativado)">Top K</label>
+                            <input name="top_k" type="range" min="0" max="200" step="5" value="0" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
+                            <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">0</span>
+                        </div>
+                        <div class="flex items-center gap-3">
                             <label class="font-label-sm text-label-sm text-on-surface-variant w-32 shrink-0">Max Tokens</label>
                             <input name="max_tokens" type="range" min="256" max="16384" step="256" value="4096" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
                             <span class="font-label-sm text-label-sm text-on-surface-variant w-10 text-center">4096</span>

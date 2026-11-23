@@ -194,8 +194,14 @@ class RoteadorLLM:
 
         return provedores
 
-    def _chamar_provedor(self, tenant_id, provider, config, messages, max_tokens):
+    def _chamar_provedor(
+        self, tenant_id, provider, config, messages, max_tokens, hyperparameters=None
+    ):
         """Executa a chamada de chat em um provedor específico.
+
+        ``hyperparameters`` são os hiperparâmetros de amostragem do agente
+        (temperature, top_p, top_k, frequency/presence_penalty) repassados
+        ao provedor no corpo da requisição.
 
         Esse metodo contem a logica que antes estava inteira em ``chamar``:
         resolucao de chave, montagem de headers/body, chamada HTTP e
@@ -254,7 +260,7 @@ class RoteadorLLM:
         # Obter chave de API: Vault primeiro, banco cifrado, .env como fallback.
         api_key = self._obter_api_key(provider, vault_ref, config)
         headers = self._headers(provider, api_key, self._extract_base_url(config))
-        body = self._tokens_body(provider, messages_para_enviar, max_tokens)
+        body = self._tokens_body(provider, messages_para_enviar, max_tokens, hyperparameters)
 
         # Azure: _chat_path ja inclui a URL base completa
         if provider == "azure":
@@ -317,7 +323,7 @@ class RoteadorLLM:
 
         return resultado
 
-    def chamar(self, tenant_id, messages, max_tokens=4096):
+    def chamar(self, tenant_id, messages, max_tokens=4096, hyperparameters=None):
         """Executa a chamada de chat com failover automatico entre provedores.
 
         Tenta cada provedor da lista ordenada (``resolver_provedores``) ate
@@ -346,7 +352,9 @@ class RoteadorLLM:
 
         for provider, config in provedores:
             try:
-                resultado = self._chamar_provedor(tenant_id, provider, config, messages, max_tokens)
+                resultado = self._chamar_provedor(
+                    tenant_id, provider, config, messages, max_tokens, hyperparameters
+                )
                 provedor_usado = provider
                 modelo_usado = self.plan_model(provider, config)
                 # Enriquecer o resultado com metadados de provedor
@@ -581,7 +589,33 @@ class RoteadorLLM:
             return custom_url or "https://api.inferencia.llm.mglu.io/v1"
         return "https://api.openai.com"
 
-    def _tokens_body(self, provider, messages, max_tokens):
+    def _tokens_body(self, provider, messages, max_tokens, hyperparameters=None):
+        """Monta o corpo da requisicao de chat do provedor.
+
+        Quando ``hyperparameters`` vem preenchido (hiperparametros do
+        ``AgentTemplate``: temperature, top_p, top_k, frequency/presence
+        penalty), eles sao incluidos no corpo no formato do provedor.
+        Sem hiperparametros explicitos, o corpo fica como antes e o
+        provedor usa seus proprios padroes.
+
+        Args:
+            provider: provedor resolvido (openai, anthropic, google...).
+            messages: mensagens ja sanitizadas.
+            max_tokens: limite de tokens de resposta.
+            hyperparameters: dict opcional com os hiperparametros do agente.
+
+        Returns:
+            Dict do corpo da requisicao JSON.
+        """
+        hiper = hyperparameters or {}
+        amostrar = bool(hiper)
+
+        temp = float(hiper.get("temperature", 0.7))
+        top_p = float(hiper.get("top_p", 1.0))
+        top_k = int(hiper.get("top_k", 0) or 0)
+        freq_penalty = float(hiper.get("frequency_penalty", 0.0))
+        pres_penalty = float(hiper.get("presence_penalty", 0.0))
+
         if provider == "anthropic":
             system_msgs = [m for m in messages if m.get("role") == "system"]
             non_system = [
@@ -594,6 +628,11 @@ class RoteadorLLM:
                 "max_tokens": max_tokens,
                 "messages": non_system,
             }
+            if amostrar:
+                body["temperature"] = temp
+                body["top_p"] = top_p
+                if top_k > 0:
+                    body["top_k"] = top_k
             if system_msgs:
                 body["system"] = "\n".join(m.get("content", "") for m in system_msgs)
             return body
@@ -610,37 +649,62 @@ class RoteadorLLM:
                     "role": "user",
                     "parts": [{"text": "\n".join(m.get("content", "") for m in system_msgs)}],
                 }
-            body["generationConfig"] = {"maxOutputTokens": max_tokens}
+            generation_config = {"maxOutputTokens": max_tokens}
+            if amostrar:
+                generation_config["temperature"] = temp
+                generation_config["topP"] = top_p
+                if top_k > 0:
+                    generation_config["topK"] = top_k
+            body["generationConfig"] = generation_config
             return body
         if provider == "bedrock":
             system_msgs = [m for m in messages if m.get("role") == "system"]
             non_system = [m for m in messages if m.get("role") != "system"]
+            inference_config = {"maxTokens": max_tokens}
+            if amostrar:
+                # A Converse API não aceita topK em inferenceConfig.
+                inference_config["temperature"] = temp
+                inference_config["topP"] = top_p
             body = {
                 "modelId": self.plan_model(provider, None),
                 "messages": [
                     {"role": m.get("role", "user"), "content": [{"text": m.get("content", "")}]}
                     for m in non_system
                 ],
-                "inferenceConfig": {"maxTokens": max_tokens},
+                "inferenceConfig": inference_config,
             }
             if system_msgs:
                 body["system"] = [{"text": m.get("content", "")} for m in system_msgs]
             return body
         if provider == "ollama":
+            options: dict = {"num_predict": max_tokens}
+            if amostrar:
+                options["temperature"] = temp
+                options["top_p"] = top_p
+                options["frequency_penalty"] = freq_penalty
+                options["presence_penalty"] = pres_penalty
+                if top_k > 0:
+                    options["top_k"] = top_k
             return {
                 "model": self.plan_model(provider, None),
                 "messages": [
                     {"role": m.get("role", "user"), "content": m.get("content", "")}
                     for m in messages
                 ],
-                "options": {"num_predict": max_tokens},
+                "options": options,
                 "stream": False,
             }
-        return {
+        body = {
             "model": self.plan_model(provider, None),
             "messages": messages,
             "max_tokens": max_tokens,
         }
+        if amostrar:
+            body["temperature"] = temp
+            body["top_p"] = top_p
+            body["frequency_penalty"] = freq_penalty
+            body["presence_penalty"] = pres_penalty
+        return body
 
     def plan_model(self, provider, config):
         """Resolve o nome do modelo para o provedor.

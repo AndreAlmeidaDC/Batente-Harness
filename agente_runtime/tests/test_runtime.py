@@ -20,7 +20,7 @@ class RoteadorFake:
         self.conteudos = list(conteudos)
         self.indice = 0
 
-    def chamar(self, tenant_id, messages, max_tokens=4096):
+    def chamar(self, tenant_id, messages, max_tokens=4096, hyperparameters=None):
         texto = self.conteudos[min(self.indice, len(self.conteudos) - 1)]
         self.indice += 1
         return {

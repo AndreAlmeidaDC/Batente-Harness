@@ -139,6 +139,11 @@ class AgentTemplate(models.Model):
         default=1.0,
         help_text="Nucleus sampling (0.0-1.0). Menor = respostas mais focadas.",
     )
+    top_k = models.PositiveIntegerField(
+        "Top K",
+        default=0,
+        help_text="Amostragem por top-K (0 = desativado; ex.: 40 = so os 40 tokens mais provaveis).",
+    )
     max_tokens = models.PositiveIntegerField(
         "Max Tokens",
         default=4096,
@@ -166,6 +171,28 @@ class AgentTemplate(models.Model):
         default=2,
         help_text="Máximo de ciclos de auto-correção por sessão (0 desativa).",
     )
+
+    @property
+    def hiperparametros(self) -> dict:
+        """Hiperparâmetros de amostragem deste agente para a chamada ao LLM.
+
+        Cada agente tem valores próprios; o runtime os repassa ao provedor
+        (formato LangChain ou corpo HTTP do ``RoteadorLLM``). Os valores
+        são limitados às faixas aceitas pelos provedores, de modo que um
+        POST fora do intervalo nunca derruba a chamada.
+
+        Returns:
+            Dict com ``temperature``, ``top_p``, ``top_k``, ``max_tokens``,
+            ``frequency_penalty`` e ``presence_penalty``.
+        """
+        return {
+            "temperature": min(max(float(self.temperature or 0.0), 0.0), 2.0),
+            "top_p": min(max(float(self.top_p or 0.0), 0.0), 1.0),
+            "top_k": max(int(self.top_k or 0), 0),
+            "max_tokens": max(int(self.max_tokens or 4096), 1),
+            "frequency_penalty": min(max(float(self.frequency_penalty or 0.0), -2.0), 2.0),
+            "presence_penalty": min(max(float(self.presence_penalty or 0.0), -2.0), 2.0),
+        }
 
     class Meta:
         verbose_name = "Template de agente"

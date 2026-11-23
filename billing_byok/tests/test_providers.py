@@ -270,6 +270,75 @@ class TestProviderByokRegistry:
             assert provider in PROVEDORES_BYOK, f"Provider '{provider}' não está em PROVEDORES_BYOK"
 
 
+class TestCorpoComHiperparametros:
+    """Hiperparâmetros do `AgentTemplate` entram no corpo, no formato do provedor.
+
+    Sem hiperparâmetros explícitos o corpo não muda (o provedor usa os
+    próprios padrões); com eles, cada provedor recebe os campos no seu
+    formato nativo.
+    """
+
+    MENSAGENS = [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "oi"},
+    ]
+    HIPER = {
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "top_k": 40,
+        "frequency_penalty": 0.5,
+        "presence_penalty": 0.1,
+    }
+
+    def _corpo(self, provider, hiper=None):
+        from billing_byok.services.roteador import RoteadorLLM
+
+        return RoteadorLLM()._tokens_body(provider, self.MENSAGENS, 512, hiper)
+
+    @pytest.mark.parametrize("provider", ["openai", "anthropic", "google", "bedrock", "ollama"])
+    def test_sem_hiperparametros_nao_envia_amostragem(self, provider):
+        corpo = str(self._corpo(provider))
+        assert "temperature" not in corpo
+        assert "top_p" not in corpo
+        assert "topP" not in corpo
+
+    def test_openai_compatible_recebe_todos_menos_top_k(self):
+        corpo = self._corpo("openai", self.HIPER)
+        assert corpo["temperature"] == 0.2
+        assert corpo["top_p"] == 0.9
+        assert corpo["frequency_penalty"] == 0.5
+        assert corpo["presence_penalty"] == 0.1
+        assert "top_k" not in corpo  # a API da OpenAI não aceita top_k
+
+    def test_anthropic_recebe_temperature_top_p_e_top_k(self):
+        corpo = self._corpo("anthropic", self.HIPER)
+        assert corpo["temperature"] == 0.2
+        assert corpo["top_p"] == 0.9
+        assert corpo["top_k"] == 40
+
+    def test_google_usa_generation_config(self):
+        geracao = self._corpo("google", self.HIPER)["generationConfig"]
+        assert geracao == {
+            "maxOutputTokens": 512,
+            "temperature": 0.2,
+            "topP": 0.9,
+            "topK": 40,
+        }
+
+    def test_bedrock_usa_inference_config_sem_top_k(self):
+        # A Converse API não aceita topK em inferenceConfig.
+        inferencia = self._corpo("bedrock", self.HIPER)["inferenceConfig"]
+        assert inferencia == {"maxTokens": 512, "temperature": 0.2, "topP": 0.9}
+
+    def test_ollama_usa_options(self):
+        opcoes = self._corpo("ollama", self.HIPER)["options"]
+        assert opcoes["temperature"] == 0.2
+        assert opcoes["top_p"] == 0.9
+        assert opcoes["top_k"] == 40
+        assert opcoes["frequency_penalty"] == 0.5
+        assert opcoes["presence_penalty"] == 0.1
+
+
 class TestGraphModelProviderRouting:
     """T048: _por_provedor() deve resolver base_url para novos providers."""
 

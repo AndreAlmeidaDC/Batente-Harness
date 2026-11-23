@@ -161,6 +161,7 @@ class RuntimeMultiAgente:
                 tenant_id=tenant_id,
                 messages=[{"role": "user", "content": mensagem}],
                 max_tokens=template.max_tokens or 4096,
+                hyperparameters=template.hiperparametros,
             )
 
             return {

@@ -13,6 +13,7 @@ import time
 from agente_runtime.auditoria.registro import registrar_evento, registrar_uso_llm
 from agente_runtime.grafo.checkpointer import configuracao_thread, obter_checkpointer
 from agente_runtime.grafo.loop import construir_grafo, solicitar_aprovacao
+from agente_runtime.grafo.modelo import hiperparametros_do_template
 from billing_byok.services.roteador import PROVEDORES_BYOK, RoteadorLLM, RoteamentoError
 from langgraph.types import Command
 
@@ -41,10 +42,14 @@ class RuntimeDoAgente:
             return {"status": "FAILED"}
         inicio = time.monotonic()
         try:
+            hyperparameters = hiperparametros_do_template(
+                estado.get("agent_template_id"), tenant_id
+            )
             resposta = self.roteador.chamar(
                 tenant_id,
                 estado["messages"],
-                max_tokens=1024,
+                max_tokens=(hyperparameters or {}).get("max_tokens", 1024),
+                hyperparameters=hyperparameters,
             )
         except RoteamentoError as exc:
             logger.warning("Falha de roteamento no turno %s: %s", estado["current_turn"], exc)

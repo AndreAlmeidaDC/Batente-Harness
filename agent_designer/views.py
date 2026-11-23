@@ -21,6 +21,34 @@ from multi_tenant.models import Department, Employee
 logger = logging.getLogger(__name__)
 
 
+def _sync_politica_atribuicoes_agente(request, tenant, *, mcp_ids=(), skill_ids=(), plugin_ids=()):
+    """Sincroniza atribuições do agente com o rascunho da Política de IA (best-effort)."""
+    try:
+        from interface_no_code.services.politica_sync import (
+            AVISO_PENDENTE_PUBLICACAO,
+            presets_de_conectores,
+            sincronizar_rascunho,
+        )
+
+        _rascunho, alterou = sincronizar_rascunho(
+            tenant,
+            mcp_preset_ids=presets_de_conectores(mcp_ids),
+            mcp_habilitar=bool(mcp_ids),
+            skills_ids=skill_ids,
+            skills_habilitar=bool(skill_ids),
+            plugins_ids=plugin_ids,
+            plugins_habilitar=bool(plugin_ids),
+        )
+    except Exception:
+        logger.exception(
+            "Falha ao sincronizar atribuições do agente com a Política de IA (tenant=%s)",
+            getattr(tenant, "id", None),
+        )
+        return
+    if alterou:
+        messages.warning(request, AVISO_PENDENTE_PUBLICACAO)
+
+
 @login_required
 @require_http_methods(["GET"])
 def designer_list(request):
@@ -104,6 +132,7 @@ def criar_agente_wizard(request):
         # Hiperparametros
         temperature = float(request.POST.get("temperature", 0.7))
         top_p = float(request.POST.get("top_p", 1.0))
+        top_k = int(request.POST.get("top_k", 0))
         max_tokens = int(request.POST.get("max_tokens", 4096))
         frequency_penalty = float(request.POST.get("frequency_penalty", 0.0))
         presence_penalty = float(request.POST.get("presence_penalty", 0.0))
@@ -193,6 +222,7 @@ def criar_agente_wizard(request):
             life_status="RASCUNHO",
             temperature=temperature,
             top_p=top_p,
+            top_k=top_k,
             max_tokens=max_tokens,
             frequency_penalty=frequency_penalty,
             presence_penalty=presence_penalty,
@@ -221,9 +251,12 @@ def criar_agente_wizard(request):
             template.plugins.set(plugins_validos)
 
         # Vincular skills selecionadas (apenas do escopo do usuário)
+        # `AgentSkill` também é usado no _sync_politica_atribuicoes_agente
+        # abaixo (mesmo sem skills no POST), então o import fica fora do `if`.
+        from skills.models import AgentSkill
+
         skill_ids = request.POST.getlist("skills")
         if skill_ids:
-            from skills.models import AgentSkill
             from skills.views import scoped_skills
 
             skills_validas = (
@@ -235,6 +268,18 @@ def criar_agente_wizard(request):
                     skill_id=skill_id,
                     ativa=True,
                 )
+
+        _sync_politica_atribuicoes_agente(
+            request,
+            tenant,
+            mcp_ids=list(template.mcp_servers.values_list("pk", flat=True)),
+            skill_ids=list(
+                AgentSkill.objects.filter(agent_template=template).values_list(
+                    "skill_id", flat=True
+                )
+            ),
+            plugin_ids=list(template.plugins.values_list("pk", flat=True)),
+        )
 
         if is_gestor:
             messages.success(request, f"Agente '{nome}' criado como Gestor de Setor.")
@@ -364,6 +409,7 @@ def editar_agente(request, template_id):
         # Hiperparametros
         temperature = float(request.POST.get("temperature", 0.7))
         top_p = float(request.POST.get("top_p", 1.0))
+        top_k = int(request.POST.get("top_k", 0))
         max_tokens = int(request.POST.get("max_tokens", 4096))
         frequency_penalty = float(request.POST.get("frequency_penalty", 0.0))
         presence_penalty = float(request.POST.get("presence_penalty", 0.0))
@@ -449,6 +495,7 @@ def editar_agente(request, template_id):
         template.model_config = model_config
         template.temperature = temperature
         template.top_p = top_p
+        template.top_k = top_k
         template.max_tokens = max_tokens
         template.frequency_penalty = frequency_penalty
         template.presence_penalty = presence_penalty
@@ -482,6 +529,18 @@ def editar_agente(request, template_id):
                 skill_id=skill_id,
                 ativa=True,
             )
+
+        _sync_politica_atribuicoes_agente(
+            request,
+            tenant,
+            mcp_ids=list(template.mcp_servers.values_list("pk", flat=True)),
+            skill_ids=list(
+                AgentSkill.objects.filter(agent_template=template).values_list(
+                    "skill_id", flat=True
+                )
+            ),
+            plugin_ids=list(template.plugins.values_list("pk", flat=True)),
+        )
 
         messages.success(request, f"Agente '{nome}' atualizado.")
         return redirect("interface_no_code:designer")

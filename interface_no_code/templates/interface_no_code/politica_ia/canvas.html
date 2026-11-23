@@ -2,6 +2,49 @@
 {% block titulo %}Política de IA — {{ tenant.name }}{% endblock %}
 {% block header_titulo %}Política de IA · {{ tenant.name }}{% endblock %}
 {% block conteudo %}
+<style>
+    .policy-content {
+        line-height: 1.6;
+    }
+    /* Antes do marked.parse (ou sem CDN) o texto é markdown cru. */
+    .policy-content:not(.md-rendered) {
+        white-space: pre-wrap;
+    }
+    .policy-content.md-rendered strong {
+        color: var(--mira-primary, #ff904d);
+        font-weight: 600;
+    }
+    .policy-content.md-rendered h1,
+    .policy-content.md-rendered h2,
+    .policy-content.md-rendered h3 {
+        display: block;
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: var(--on-surface);
+        margin-top: 1.5rem;
+        margin-bottom: 0.5rem;
+        border-bottom: 1px solid var(--border-muted);
+        padding-bottom: 0.2rem;
+    }
+    .policy-content.md-rendered h1 {
+        font-size: 1.25rem;
+        margin-top: 0;
+    }
+    .policy-content.md-rendered ul {
+        list-style: disc;
+        padding-left: 1.25rem;
+        margin: 0.5rem 0;
+    }
+    .policy-content.md-rendered p {
+        margin: 0.5rem 0;
+    }
+    .policy-content.md-rendered blockquote {
+        border-left: 3px solid var(--mira-primary, #ff904d);
+        margin: 0.75rem 0;
+        padding: 0.25rem 0 0.25rem 0.75rem;
+        color: var(--on-surface-variant);
+    }
+</style>
 <!-- Cabeçalho -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
     <div class="flex-1">
@@ -128,7 +171,7 @@
 </section>
 {% endif %}
 
-<div class="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_300px] gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
 
     <!-- Navegação por seções -->
     <nav aria-label="Seções da política" data-secoes class="lg:sticky lg:top-4 lg:self-start">
@@ -244,45 +287,55 @@
                 <span class="text-[11px] text-on-surface-variant">{{ secoes.2.resumo }}</span>
             </div>
             <p class="text-sm text-on-surface-variant mb-4">Defina quais categorias de ferramentas os agentes podem usar e quais ficam proibidas.</p>
-
+            
             <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6">
                 <h4 class="font-bold text-on-surface text-sm mb-1">Proibição sempre vence</h4>
                 <p class="text-xs text-on-surface-variant mb-0">Se uma ferramenta está na lista de proibidas, ela fica bloqueada mesmo que a categoria dela esteja permitida. Ferramentas nativas precisam ser listadas abaixo para serem liberadas (fail-closed).</p>
             </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Coluna esquerda: categorias -->
+            
+            <div class="space-y-8">
+                <!-- Nível 1: Categorias Permitidas -->
                 <div>
-                    <h4 class="font-bold text-on-surface text-sm mb-2">Categorias permitidas</h4>
+                    <h4 class="font-bold text-on-surface text-sm mb-2 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary" style="font-size:18px">category</span>
+                        Categorias permitidas
+                    </h4>
                     <p class="text-xs text-on-surface-variant mb-3">Escolha quais categorias de ferramentas os agentes deste tenant podem usar. Nenhuma categoria selecionada = todas bloqueadas (fail-closed).</p>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-6">
                         {% for cat in categorias_tools_validas %}
-                        <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
+                        <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors">
                             <input type="checkbox" name="categorias_tools_permitidas" value="{{ cat }}" class="text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.categorias_tools_lista %}checked{% endif %}>
                             <span class="text-xs text-on-surface capitalize">{{ cat }}</span>
                         </label>
                         {% endfor %}
                     </div>
+                    
+                    <!-- Nível 2: Ferramentas Nativas ToolBus -->
+                    <div class="pl-4 md:pl-8 border-l-2 border-primary/20 py-2 space-y-3">
+                        <h5 class="font-semibold text-on-surface text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary" style="font-size:16px">settings_suggest</span>
+                            Ferramentas nativas do ToolBus
+                        </h5>
+                        <p class="text-[11px] text-on-surface-variant mb-3">Selecione as ferramentas específicas que os agentes podem usar. Sem seleção, nenhuma tool nativa é liberada.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                            {% for ferramenta in ferramentas_nativas %}
+                            <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors bg-surface/50">
+                                <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
+                                <span class="text-xs text-on-surface truncate" title="{{ ferramenta.nome }}">{{ ferramenta.nome }}</span>
+                            </label>
+                            {% empty %}
+                            <p class="text-xs text-on-surface-variant">Nenhuma ferramenta nativa registrada no ToolBus.</p>
+                            {% endfor %}
+                        </div>
+                        <p class="text-[10px] text-on-surface-variant mt-2 italic">Utilitários nativos (validação BR, PDF/Excel/DOCX, geração de arquivos, hash, tokens). O catálogo completo está em Ferramentas &gt; Biblioteca.</p>
+                    </div>
+                </div>
+
+                <!-- Ferramentas Proibidas (Separado) -->
+                <div class="bg-surface-container-high p-4 rounded-xl border border-border-muted">
                     <label for="id_tools_proibidas" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Ferramentas proibidas (nomes separados por vírgula)</label>
                     <textarea id="id_tools_proibidas" name="tools_proibidas" rows="3" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">{{ rascunho.tools_proibidas }}</textarea>
                     <p class="text-xs text-on-surface-variant mt-1">Ex.: exclusao_banco, envio_email_massa, shell_exec</p>
-                </div>
-
-                <!-- Coluna direita: tools nativas -->
-                <div>
-                    <h4 class="font-bold text-on-surface text-sm mb-2">Ferramentas nativas do ToolBus</h4>
-                    <p class="text-xs text-on-surface-variant mb-3">Selecione as que os agentes podem usar. Sem seleção, nenhuma tool nativa é liberada.</p>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                        {% for ferramenta in ferramentas_nativas %}
-                        <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
-                            <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
-                            <span class="text-xs text-on-surface capitalize">{{ ferramenta.nome }}</span>
-                        </label>
-                        {% empty %}
-                        <p class="text-xs text-on-surface-variant">Nenhuma ferramenta nativa registrada no ToolBus.</p>
-                        {% endfor %}
-                    </div>
-                    <p class="text-[11px] text-on-surface-variant mt-2">Utilitários nativos (validação BR, PDF/Excel/DOCX, geração de arquivos, hash, tokens). O catálogo completo está em Ferramentas &gt; Biblioteca.</p>
                 </div>
             </div>
         </section>
@@ -832,7 +885,7 @@
 </div>
 
 <!-- Modal de revisão da minuta (pop-up com leitura formatada) -->
-<dialog id="modal-revisar-documento" class="modal modal-open max-w-4xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
+<dialog id="modal-revisar-documento" class="modal modal-open max-w-6xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
     <div class="p-6">
         <div class="flex items-start justify-between mb-4">
             <div>
@@ -846,7 +899,7 @@
             </form>
         </div>
 
-        <div id="conteudo-revisao-modal" class="max-h-[60vh] overflow-y-auto pr-2 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
+        <div id="conteudo-revisao-modal" class="policy-content max-h-[70vh] overflow-y-auto pr-4 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
             {{ documento_gerado|safe }}
         </div>
 
@@ -873,7 +926,7 @@
             </form>
         </div>
 
-        <div id="conteudo-politica-modal" class="max-h-[60vh] overflow-y-auto pr-2 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
+        <div id="conteudo-politica-modal" class="policy-content max-h-[60vh] overflow-y-auto pr-2 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
             {{ documento_gerado|safe }}
         </div>
 
@@ -907,8 +960,9 @@
     var conteudo = document.getElementById('conteudo-politica-modal');
 
     // Renderiza o markdown como HTML para leitura (não como código)
-    if (conteudo) {
+    if (conteudo && window.marked) {
         conteudo.innerHTML = marked.parse(conteudo.textContent || '');
+        conteudo.classList.add('md-rendered');
     }
 
     // Habilita o botão de aprovar apenas quando o checkbox for marcado
@@ -925,7 +979,7 @@
             if (e.target === modal) modal.close();
         });
     }
-});
+})();
 
 function abrirModalValidar() {
     var modal = document.getElementById('modal-validar-politica');
@@ -941,8 +995,9 @@ function abrirModalValidar() {
 function abrirModalRevisarDocumento() {
     var modal = document.getElementById('modal-revisar-documento');
     var conteudo = document.getElementById('conteudo-revisao-modal');
-    if (conteudo) {
+    if (conteudo && window.marked) {
         conteudo.innerHTML = marked.parse(conteudo.textContent || '');
+        conteudo.classList.add('md-rendered');
     }
     if (modal) {
         modal.showModal();
@@ -956,33 +1011,34 @@ function validarPolitica() {
     }
     return true;
 }
-</script>
 
-    var nav = document.querySelector('nav[data-secoes]');
-    if (!nav) return;
-    var links = Array.prototype.slice.call(nav.querySelectorAll('a[data-secao]'));
-    var ancora = document.getElementById('ancora');
-    var secoes = links.map(function (a) {
-        return { link: a, el: document.getElementById('secao-' + a.dataset.secao) };
-    }).filter(function (s) { return s.el; });
+    // Navegação por seções — destaque do link ativo conforme scroll
+    (function () {
+        var nav = document.querySelector('nav[data-secoes]');
+        if (!nav) return;
+        var links = Array.prototype.slice.call(nav.querySelectorAll('a[data-secao]'));
+        var ancora = document.getElementById('ancora');
+        var secoes = links.map(function (a) {
+            return { link: a, el: document.getElementById('secao-' + a.dataset.secao) };
+        }).filter(function (s) { return s.el; });
 
-    function atualizar() {
-        var atual = null;
-        for (var i = 0; i < secoes.length; i++) {
-            if (secoes[i].el.getBoundingClientRect().top <= 140) atual = secoes[i];
+        function atualizar() {
+            var atual = null;
+            for (var i = 0; i < secoes.length; i++) {
+                if (secoes[i].el.getBoundingClientRect().top <= 140) atual = secoes[i];
+            }
+            links.forEach(function (a) {
+                a.classList.remove('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+            });
+            if (atual) {
+                atual.link.classList.add('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+                if (ancora) ancora.value = 'secao-' + atual.link.dataset.secao;
+            }
         }
-        links.forEach(function (a) {
-            a.classList.remove('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
-        });
-        if (atual) {
-            atual.link.classList.add('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
-            if (ancora) ancora.value = 'secao-' + atual.link.dataset.secao;
-        }
-    }
 
-    var scroller = document.querySelector('main') || window;
-    scroller.addEventListener('scroll', atualizar, { passive: true });
-    atualizar();
-})();
+        var scroller = document.querySelector('main') || window;
+        scroller.addEventListener('scroll', atualizar, { passive: true });
+        atualizar();
+    })();
 </script>
 {% endblock %}
