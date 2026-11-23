@@ -9,12 +9,15 @@
     }
 </style>
 <!-- Cabeçalho -->
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
     <div class="flex-1">
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Política de IA</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Regras de uso de LLM, agentes, ferramentas, plugins e skills deste tenant — tudo em uma página. O princípio é de menor privilégio: nada está liberado por padrão.</p>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary" style="font-size:32px">policy</span>
+            Política de IA
+        </h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-2">Regras de uso de LLM, agentes, ferramentas, plugins e skills deste tenant — tudo em uma página. O princípio é de menor privilégio: nada está liberado por padrão.</p>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-3">
         {% if politica_ativa %}
         <span class="px-3 py-1.5 rounded-full bg-success-vibrant/10 text-success-ink border border-success-vibrant/30 text-xs font-semibold">Ativa · v{{ politica_ativa.versao }}</span>
         {% else %}
@@ -134,18 +137,18 @@
 </section>
 {% endif %}
 
-<div class="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-8">
 
     <!-- Navegação por seções -->
-    <nav aria-label="Seções da política" data-secoes class="lg:sticky lg:top-4 lg:self-start">
-        <p class="hidden lg:block text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold mb-2">Seções</p>
+    <nav aria-label="Seções da política" data-secoes class="lg:sticky lg:top-4 lg:self-start lg:min-w-[250px]">
+        <p class="hidden lg:block text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold mb-3">Seções</p>
         <ol class="flex lg:flex-col gap-2 lg:gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
             {% for s in secoes %}
             <li class="shrink-0 lg:shrink">
                 <a href="#secao-{{ s.slug }}" data-secao="{{ s.slug }}"
-                   class="block whitespace-nowrap lg:whitespace-normal px-3 py-2 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors {% if s.slug == 'publicacao' %}bg-surface-container-high{% endif %}">
-                    <span class="font-medium">{{ s.titulo }}</span>
-                    <span class="hidden lg:block text-[11px] text-on-surface-variant mt-0.5">{{ s.resumo }}</span>
+                   class="block whitespace-nowrap lg:whitespace-normal lg:whitespace-normal px-3 py-2.5 rounded-lg text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors {% if s.slug == 'publicacao' %}bg-surface-container-high text-primary{% endif %}">
+                    <span class="block font-semibold">{{ s.titulo }}</span>
+                    <span class="hidden lg:block text-[11px] text-on-surface-variant mt-1 opacity-80">{{ s.resumo }}</span>
                 </a>
             </li>
             {% endfor %}
@@ -231,11 +234,11 @@
             </div>
 
             <p class="text-xs text-on-surface-variant mb-3">Marque os provedores permitidos. Desmarcado = bloqueado.</p>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                 {% for provedor in provedores_validos %}
-                <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
-                    <input type="checkbox" name="provedores_permitidos" value="{{ provedor }}" class="text-primary focus:ring-2 focus:ring-primary" {% if provedor in rascunho.provedores_lista %}checked{% endif %}>
-                    <span class="text-xs text-on-surface capitalize">{{ provedor }}</span>
+                <label class="flex items-center gap-3 p-2.5 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors group">
+                    <input type="checkbox" name="provedores_permitidos" value="{{ provedor }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if provedor in rascunho.provedores_lista %}checked{% endif %}>
+                    <span class="text-sm text-on-surface font-medium group-hover:text-primary">{{ provedor }}</span>
                 </label>
                 {% endfor %}
             </div>
@@ -264,35 +267,36 @@
                         Categorias permitidas
                     </h4>
                     <p class="text-xs text-on-surface-variant mb-3">Escolha quais categorias de ferramentas os agentes deste tenant podem usar. Nenhuma categoria selecionada = todas bloqueadas (fail-closed).</p>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-6">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                         {% for cat in categorias_tools_validas %}
-                        <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors">
-                            <input type="checkbox" name="categorias_tools_permitidas" value="{{ cat }}" class="text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.categorias_tools_lista %}checked{% endif %}>
-                            <span class="text-xs text-on-surface capitalize">{{ cat }}</span>
+                        <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group">
+                            <input type="checkbox" name="categorias_tools_permitidas" value="{{ cat }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.categorias_tools_lista %}checked{% endif %}>
+                            <span class="text-sm text-on-surface font-medium truncate group-hover:text-primary">{{ cat }}</span>
                         </label>
                         {% endfor %}
                     </div>
-                    
-                    <!-- Nível 2: Ferramentas Nativas ToolBus -->
-                    <div class="pl-4 md:pl-8 border-l-2 border-primary/20 py-2 space-y-3">
-                        <h5 class="font-semibold text-on-surface text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-primary" style="font-size:16px">settings_suggest</span>
-                            Ferramentas nativas do ToolBus
-                        </h5>
-                        <p class="text-[11px] text-on-surface-variant mb-3">Selecione as ferramentas específicas que os agentes podem usar. Sem seleção, nenhuma tool nativa é liberada.</p>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                            {% for ferramenta in ferramentas_nativas %}
-                            <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors bg-surface/50">
-                                <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
-                                <span class="text-xs text-on-surface truncate" title="{{ ferramenta.nome }}">{{ ferramenta.nome }}</span>
-                            </label>
-                            {% empty %}
-                            <p class="text-xs text-on-surface-variant">Nenhuma ferramenta nativa registrada no ToolBus.</p>
-                            {% endfor %}
-                        </div>
-                        <p class="text-[10px] text-on-surface-variant mt-2 italic">Utilitários nativos (validação BR, PDF/Excel/DOCX, geração de arquivos, hash, tokens). O catálogo completo está em Ferramentas &gt; Biblioteca.</p>
-                    </div>
                 </div>
+
+                <!-- Nível 2: Ferramentas Nativas ToolBus -->
+                <div class="mt-8 border-t border-border-muted pt-6">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="material-symbols-outlined text-primary text-xl" style="font-size:20px">settings_suggest</span>
+                        <h5 class="font-semibold text-on-surface text-base mb-0">Ferramentas nativas do ToolBus</h5>
+                    </div>
+                    <p class="text-sm text-on-surface-variant mb-4">Selecione as ferramentas específicas que os agentes podem usar. Sem seleção, nenhuma tool nativa é liberada.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {% for ferramenta in ferramentas_nativas %}
+                        <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group bg-surface/50">
+                            <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
+                            <span class="text-sm text-on-surface font-medium truncate group-hover:text-primary" title="{{ ferramenta.nome }}">{{ ferramenta.nome }}</span>
+                        </label>
+                        {% empty %}
+                        <p class="text-sm text-on-surface-variant">Nenhuma ferramenta nativa registrada no ToolBus.</p>
+                        {% endfor %}
+                    </div>
+                    <p class="text-[11px] text-on-surface-variant mt-4 italic">Utilitários nativos (validação BR, PDF/Excel/DOCX, geração de arquivos, hash, tokens). O catálogo completo está em Ferramentas &gt; Biblioteca.</p>
+                </div>
+            </div>
 
                 <!-- Ferramentas Proibidas (Separado) -->
                 <div class="bg-surface-container-high p-4 rounded-xl border border-border-muted">
@@ -331,11 +335,11 @@
                         </label>
                     </div>
                     <label for="id_mcp_categorias_permitidas" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2 mt-6">Categorias de MCP permitidas</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-4">
                         {% for cat in categorias_mcp_validas %}
-                        <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
-                            <input type="checkbox" name="mcp_categorias_permitidas" value="{{ cat }}" class="text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.mcp_categorias_lista %}checked{% endif %}>
-                            <span class="text-xs text-on-surface capitalize">{{ cat }}</span>
+                        <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group">
+                            <input type="checkbox" name="mcp_categorias_permitidas" value="{{ cat }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.mcp_categorias_lista %}checked{% endif %}>
+                            <span class="text-sm text-on-surface font-medium truncate group-hover:text-primary">{{ cat }}</span>
                         </label>
                         {% endfor %}
                     </div>
@@ -345,16 +349,16 @@
                 <div>
                     <h4 class="font-bold text-on-surface text-sm mb-3">Biblioteca global do Batente — Presets MCP</h4>
                     <p class="text-xs text-on-surface-variant mb-3">Presets pré-configurados a nível global. Selecione os que este tenant pode usar.</p>
-                    <div class="space-y-2 max-h-[400px] overflow-y-auto border border-border-muted rounded-lg p-3 bg-surface">
+                    <div class="space-y-2 max-h-[460px] overflow-y-auto border border-border-muted rounded-lg p-3 bg-surface">
                         {% for preset in presets_mcp_globais %}
-                        <label class="flex items-start gap-3 p-2.5 border border-border-muted rounded hover:bg-surface-container-high cursor-pointer group">
-                            <input type="checkbox" name="mcp_presets_permitidos" value="{{ preset.id }}" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if preset.id in mcp_presets_permitidos_uuids %}checked{% endif %}>
+                        <label class="flex items-start gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer group">
+                            <input type="checkbox" name="mcp_presets_permitidos" value="{{ preset.id }}" class="mt-0.5 shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if preset.id in mcp_presets_permitidos_uuids %}checked{% endif %}>
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="text-sm font-semibold text-on-surface group-hover:text-primary">{{ preset.nome }}</div>
                                     <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant {% if preset.is_system_base %}text-primary border border-primary/30{% endif %}">{{ preset.categoria }}{% if preset.is_system_base %} · base{% endif %}</span>
                                 </div>
-                                <p class="text-[11px] text-on-surface-variant mt-0.5 line-clamp-2">{{ preset.descricao }}</p>
+                                <p class="text-sm text-on-surface-variant mt-1 line-clamp-2">{{ preset.descricao }}</p>
                                 {% if preset.requires_api_key %}
                                 <span class="text-[10px] text-warning-ink mt-1 font-semibold inline-block">Requer API key</span>
                                 {% endif %}
@@ -524,11 +528,11 @@
             </div>
 
             <h4 class="font-bold text-on-surface text-sm mb-2">Permissões permitidas</h4>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for valor, rotulo in permissoes_plugin_opcoes %}
-                <label class="flex items-center gap-2 p-2 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer">
-                    <input type="checkbox" name="plugin_permissoes_permitidas" value="{{ valor }}" class="text-primary focus:ring-2 focus:ring-primary" {% if valor in rascunho.plugin_permissoes_lista %}checked{% endif %}>
-                    <span class="text-xs text-on-surface">{{ rotulo }}</span>
+                <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group">
+                    <input type="checkbox" name="plugin_permissoes_permitidas" value="{{ valor }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if valor in rascunho.plugin_permissoes_lista %}checked{% endif %}>
+                    <span class="text-sm text-on-surface font-medium group-hover:text-primary">{{ rotulo }}</span>
                 </label>
                 {% endfor %}
             </div>
@@ -826,17 +830,17 @@
             {% endif %}
 
             <!-- Barra de ações fixa -->
-            <div class="sticky bottom-0 bg-background border-t border-border-muted mt-6 pt-4 pb-6 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-                <div class="flex items-center gap-3">
-                    <button type="submit" name="acao" value="salvar" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors">Salvar alterações</button>
-                    <button type="submit" name="acao" value="publicar" class="px-6 py-2.5 bg-success-vibrant text-on-surface text-sm font-semibold rounded-lg hover:bg-[#0c9c72] transition-colors" onclick="return confirm('Publicar esta política agora? Ela passa a valer imediatamente para todos os agentes do tenant.');">Publicar política</button>
+            <div class="sticky bottom-0 bg-background border-t border-border-muted mt-8 pt-6 pb-8 flex flex-wrap items-center justify-between gap-4 shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.08)]">
+                <div class="flex items-center gap-4">
+                    <button type="submit" name="acao" value="salvar" class="px-6 py-3 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors shadow-sm">Salvar alterações</button>
+                    <button type="submit" name="acao" value="publicar" class="px-6 py-3 bg-success-vibrant text-on-surface text-sm font-semibold rounded-lg hover:bg-[#0c9c72] transition-colors shadow-sm" onclick="return confirm('Publicar esta política agora? Ela passa a valer imediatamente para todos os agentes do tenant.');">Publicar política</button>
                     {% if politica_ativa %}
-                    <button type="button" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors" onclick="abrirModalValidar()">
+                    <button type="button" class="px-6 py-3 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors shadow-sm" onclick="abrirModalValidar()">
                         Validar Política de Batente de IA da empresa {{ tenant.name }}
                     </button>
                     {% endif %}
                 </div>
-                <span class="text-xs text-on-surface-variant hidden sm:block">As alterações só valem depois de <strong>Salvar</strong>. <strong>Publicar</strong> ativa a política para os agentes.</span>
+                <span class="text-xs text-on-surface-variant hidden sm:block flex items-center gap-1">As alterações só valem depois de <strong>Salvar</strong>. <strong>Publicar</strong> ativa a política para os agentes.</span>
             </div>
         </section>
     </form>
@@ -858,7 +862,7 @@
             </form>
         </div>
 
-        <div id="conteudo-revisao-modal" class="policy-content max-h-[70vh] overflow-y-auto pr-4 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
+        <div id="conteudo-revisao-modal" class="policy-content max-h-[70vh] overflow-y-auto pr-6 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
             {{ documento_gerado|safe }}
         </div>
 
@@ -885,7 +889,7 @@
             </form>
         </div>
 
-        <div id="conteudo-politica-modal" class="policy-content max-h-[60vh] overflow-y-auto pr-2 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
+        <div id="conteudo-politica-modal" class="policy-content max-h-[60vh] overflow-y-auto pr-6 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
             {{ documento_gerado|safe }}
         </div>
 
