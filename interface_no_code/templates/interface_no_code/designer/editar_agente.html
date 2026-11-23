@@ -27,11 +27,13 @@
     <div class="flex-1 flex flex-col gap-10">
 
         <!-- 0. Departamento e Responsavel -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">business</span>
-                Departamento e Responsavel
-            </h3>
+        <section id="secao-departamento" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">business</span> Departamento e Responsavel
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Estrutura organizacional e quem é o responsável pelo agente dentro da empresa.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_departamento">Departamento</label>
@@ -54,11 +56,13 @@
         </section>
 
         <!-- 1. Perfil de Referencia -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">person_add</span>
-                Perfil de Referencia (Personificacao)
-            </h3>
+        <section id="secao-perfil" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">person_add</span> Perfil de Referencia (Personificacao)
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Identidade do agente: nome, papel/cargo e foto de referência.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_nome">Nome do Agente</label>
@@ -72,12 +76,13 @@
         </section>
 
         <!-- 1b. Objetivos do Agente -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">flag</span>
-                O que este agente faz
-            </h3>
-            <p class="text-xs text-on-surface-variant mb-3">Descreva os objetivos, metas e responsabilidades do agente.</p>
+        <section id="secao-objetivos" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">flag</span> O que este agente faz
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Objetivos, metas e responsabilidades do agente para orientar seu comportamento.</p>
             <div class="relative">
                 <textarea name="objetivos" id="objetivos" rows="4" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none pr-24" placeholder="Ex: Atender clientes via WhatsApp...">{{ template.objetivos }}</textarea>
                 <button type="button" onclick="melhorarTexto('objetivos')" class="absolute bottom-2 right-2 px-3 py-1.5 bg-secondary-container text-on-secondary-container rounded-lg text-xs font-semibold hover:bg-secondary-container/80 transition-colors flex items-center gap-1 shadow-sm" title="Melhorar com IA">
@@ -88,11 +93,13 @@
         </section>
 
         <!-- 2. DNA da Personalidade -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">psychology</span>
-                DNA da Personalidade
-            </h3>
+        <section id="secao-dna" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">psychology</span> DNA da Personalidade
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Traços de personalidade que moldam o tom e o comportamento do agente.</p>
             <div class="space-y-6">
                 <div>
                     <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2"><span>Formal</span><span>Casual</span></div>
@@ -113,20 +120,24 @@
         </section>
 
         <!-- 3. Amostra de Tom de Voz -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">record_voice_over</span>
-                Amostra de Tom de Voz
-            </h3>
-            <textarea name="amostra_voz" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all resize-none" rows="5">{{ amostra_voz }}</textarea>
+        <section id="secao-voz" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">record_voice_over</span> Amostra de Tom de Voz
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Exemplo de como o agente deve se expressar nas respostas.</p>
+            <textarea name="amostra_voz" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none" rows="5">{{ amostra_voz }}</textarea>
         </section>
 
         <!-- 4. Modelo LLM -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">smart_toy</span>
-                Modelo LLM
-            </h3>
+        <section id="secao-llm" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">smart_toy</span> Modelo LLM
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Provedor e modelo de linguagem usados pelo agente para raciocinar e gerar respostas.</p>
             <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_model_config">Modelo LLM</label>
             <select name="model_config_id" id="id_model_config" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
                 <option value="">Padrao do tenant</option>
@@ -143,117 +154,137 @@
         </section>
 
         <!-- 5. Skills do Catalogo -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">school</span>
-                Skills do Catalogo
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section id="secao-skills" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">school</span> Skills do Catalogo
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Capacidades reutilizáveis que podem ser acopladas ao agente. Cada skill é compilada a partir de um SKILL.md.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for skill in skills %}
-                <label class="flex items-start gap-4 p-5 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
-                    <input name="skills" type="checkbox" value="{{ skill.id }}" {% if skill.id in skill_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-body-md text-body-md font-semibold text-on-background">{{ skill.nome }}</span>
-                            <span class="badge badge-blue">{{ skill.get_categoria_display }}</span>
-                            {% if skill.is_system %}<span class="badge badge-gray">Sistema</span>{% endif %}
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input name="skills" type="checkbox" value="{{ skill.id }}" {% if skill.id in skill_ids %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap mb-1">
+                                <span class="font-semibold text-on-surface">{{ skill.nome }}</span>
+                                <span class="badge badge-blue">{{ skill.get_categoria_display }}</span>
+                                {% if skill.is_system %}<span class="badge badge-gray">Sistema</span>{% endif %}
+                            </div>
+                            {% if skill.descricao %}
+                            <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">{{ skill.descricao }}</p>
+                            {% endif %}
                         </div>
-                        {% if skill.descricao %}
-                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 line-clamp-2">{{ skill.descricao }}</p>
-                        {% endif %}
-                    </div>
-                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('skill-{{ skill.id }}')" class="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-surface-variant/30" title="Ver detalhes">
-                        <span class="material-symbols-outlined text-sm text-outline">info</span>
-                    </button>
-                </label>
+                    </label>
+                </div>
                 {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhuma skill disponivel.</p>{% endfor %}
             </div>
         </section>
 
         <!-- 6. Conectores MCP -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">extension</span>
-                Conectores MCP
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section id="secao-mcp" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">extension</span> Conectores MCP
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Servidores MCP (Model Context Protocol) para integrar ferramentas e serviços externos ao agente.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for f in ferramentas %}
-                <label class="flex items-start gap-4 p-5 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
-                    <input name="mcp_servers" type="checkbox" value="{{ f.id }}" {% if f.id in mcp_server_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-body-md text-body-md font-semibold text-on-background">{{ f.name }}</span>
-                            <span class="badge {% if f.health_status == 'healthy' %}badge-green{% elif f.health_status == 'error' %}badge-red{% else %}badge-amber{% endif %}">
-                                {% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Nao verificado{% endif %}
-                            </span>
-                            <span class="badge badge-gray">{{ f.get_transport_type_display }}</span>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input name="mcp_servers" type="checkbox" value="{{ f.id }}" {% if f.id in mcp_server_ids %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap mb-1">
+                                <span class="font-semibold text-on-surface">{{ f.name }}</span>
+                                <span class="badge {% if f.health_status == 'healthy' %}badge-green{% elif f.health_status == 'error' %}badge-red{% else %}badge-amber{% endif %}">
+                                    {% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Nao verificado{% endif %}
+                                </span>
+                                <span class="badge badge-gray">{{ f.get_transport_type_display }}</span>
+                            </div>
+                            {% if f.endpoint_url %}
+                            <p class="text-xs text-on-surface-variant mt-1 truncate">{{ f.endpoint_url }}</p>
+                            {% elif f.command %}
+                            <p class="text-xs text-on-surface-variant mt-1 font-mono">{{ f.command }}</p>
+                            {% endif %}
                         </div>
-                        {% if f.endpoint_url %}
-                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 truncate">{{ f.endpoint_url }}</p>
-                        {% elif f.command %}
-                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 font-mono text-xs">{{ f.command }}</p>
-                        {% endif %}
-                    </div>
-                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('mcp-{{ f.id }}')" class="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-surface-variant/30" title="Configurar">
-                        <span class="material-symbols-outlined text-sm text-outline">settings</span>
-                    </button>
-                </label>
+                    </label>
+                </div>
                 {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhum conector MCP configurado.</p>{% endfor %}
             </div>
         </section>
 
         <!-- 7. Ferramentas REST -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">http</span>
-                Ferramentas REST
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section id="secao-tools" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">http</span> Ferramentas REST
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">APIs HTTP expostas como ferramentas para o agente, com allowlist e auditoria.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for tool in rest_tools %}
-                <label class="flex items-start gap-4 p-5 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors relative group">
-                    <input name="tool_allowlist" type="checkbox" value="{{ tool.id }}" {% if tool.id in tool_allowlist_ids %}checked{% endif %} class="mt-1 rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-body-md text-body-md font-semibold text-on-background">{{ tool.nome }}</span>
-                            <span class="badge {% if tool.auth_type == 'none' %}badge-green{% else %}badge-amber{% endif %}">
-                                {% if tool.auth_type == 'none' %}Sem auth{% elif tool.auth_type == 'api_key' %}API Key{% elif tool.auth_type == 'bearer' %}Bearer{% else %}OAuth2{% endif %}
-                            </span>
-                            <span class="badge badge-gray">{{ tool.method }}</span>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input name="tool_allowlist" type="checkbox" value="{{ tool.id }}" {% if tool.id in tool_allowlist_ids %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap mb-1">
+                                <span class="font-semibold text-on-surface">{{ tool.nome }}</span>
+                                <span class="badge {% if tool.auth_type == 'none' %}badge-green{% else %}badge-amber{% endif %}">
+                                    {% if tool.auth_type == 'none' %}Sem auth{% elif tool.auth_type == 'api_key' %}API Key{% elif tool.auth_type == 'bearer' %}Bearer{% else %}OAuth2{% endif %}
+                                </span>
+                                <span class="badge badge-gray">{{ tool.method }}</span>
+                            </div>
+                            {% if tool.descricao %}
+                            <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">{{ tool.descricao }}</p>
+                            {% endif %}
+                            <p class="text-xs text-on-surface-variant mt-1 font-mono">{{ tool.url }}</p>
                         </div>
-                        {% if tool.descricao %}
-                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 line-clamp-2">{{ tool.descricao }}</p>
-                        {% endif %}
-                        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1 truncate font-mono text-xs">{{ tool.url }}</p>
-                    </div>
-                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('tool-{{ tool.id }}')" class="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-surface-variant/30" title="Configurar">
-                        <span class="material-symbols-outlined text-sm text-outline">settings</span>
-                    </button>
-                </label>
+                    </label>
+                </div>
                 {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhuma ferramenta REST configurada.</p>{% endfor %}
             </div>
         </section>
 
         <!-- 8. Conhecimento do Agente -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">menu_book</span>
-                Conhecimento do Agente
-            </h3>
+        <section id="secao-conhecimento" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">menu_book</span> Conhecimento do Agente
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Camadas de conhecimento (RAG) que o agente pode acessar para responder com base em documentos.</p>
             <div class="mb-4">
                 <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Camadas de Conhecimento (RAG)</label>
-                <div class="space-y-2">
-                    <label class="flex items-center gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
-                        <input name="rag_camadas" type="checkbox" value="agente" {% if 'agente' in rag_camadas %}checked{% endif %} class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
-                        <div><span class="font-body-md text-body-md font-semibold text-on-background">Agente</span><p class="font-label-sm text-label-sm text-on-surface-variant">Documentos e historico especificos deste agente</p></div>
-                    </label>
-                    <label class="flex items-center gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
-                        <input name="rag_camadas" type="checkbox" value="departamento" {% if 'departamento' in rag_camadas %}checked{% endif %} class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
-                        <div><span class="font-body-md text-body-md font-semibold text-on-background">Departamento</span><p class="font-label-sm text-label-sm text-on-surface-variant">Base de conhecimento compartilhada do departamento</p></div>
-                    </label>
-                    <label class="flex items-center gap-3 p-3 border border-border-muted rounded-lg cursor-pointer hover:bg-surface-variant/10 transition-colors">
-                        <input name="rag_camadas" type="checkbox" value="empresa" {% if 'empresa' in rag_camadas %}checked{% endif %} class="rounded text-primary focus:ring-primary h-4 w-4 border-outline-variant" />
-                        <div><span class="font-body-md text-body-md font-semibold text-on-background">Empresa</span><p class="font-label-sm text-label-sm text-on-surface-variant">Conhecimento geral da organizacao</p></div>
-                    </label>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="border border-border-muted rounded-xl p-4">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input name="rag_camadas" type="checkbox" value="agente" {% if 'agente' in rag_camadas %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                            <div>
+                                <div class="font-semibold text-on-surface">Agente</div>
+                                <p class="text-xs text-on-surface-variant mt-1">Documentos e histórico específicos deste agente</p>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="border border-border-muted rounded-xl p-4">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input name="rag_camadas" type="checkbox" value="departamento" {% if 'departamento' in rag_camadas %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                            <div>
+                                <div class="font-semibold text-on-surface">Departamento</div>
+                                <p class="text-xs text-on-surface-variant mt-1">Base de conhecimento compartilhada do departamento</p>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="border border-border-muted rounded-xl p-4">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input name="rag_camadas" type="checkbox" value="empresa" {% if 'empresa' in rag_camadas %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                            <div>
+                                <div class="font-semibold text-on-surface">Empresa</div>
+                                <p class="text-xs text-on-surface-variant mt-1">Conhecimento geral da organização</p>
+                            </div>
+                        </label>
+                    </div>
                 </div>
             </div>
             <div class="mb-4">
@@ -271,11 +302,13 @@
         </section>
 
         <!-- 9. Hiperparametros -->
-        <section class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-6">
-            <h3 class="font-headline-md text-headline-md text-on-background border-b border-border-muted pb-2 mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-secondary">tune</span>
-                Hiperparametros
-            </h3>
+        <section id="secao-hiperparametros" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-sm mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">tune</span> Hiperparametros
+                </h3>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Parâmetros de ajuste fino do modelo de linguagem (temperatura, top-p, tokens máximos, etc.).</p>
             <div class="space-y-4">
                 <div class="flex items-center gap-3">
                     <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_temperature">Temperature</label>
