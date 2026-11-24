@@ -34,6 +34,8 @@ class EstadoReact(TypedDict):
     agent_template_id: str | None
     current_turn: int
     max_turns: int
+    budget_por_input: int
+    max_turns_total: int
     budget_limit: float | None
     accumulated_cost: float
     status: str
@@ -787,7 +789,7 @@ def _montar_system_message(sessao) -> str:
     if template.gates_config and isinstance(template.gates_config, dict):
         max_t = template.gates_config.get("max_turns")
         if max_t:
-            regras.append(f"Limite de {max_t} turnos por sessao.")
+            regras.append(f"Orçamento de {max_t} turnos por mensagem do usuário (continuável).")
     if template.output_schema:
         regras.append("Responda no formato JSON conforme o schema configurado.")
     if regras:
@@ -1101,16 +1103,37 @@ def _fechar_tool_calls_pendentes(resultado: dict, max_turns: int) -> None:
     msg = messages[-1]
     if getattr(msg, "type", "") != "ai" or not getattr(msg, "tool_calls", None):
         return
-    content = getattr(msg, "content", "") or (
-        f"Limite de {max_turns} turnos atingido; chamadas de ferramenta não executadas."
-    )
+    teto_total = int(resultado.get("max_turns_total", max_turns) or max_turns)
+    turno = int(resultado.get("current_turn", 0) or 0)
+    budget = int(resultado.get("budget_por_input", 15) or 15)
+    pode_continuar = turno < teto_total
+    if pode_continuar:
+        motivo = (
+            f"Orçamento desta etapa atingido ({budget} turnos). "
+            "Envie 'continuar' para prosseguir de onde parei."
+        )
+        terminal_motivo = "pausa por limite de turnos da etapa (resumível)"
+    else:
+        motivo = (
+            f"Limite total de {teto_total} turnos atingido; chamadas de ferramenta não executadas."
+        )
+        terminal_motivo = f"limite total de {teto_total} turnos atingido (rede de segurança T127)"
+    content = getattr(msg, "content", "") or ""
+    if pode_continuar:
+        aviso = (
+            "\n\n---\n"
+            f"⏸️ **Pausa por orçamento da etapa** ({budget} turnos usados nesta etapa). "
+            "Ainda não concluí. Envie **continuar** para eu retomar de onde parei."
+        )
+        content = (content + aviso).strip() if content else motivo
+    else:
+        content = content or motivo
     messages[-1] = AIMessage(content=content, tool_calls=[], id=msg.id)
     resultado["messages"] = messages
-    motivo = f"limite de {max_turns} turnos atingido (rede de segurança T127)"
     if isinstance(resultado.get("state_data"), dict):
-        resultado["state_data"]["terminal_motivo"] = motivo
+        resultado["state_data"]["terminal_motivo"] = terminal_motivo
     else:
-        resultado["terminal_motivo"] = motivo
+        resultado["terminal_motivo"] = terminal_motivo
 
 
 def _associar_trace_execucao(state_data: dict, live_status) -> None:
@@ -1175,7 +1198,9 @@ def _persistir(runtime, sessao, resultado):
         # Fim de grafo com tool_calls pendentes (ex.: max_turns) — a task
         # terminou; sessão precisa de estado observável (T126; T127).
         sessao.status = "COMPLETED"
-        _fechar_tool_calls_pendentes(resultado, sessao.max_turns)
+        _fechar_tool_calls_pendentes(
+            resultado, int(resultado.get("max_turns", sessao.max_turns) or sessao.max_turns)
+        )
     else:
         sessao.status = status_resultado
     sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
@@ -1212,12 +1237,13 @@ def _persistir(runtime, sessao, resultado):
         )
         logar_io(logger, sessao, "output", ultima_ai_final.content)
 
+    max_turns_efetivo = int(resultado.get("max_turns", sessao.max_turns) or sessao.max_turns)
     logger.info(
         "Sessao %s | status=%s | turno=%d/%d | custo=$%.4f",
         str(sessao.id)[:8],
         sessao.status,
         sessao.current_turn,
-        sessao.max_turns,
+        max_turns_efetivo,
         sessao.accumulated_cost,
     )
     return sessao.state_data

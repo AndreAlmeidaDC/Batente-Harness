@@ -10,12 +10,15 @@ from multi_tenant.models import Department, Tenant
 def _formatar_agente(agente: AgentTemplate) -> dict[str, Any]:
     if not agente:
         return None
+    gestor = getattr(agente, "agente_gestor", None)
     return {
         "id": str(agente.id),
         "nome": agente.name,
         "cargo": agente.role,
         "status": agente.life_status,
         "status_display": agente.get_life_status_display(),
+        "agente_gestor_id": str(gestor.id) if gestor else "",
+        "agente_gestor_nome": gestor.name if gestor else "",
     }
 
 
@@ -34,11 +37,13 @@ def gerar_arvore_equipe(tenant_id: str) -> dict[str, Any]:
     # Isola por tenant nativamente
     departamentos = Department.objects.tenant(tenant_id).order_by("name")
 
-    for dept in departamentos:
+    for dept in departamentos.select_related("supervisor_agent__agente_gestor"):
         gestor = dept.supervisor_agent
 
         # Filtra agentes do departamento, excluindo o gestor (se existir)
-        qs_operadores = AgentTemplate.objects.filter(department=dept)
+        qs_operadores = AgentTemplate.objects.filter(department=dept).select_related(
+            "agente_gestor"
+        )
         if gestor:
             qs_operadores = qs_operadores.exclude(pk=gestor.pk)
 

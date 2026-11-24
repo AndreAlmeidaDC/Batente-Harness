@@ -61,10 +61,17 @@ def regras_configuradas(sessao) -> dict:
     template = sessao.agent_template
     cfg = template.gates_config if isinstance(template.gates_config, dict) else {}
 
-    max_turns = int(sessao.max_turns or 15)
+    # Orçamento por invocação (mensagem do usuário): 15 turnos por input,
+    # com possibilidade de continuar. O limite efetivo desta execução é
+    # current_turn + budget, limitado por um teto total anti-runaway.
+    budget_por_input = int(sessao.max_turns or 15)
     max_cfg = cfg.get("max_turns")
     if isinstance(max_cfg, (int, float)) and int(max_cfg) >= 1:
-        max_turns = min(max_turns, int(max_cfg))
+        budget_por_input = min(budget_por_input, int(max_cfg))
+    teto_total_cfg = cfg.get("max_turns_total", 60)
+    teto_total = int(teto_total_cfg) if isinstance(teto_total_cfg, (int, float)) else 60
+    teto_total = max(teto_total, budget_por_input)
+    max_turns = min(int(sessao.current_turn) + budget_por_input, teto_total)
 
     requisito = cfg.get("requirement")
     acao = requisito.get("acao_se_violar", "avisar") if isinstance(requisito, dict) else "avisar"
@@ -85,6 +92,8 @@ def regras_configuradas(sessao) -> dict:
         if isinstance(template.output_schema, dict)
         else None,
         "limite_contexto_tokens": limite_contexto,
+        "budget_por_input": budget_por_input,
+        "max_turns_total": teto_total,
     }
 
 
@@ -236,6 +245,8 @@ class RuntimeReact:
                 "messages": objetos,
                 "current_turn": sessao.current_turn,
                 "max_turns": regras["max_turns"],
+                "budget_por_input": regras.get("budget_por_input", 15),
+                "max_turns_total": regras.get("max_turns_total", regras["max_turns"]),
                 "budget_limit": regras["budget_limit"],
                 "accumulated_cost": float(sessao.accumulated_cost),
                 "status": "RUNNING",

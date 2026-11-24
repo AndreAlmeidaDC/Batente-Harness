@@ -172,6 +172,9 @@
                 </div>
               </div>
               <p class="text-xs text-muted m-0">{{ op.cargo|default:"Colaborador Digital" }}</p>
+              {% if op.agente_gestor_nome %}
+              <p class="text-[11px] text-muted mt-1 m-0 flex items-center gap-1"><span class="ms" style="font-size:12px" aria-hidden="true">supervisor_account</span> Reporta a {{ op.agente_gestor_nome }}</p>
+              {% endif %}
               <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold
                 {% if op.status == 'ATIVO' %}bg-success-soft text-success
                 {% elif op.status == 'RASCUNHO' %}bg-warning-soft text-warning

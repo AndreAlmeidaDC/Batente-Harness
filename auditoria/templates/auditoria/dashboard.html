@@ -207,6 +207,9 @@
                             {% else %}bg-gray-100 text-gray-800{% endif %}">
                             {{ item.sessao.get_status_display }}
                         </span>
+                        {% if item.terminal_motivo %}
+                        <div class="text-[10px] mt-1 max-w-[240px] whitespace-normal {% if item.sessao.status == 'FAILED' %}text-red-700{% else %}text-on-surface-variant{% endif %}">{{ item.terminal_motivo|truncatechars:140 }}</div>
+                        {% endif %}
                     </td>
                     <td class="p-2 text-on-surface-variant max-w-[200px] truncate">{{ item.input }}</td>
                     <td class="p-2 text-on-surface-variant max-w-[200px] truncate">{{ item.output }}</td>

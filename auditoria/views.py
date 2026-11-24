@@ -329,11 +329,13 @@ def dashboard_auditoria(request):
         io_output = (
             SessionIO.objects.filter(session=s, papel="output").order_by("-created_at").first()
         )
+        terminal_motivo = (s.state_data or {}).get("terminal_motivo")
         sessoes_com_io.append(
             {
                 "sessao": s,
                 "input": io_input.conteudo[:200] if io_input else "-",
                 "output": io_output.conteudo[:200] if io_output else "-",
+                "terminal_motivo": terminal_motivo,
             }
         )
 
@@ -634,6 +636,7 @@ def sessao_timeline(request, session_id):
     custo_total = (
         CustoRecurso.objects.filter(session=sessao).aggregate(total=Sum("custo"))["total"] or 0
     )
+    terminal_motivo = (sessao.state_data or {}).get("terminal_motivo")
 
     return render(
         request,
@@ -642,6 +645,7 @@ def sessao_timeline(request, session_id):
             "sessao": sessao,
             "timeline": timeline,
             "custo_total": custo_total,
+            "terminal_motivo": terminal_motivo,
         },
     )
 

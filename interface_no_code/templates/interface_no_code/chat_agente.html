@@ -267,12 +267,21 @@ details.agent-trace[open] > summary{margin-bottom:.25rem}
             {% endif %}
 
             {% if active_session.status == 'COMPLETED' %}
+            {% if 'resumível' in active_session.state_data.terminal_motivo|default:'' %}
+            <div class="message message-system" style="background:#FFFBEB;color:#92400E;border-color:#FDE68A;" role="status">
+                <div class="message-content">
+                    <strong>Pausa por orçamento da etapa.</strong><br/>
+                    <span class="text-sm">O colaborador usou os turnos desta etapa e pode continuar. Envie <strong>continuar</strong> (ou uma nova instrução) para retomar.</span>
+                </div>
+            </div>
+            {% else %}
             <div class="message message-system" style="background:#F0FDF4;color:#166534;border-color:#BBF7D0;">
                 <div class="message-content">
                     Sessão concluída. Você pode continuar enviando uma nova mensagem ou revisar o resultado.
                     <a href="{% url 'interface_no_code:relatorio_sessao' active_session.id %}" class="underline font-semibold">Ver Relatorio Final da Sessao</a>
                 </div>
             </div>
+            {% endif %}
             {% endif %}
         </div>
 

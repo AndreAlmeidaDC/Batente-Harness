@@ -186,6 +186,16 @@
                 </p>
                 {% endif %}
             </div>
+            <div class="mt-4">
+                <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Agente gestor (sub-agente)</label>
+                <select name="agente_gestor_id" class="w-full p-2 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md focus:border-outline focus:ring-1 focus:ring-outline transition-all">
+                    <option value="">Nenhum (sem gestor direto)</option>
+                    {% for g in agentes_gestores %}
+                    <option value="{{ g.id }}">{{ g.name }}{% if g.role %} — {{ g.role }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+                <p class="font-label-sm text-label-sm text-on-surface-variant mt-2">Opcional: vincula este colaborador como sub-agente de um gestor.</p>
+            </div>
         </section>
 
         <!-- 5. Skills do Catalogo -->

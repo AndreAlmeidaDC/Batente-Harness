@@ -103,17 +103,10 @@
                 <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center"><span class="ms" aria-hidden="true">chat</span></div>
                 <div><div class="font-semibold text-ink">Conversar</div><div class="text-xs text-muted mt-0.5">Novo chat com um colaborador</div></div>
             </a>
-            {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin or request.user.is_superuser %}
-            <a href="{% url 'interface_no_code:equipe_contratar' %}" class="group bg-surface border border-line rounded-2xl p-4 hover:border-accent/30 hover:shadow-sm transition-all flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center"><span class="ms" aria-hidden="true">person_add</span></div>
-                <div><div class="font-semibold text-ink">Contratar colaborador</div><div class="text-xs text-muted mt-0.5">Criar perfil com política aplicada</div></div>
-            </a>
-            {% else %}
             <a href="{% url 'interface_no_code:criar_agente_wizard' %}" class="group bg-surface border border-line rounded-2xl p-4 hover:border-accent/30 hover:shadow-sm transition-all flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center"><span class="ms" aria-hidden="true">add</span></div>
-                <div><div class="font-semibold text-ink">Novo colaborador</div><div class="text-xs text-muted mt-0.5">Criar com assistente</div></div>
+                <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center"><span class="ms" aria-hidden="true">person_add</span></div>
+                <div><div class="font-semibold text-ink">Contratar colaborador</div><div class="text-xs text-muted mt-0.5">Criar perfil no Designer com política aplicada</div></div>
             </a>
-            {% endif %}
             <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="group bg-surface border border-line rounded-2xl p-4 hover:border-accent/30 hover:shadow-sm transition-all flex items-start gap-3 {% if pendentes %}ring-1 ring-warning/30{% endif %}">
                 <div class="w-10 h-10 rounded-xl {% if pendentes %}bg-warning-soft text-warning{% else %}bg-surface-muted text-muted{% endif %} flex items-center justify-center"><span class="ms" aria-hidden="true">inbox</span></div>
                 <div class="min-w-0">

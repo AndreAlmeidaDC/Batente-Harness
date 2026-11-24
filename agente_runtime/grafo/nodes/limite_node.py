@@ -17,17 +17,48 @@ from agente_runtime.grafo.react_loop_helpers import (
 
 
 class LimiteNode(BaseNode):
-    """Substitui a última AIMessage com tool_calls por resposta final de limite.
+    """Fecha a invocação quando o orçamento de turnos da etapa estoura.
 
-    Garante que a sessão termine em ``COMPLETED`` com mensagem visível ao
-    usuário e ``tool_calls`` zerados (nunca reconstroi chamada órfã em T160).
+    O limite é por invocação (mensagem do usuário): ao atingir o orçamento da
+    etapa a sessão fica concluída de forma resumível e o usuário pode enviar
+    "continuar" para conceder novo orçamento. Só vira teto definitivo ao
+    alcançar ``max_turns_total``.
     """
 
     def __call__(self, estado: EstadoReact) -> dict[str, Any]:
         ultima = estado["messages"][-1]
-        max_turns = estado.get("max_turns", 15)
-        motivo = f"Limite de {max_turns} turnos atingido; chamadas de ferramenta não executadas."
-        revisada = AIMessage(content=motivo, tool_calls=[], id=ultima.id)
+        max_turns = int(estado.get("max_turns", 15))
+        teto_total = int(estado.get("max_turns_total", max_turns))
+        turno = int(estado.get("current_turn", 0))
+        budget = int(estado.get("budget_por_input", 15))
+        pode_continuar = turno < teto_total
+
+        if pode_continuar:
+            motivo = (
+                f"Orçamento desta etapa atingido ({budget} turnos). "
+                "Envie 'continuar' para prosseguir de onde parei."
+            )
+            terminal_motivo = "pausa por limite de turnos da etapa (resumível)"
+            resultado_step = "pausa_resumivel"
+        else:
+            motivo = (
+                f"Limite total de {teto_total} turnos da sessão atingido; "
+                "não é possível continuar automaticamente."
+            )
+            terminal_motivo = f"limite total de {teto_total} turnos atingido"
+            resultado_step = "max_turns_total"
+
+        content = getattr(ultima, "content", "") or ""
+        if pode_continuar:
+            aviso = (
+                "\n\n---\n"
+                f"⏸️ **Pausa por orçamento da etapa** ({budget} turnos usados nesta etapa). "
+                "Ainda não concluí. Envie **continuar** para eu retomar de onde parei."
+            )
+            content = (content + aviso).strip() if content else motivo
+        else:
+            content = content or motivo
+        revisada = AIMessage(content=content, tool_calls=[], id=ultima.id)
 
         live = estado.setdefault("live_status", {"phase": "idle", "steps": []})
         _adicionar_step(
@@ -35,21 +66,28 @@ class LimiteNode(BaseNode):
             "limite_turnos",
             motivo,
             phase="limite_turnos",
-            result="max_turns",
-            current_turn=estado.get("current_turn"),
+            result=resultado_step,
+            current_turn=turno,
             max_turns=max_turns,
+            max_turns_total=teto_total,
+            pode_continuar=pode_continuar,
         )
         _salvar_live_status(estado["session_id"], live)
         _registrar_io_por_id(
             estado,
             "gate_output",
             motivo,
-            metadata={"motivo": "max_turns", "turns": estado.get("current_turn")},
+            metadata={
+                "motivo": "max_turns",
+                "turns": turno,
+                "pode_continuar": pode_continuar,
+            },
         )
 
         return {
             "messages": [revisada],
             "status": "COMPLETED",
             "aprovacao": None,
-            "terminal_motivo": f"limite de {max_turns} turnos atingido",
+            "terminal_motivo": terminal_motivo,
+            "live_status": live,
         }

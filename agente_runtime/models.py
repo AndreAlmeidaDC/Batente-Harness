@@ -46,6 +46,15 @@ class AgentTemplate(models.Model):
         verbose_name="Funcionário dono",
         help_text="Vínculo opcional a um funcionário dono do agente",
     )
+    agente_gestor = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="subagentes",
+        verbose_name="Agente gestor",
+        help_text="Agente gestor ao qual este colaborador se reporta (sub-agente).",
+    )
     modo = models.CharField(
         "Modo de execução",
         max_length=20,

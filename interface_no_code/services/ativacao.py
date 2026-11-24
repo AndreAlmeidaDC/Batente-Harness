@@ -205,7 +205,7 @@ def obter_trilha(tenant) -> list[EtapaTrilha]:
             "Contratar um colaborador digital com perfil.",
             False,
             s5,
-            "interface_no_code:equipe_contratar",
+            "interface_no_code:criar_agente_wizard",
             "Contratar colaborador",
             politica_ok,
         ),

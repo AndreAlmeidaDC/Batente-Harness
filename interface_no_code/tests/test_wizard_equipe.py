@@ -40,40 +40,33 @@ class TestWizardEquipe:
         dept.save()
         return agente
 
-    def test_wizard_contratacao_criar_operador_com_kit_harness(self, client, employee, gestor):
-        """
-        Ao contratar um operador, ele DEVE obrigatoriamente herdar o Kit Harness:
-        - LLM-as-Judge na tool_allowlist
-        - Auditoria (LGPD) e Observabilidade em spec_json
-        """
+    def test_designer_cria_agente_com_kit_harness(self, client, employee, gestor):
+        """Criação via Designer (caminho canônico) aplica Kit Harness."""
         client.force_login(employee.user)
 
-        # Simulando payload simples PME, sem hiperparametros expostos
         payload = {
             "nome": "Assistente Vendedor",
             "cargo": "Atendimento Frontend",
             "department_id": str(employee.department.id),
             "objetivos": "Atender clientes via chat e vender.",
-            "ferramentas_trabalho": ["tool_crm", "tool_email"],  # Simplificacao de MCP/REST
-            "camadas_memoria": ["base_vendas"],
+            "rag_camadas": ["base_vendas"],
         }
 
-        url = reverse("interface_no_code:equipe_contratar")
+        url = reverse("interface_no_code:criar_agente_wizard")
         response = client.post(url, payload)
 
-        # Deve redirecionar para a visualizacao do organograma
         assert response.status_code == 302
-        assert response.url == reverse("interface_no_code:equipe_organograma")
+        assert response.url == reverse("interface_no_code:designer")
 
         novo_agente = AgentTemplate.objects.get(name="Assistente Vendedor")
 
-        # Verifica se o Kit Harness foi injetado (Requisitos 7.10 e 7.11)
+        # Kit Harness injetado (Requisitos 7.10 e 7.11)
         assert "verificacao_execucao" in novo_agente.tool_allowlist, (
             "Kit Harness: falta verificacao pos-tool"
         )
         assert "llm_as_judge" in novo_agente.tool_allowlist, "Kit Harness: falta validador de saida"
 
-        # Verifica Observabilidade/LGPD (Auditoria)
+        # Observabilidade/LGPD (Auditoria)
         assert novo_agente.spec_json.get("auditoria_lgpd", False) is True
         assert novo_agente.spec_json.get("observabilidade_metrics", False) is True
 

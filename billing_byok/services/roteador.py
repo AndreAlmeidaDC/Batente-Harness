@@ -161,8 +161,16 @@ class RoteadorLLM:
             config = None
 
         if config and config.byok_enabled and config.byok_provider:
-            provedores.append((config.byok_provider, config))
-            vistos.add(config.byok_provider)
+            tem_chave_byok = bool(
+                config.byok_api_key_vault_ref
+                or config.byok_api_key_cifrada
+                or config.platform_api_key_vault_ref
+                or config.platform_api_key_cifrada
+                or os.environ.get(_PROVIDER_ENV_KEY.get(config.byok_provider, ""))
+            )
+            if tem_chave_byok:
+                provedores.append((config.byok_provider, config))
+                vistos.add(config.byok_provider)
 
         # 2. TenantModelConfig ativo do tenant
         model_config = TenantModelConfig.objects.filter(tenant_id=tenant_id, is_active=True).first()

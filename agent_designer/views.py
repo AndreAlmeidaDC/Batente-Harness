@@ -203,12 +203,21 @@ def criar_agente_wizard(request):
                 tenant=tenant, pk=model_config_id
             ).first()
 
+        # Gestor (sub-agente)
+        agente_gestor_id = request.POST.get("agente_gestor_id", "")
+        agente_gestor = None
+        if agente_gestor_id:
+            agente_gestor = AgentTemplate.objects.filter(
+                department__tenant=tenant, pk=agente_gestor_id
+            ).first()
+
         template = AgentTemplate.objects.create(
             department=departamento,
             name=nome,
             role=cargo,
             objetivos=objetivos,
             employee=dono,
+            agente_gestor=agente_gestor,
             persona_prompt=persona,
             tool_allowlist=tool_allowlist,
             rag_camadas=rag_camadas,
@@ -266,6 +275,11 @@ def criar_agente_wizard(request):
                     ativa=True,
                 )
 
+        # Kit Harness: compliance e segurança (LGPD, observabilidade, verificação)
+        from interface_no_code.services.equipe_kit import aplicar_kit_harness
+
+        aplicar_kit_harness(template)
+
         _sync_politica_atribuicoes_agente(
             request,
             tenant,
@@ -284,6 +298,7 @@ def criar_agente_wizard(request):
             messages.success(request, f"Agente '{nome}' criado como rascunho.")
         return redirect("interface_no_code:designer")
 
+    agentes_gestores = AgentTemplate.objects.filter(department__tenant=tenant).order_by("name")
     return render(
         request,
         "agent_designer/wizard_novo_agente.html",
@@ -296,6 +311,7 @@ def criar_agente_wizard(request):
             "nativas_tools": nativas_tools,
             "llm_configs": llm_configs,
             "plugin_activations": plugin_activations,
+            "agentes_gestores": agentes_gestores,
         },
     )
 
@@ -478,12 +494,25 @@ def editar_agente(request, template_id):
                 tenant=tenant, pk=model_config_id
             ).first()
 
+        # Gestor (sub-agente)
+        agente_gestor_id = request.POST.get("agente_gestor_id", "")
+        agente_gestor = template.agente_gestor
+        if agente_gestor_id:
+            agente_gestor = (
+                AgentTemplate.objects.filter(department__tenant=tenant, pk=agente_gestor_id)
+                .exclude(pk=template.pk)
+                .first()
+            )
+        elif "agente_gestor_id" in request.POST:
+            agente_gestor = None
+
         # Atualizar template
         template.name = nome
         template.role = cargo
         template.objetivos = objetivos
         template.department = departamento
         template.employee = dono
+        template.agente_gestor = agente_gestor
         template.persona_prompt = persona
         template.tool_allowlist = tool_allowlist
         template.rag_camadas = rag_camadas
@@ -542,6 +571,12 @@ def editar_agente(request, template_id):
         messages.success(request, f"Agente '{nome}' atualizado.")
         return redirect("interface_no_code:designer")
 
+    agentes_gestores = (
+        AgentTemplate.objects.filter(department__tenant=tenant)
+        .exclude(pk=template.pk)
+        .order_by("name")
+    )
+
     return render(
         request,
         "agent_designer/editar_agente.html",
@@ -564,6 +599,7 @@ def editar_agente(request, template_id):
             "dna_analitico": dna_analitico,
             "dna_direto": dna_direto,
             "amostra_voz": amostra_voz,
+            "agentes_gestores": agentes_gestores,
         },
     )
 
