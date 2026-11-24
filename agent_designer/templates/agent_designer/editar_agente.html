@@ -15,37 +15,6 @@
     .badge-red { background: #FEE2E2; color: #991B1B; }
     .badge-blue { background: #DBEAFE; color: #1E40AF; }
     .badge-gray { background: #F3F4F6; color: #374151; }
-    /* Separacao visual forte entre secoes (padrao Politica de IA) */
-    .secao-bloco {
-        background: #ffffff;
-        border: 1.5px solid #e5e7eb;
-        border-radius: 12px;
-        padding: 1.5rem;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .secao-bloco .secao-cabecalho {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 0.75rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid #f3f4f6;
-    }
-    .secao-bloco .secao-titulo {
-        font-size: 1.125rem;
-        font-weight: 700;
-        color: #111827;
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    .secao-bloco .secao-descricao {
-        font-size: 0.875rem;
-        color: #6b7280;
-        margin: 0.25rem 0 0 0;
-    }
 </style>
 
 <div class="mb-8">
@@ -53,17 +22,18 @@
     <p class="font-body-lg text-body-lg text-on-surface-variant">Atualize a configuracao do agente <strong>{{ template.name }}</strong>.</p>
 </div>
 
-<form method="post" class="flex flex-col gap-12">
+<form method="post" class="flex flex-col">
     {% csrf_token %}
-    <div class="flex flex-col gap-12">
 
         <!-- 0. Departamento e Responsavel -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">business</span>
-                <h2 class="secao-titulo">Departamento e Responsavel</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">business</span> Departamento e Responsavel
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Estrutura organizacional</span>
             </div>
-            <p class="secao-descricao">Estrutura organizacional e quem é o responsável pelo agente dentro da empresa.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Estrutura organizacional e quem é o responsável pelo agente dentro da empresa.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_departamento">Departamento</label>
@@ -86,12 +56,14 @@
         </section>
 
         <!-- 1. Perfil de Referencia -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">person_add</span>
-                <h2 class="secao-titulo">Perfil de Referencia (Personificacao)</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">person_add</span> Perfil de Referencia (Personificacao)
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Identidade do agente</span>
             </div>
-            <p class="secao-descricao">Identidade do agente: nome, papel/cargo e foto de referência.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Identidade do agente: nome, papel/cargo e foto de referência.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_nome">Nome do Agente</label>
@@ -105,12 +77,14 @@
         </section>
 
         <!-- 1b. Objetivos do Agente -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">flag</span>
-                <h2 class="secao-titulo">O que este agente faz</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">flag</span> O que este agente faz
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Objetivos e responsabilidades</span>
             </div>
-            <p class="secao-descricao">Descreva os objetivos, metas e responsabilidades do agente.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Descreva os objetivos, metas e responsabilidades do agente.</p>
             <div class="relative">
                 <textarea name="objetivos" id="objetivos" rows="4" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none pr-24" placeholder="Ex: Atender clientes via WhatsApp...">{{ template.objetivos }}</textarea>
                 <button type="button" onclick="melhorarTexto('objetivos')" class="absolute bottom-2 right-2 px-3 py-1.5 bg-secondary-container text-on-secondary-container rounded-lg text-xs font-semibold hover:bg-secondary-container/80 transition-colors flex items-center gap-1 shadow-sm" title="Melhorar com IA">
@@ -121,12 +95,14 @@
         </section>
 
         <!-- 2. DNA da Personalidade -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">psychology</span>
-                <h2 class="secao-titulo">DNA da Personalidade</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">psychology</span> DNA da Personalidade
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Traços de comportamento</span>
             </div>
-            <p class="secao-descricao">Traços de personalidade que moldam o tom e o comportamento do agente.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Traços de personalidade que moldam o tom e o comportamento do agente.</p>
             <div class="space-y-6">
                 <div>
                     <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2"><span>Formal</span><span>Casual</span></div>
@@ -147,22 +123,26 @@
         </section>
 
         <!-- 3. Amostra de Tom de Voz -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">record_voice_over</span>
-                <h2 class="secao-titulo">Amostra de Tom de Voz</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">record_voice_over</span> Amostra de Tom de Voz
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Como o agente se expressa</span>
             </div>
-            <p class="secao-descricao">Exemplo de como o agente deve se expressar nas respostas.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Exemplo de como o agente deve se expressar nas respostas.</p>
             <textarea name="amostra_voz" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none" rows="5">{{ amostra_voz }}</textarea>
         </section>
 
         <!-- 4. Modelo LLM -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">smart_toy</span>
-                <h2 class="secao-titulo">Modelo LLM</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">smart_toy</span> Modelo LLM
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Modelo de linguagem</span>
             </div>
-            <p class="secao-descricao">Provedor e modelo de linguagem usados pelo agente para raciocinar e gerar respostas.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Provedor e modelo de linguagem usados pelo agente para raciocinar e gerar respostas.</p>
             <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_model_config">Modelo LLM</label>
             <select name="model_config_id" id="id_model_config" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
                 <option value="">Padrao do tenant</option>
@@ -179,12 +159,14 @@
         </section>
 
         <!-- 5. Skills do Catalogo -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">school</span>
-                <h2 class="secao-titulo">Skills do Catalogo</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">school</span> Skills do Catalogo
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Capacidades reutilizáveis</span>
             </div>
-            <p class="secao-descricao">Capacidades reutilizáveis que podem ser acopladas ao agente. Cada skill é compilada a partir de um SKILL.md.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Capacidades reutilizáveis que podem ser acopladas ao agente. Cada skill é compilada a partir de um SKILL.md.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for skill in skills %}
                 <div class="border border-border-muted rounded-xl p-4">
@@ -207,12 +189,14 @@
         </section>
 
         <!-- 6. Conectores MCP -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">extension</span>
-                <h2 class="secao-titulo">Conectores MCP</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">extension</span> Conectores MCP
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Integrações externas</span>
             </div>
-            <p class="secao-descricao">Servidores MCP (Model Context Protocol) para integrar ferramentas e serviços externos ao agente.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Servidores MCP (Model Context Protocol) para integrar ferramentas e serviços externos ao agente.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for f in ferramentas %}
                 <div class="border border-border-muted rounded-xl p-4">
@@ -240,12 +224,14 @@
 
         <!-- 6.1 Plugins -->
         {% if plugin_activations %}
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">extension</span>
-                <h2 class="secao-titulo">Plugins</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">extension</span> Plugins
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Extensões do agente</span>
             </div>
-            <p class="secao-descricao">Extensões que adicionam capacidades ao agente.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Extensões que adicionam capacidades ao agente.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for p in plugin_activations %}
                 <div class="border border-border-muted rounded-xl p-4">
@@ -271,12 +257,14 @@
         {% endif %}
 
         <!-- 7. Ferramentas REST -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">http</span>
-                <h2 class="secao-titulo">Ferramentas REST</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">http</span> Ferramentas REST
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">APIs como ferramentas</span>
             </div>
-            <p class="secao-descricao">APIs HTTP expostas como ferramentas para o agente, com allowlist e auditoria.</p>
+            <p class="text-sm text-on-surface-variant mb-4">APIs HTTP expostas como ferramentas para o agente, com allowlist e auditoria.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for tool in rest_tools %}
                 {% with rest_key="rest_"|add:tool.nome %}
@@ -305,12 +293,14 @@
 
         <!-- 7b. Ferramentas Nativas -->
         {% if nativas_tools %}
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">auto_awesome</span>
-                <h2 class="secao-titulo">Ferramentas Nativas</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">auto_awesome</span> Ferramentas Nativas
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Tools Python prontas</span>
             </div>
-            <p class="secao-descricao">Tools Python prontas — selecione o que este agente pode usar.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Tools Python prontas — selecione o que este agente pode usar.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for tool in nativas_tools %}
                 <div class="border border-border-muted rounded-xl p-4">
@@ -331,12 +321,14 @@
         {% endif %}
 
         <!-- 8. Conhecimento do Agente -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">menu_book</span>
-                <h2 class="secao-titulo">Conhecimento do Agente</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">menu_book</span> Conhecimento do Agente
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Camadas RAG</span>
             </div>
-            <p class="secao-descricao">Camadas de conhecimento (RAG) que o agente pode acessar para responder com base em documentos.</p>
+            <p class="text-sm text-on-surface-variant mb-4">Camadas de conhecimento (RAG) que o agente pode acessar para responder com base em documentos.</p>
             <div class="mb-4">
                 <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Camadas de Conhecimento (RAG)</label>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -384,12 +376,14 @@
         </section>
 
         <!-- 9. Hiperparametros -->
-        <section class="scroll-mt-24 secao-bloco">
-            <div class="secao-cabecalho">
-                <span class="material-symbols-outlined text-primary">tune</span>
-                <h2 class="secao-titulo">Hiperparametros</h2>
+        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">tune</span> Hiperparametros
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">Ajuste fino do modelo</span>
             </div>
-            <p class="secao-descricao">Parâmetros de ajuste fino do modelo de linguagem (temperatura, top-p, tokens máximos, etc.).</p>
+            <p class="text-sm text-on-surface-variant mb-4">Parâmetros de ajuste fino do modelo de linguagem (temperatura, top-p, tokens máximos, etc.).</p>
             <div class="space-y-4">
                 <div class="flex items-center gap-3">
                     <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_temperature">Temperature</label>
@@ -428,33 +422,6 @@
             <a href="{% url 'interface_no_code:designer' %}" class="px-6 py-3 border border-border-muted text-on-surface-variant rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition-colors">Cancelar</a>
             <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm">Salvar Alteracoes</button>
         </div>
-    </div>
-
-    <!-- Right Column: Preview -->
-    <div class="w-full lg:w-80 flex-shrink-0 ml-4">
-        <div class="sticky top-24 bg-surface-container-low border border-border-muted rounded-xl p-6 shadow-sm flex flex-col items-center text-center">
-            <div class="w-full flex justify-between items-center mb-6 text-on-surface-variant border-b border-border-muted pb-2">
-                <span class="font-label-sm text-label-sm uppercase tracking-wider">Preview ao Vivo</span>
-                <span class="material-symbols-outlined text-sm">visibility</span>
-            </div>
-            <div class="w-24 h-24 rounded-full bg-surface-container-highest mb-4 flex items-center justify-center overflow-hidden border-2 border-surface-container-lowest shadow-sm">
-                <span class="material-symbols-outlined text-outline text-4xl">person</span>
-            </div>
-            <h4 class="font-headline-md text-headline-md text-on-background mb-1" id="preview-nome">{{ template.name|default:"Agente (IA)" }}</h4>
-            <p class="font-label-sm text-label-sm text-on-surface-variant mb-4" id="preview-cargo">{{ template.role|default:"Cargo" }}</p>
-            <div class="w-full text-left bg-surface-container-lowest p-3 rounded-lg border border-border-muted mb-6">
-                <p class="font-label-sm text-label-sm text-secondary mb-1">Status:</p>
-                <span class="inline-flex items-center px-2 py-1 rounded bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">{{ template.get_life_status_display|default:"Rascunho" }}</span>
-            </div>
-            <div class="w-full text-left">
-                <p class="font-label-sm text-label-sm text-secondary mb-2">Tom de Voz:</p>
-                <div class="bg-surface-container-lowest p-3 rounded-lg border border-border-muted font-body-md text-body-md text-on-surface-variant italic relative" id="preview-voz">
-                    <span class="material-symbols-outlined absolute top-2 right-2 text-outline-variant text-sm">format_quote</span>
-                    {{ amostra_voz|default:"O tom de voz aparecera aqui..."|truncatewords:30 }}
-                </div>
-            </div>
-        </div>
-    </div>
 </form>
 
 <!-- Modais -->
@@ -546,23 +513,6 @@ function melhorarTexto(fieldId) {
     });
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-    var nomeInput = document.querySelector('input[name="nome"]');
-    var cargoInput = document.querySelector('input[name="cargo"]');
-    var vozTextarea = document.querySelector('textarea[name="amostra_voz"]');
-    var previewNome = document.getElementById('preview-nome');
-    var previewCargo = document.getElementById('preview-cargo');
-    var previewVoz = document.getElementById('preview-voz');
-
-    if (nomeInput) nomeInput.addEventListener('input', function() {
-        previewNome.textContent = this.value || 'Agente (IA)';
-    });
-    if (cargoInput) cargoInput.addEventListener('input', function() {
-        previewCargo.textContent = this.value || 'Cargo';
-    });
-    if (vozTextarea) vozTextarea.addEventListener('input', function() {
-        previewVoz.textContent = this.value || 'O tom de voz aparecera aqui...';
-    });
-});
+// Preview ao vivo removido - layout segue padrao Politica de IA (secao-bloco sem coluna lateral)
 </script>
 {% endblock %}
