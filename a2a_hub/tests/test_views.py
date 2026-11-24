@@ -24,8 +24,9 @@ def department(db, tenant):
 
 @pytest.fixture
 def employee(db, department):
-    from multi_tenant.models import Employee
     from django.contrib.auth.models import User
+
+    from multi_tenant.models import Employee
 
     user = User.objects.create_user(username="supervisor", password="test123")
     return Employee.objects.create(

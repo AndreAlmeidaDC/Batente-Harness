@@ -8,11 +8,9 @@ Responsabilidade: Helpers de tenant, employee, decorators.
 from __future__ import annotations
 
 import logging
-from types import SimpleNamespace
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 
 logger = logging.getLogger(__name__)
 

@@ -6,8 +6,6 @@ Feature 003 - Motor de Agentes (Fase 6, T086).
 
 from __future__ import annotations
 
-import json
-
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 

@@ -5,8 +5,8 @@
 import pytest
 
 from agente_runtime.grafo.seguranca_input import (
-    EXTENSOES_PERMITIDAS_CHAT,
     EXTENSOES_BLOQUEADAS,
+    EXTENSOES_PERMITIDAS_CHAT,
     MAX_ANEXOS_POR_MENSAGEM,
     TAMANHO_MAX_ANEXO,
     validar_arquivo_anexo,
@@ -14,7 +14,6 @@ from agente_runtime.grafo.seguranca_input import (
     validar_input_completo,
     validar_texto_usuario,
 )
-
 
 # ── Prompt injection no texto do usuário ──────────────────────────────────
 

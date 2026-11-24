@@ -3,7 +3,6 @@
 
 from .base import _api_key_field
 
-
 PRESETS = [
     # === Microsoft Ferramentas (Locais — STDIO) ===
     {

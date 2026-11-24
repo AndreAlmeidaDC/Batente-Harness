@@ -11,14 +11,13 @@ import pytest
 from django.contrib.auth.models import User
 from pydantic import BaseModel
 
+from agente_runtime.ferramentas import montar_tools
 from agente_runtime.grafo.react_loop_helpers import _requer_aprovacao
 from agente_runtime.models import AgentSession, AgentTemplate
 from ferramentas import toolbus
 from ferramentas.models import RestToolConfig
 from ferramentas.toolbus import ToolEspec, ferramenta_permitida
 from multi_tenant.models import Department, Employee, Tenant
-
-from agente_runtime.ferramentas import montar_tools
 
 
 class _Esquema(BaseModel):

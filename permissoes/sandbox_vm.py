@@ -21,23 +21,18 @@ Contrato:
 
 from __future__ import annotations
 
+import logging
 import os
+import re
 import subprocess
 import tempfile
 from collections.abc import Callable
-from pathlib import Path
-
-import logging
-
-import re
 
 from django.conf import settings
 from django.utils import timezone
 
 from permissoes.interceptador import (
-    ALLOWLIST_COMANDOS,
     InterceptadorDePermissoes,
-    PermissaoNegada,
 )
 from permissoes.models import SandboxInstance
 from permissoes.sandbox import Sandbox, SandboxIndisponivel

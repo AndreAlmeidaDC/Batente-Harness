@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Fachada MemoriaService — ponto único de acesso à memória agêntica. | sha256:39348dca
 # TRACE: 008-alta-coesao-baixo-acoplamento | Fachada de memória agêntica. | sha256:pendente
 """Fachada MemoriaService — ponto único de acesso à memória agêntica.
 
@@ -11,10 +12,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from django.conf import settings
-
-from .escopo import resolver_escopo, EscopoMemoria
 from .epoch_adapter import EpochAdapter
+from .escopo import resolver_escopo
 from .working_memory import WorkingMemory
 
 logger = logging.getLogger(__name__)

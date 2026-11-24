@@ -127,6 +127,7 @@
             <div class="min-w-0">
                 <div class="font-head font-bold text-white truncate" title="{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
                 <div class="text-[11px] text-nav-muted">{{ site_slogan_oficial }}</div>
+                <div class="text-[10px] text-nav-muted/60">v{{ site_versao }}</div>
             </div>
         </div>
         <nav class="flex-1 overflow-y-auto px-2 py-3 space-y-0.5" aria-label="Navegação principal">
@@ -309,6 +310,7 @@
                 <div class="min-w-0">
                     <div class="font-head font-bold text-white truncate">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
                     <div class="text-[11px] text-nav-muted">{{ site_slogan_oficial }}</div>
+                    <div class="text-[10px] text-nav-muted/60">v{{ site_versao }}</div>
                 </div>
             </div>
             <button id="mobile-sidebar-close" aria-label="Fechar menu" class="icon-btn !bg-white/5 !border-white/10 !text-slate-200">

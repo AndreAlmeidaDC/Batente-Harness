@@ -10,7 +10,6 @@ ferramenta no registro global do ToolBus.
 from __future__ import annotations
 
 import logging
-import uuid
 
 import httpx
 from pydantic import BaseModel, Field

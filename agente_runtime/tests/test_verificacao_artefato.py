@@ -13,13 +13,14 @@ Nenhum teste roda nesta etapa — validação conjunta ao final.
 from __future__ import annotations
 
 import pytest
+from langchain_core.messages import AIMessage
+
 from agente_runtime.grafo.react_loop_helpers import (
     _confs_verificacao,
     _persistir,
     _verificar_artifacto,
 )
 from agente_runtime.models import AgentSession, AgentTemplate, AgentTraceEvent
-from langchain_core.messages import AIMessage
 from multi_tenant.models import Department, Tenant
 from verificacao.models import VerificationResult
 

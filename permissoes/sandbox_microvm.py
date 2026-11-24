@@ -21,10 +21,8 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import shutil
 import subprocess
-import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -33,9 +31,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from permissoes.interceptador import (
-    ALLOWLIST_COMANDOS,
     InterceptadorDePermissoes,
-    PermissaoNegada,
 )
 from permissoes.models import SandboxInstance
 from permissoes.sandbox import Sandbox, SandboxIndisponivel
@@ -285,7 +281,7 @@ class SandboxMicroVM(Sandbox):
         dependencias = list(dependencias or [])
         self._validar_dependencias(dependencias)
 
-        from permissoes.sandbox import SandboxDocker, FLAGS_ENDURECIDAS
+        from permissoes.sandbox import SandboxDocker
 
         docker = SandboxDocker()
         try:

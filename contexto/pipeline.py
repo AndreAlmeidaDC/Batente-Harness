@@ -6,7 +6,7 @@ Monta o contexto final do agente priorizando informações estáveis
 turno), e formata para o provedor ativo (XML ou JSON).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass

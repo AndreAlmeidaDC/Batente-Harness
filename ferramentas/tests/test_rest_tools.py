@@ -9,8 +9,8 @@ Verifica que:
 """
 
 import pytest
-from django.test import Client
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from ferramentas.models import RestToolConfig

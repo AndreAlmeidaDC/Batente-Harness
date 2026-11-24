@@ -9,7 +9,6 @@ Este módulo fornece a lógica para criar skills novas a partir de:
 
 from textwrap import dedent
 
-
 # ── Template base para SKILL.md ──────────────────────────────────────
 
 SKILL_TEMPLATE = dedent("""\

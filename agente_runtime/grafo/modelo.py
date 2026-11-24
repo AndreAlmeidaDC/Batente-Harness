@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Factory de chat models (BYOK) | sha256:039437aa
+# TRACE: 008-alta-coesao-baixo-acoplamento | Factory de chat models (BYOK) | sha256:a4238823
 """Fábrica de chat models LangChain por tenant/agente.
 
 Espelha a resolução de provedor do ``RoteadorLLM`` (BYOK ou plataforma),
@@ -14,10 +14,10 @@ import logging
 
 from billing_byok.models import TenantByokConfig, TenantModelConfig
 from billing_byok.services.roteador import (
+    _PROVIDER_ENV_KEY,
     RoteadorLLM,
     RoteamentoError,
     extrair_vault_ref,
-    _PROVIDER_ENV_KEY,
 )
 from billing_byok.services.vault import obter_adaptador_vault
 

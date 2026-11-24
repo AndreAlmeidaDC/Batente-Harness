@@ -17,9 +17,8 @@ Cobertura:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestConexaoImapSegura(TestCase):
@@ -188,7 +187,7 @@ class TestIdempotenciaUid(TestCase):
 
     @pytest.mark.django_db
     def test_uid_ja_processado_eh_ignorado(self):
-        from agente_runtime.services.polling_email import uid_ja_processado, marcar_uid_processado
+        from agente_runtime.services.polling_email import marcar_uid_processado, uid_ja_processado
 
         sessao_id = "sessao-teste-123"
         uid_imap = "12345"
@@ -201,7 +200,7 @@ class TestIdempotenciaUid(TestCase):
 
     @pytest.mark.django_db
     def test_uid_diferente_eh_processado(self):
-        from agente_runtime.services.polling_email import uid_ja_processado, marcar_uid_processado
+        from agente_runtime.services.polling_email import marcar_uid_processado, uid_ja_processado
 
         sessao_id = "sessao-teste-456"
 
@@ -215,7 +214,8 @@ class TestIsolamentoAgenteDepartamento(TestCase):
     @pytest.mark.django_db
     def test_agente_so_processa_seus_proprios_emails(self):
         from django.contrib.auth.models import User
-        from agente_runtime.models import AgentTemplate, Agendamento
+
+        from agente_runtime.models import Agendamento, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 

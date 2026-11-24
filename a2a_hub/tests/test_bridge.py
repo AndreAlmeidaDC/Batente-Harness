@@ -1,8 +1,9 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes do bridge A2A. | sha256:420017f6
 """Testes do bridge A2A."""
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from a2a_hub.models import A2aAgentCard
 from a2a_hub.services.bridge import delegar_tarefa

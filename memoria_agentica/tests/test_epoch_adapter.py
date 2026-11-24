@@ -1,11 +1,10 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes unitários de EpochAdapter: remember, search com scope. | sha256:6dcda965
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes unitários de EpochAdapter com scope. | sha256:pendente
 """Testes unitários de EpochAdapter: remember, search com scope."""
 
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
-
-import pytest
 
 
 class TestEpochAdapter:

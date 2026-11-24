@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos de memória agêntica de longo prazo. | sha256:dcd37bb8
 # TRACE: 008-alta-coesao-baixo-acoplamento | Modelos de memória agêntica. | sha256:pendente
 """Modelos de memória agêntica de longo prazo.
 
@@ -7,14 +8,12 @@ verdade para conteúdo vetorial/grafo; estes modelos são espelhos Django.
 
 from __future__ import annotations
 
-import uuid
-
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import CheckConstraint, Q
-from django.core.exceptions import ValidationError
 
-from multi_tenant.models import Department, Tenant
 from agente_runtime.models import AgentSession, AgentTemplate
+from multi_tenant.models import Department, Tenant
 
 
 class ConfiguracaoMemoria(models.Model):

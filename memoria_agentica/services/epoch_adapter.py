@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Adaptador EpochDB para memória agêntica. | sha256:a6c3761c
 # TRACE: 008-alta-coesao-baixo-acoplamento | Adaptador EpochDB para memória agêntica. | sha256:pendente
 """Adaptador EpochDB para memória agêntica.
 
@@ -14,13 +15,15 @@ from django.conf import settings
 
 try:
     from epochdb import EpochDB, RemoteEpochDB
-except ImportError:  # pragma: no cover - EpochDB pode não estar instalado em dev
+except (
+    ImportError
+):  # pragma: no cover - EpochDB pode não estar instalado em ambiente de desenvolvimento
     EpochDB = None  # type: ignore[assignment,misc]
     RemoteEpochDB = None  # type: ignore[assignment,misc]
 
-from agente_runtime.services.escopo_epochdb import (
-    metadados_escopo,
+from rag.services.escopo_epochdb import (
     filtros_escopo,
+    metadados_escopo,
 )
 
 logger = logging.getLogger(__name__)
@@ -155,7 +158,7 @@ class EpochAdapter:
         triples: list[tuple[str, str, str]] | None = None,
         validators: list[Any] | None = None,
     ) -> dict[str, Any]:
-        """Two-phase commit: stage → validação simbólica → commit.
+        """Compromisso de duas fases: stage → validação simbólica → commit.
 
         Com zero validators configurados, validação é pulada (zero overhead).
         Retorna {"status": "APPROVED", "memory_id": ...} ou
@@ -183,7 +186,7 @@ class EpochAdapter:
         memory_type: str = "semantic_note",
         metadata: dict[str, Any] | None = None,
     ) -> str:
-        """Supersede por aplicação (não nativo no EpochDB).
+        """Sobrescrito por aplicação (não nativo no EpochDB).
 
         Marca o antigo como _deleted via update() e cria um novo via remember()
         com superseded_by nos metadados.
@@ -222,7 +225,7 @@ class EpochAdapter:
         )
 
     def get_hot_summary_snapshot(self, *, user_id: str | None = None) -> str:
-        """Snapshot pronto para injeção no system prompt (Working Memory).
+        """Snapshot pronto para injeção no system prompt (Memória de Trabalho).
 
         Combina top 5 fatos de perfil + top 5 skills. Zero latência.
         """

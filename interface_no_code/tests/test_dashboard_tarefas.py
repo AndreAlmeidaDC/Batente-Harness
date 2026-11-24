@@ -9,9 +9,8 @@ cinza/pendente), e isolamento entre departamentos.
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestDashboardTarefasPorDepartamento(TestCase):
@@ -23,7 +22,7 @@ class TestDashboardTarefasPorDepartamento(TestCase):
         from django.test import Client
         from django.urls import reverse
 
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")
@@ -85,7 +84,7 @@ class TestCoresStatusDashboard(TestCase):
         from django.test import Client
         from django.urls import reverse
 
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")

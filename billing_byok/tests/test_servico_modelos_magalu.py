@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Teste de instanciação de chat model LangChain para o provedor Magalu. | sha256:7bd920b6
 # TRACE: 012-chaves-cifradas-banco-magalu | Teste de ServicoDeModelos com Magalu (TT-04). | sha256:pendente
 """Teste de instanciação de chat model LangChain para o provedor Magalu.
 

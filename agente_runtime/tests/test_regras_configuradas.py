@@ -16,6 +16,8 @@ from __future__ import annotations
 import weakref
 
 import pytest
+from langchain_core.messages import AIMessage, HumanMessage
+
 from agente_runtime.grafo.nodes.agente_node import AgenteNode
 from agente_runtime.grafo.react_loop_helpers import (
     _aplicar_regras_finais,
@@ -24,7 +26,6 @@ from agente_runtime.grafo.react_loop_helpers import (
 )
 from agente_runtime.grafo.runtime_react import regras_configuradas
 from agente_runtime.models import AgentSession, AgentTemplate, AgentTraceEvent
-from langchain_core.messages import AIMessage, HumanMessage
 from multi_tenant.models import Department, Tenant
 
 

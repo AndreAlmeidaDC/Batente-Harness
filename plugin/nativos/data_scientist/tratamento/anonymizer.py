@@ -7,20 +7,13 @@ e aplica mascaramento/hash preservando unicidade para análise.
 
 from __future__ import annotations
 
-import hashlib
 import logging
-import re
 from typing import Any
 
 import duckdb
 
 from ferramentas.sql_seguro import citar, validar_identificador
 from plugin.nativos.data_scientist.tratamento.patterns import (
-    CPF_QUALQUER,
-    CNPJ,
-    CEP,
-    EMAIL,
-    TELEFONE_BR,
     detectar_pii,
 )
 

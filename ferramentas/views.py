@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas. | sha256:4286bd1c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas. | sha256:b35d28dd
 """Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas."""
 
 import json
@@ -8,8 +8,8 @@ from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from ferramentas.models import RaizAutorizada, RestToolConfig
 from interface_no_code.permissoes_ui import departamento_do, requerir_supervisor
-from ferramentas.models import RestToolConfig, RaizAutorizada
 
 logger = logging.getLogger(__name__)
 

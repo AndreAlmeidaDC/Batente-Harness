@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 

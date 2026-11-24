@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import pytest
+
 from ferramentas.tools_deterministicas import calcular
 
 

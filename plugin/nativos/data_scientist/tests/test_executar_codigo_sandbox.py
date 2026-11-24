@@ -14,7 +14,6 @@ from pathlib import Path
 from django.conf import settings
 
 from permissoes.sandbox import SandboxIndisponivel
-
 from plugin.nativos.data_scientist.tools.executar_codigo_sandbox import (
     executar_codigo_sandbox,
 )

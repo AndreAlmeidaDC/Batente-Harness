@@ -3,7 +3,6 @@
 
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +50,7 @@ class ClaudeCodeAdapter:
 
         # Tentar parsear o manifest
         try:
-            with open(manifest_path, "r", encoding="utf-8") as f:
+            with open(manifest_path, encoding="utf-8") as f:
                 self.manifest = json.load(f)
         except json.JSONDecodeError as e:
             self.errors.append(f"Manifest JSON inválido: {e}")
@@ -200,7 +199,7 @@ class ClaudeCodeAdapter:
         hooks_file = self.plugin_dir / "hooks" / "hooks.json"
         if hooks_file.exists():
             try:
-                with open(hooks_file, "r", encoding="utf-8") as f:
+                with open(hooks_file, encoding="utf-8") as f:
                     hooks_config = json.load(f)
 
                 for event, handlers in hooks_config.get("hooks", {}).items():
@@ -234,7 +233,7 @@ class ClaudeCodeAdapter:
         mcp_file = self.plugin_dir / ".mcp.json"
         if mcp_file.exists():
             try:
-                with open(mcp_file, "r", encoding="utf-8") as f:
+                with open(mcp_file, encoding="utf-8") as f:
                     mcp_config = json.load(f)
 
                 for server_name, server_config in mcp_config.get("mcpServers", {}).items():
@@ -359,7 +358,7 @@ class ClaudeCodeAdapter:
         Returns:
             Tupla (sucesso, mensagem)
         """
-        from plugin.models import Plugin, PluginComponent, PluginTenantConfig
+        from plugin.models import Plugin, PluginComponent
 
         # Validar plugin
         if not self.validate_plugin_dir():

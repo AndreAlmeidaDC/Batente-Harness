@@ -10,13 +10,10 @@ Controle de acesso via GovernanceLevel.pode_ver_auditoria.
 import csv
 import json
 import logging
-
-from observabilidade.evals import classificar_risco_tenant
-
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, Count, Q
+from django.db.models import Count, Sum
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -27,6 +24,7 @@ from interface_no_code.permissoes_ui import (
     requerir_supervisor,
     tenant_do,
 )
+from observabilidade.evals import classificar_risco_tenant
 
 logger = logging.getLogger(__name__)
 
@@ -79,8 +77,6 @@ def _calcular_score_conformidade(tenant):
     """
     from agente_runtime.models import AgentSession, AgentTemplate
     from auditoria.models import SessionIO
-    from ferramentas.models import ToolCallLog
-    from interface_no_code.models import ApprovalRequest
     from observabilidade.compliance import (
         pct_dentro_retencao,
         pct_logs_vencidos_anonimizados,
@@ -223,7 +219,7 @@ def _calcular_score_conformidade(tenant):
 def _tool_requer_aprovacao(nome: str) -> bool:
     """Consulta o ToolBus para saber se a tool e mutavel (requer aprovacao)."""
     try:
-        from ferramentas.toolbus import FerramentaNaoEncontrada, obter_ferramenta
+        from ferramentas.toolbus import obter_ferramenta
 
         return obter_ferramenta(nome).requer_aprovacao
     except Exception:  # noqa: BLE001
@@ -276,13 +272,13 @@ def dashboard_auditoria(request):
             return redirect("super_admin:portal")
         return render(request, "auditoria/erro.html", status=403)
 
+    from a2a_hub.models import A2aDelegationLog
     from agente_runtime.models import AgentSession, CustoRecurso
+    from ferramentas.models import ToolCallLog
     from interface_no_code.models import ApprovalRequest
+    from mcp_hub.models import McpActivationLog
     from multi_tenant.models import ExecutionRequest
     from permissoes.models import SecurityEvent
-    from ferramentas.models import ToolCallLog
-    from mcp_hub.models import McpActivationLog
-    from a2a_hub.models import A2aDelegationLog
     from skills.models import SkillAuditEvent
 
     # Filtros
@@ -480,14 +476,13 @@ def sessao_timeline(request, session_id):
         pk=session_id,
     )
 
-    from agente_runtime.models import AgentTraceEvent, SessionStep
+    from agente_runtime.models import AgentTraceEvent, CustoRecurso
+    from auditoria.models import SessionIO
+    from contexto.models import CompactionEvent
+    from ferramentas.models import ToolCallLog
     from interface_no_code.models import ApprovalRequest
     from permissoes.models import SecurityEvent
-    from ferramentas.models import ToolCallLog
     from verificacao.models import VerificationResult
-    from contexto.models import CompactionEvent
-    from auditoria.models import SessionIO
-    from agente_runtime.models import CustoRecurso
 
     # Montar timeline unificada
     timeline = []
@@ -668,10 +663,9 @@ def sessao_grafo(request, session_id):
     )
 
     from agente_runtime.models import AgentTraceEvent
+    from auditoria.models import SessionIO
     from ferramentas.models import ToolCallLog
     from permissoes.models import SecurityEvent
-    from interface_no_code.models import ApprovalRequest
-    from auditoria.models import SessionIO
 
     # Montar nos e arestas para vis.js
     nos = []

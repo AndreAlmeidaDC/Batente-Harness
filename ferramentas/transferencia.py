@@ -8,7 +8,6 @@ Registrada no ToolBus como 'transferencia'.
 """
 
 import logging
-from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -51,7 +50,7 @@ def executar_transferencia(
     Returns:
         Dict com 'status' ('ok' ou 'erro') e 'resultado' ou 'erro'
     """
-    from agente_runtime.models import AgentTemplate, AgentSession
+    from agente_runtime.models import AgentSession, AgentTemplate
 
     # Contrato do tool (T150): contexto incompleto é ERRO DE NEGÓCIO, não
     # exceção. Sem esta guarda, `Employee.objects.get(id="")` estoura

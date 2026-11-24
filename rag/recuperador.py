@@ -7,9 +7,7 @@ Relevance) para diversificar resultados e evitar chunks redundantes.
 """
 
 import logging
-import math
 import re
-from typing import Callable
 
 from rag import config
 from rag.backend_vetorial import consultar_vetores, consultar_vetores_escopos

@@ -10,8 +10,9 @@ import weakref
 from abc import ABC, abstractmethod
 from typing import Any
 
-from agente_runtime.grafo.react_loop_helpers import EstadoReact
 from langchain_core.tools import StructuredTool
+
+from agente_runtime.grafo.react_loop_helpers import EstadoReact
 
 
 class BaseNode(ABC):

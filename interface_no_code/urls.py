@@ -1,7 +1,7 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | URLs da interface no-code. | sha256:cd58efa7
 """URLs da interface no-code."""
 
-from django.urls import include, path
+from django.urls import path
 from django.views.generic import RedirectView
 
 from agent_designer import (
@@ -13,8 +13,18 @@ from agent_designer import (
     views_chat_teste,
 )
 
-from . import views, views_billing, views_config, views_conhecimento, views_equipe
-from . import views_email_config, views_governanca, views_ia, views_painel, views_tools
+from . import (
+    views,
+    views_billing,
+    views_config,
+    views_conhecimento,
+    views_email_config,
+    views_equipe,
+    views_governanca,
+    views_ia,
+    views_painel,
+    views_tools,
+)
 from .views import compliance as views_compliance
 
 app_name = "interface_no_code"

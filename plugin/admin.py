@@ -3,7 +3,7 @@
 
 from django.contrib import admin
 
-from plugin.models import Plugin, PluginComponent, PluginTenantConfig, PluginAuditLog
+from plugin.models import Plugin, PluginAuditLog, PluginComponent, PluginTenantConfig
 
 
 @admin.register(Plugin)

@@ -34,8 +34,8 @@ def documentos(request):
         .order_by("-created_at")
     )
 
-    from multi_tenant.models import Department
     from agente_runtime.models import AgentTemplate
+    from multi_tenant.models import Department
 
     departamentos = Department.objects.filter(tenant=tenant).order_by("name")
     agentes = AgentTemplate.objects.filter(department__tenant=tenant).order_by("name")

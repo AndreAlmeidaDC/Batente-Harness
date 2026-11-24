@@ -4,20 +4,20 @@
 Importa todos os modulos de categoria e combina em uma lista PRESETS unica.
 """
 
-from .base import _api_key_field, _google_oauth_fields, _m365_oauth_fields, _azure_oauth_fields
-from .google_workspace import PRESETS as GOOGLE_PRESETS
-from .microsoft_365 import PRESETS as M365_PRESETS
 from .azure import PRESETS as AZURE_PRESETS
-from .microsoft_tools import PRESETS as MS_TOOLS_PRESETS
-from .docs_planilhas import PRESETS as DOCS_PRESETS
-from .messaging import PRESETS as MESSAGING_PRESETS
-from .gestao import PRESETS as GESTAO_PRESETS
-from .code import PRESETS as CODE_PRESETS
-from .financeiro import PRESETS as FINANCEIRO_PRESETS
-from .crm import PRESETS as CRM_PRESETS
+from .base import _api_key_field, _azure_oauth_fields, _google_oauth_fields, _m365_oauth_fields
 from .busca import PRESETS as BUSCA_PRESETS
+from .code import PRESETS as CODE_PRESETS
+from .crm import PRESETS as CRM_PRESETS
 from .dados import PRESETS as DADOS_PRESETS
+from .docs_planilhas import PRESETS as DOCS_PRESETS
+from .financeiro import PRESETS as FINANCEIRO_PRESETS
+from .gestao import PRESETS as GESTAO_PRESETS
+from .google_workspace import PRESETS as GOOGLE_PRESETS
 from .infra import PRESETS as INFRA_PRESETS
+from .messaging import PRESETS as MESSAGING_PRESETS
+from .microsoft_365 import PRESETS as M365_PRESETS
+from .microsoft_tools import PRESETS as MS_TOOLS_PRESETS
 from .monitor import PRESETS as MONITOR_PRESETS
 from .verticais_brasil import PRESETS as VERTICAIS_BR_PRESETS
 

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para anonimização no grafo React. | sha256:8751ed63
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: anonimização no grafo | sha256:pendente
 """Testes TDD para anonimização no grafo React.
 
@@ -10,9 +11,8 @@ Cobre:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestAnonimizacaoNoGrafo(TestCase):

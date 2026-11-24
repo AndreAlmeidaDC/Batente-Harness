@@ -7,51 +7,35 @@ Mantém API pública idêntica para compatibilidade.
 from __future__ import annotations
 
 import logging
-import time
 import weakref
-from decimal import Decimal
-from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.types import Command
 
-from agente_runtime.grafo.checkpointer import configuracao_thread, obter_checkpointer
+from agente_runtime.grafo.checkpointer import configuracao_thread
 from agente_runtime.grafo.graph_cache import GraphCache
 from agente_runtime.grafo.live_status import BatchLiveStatus
 from agente_runtime.grafo.modelo import construir_chat_model
-from agente_runtime.grafo.nodes import (
-    AgenteNode,
-    AposGateNode,
-    DecidirNode,
-    FerramentaNode,
-    GateNode,
-)
 from agente_runtime.grafo.politica_guardrails import carregar_politica_tenant
 from agente_runtime.grafo.react_loop_helpers import (
-    EstadoReact,
     _adicionar_step,
     _debitar,
-    _estimar_custo,
     _extrair_prompt,
     _extrair_raciocinio,
     _montar_system_message,
     _para_mensagem,
     _persistir,
     _recuperar_rag_se_aplicavel,
-    _registrar_execucao_aprovacao,
     _registrar_io,
-    _registrar_io_por_id,
     _requer_aprovacao,
     _salvar_live_status,
-    _serializar_estado,
-    _verificar_artifacto,
     logar_io,
 )
 from agente_runtime.services.memoria_sessao import (
     compactar_contexto,
     estourou_limite_contexto,
 )
-from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
+from billing_byok.services.roteador import RoteadorLLM
 
 logger = logging.getLogger(__name__)
 

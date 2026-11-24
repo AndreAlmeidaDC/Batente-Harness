@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de constraint de exatamente um escopo em ConfiguracaoMemoria. | sha256:b4bb12cb
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de constraint de escopo de ConfiguracaoMemoria. | sha256:pendente
 """Testes de constraint de exatamente um escopo em ConfiguracaoMemoria."""
 
@@ -5,7 +6,6 @@ from __future__ import annotations
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
 from django.test import TestCase
 
 from multi_tenant.models import Department, Tenant

@@ -8,13 +8,12 @@ Registradas via @registrar_tool. Categoria: builtin.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
 
 from ferramentas.avaliador_expressao import avaliar_expressao
 from ferramentas.toolbus import registrar_tool
-
 
 # ---------------------------------------------------------------------------
 # data_hora_atual — retorna data/hora atual formatada
@@ -50,7 +49,7 @@ def data_hora_atual(
         tz = ZoneInfo(fuso_horario)
         agora = datetime.now(tz)
     except Exception:
-        agora = datetime.now(timezone.utc)
+        agora = datetime.now(UTC)
 
     try:
         resultado = agora.strftime(formato)

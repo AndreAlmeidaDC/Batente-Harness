@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes funcionais do Inbox de aprovações (S5 - O3). | sha256:2032fa21
 # TRACE: S5-inbox-aprovacoes | Testes funcionais do redesign de Inbox (O3). | sha256:pending
 """Testes funcionais do Inbox de aprovações (S5 - O3).
 

@@ -6,18 +6,17 @@ from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
-from django.utils import timezone
 from django.shortcuts import render
+from django.utils import timezone
 
-from observabilidade.metrics import metricas_agente, metricas_modelo, custo_por_periodo
-
-from agente_runtime.models import AgentSession, Agendamento, AgendamentoExecucao, CustoRecurso
+from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentSession, CustoRecurso
 from interface_no_code.permissoes_ui import (
     departamento_do,
     requerir_supervisor,
     requerir_tenant_admin,
     tenant_do,
 )
+from observabilidade.metrics import metricas_modelo
 from permissoes.models import SandboxInstance, SecurityEvent
 
 

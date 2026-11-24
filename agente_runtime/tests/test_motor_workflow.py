@@ -11,7 +11,6 @@ Cobertura:
 - Sub-workflow
 """
 
-import pytest
 from django.test import TestCase
 
 

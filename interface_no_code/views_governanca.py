@@ -1,23 +1,29 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Governance levels UI | sha256:b4f522a1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Governance levels UI | sha256:66a898d3
 """Views de governança (Super Admin do tenant): painel, departamentos,
 usuários e níveis de governança.
 """
+
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
 
-from agente_runtime.models import AgentSession, AgentTemplate
-from interface_no_code.forms import DepartamentoForm, NivelGovernancaForm, UsuarioForm
-from interface_no_code.permissoes_ui import (
-    departamento_do,
-    e_supervisor,
-    e_tenant_admin,
-    requerir_supervisor,
+from interface_no_code.services.politica_sync import (
+    AVISO_PENDENTE_PUBLICACAO,
+    presets_de_conectores,
+    sincronizar_rascunho,
+)
+
+logger = logging.getLogger(__name__)
+
+from agente_runtime.models import AgentSession, AgentTemplate  # noqa: E402
+from interface_no_code.forms import DepartamentoForm, NivelGovernancaForm, UsuarioForm  # noqa: E402
+from interface_no_code.permissoes_ui import (  # noqa: E402
     requerir_tenant_admin,
     tenant_do,
 )
-from multi_tenant.models import Department, Employee, GovernanceLevel, UsuarioPermissao
+from multi_tenant.models import Department, Employee, GovernanceLevel, UsuarioPermissao  # noqa: E402
 
 
 @requerir_tenant_admin
@@ -141,6 +147,33 @@ def usuarios(request):
     )
 
 
+def _sync_politica_por_atribuicoes(
+    request, tenant, *, mcp_ids=(), skill_ids=(), tools_nativas=(), plugin_ids=(), a2a_endpoints=()
+):
+    """Sincroniza atribuições do painel com o rascunho da Política de IA (best-effort)."""
+    try:
+        _rascunho, alterou = sincronizar_rascunho(
+            tenant,
+            mcp_preset_ids=presets_de_conectores(mcp_ids),
+            mcp_habilitar=bool(mcp_ids),
+            skills_ids=skill_ids,
+            skills_habilitar=bool(skill_ids),
+            plugins_ids=plugin_ids,
+            plugins_habilitar=bool(plugin_ids),
+            a2a_endpoints=a2a_endpoints,
+            a2a_habilitar=bool(a2a_endpoints),
+            tools_nativas=tools_nativas,
+        )
+    except Exception:
+        logger.exception(
+            "Falha ao sincronizar atribuições com a Política de IA do tenant %s",
+            getattr(tenant, "id", None),
+        )
+        return
+    if alterou:
+        messages.warning(request, AVISO_PENDENTE_PUBLICACAO)
+
+
 @requerir_tenant_admin
 def usuario_form(request, user_id=None):
     """Cria ou edita um usuário/employee com papel, departamento e privilégios."""
@@ -205,6 +238,13 @@ def usuario_form(request, user_id=None):
                         pode_criar_agentes=dados.get("pode_criar_agentes", False),
                         pode_ver_custos=dados.get("pode_ver_custos", False),
                     )
+                _sync_politica_por_atribuicoes(
+                    request,
+                    tenant,
+                    mcp_ids=[str(m.id) for m in dados.get("mcps_permitidos", [])],
+                    skill_ids=[str(s.id) for s in dados.get("skills_permitidas", [])],
+                    tools_nativas=dados.get("tools_permitidas", []),
+                )
                 messages.success(request, "Usuário atualizado com sucesso.")
             else:
                 # ── Criação ──
@@ -233,6 +273,13 @@ def usuario_form(request, user_id=None):
                     orcamento_disponivel=dados.get("orcamento_disponivel"),
                     pode_criar_agentes=dados.get("pode_criar_agentes", False),
                     pode_ver_custos=dados.get("pode_ver_custos", False),
+                )
+                _sync_politica_por_atribuicoes(
+                    request,
+                    tenant,
+                    mcp_ids=[str(m.id) for m in dados.get("mcps_permitidos", [])],
+                    skill_ids=[str(s.id) for s in dados.get("skills_permitidas", [])],
+                    tools_nativas=dados.get("tools_permitidas", []),
                 )
                 messages.success(request, "Usuário criado com sucesso.")
             return redirect("interface_no_code:usuarios")

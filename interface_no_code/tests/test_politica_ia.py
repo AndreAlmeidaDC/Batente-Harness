@@ -20,7 +20,6 @@ from interface_no_code.services.politica_ia import (
     validar_provedores,
 )
 
-
 # ── Validações puras (sem banco) ─────────────────────────────────────────
 
 
@@ -112,6 +111,7 @@ def test_gerar_minuta_contem_secoes_obrigatorias():
 @pytest.mark.django_db
 def test_politica_ia_propriedades(db):
     from django.contrib.auth.models import User
+
     from multi_tenant.models import Tenant
 
     tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")

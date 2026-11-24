@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de leitura da categoria os_arquivo (risco baixo, sem aprovação). | sha256:db7168c3
 # TRACE: 008-alta-coesao-baixo-acoplamento | Tools de leitura da categoria os_arquivo. | sha256:pendente
 """Tools de leitura da categoria os_arquivo (risco baixo, sem aprovação)."""
 
@@ -5,13 +6,10 @@ from __future__ import annotations
 
 import hashlib
 import mimetypes
-import os
 from pathlib import Path
 from typing import Any
 
-from django.core.files.base import ContentFile
-
-from ferramentas.caminhos import CaminhoBloqueado, resolver_caminho
+from ferramentas.caminhos import resolver_caminho
 from ferramentas.services.rate_limit import verificar_rate_limit
 
 

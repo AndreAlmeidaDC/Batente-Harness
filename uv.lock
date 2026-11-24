@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -1268,12 +1268,13 @@ wheels = [
 
 [[package]]
 name = "harness-base-pme"
-version = "0.2.0"
+version = "0.2.10"
 source = { virtual = "." }
 dependencies = [
     { name = "a2a-sdk" },
     { name = "anthropic" },
     { name = "celery" },
+    { name = "cryptography" },
     { name = "django" },
     { name = "django-environ" },
     { name = "django-extensions" },
@@ -1329,6 +1330,7 @@ requires-dist = [
     { name = "a2a-sdk", specifier = ">=1.1.2" },
     { name = "anthropic", specifier = ">=0.42" },
     { name = "celery", specifier = ">=5.4" },
+    { name = "cryptography", specifier = ">=50.0.0" },
     { name = "django", specifier = ">=5.1,<6" },
     { name = "django-environ", specifier = ">=0.11" },
     { name = "django-extensions", specifier = ">=3.2" },

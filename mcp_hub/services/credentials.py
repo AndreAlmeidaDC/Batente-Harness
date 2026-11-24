@@ -15,8 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 
 import httpx
 
@@ -125,7 +124,7 @@ class McpCredentialService:
 
         # token_expiry como string ISO
         if token_expiry > 0:
-            expiry_str = datetime.fromtimestamp(token_expiry, tz=timezone.utc).isoformat()
+            expiry_str = datetime.fromtimestamp(token_expiry, tz=UTC).isoformat()
             refs["token_expiry"] = self.salvar_credencial(
                 tenant_id, preset_nome, "token_expiry", expiry_str
             )
@@ -280,7 +279,7 @@ class McpCredentialService:
             )
 
         new_expiry = time.time() + expires_in
-        expiry_str = datetime.fromtimestamp(new_expiry, tz=timezone.utc).isoformat()
+        expiry_str = datetime.fromtimestamp(new_expiry, tz=UTC).isoformat()
         if "token_expiry" in refs:
             vault.rotate_secret(refs["token_expiry"], expiry_str)
         else:

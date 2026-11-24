@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes funcionais da Home (S3 - Início, O3). | sha256:3aaa6e6e
 # TRACE: S3-inicio | Testes funcionais do redesign da Home/Início (O3). | sha256:pending
 """Testes funcionais da Home (S3 - Início, O3).
 

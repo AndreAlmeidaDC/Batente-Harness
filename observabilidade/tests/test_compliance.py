@@ -1,10 +1,13 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de observabilidade: compliance | sha256:7e0606e9
 from __future__ import annotations
+
 import uuid
 from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
+
 from observabilidade.compliance import anonymizar_logs, exportar_dados, gerar_dpia, limpar_retidos
 
 

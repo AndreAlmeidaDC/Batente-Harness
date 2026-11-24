@@ -1,17 +1,15 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do agent_designer — criação, edição e gerenciamento de agentes. | sha256:2362672b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do agent_designer — criação, edição e gerenciamento de agentes. | sha256:7bb22660
 """Views do agent_designer — criação, edição e gerenciamento de agentes."""
 
 import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from agente_runtime.models import AgentTemplate
 from interface_no_code.permissoes_ui import (
-    departamento_do,
     requerir_supervisor,
     scoped_templates,
     tenant_do,
@@ -87,9 +85,9 @@ def criar_agente_wizard(request):
     employee = request.user.employee
     departamentos = Department.objects.filter(tenant=tenant)
     employees = Employee.objects.filter(department__tenant=tenant)
-    from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
-    from ferramentas.toolbus import HARNESS_TOOLS, listar_ferramentas
+    from ferramentas.toolbus import listar_ferramentas
+    from mcp_hub.models import McpServerConnector
     from plugin.models import PluginActivation
 
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
@@ -97,7 +95,6 @@ def criar_agente_wizard(request):
     plugin_activations = PluginActivation.objects.filter(
         department__tenant=tenant, is_active=True
     ).select_related("preset_origin")
-    from skills.models import Skill
     from skills.views import scoped_skills
 
     skills = scoped_skills(request).order_by("categoria", "nome")
@@ -311,9 +308,9 @@ def editar_agente(request, template_id):
 
     departamentos = Department.objects.filter(tenant=tenant)
     employees = Employee.objects.filter(department__tenant=tenant)
-    from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
-    from ferramentas.toolbus import HARNESS_TOOLS, listar_ferramentas
+    from ferramentas.toolbus import listar_ferramentas
+    from mcp_hub.models import McpServerConnector
     from plugin.models import PluginActivation
 
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
@@ -585,8 +582,6 @@ def compilar_skill(request, template_id):
         return redirect("interface_no_code:designer")
 
     try:
-        from pathlib import Path
-
         spec = parsear_skill(_caminho_temporario(skill_markdown))
     except SkillInvalida as exc:
         messages.error(request, f"SKILL.md invalido: {exc}")

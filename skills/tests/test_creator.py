@@ -2,8 +2,8 @@
 """Testes para o Skill Creator."""
 
 import pytest
-from skills.creator import gerar_skill_markdown, validar_nome_skill
 
+from skills.creator import gerar_skill_markdown, validar_nome_skill
 
 # ── Testes de geração ────────────────────────────────────────────────
 

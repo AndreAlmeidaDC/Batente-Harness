@@ -12,7 +12,6 @@ from __future__ import annotations
 from typing import Any
 
 from billing_byok.services.roteador import PROVEDORES_BYOK, PROVEDORES_PLATAFORMA
-
 from interface_no_code.models import PoliticaIA
 
 # Slugs válidos de provedores (BYOK + plataforma), usados para validar o flagbox.

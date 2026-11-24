@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Celery task de dreaming offline para memória agêntica. | sha256:600fb966
 # TRACE: 008-alta-coesao-baixo-acoplamento | Dreaming Celery task para memória agêntica. | sha256:pendente
 """Celery task de dreaming offline para memória agêntica.
 
@@ -14,13 +15,11 @@ from datetime import timedelta
 
 from celery import shared_task
 from celery.exceptions import SoftTimeLimitExceeded
-from django.conf import settings
 from django.utils import timezone
 
-from memoria_agentica.models import ConfiguracaoMemoria, DreamingJob, MemoriaNota
-from memoria_agentica.services.fachada import MemoriaService
-from memoria_agentica.services.validadores_lcag import SymbolicValidator, ValidationResult
 from billing_byok.services.roteador import RoteadorLLM
+from memoria_agentica.models import ConfiguracaoMemoria, DreamingJob, MemoriaNota
+from memoria_agentica.services.validadores_lcag import SymbolicValidator
 
 logger = logging.getLogger(__name__)
 
@@ -123,7 +122,6 @@ def dreaming_run(self, tenant_id: str | None = None):
 
 def _executar_dreaming_tenant(tenant) -> dict:
     """Executa dreaming para um único tenant."""
-    from django.db import transaction
 
     tenant_id = str(tenant.id)
 

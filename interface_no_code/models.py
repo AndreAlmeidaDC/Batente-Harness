@@ -5,9 +5,8 @@ import uuid
 
 from django.contrib.auth.models import User
 from django.db import models
-from django.utils import timezone
 
-from agente_runtime.models import AgentSession, AgentTemplate
+from agente_runtime.models import AgentSession
 from multi_tenant.models import Employee
 
 
@@ -353,6 +352,34 @@ class PoliticaIA(models.Model):
         ),
     )
 
+    # ── Sincronização do painel (rascunho → publicação) ─────────────────────
+    skills_permitidas = models.TextField(
+        "Skills permitidas (sincronizadas do painel)",
+        blank=True,
+        default="",
+        help_text=(
+            "IDs das skills atribuídas a usuários ou agentes no painel, separados por vírgula. "
+            "Preenchido automaticamente ao atribuir no painel; exige publicação para valer."
+        ),
+    )
+    plugins_permitidos = models.TextField(
+        "Plugins permitidos (sincronizados do painel)",
+        blank=True,
+        default="",
+        help_text=(
+            "IDs das ativações de plugin atribuídas a agentes no painel, separados por vírgula. "
+            "Preenchido automaticamente ao atribuir/ativar no painel; exige publicação para valer."
+        ),
+    )
+    pendente_publicacao = models.BooleanField(
+        "Alterações do painel pendentes de publicação",
+        default=False,
+        help_text=(
+            "Marcado quando atribuições feitas no painel atualizam o rascunho. "
+            "Limpo ao publicar a política."
+        ),
+    )
+
     # ── Grupo K: Validação da política ────────────────────────────────────
     validada_em = models.DateTimeField(
         "Validada em",
@@ -451,6 +478,16 @@ class PoliticaIA(models.Model):
     def mcp_presets_proibidos_lista(self) -> list[str]:
         return [p.strip() for p in self.mcp_presets_proibidos.split(",") if p.strip()]
 
+    @property
+    def skills_permitidas_lista(self) -> list[str]:
+        """IDs de skills permitidas sincronizadas do painel."""
+        return [s.strip() for s in self.skills_permitidas.split(",") if s.strip()]
+
+    @property
+    def plugins_permitidos_lista(self) -> list[str]:
+        """IDs de plugins (ativações) permitidos sincronizados do painel."""
+        return [p.strip() for p in self.plugins_permitidos.split(",") if p.strip()]
+
     def to_dict(self) -> dict:
         """Devolve a política como dicionário para injeção no state_data do grafo."""
         return {
@@ -488,6 +525,9 @@ class PoliticaIA(models.Model):
             "mcp_categorias_permitidas": self.mcp_categorias_lista,
             "mcp_presets_permitidos": self.mcp_presets_permitidos_lista,
             "mcp_presets_proibidos": self.mcp_presets_proibidos_lista,
+            "skills_permitidas": self.skills_permitidas_lista,
+            "plugins_permitidos": self.plugins_permitidos_lista,
+            "pendente_publicacao": self.pendente_publicacao,
         }
 
 
@@ -622,8 +662,8 @@ class EmailConfig(models.Model):
 
     def definir_senha_imap(self, senha_texto_plano: str) -> None:
         """Armazena a senha criptografada."""
-        from django.conf import settings
         from cryptography.fernet import Fernet
+        from django.conf import settings
 
         chave = self._chave_fernet(settings)
         fernet = Fernet(chave)
@@ -631,8 +671,8 @@ class EmailConfig(models.Model):
 
     def obter_senha_imap(self) -> str:
         """Decriptografa e retorna a senha IMAP."""
-        from django.conf import settings
         from cryptography.fernet import Fernet
+        from django.conf import settings
 
         chave = self._chave_fernet(settings)
         fernet = Fernet(chave)
@@ -642,7 +682,6 @@ class EmailConfig(models.Model):
     def _chave_fernet(settings) -> bytes:
         """Deriva uma chave Fernet determinística a partir do SECRET_KEY."""
         import base64
-        from cryptography.fernet import Fernet
 
         secreto = getattr(settings, "SECRET_KEY", "chave-padrao-desenvolvimento")
         # Fernet requer 32 bytes base64-urlsafe. Usa os primeiros 32 bytes do SHA256.

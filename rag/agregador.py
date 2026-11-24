@@ -7,7 +7,6 @@ acúmulo de frequência das relações.
 """
 
 import logging
-from collections import defaultdict
 
 from unidecode import unidecode
 

@@ -1,12 +1,11 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de escrita da categoria os_arquivo (risco alto, requer aprovação). | sha256:8a832e69
 # TRACE: 008-alta-coesao-baixo-acoplamento | Tools de escrita da categoria os_arquivo (requer aprovação). | sha256:pendente
 """Tools de escrita da categoria os_arquivo (risco alto, requer aprovação)."""
 
 from __future__ import annotations
 
 import hashlib
-import os
 import shutil
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -14,14 +13,14 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from ferramentas.caminhos import CaminhoBloqueado, resolver_caminho
+from ferramentas.caminhos import resolver_caminho
 from ferramentas.models import (
     FileOperationLog,
     OperacaoArquivo,
     PacoteMudancas,
     RaizAutorizada,
 )
-from ferramentas.services.rate_limit import RateLimitExcedido, verificar_rate_limit
+from ferramentas.services.rate_limit import verificar_rate_limit
 
 
 def _verificar_rate_limit_contexto(contexto: dict) -> None:

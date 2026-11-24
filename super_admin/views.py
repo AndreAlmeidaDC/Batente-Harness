@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app super_admin. | sha256:06380e58
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app super_admin. | sha256:af5ed2ec
 """Views do app super_admin.
 
 Gerenciamento de tenants e usuarios master (super users).
@@ -12,6 +12,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -142,7 +143,7 @@ def portal(request):
     for t in tenants:
         dept_count = Department.objects.filter(tenant=t).count()
         user_count = Employee.objects.filter(department__tenant=t).count()
-        from agente_runtime.models import AgentTemplate, AgentSession
+        from agente_runtime.models import AgentSession, AgentTemplate
 
         agent_count = AgentTemplate.objects.filter(department__tenant=t).count()
         session_count = AgentSession.objects.filter(employee__department__tenant=t).count()
@@ -208,6 +209,7 @@ def tenant_form(request, tenant_id=None):
         password = request.POST.get("password", "")
         password2 = request.POST.get("password2", "")
         nome_completo = request.POST.get("nome_completo", "").strip()
+        cnpj = request.POST.get("cnpj", "").strip() or None
 
         if not username or not email or not password:
             messages.error(
@@ -257,6 +259,7 @@ def tenant_form(request, tenant_id=None):
             nome=name,
             admin_usuario=admin_user,
             nome_departamento="Geral",
+            cnpj=cnpj,
         )
 
         messages.success(
@@ -371,10 +374,75 @@ def tenant_resetar_senha(request, tenant_id):
     )
 
 
+def _objetos_bloqueando_exclusao(tenant):
+    """Retorna lista de objetos relacionados que impedem a exclusao do tenant.
+
+    Relacionamentos com on_delete=PROTECT bloqueiam a exclusao em cascata do
+    Django. Se houver algum, o tenant nao pode ser excluido enquanto eles
+    existirem.
+    """
+    bloqueados = []
+
+    # multi_tenant: FKs com on_delete=PROTECT direto no tenant
+    for dept in tenant.departments.all():
+        bloqueados.append(f"Departamento '{dept.name}'")
+    for maquina in tenant.machine_instances.all():
+        bloqueados.append(f"Instancia local '{maquina.name or maquina.instance_key}'")
+
+    # Outros apps com on_delete=PROTECT no tenant
+    try:
+        from billing_byok.models import TenantModelConfig
+
+        for cfg in TenantModelConfig.objects.filter(tenant=tenant):
+            bloqueados.append(f"Configuracao de modelo LLM '{cfg}'")
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        from agente_runtime.models import CustoRecurso
+
+        for custo in CustoRecurso.objects.filter(tenant=tenant):
+            bloqueados.append(f"Custo de recurso '{custo}'")
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        from mcp_hub.models import McpServerConnector
+
+        for conn in McpServerConnector.objects.filter(tenant=tenant):
+            bloqueados.append(f"Conector MCP '{conn}'")
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        from rag.models import RagDocumento
+
+        for doc in RagDocumento.objects.filter(tenant=tenant):
+            bloqueados.append(f"Documento RAG '{doc}'")
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        from plugin.models import PluginActivation
+
+        for ativo in PluginActivation.objects.filter(tenant=tenant):
+            bloqueados.append(f"Plugin ativado '{ativo}'")
+    except Exception:  # noqa: BLE001
+        pass
+
+    return bloqueados
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def tenant_excluir(request, tenant_id):
-    """Exclusao de tenant com confirmacao e validacao de senha do super admin atual."""
+    """Exclusao de tenant com confirmacao, validacao de senha e checagem de
+    objetos relacionados que impedem a exclusao (FKs PROTECT).
+
+    Retorna mensagem amigável em vez de erro 500 quando o tenant nao pode ser
+    excluido porque ainda possui departamentos, configuracoes, documentos RAG,
+    conectores MCP, plugins ativados ou outros objetos relacionados.
+    """
     erro = _requer_super_admin(request)
     if erro:
         return erro
@@ -387,7 +455,36 @@ def tenant_excluir(request, tenant_id):
             messages.error(request, "Senha invalida. A exclusao nao foi concluida.")
             return render(request, "super_admin/tenant_excluir.html", {"tenant": tenant})
 
-        tenant.delete()
+        # Checagem antecipada: lista objetos que bloqueiam a exclusao.
+        bloqueados = _objetos_bloqueando_exclusao(tenant)
+        if bloqueados:
+            lista = "; ".join(bloqueados)
+            messages.error(
+                request,
+                f"Nao foi possivel excluir o tenant '{tenant.name}' porque "
+                f"ele ainda possui objetos relacionados: {lista}. "
+                f"Remova esses objetos antes de tentar excluir o tenant novamente.",
+            )
+            return render(request, "super_admin/tenant_excluir.html", {"tenant": tenant})
+
+        try:
+            tenant.delete()
+        except ProtectedError as exc:
+            nomes = []
+            for obj in exc.protected_objects:
+                nomes.append(str(obj))
+            lista = "; ".join(nomes[:10])
+            if len(nomes) > 10:
+                lista += f" ... (+{len(nomes) - 10} mais)"
+            messages.error(
+                request,
+                f"Nao foi possivel excluir o tenant '{tenant.name}' porque "
+                f"ele ainda possui objetos relacionados: {lista}. "
+                f"Remova esses objetos antes de tentar excluir o tenant novamente.",
+            )
+            logger.exception("Falha ao excluir tenant %s (ProtectedError)", tenant.id)
+            return render(request, "super_admin/tenant_excluir.html", {"tenant": tenant})
+
         messages.success(request, f"Tenant '{tenant.name}' excluido com sucesso.")
         return redirect("super_admin:portal")
 

@@ -205,7 +205,7 @@ Acesse:
 
 ```bash
 # 1) build da imagem com a tag do release
-HARNESS_VERSION=0.2.0 docker compose build app
+HARNESS_VERSION=0.2.1 docker compose build app
 
 # 2) subir só o banco e rodar as migrações (janela única, antes de qualquer tráfego)
 docker compose up -d postgres

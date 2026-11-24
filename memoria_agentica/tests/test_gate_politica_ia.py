@@ -1,10 +1,12 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de gate fail-closed: sem política de IA, memória bloqueada. | sha256:943efd92
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de gate fail-closed de política de IA. | sha256:pendente
 """Testes de gate fail-closed: sem política de IA, memória bloqueada."""
 
 from __future__ import annotations
 
-from django.test import TestCase
 from unittest.mock import patch
+
+from django.test import TestCase
 
 
 class TestGatePoliticaIAMemoria(TestCase):

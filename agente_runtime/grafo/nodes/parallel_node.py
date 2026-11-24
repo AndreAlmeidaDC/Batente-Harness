@@ -24,10 +24,9 @@ Segurança:
 from __future__ import annotations
 
 import logging
-import uuid
 from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import HumanMessage
 
 from agente_runtime.grafo.nodes.base import BaseNode
 from agente_runtime.grafo.react_loop_helpers import (
@@ -91,7 +90,7 @@ class ParallelNode(BaseNode):
                     },
                 )
                 ids_filhas.append(str(filha.id))
-            except Exception as exc:  # noqa: BLE001
+            except Exception:  # noqa: BLE001
                 logger.exception("[S:%s] Falha ao criar sessão filha paralela", session_id[:8])
 
         if not ids_filhas:

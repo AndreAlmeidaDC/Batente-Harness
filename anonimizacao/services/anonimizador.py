@@ -27,14 +27,11 @@ from __future__ import annotations
 import hashlib
 import uuid
 from dataclasses import dataclass
-from typing import Iterable
 
-from django.conf import settings
 from django.core.cache import cache
-from django.utils import timezone
 
-from .pii_detector import DadoSensível, PIIDetector, detector_padrao
 from ..models import EventoAnonimizacao
+from .pii_detector import DadoSensível, PIIDetector, detector_padrao
 
 # Chave de prefixo para o cache do mapeamento reversível por tenant.
 # Formato: anonimizacao:map:<tenant_id>
@@ -270,7 +267,6 @@ class AnonimizadorLLM:
         Returns:
             Lista de dicionários com os eventos de anonimização.
         """
-        from django.utils import timezone as tz
 
         queryset = EventoAnonimizacao.objects.filter(tenant_id=tenant_id)
 

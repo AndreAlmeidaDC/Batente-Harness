@@ -11,7 +11,6 @@ Uso:
     resultados = buscar_catalogo("vendas", tenant_id="uuid")
 """
 
-import json
 import logging
 
 logger = logging.getLogger(__name__)
@@ -67,6 +66,7 @@ def buscar_catalogo(
         Lista de AgentCatalogEntry ordenada por relevância
     """
     from django.db.models import Q
+
     from skills.models import AgentCatalogEntry
 
     queryset = AgentCatalogEntry.objects.filter(tenant_id=tenant_id)

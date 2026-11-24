@@ -1,12 +1,13 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de geração do Organograma PME (Equipe Digital). | sha256:3c786179
 """Serviço de geração do Organograma PME (Equipe Digital)."""
 
-from typing import Dict, Any
+from typing import Any
+
 from agente_runtime.models import AgentTemplate
 from multi_tenant.models import Department, Tenant
 
 
-def _formatar_agente(agente: AgentTemplate) -> Dict[str, Any]:
+def _formatar_agente(agente: AgentTemplate) -> dict[str, Any]:
     if not agente:
         return None
     return {
@@ -18,7 +19,7 @@ def _formatar_agente(agente: AgentTemplate) -> Dict[str, Any]:
     }
 
 
-def gerar_arvore_equipe(tenant_id: str) -> Dict[str, Any]:
+def gerar_arvore_equipe(tenant_id: str) -> dict[str, Any]:
     """
     Constrói a árvore do organograma filtrada pelo tenant ativo.
 

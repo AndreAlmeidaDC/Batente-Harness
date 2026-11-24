@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do runtime: HITL por interrupt, retomada e medição de custo. | sha256:570c311c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do runtime: HITL por interrupt, retomada e medição de custo. | sha256:69ba5244
 """Testes do runtime: HITL por interrupt, retomada e medição de custo."""
 
 import pytest
@@ -73,7 +73,7 @@ def test_fluxo_hitl_aprova_e_conclui(base_fixture):
     pedido = ApprovalRequest.objects.get(session=sessao, status="PENDING")
     assert pedido.proposed_payload["mensagem"].startswith("Preciso exportar")
 
-    estado = runtime.retomar(sessao, {"aprovado": True})
+    _estado = runtime.retomar(sessao, {"aprovado": True})
 
     sessao.refresh_from_db()
     assert sessao.status == "COMPLETED"

@@ -9,7 +9,6 @@ import logging
 
 from django.utils.deprecation import MiddlewareMixin
 
-from billing_byok.models import TenantByokConfig, TenantModelConfig
 from multi_tenant.models import Tenant
 
 logger = logging.getLogger(__name__)

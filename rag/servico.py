@@ -33,6 +33,7 @@ def recuperar_contexto_agente(
     incluir_grafo: bool = True,
     max_chars: int = 6000,
     camadas: list[str] | None = None,
+    capturar_chunks: bool = False,
 ) -> dict:
     """Recupera contexto do agente em união de camadas (vetor + grafo).
 
@@ -47,9 +48,13 @@ def recuperar_contexto_agente(
         incluir_grafo: incluir conhecimento relacional do EpochDB (triplas).
         max_chars: limite de caracteres do contexto montado.
         camadas: camadas a consultar (padrão: `rag_camadas` do agente).
+        capturar_chunks: se True, inclui a lista completa de chunks
+            recuperados na chave ``chunks_completos`` do retorno (usado
+            para rastreamento de auditoria).
 
     Returns:
         Dict com ``contexto``, ``etapas``, ``fontes`` e ``resposta``.
+        Quando ``capturar_chunks=True``, inclui também ``chunks_completos``.
     """
     inicio = time.monotonic()
     department = agent_template.department
@@ -89,7 +94,7 @@ def recuperar_contexto_agente(
         origem=f"recuperar_contexto_agente:{agent_template.name}",
     )
 
-    return {
+    retorno = {
         "contexto": contexto,
         "etapas": {
             "vetor": {"contagem": len(chunks), "amostras": chunks[:3]},
@@ -102,6 +107,9 @@ def recuperar_contexto_agente(
         "fontes": _montar_fontes(chunks, entidades, relacoes),
         "resposta": "",
     }
+    if capturar_chunks:
+        retorno["chunks_completos"] = chunks
+    return retorno
 
 
 def recuperar_contexto(

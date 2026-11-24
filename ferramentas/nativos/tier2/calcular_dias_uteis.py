@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
-from pydantic import BaseModel, Field
-from ferramentas.toolbus import registrar_tool
 
+from pydantic import BaseModel, Field
+
+from ferramentas.toolbus import registrar_tool
 
 _FERIADOS_BR = {
     (1, 1),

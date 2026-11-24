@@ -13,9 +13,8 @@ Cobre:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestNotificacaoFalhaEmail(TestCase):
@@ -26,7 +25,8 @@ class TestNotificacaoFalhaEmail(TestCase):
         """Quando uma tarefa esgota todas as tentativas, deve enviar e-mail de notificação."""
         from django.contrib.auth.models import User
         from django.core.mail import outbox
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -89,7 +89,8 @@ class TestNotificacaoFalhaEmail(TestCase):
         """Não deve enviar e-mail se a tarefa teve sucesso."""
         from django.contrib.auth.models import User
         from django.core.mail import outbox
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -141,7 +142,8 @@ class TestNotificacaoFalhaEmail(TestCase):
         """Não deve enviar e-mail se não houver EmailConfig configurada."""
         from django.contrib.auth.models import User
         from django.core.mail import outbox
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Sem Email", active_plan_status="ACTIVE")
@@ -186,7 +188,8 @@ class TestNotificacaoFalhaEmail(TestCase):
         """O e-mail de notificação deve conter detalhes da tarefa."""
         from django.contrib.auth.models import User
         from django.core.mail import outbox
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -250,7 +253,8 @@ class TestNotificacaoFalhaEmail(TestCase):
         """Não deve enviar e-mail se ainda houver tentativas restantes."""
         from django.contrib.auth.models import User
         from django.core.mail import outbox
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 

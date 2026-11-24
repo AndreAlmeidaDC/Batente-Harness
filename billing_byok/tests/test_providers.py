@@ -5,9 +5,9 @@ Verifica que todos os provedores OpenAI-compatible resolvem URLs corretas,
 que o modelo padrão é None (sem default), e que o chat call funciona.
 """
 
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
+import pytest
 
 PROVIDER_BASE_URLS = {
     "openai": "https://api.openai.com",

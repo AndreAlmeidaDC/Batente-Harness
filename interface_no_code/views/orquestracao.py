@@ -10,7 +10,7 @@ from __future__ import annotations
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
-from agente_runtime.models import AgentWorkflow, WorkflowAgent, AgentSession
+from agente_runtime.models import AgentSession, AgentWorkflow
 
 
 @login_required

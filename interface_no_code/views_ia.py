@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do fluxo guiado de criação/revisão da Política de IA. | sha256:608d61e3
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do fluxo guiado de criação/revisão da Política de IA. | sha256:9cc4091e
 # TRACE: politica-ia | Views do canvas único de Política de IA por tenant | sha256:pendente
 """Views do canvas único da Política de IA.
 
@@ -10,6 +10,8 @@ etapas redireciona para este canvas (compatibilidade).
 
 from __future__ import annotations
 
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -19,8 +21,7 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
 
-import uuid
-
+from ferramentas.toolbus import listar_ferramentas
 from interface_no_code.models import AtivacaoTrilhaEtapa, PoliticaIA
 from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
 from interface_no_code.services.ativacao import definir_status_etapa, resumo_trilha
@@ -40,8 +41,6 @@ from interface_no_code.services.politica_ia import (
     validar_provedores,
     validar_tools_nativas,
 )
-
-from ferramentas.toolbus import listar_ferramentas
 from mcp_hub.models import McpPreset
 
 # Seções do canvas, em ordem de leitura (slug, título).
@@ -230,9 +229,49 @@ def _contexto_canvas(tenant, rascunho: PoliticaIA) -> dict:
         "mcp_presets_proibidos_uuids": {
             uuid.UUID(p) for p in rascunho.mcp_presets_proibidos_lista if p
         },
+        "skills_sincronizadas": _skills_por_ids(rascunho.skills_permitidas_lista),
+        "plugins_sincronizados": _plugins_por_ids(rascunho.plugins_permitidos_lista),
         "documento_gerado": gerar_minuta(tenant.name, rascunho),
         "ativacao_trilha": resumo_trilha(tenant),
     }
+
+
+def _skills_por_ids(ids: list[str]) -> list:
+    if not ids:
+        return []
+    from skills.models import Skill
+
+    try:
+        uuids = [uuid.UUID(i) for i in ids]
+    except ValueError:
+        uuids = []
+        for i in ids:
+            try:
+                uuids.append(uuid.UUID(i))
+            except ValueError:
+                continue
+    return list(Skill.objects.filter(id__in=uuids).order_by("nome"))
+
+
+def _plugins_por_ids(ids: list[str]) -> list:
+    if not ids:
+        return []
+    from plugin.models import PluginActivation
+
+    try:
+        uuids = [uuid.UUID(i) for i in ids]
+    except ValueError:
+        uuids = []
+        for i in ids:
+            try:
+                uuids.append(uuid.UUID(i))
+            except ValueError:
+                continue
+    return list(
+        PluginActivation.objects.filter(id__in=uuids)
+        .select_related("preset_origin")
+        .order_by("name")
+    )
 
 
 @method_decorator(login_required, name="dispatch")

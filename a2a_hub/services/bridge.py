@@ -15,14 +15,13 @@ import time
 
 import httpx
 
-from billing_byok.services.vault import VaultRefInvalida
-from permissoes.filtro_saida import validar_egress
-
 from a2a_hub.services.descoberta import (
     CircuitBreakerA2A,
-    headers_com_trace,
     calcular_checksum_card,
+    headers_com_trace,
 )
+from billing_byok.services.vault import VaultRefInvalida
+from permissoes.filtro_saida import validar_egress
 
 logger = logging.getLogger(__name__)
 

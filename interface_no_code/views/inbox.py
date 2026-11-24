@@ -9,18 +9,18 @@ from __future__ import annotations
 
 import json
 import logging
+from types import SimpleNamespace
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
-from types import SimpleNamespace
 
 from agente_runtime.models import AgentSession
 from agente_runtime.tasks import retomar_sessao
 from interface_no_code.inbox import InboxDeAprovacao, PedidoNaoPendente
 from interface_no_code.models import ApprovalRequest
-from multi_tenant.models import Department, Employee, ExecutionRequest
+from multi_tenant.models import ExecutionRequest
 from multi_tenant.services import ExecutionBroker
 
 logger = logging.getLogger(__name__)

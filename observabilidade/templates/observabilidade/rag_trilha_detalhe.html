@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block titulo %}Trilha RAG #{{ trilha.id }} — {{ site_nome }}{% endblock %}
+{% block header_titulo %}Detalhe da Trilha RAG{% endblock %}
+{% block conteudo %}
+
+<a
+    href="{% url 'observabilidade:rag_trilhas_lista' %}"
+    class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors mb-6 inline-block"
+>
+    ← Voltar à lista
+</a>
+
+<!-- Cabeçalho da trilha -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 mb-6 shadow-sm">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+        <div>
+            <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">
+                Trilha RAG #{{ trilha.id }}
+            </h2>
+            <p class="font-body-md text-on-surface-variant mt-1">
+                Sessão <code>{{ trilha.sessao_id.hex[:8] }}…</code> · Turno {{ trilha.turno }}
+                · Criado em {{ trilha.created_at|date:"d/m/Y H:i:s" }}
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <span
+                class="inline-block px-2 py-1 rounded text-xs font-medium
+                {% if trilha.status == 'ok' %}bg-success text-on-success
+                {% elif trilha.status == 'erro' %}bg-error text-on-error
+                {% else %}bg-warning text-on-warning{% endif %}"
+            >
+                {{ trilha.get_status_display }}
+            </span>
+            {% if trilha.erro %}
+            <span class="inline-block px-2 py-1 bg-error text-on-error rounded text-xs font-medium">
+                Erro: {{ trilha.erro|truncatechars:60 }}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-surface p-3 rounded-lg border border-border-muted">
+            <p class="font-body-xs text-on-surface-variant mb-1">Consulta (redigida)</p>
+            <p class="font-mono-sm text-on-surface break-words">{{ trilha.consulta_redigida }}</p>
+        </div>
+        <div class="bg-surface p-3 rounded-lg border border-border-muted">
+            <p class="font-body-xs text-on-surface-variant mb-1">Modo / Camadas</p>
+            <p class="font-mono-sm text-on-surface">{{ trilha.get_modo_display }}</p>
+            <p class="font-body-xs text-on-surface-variant">{{ trilha.camadas|join:", " }}</p>
+        </div>
+        <div class="bg-surface p-3 rounded-lg border border-border-muted">
+            <p class="font-body-xs text-on-surface-variant mb-1">Métricas</p>
+            <p class="font-mono-sm text-on-surface">
+                Top-K: {{ trilha.top_k_retornado }} / {{ trilha.top_k_solicitado }}<br>
+                Threshold: {{ trilha.similaridade_minima }}<br>
+                MMR: {% if trilha.mmr_habilitado %}Sim (λ={{ trilha.mmr_lambda }}){% else %}Não{% endif %}<br>
+                Duração: {{ trilha.duracao_ms }} ms
+            </p>
+        </div>
+    </div>
+
+    <!-- Decisão de política -->
+    <div class="mt-6">
+        <h3 class="font-body-md font-semibold text-on-surface mb-2">Decisão de política</h3>
+        <pre class="bg-surface p-3 rounded-lg border border-border-muted font-mono-xs text-on-surface overflow-x-auto">
+{{ trilha.decisao_politica|pprint }}</pre>
+    </div>
+</div>
+
+<!-- Chunks selecionados -->
+<div class="mb-6">
+    <h3 class="font-body-md font-semibold text-on-surface mb-2">
+        Chunks selecionados ({{ total_chunks }})
+    </h3>
+    {% if chunks %}
+    <table class="w-full text-left border-collapse border border-border-muted rounded-lg overflow-hidden">
+        <thead class="bg-surface-container-low text-on-surface-variant text-xs font-semibold uppercase">
+            <tr>
+                <th class="px-3 py-2 border-b">Pos.</th>
+                <th class="px-3 py-2 border-b">Documento</th>
+                <th class="px-3 py-2 border-b">Página / Seção</th>
+                <th class="px-3 py-2 border-b text-right">Score</th>
+                <th class="px-3 py-2 border-b">Critério</th>
+                <th class="px-3 py-2 border-b">No contexto</th>
+                <th class="px-3 py-2 border-b text-left">Justificativa</th>
+            </tr>
+        </thead>
+        <tbody class="text-sm text-on-surface divide-y divide-border-muted">
+            {% for c in chunks %}
+            <tr class="hover:bg-surface-hover transition-colors">
+                <td class="px-3 py-2 font-mono-xs">{{ c.posicao_ranking }}</td>
+                <td class="px-3 py-2 max-w-[200px] truncate">{{ c.chunk.document.document_name }}</td>
+                <td class="px-3 py-2 font-mono-xs">
+                    {{ c.chunk.pagina|default:"-" }} /
+                    {{ c.chunk.source_reference|default:"-" }}
+                </td>
+                <td class="px-3 py-2 font-mono-xs text-right">{{ c.score_similaridade }}</td>
+                <td class="px-3 py-2 font-mono-xs">{{ c.get_criterio_selecao_display }}</td>
+                <td class="px-3 py-2 text-center">
+                    {% if c.usado_no_contexto %}
+                    <span class="text-success">✓</span>
+                    {% else %}
+                    <span class="text-on-surface-variant">✗</span>
+                    {% endif %}
+                </td>
+                <td class="px-3 py-2 max-w-[250px] truncate">{{ c.justificativa_chunk }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="font-body-sm text-on-surface-variant">Nenhum chunk selecionado nesta consulta.</p>
+    {% endif %}
+</div>
+
+<!-- Justificativa legal -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-sm">
+    <h3 class="font-body-md font-semibold text-on-surface mb-2">Justificativa Legal</h3>
+    <form
+        method="post"
+        action="{% url 'observabilidade:rag_trilha_justificativa' trilha.id %}"
+        class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end"
+    >
+        {% csrf_token %}
+        <div class="flex flex-col gap-1">
+            <label class="font-body-sm text-on-surface-variant">Base legal</label>
+            <input
+                type="text"
+                name="base_legal"
+                value="{{ trilha.base_legal }}"
+                placeholder="Ex: LGPD Art. 9º, II / PL 2338 Art. 8º"
+                class="px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:ring-1 focus:ring-primary"
+            />
+        </div>
+        <div class="flex flex-col gap-1 md:col-span-2">
+            <label class="font-body-sm text-on-surface-variant">Justificativa</label>
+            <textarea
+                name="justificativa_legal"
+                rows="3"
+                class="px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:ring-1 focus:ring-primary"
+                placeholder="Por que este contexto RAG foi usado e qual o fundamento legal para esse tenant…">{{ trilha.justificativa_legal }}</textarea>
+            <p class="font-body-xs text-on-surface-variant mt-1">
+                Preenchida pelo responsável de compliance. Salva automaticamente ao enviar.
+            </p>
+        </div>
+        <div class="md:col-span-2 flex items-end">
+            <button
+                type="submit"
+                class="px-4 py-2 bg-primary text-on-primary rounded-lg font-semibold text-sm hover:bg-primary-hover transition-colors"
+            >
+                Salvar justificativa
+            </button>
+            {% if trilha.responsavel_compliance %}
+            <p class="font-body-xs text-on-surface-variant ml-4">
+                Por: {{ trilha.responsavel_compliance.user.get_full_name|default:trilha.responsavel_compliance.user.username }}
+            </p>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% endblock %}

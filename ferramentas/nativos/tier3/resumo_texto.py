@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 

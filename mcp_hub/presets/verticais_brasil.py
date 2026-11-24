@@ -6,7 +6,6 @@ Todos rodam via uvx (Python) — sem cadastro, sem chave para fiscal/agro.
 
 from .base import _api_key_field
 
-
 PRESETS = [
     # === Verticais Brasil (DeHor Labs) ===
     # Todos rodam via uvx (Python) — sem cadastro, sem chave para fiscal/agro.

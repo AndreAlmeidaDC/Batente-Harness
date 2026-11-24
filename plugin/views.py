@@ -7,11 +7,11 @@ from __future__ import annotations
 import io
 import logging
 import zipfile
+
 from django.contrib import messages
 from django.core.files.base import ContentFile
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -20,14 +20,37 @@ from interface_no_code.permissoes_ui import (
     employee_atual,
     requerir_supervisor,
 )
-from multi_tenant.models import Department
 
 from .models import Plugin, PluginActivation, PluginActivationLog, PluginPreset
+from .services.manifest_validator import extrair_manifest_de_zip
 from .services.plugin_loader import PluginToolLoader
 from .services.plugin_registry import plugin_registry
-from .services.manifest_validator import extrair_manifest_de_zip
 
 logger = logging.getLogger(__name__)
+
+
+def _sync_politica_plugin(request, tenant, *, activation_ids=()):
+    """Sincroniza plugins (ativações) com o rascunho da Política de IA (best-effort)."""
+    try:
+        from interface_no_code.services.politica_sync import (
+            AVISO_PENDENTE_PUBLICACAO,
+            sincronizar_rascunho,
+        )
+
+        ids = [str(i) for i in activation_ids if i]
+        _rascunho, alterou = sincronizar_rascunho(
+            tenant,
+            plugins_ids=ids,
+            plugins_habilitar=bool(ids),
+        )
+    except Exception:
+        logger.exception(
+            "Falha ao sincronizar plugin com a Política de IA (tenant=%s)",
+            getattr(tenant, "id", None),
+        )
+        return
+    if alterou:
+        messages.warning(request, AVISO_PENDENTE_PUBLICACAO)
 
 
 # ── Guardrails da Política de IA ───────────────────────────────────────
@@ -293,6 +316,8 @@ def plugin_ativar_submit(request, preset_id):
     # Atualiza contador
     preset.downloads += 1
     preset.save(update_fields=["downloads"])
+
+    _sync_politica_plugin(request, depto.tenant, activation_ids=[activation.id])
 
     messages.success(
         request,

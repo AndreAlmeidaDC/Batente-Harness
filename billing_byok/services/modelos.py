@@ -13,7 +13,7 @@ import logging
 
 from agente_runtime.especificacao.spec import ModeloEspec
 from billing_byok.models import TenantByokConfig, TenantModelConfig
-from billing_byok.services.roteador import PROVEDORES_BYOK, RoteadorLLM
+from billing_byok.services.roteador import RoteadorLLM
 from billing_byok.services.vault import obter_adaptador_vault
 
 logger = logging.getLogger(__name__)

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Working Memory (Camada 1) — memória volátil de turno. | sha256:e7a675b2
 # TRACE: 008-alta-coesao-baixo-acoplamento | Working Memory (Camada 1). | sha256:pendente
 """Working Memory (Camada 1) — memória volátil de turno.
 
@@ -6,8 +7,6 @@ Ao final da sessão, o excedente é compactado para Episodic Memory.
 """
 
 from __future__ import annotations
-
-from typing import Any
 
 from ..services.working_memory import WorkingMemory as _WorkingMemory
 
@@ -44,7 +43,6 @@ class WorkingMemory:
         Retorna IDs das memórias promovidas.
         """
         # Implementação delegada ao serviço de Episodic via fachada
-        from ..services.fachada import MemoriaService
 
         # A compactação real é feita no contexto da sessão com serviço completo
         return []

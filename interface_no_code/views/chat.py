@@ -8,10 +8,7 @@ Responsabilidade: Interface de chat, gerenciamento de sessões, anexos.
 
 from __future__ import annotations
 
-import json
 import logging
-import tempfile
-from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -20,14 +17,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from agente_runtime.models import AgentSession, AgentTemplate
+from agente_runtime.grafo.seguranca_input import validar_input_completo
+from agente_runtime.models import AgentSession
 from agente_runtime.tasks import executar_sessao
 from billing_byok.models import TenantByokConfig, TenantModelConfig
-from agente_runtime.grafo.seguranca_input import validar_input_completo
-from interface_no_code.inbox import InboxDeAprovacao
-from interface_no_code.models import ApprovalRequest
 from interface_no_code.permissoes_ui import scoped_templates
-from multi_tenant.models import Department, Employee, ExecutionRequest
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +80,7 @@ def chat_agente(request, session_id=None):
             try:
                 import tempfile
                 from pathlib import Path
+
                 from rag.leitura import ler_arquivo
 
                 with tempfile.NamedTemporaryFile(
@@ -263,7 +258,6 @@ def chat_agente(request, session_id=None):
 def nova_sessao(request):
     """Inicia uma sessão com um agente e a primeira mensagem do usuário."""
     from agente_runtime.models import AgentSession
-
     from interface_no_code.permissoes_ui import scoped_templates
 
     template_id = request.POST.get("agente_id")

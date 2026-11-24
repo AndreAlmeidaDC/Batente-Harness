@@ -16,7 +16,6 @@ from agente_runtime.especificacao.spec import (
     AgentSpec,
     GateEspec,
     LimiteEspec,
-    ModeloEspec,
     ToolSpec,
 )
 from interface_no_code.models import (

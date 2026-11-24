@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolução de chave de API do banco cifrado sem Vault. | sha256:e4fac277
 # TRACE: 012-chaves-cifradas-banco-magalu | Teste de resolução de chave do banco sem Vault (TT-02). | sha256:pendente
 """Testes de resolução de chave de API do banco cifrado sem Vault.
 
@@ -7,7 +8,7 @@ quando não há Vault configurado (VAULT_MODE vazio).
 
 import pytest
 
-from billing_byok.models import BillingPlan, TenantModelConfig, TenantByokConfig
+from billing_byok.models import BillingPlan, TenantByokConfig, TenantModelConfig
 from billing_byok.services.criptografia import cifrar
 from multi_tenant.models import Tenant
 

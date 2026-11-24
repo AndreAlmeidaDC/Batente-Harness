@@ -4,9 +4,8 @@
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestCompactacaoRuntime(TestCase):
@@ -16,6 +15,7 @@ class TestCompactacaoRuntime(TestCase):
     def test_estado_inicial_aplica_compactacao_quando_excede_limite(self):
         """Quando há muitas mensagens, o runtime deve compactar o contexto."""
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentSession, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 

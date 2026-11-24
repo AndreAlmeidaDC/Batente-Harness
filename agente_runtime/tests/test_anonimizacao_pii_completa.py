@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para anonimização de dados pessoais antes de enviar para LLMs externos. | sha256:b5c59866
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: anonimização PII para LLM | sha256:pendente
 """Testes TDD para anonimização de dados pessoais antes de enviar para LLMs externos.
 
@@ -12,9 +13,8 @@ Cobre:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestDetecaoPIICompleta(TestCase):
@@ -92,7 +92,7 @@ class TestAnonimizacaoReversivel(TestCase):
 
     @pytest.mark.django_db
     def test_mascarar_e_desmascarar_cpf(self):
-        from agente_runtime.services.anonimizacao import mascarar_pii, desmascarar_pii
+        from agente_runtime.services.anonimizacao import desmascarar_pii, mascarar_pii
 
         sessao_id = "sessao-teste-123"
         tenant_id = "tenant-teste-123"
@@ -107,7 +107,7 @@ class TestAnonimizacaoReversivel(TestCase):
 
     @pytest.mark.django_db
     def test_isolamento_por_sessao(self):
-        from agente_runtime.services.anonimizacao import mascarar_pii, desmascarar_pii
+        from agente_runtime.services.anonimizacao import desmascarar_pii, mascarar_pii
 
         sessao_a = "sessao-a"
         sessao_b = "sessao-b"
@@ -171,7 +171,7 @@ class TestIntegracaoPipelineLLM(TestCase):
 
     @pytest.mark.django_db
     def test_desmascarar_para_exibicao_humana(self):
-        from agente_runtime.services.anonimizacao import mascarar_pii, desmascarar_pii
+        from agente_runtime.services.anonimizacao import desmascarar_pii, mascarar_pii
 
         sessao_id = "sessao-teste"
         tenant_id = "tenant-teste"

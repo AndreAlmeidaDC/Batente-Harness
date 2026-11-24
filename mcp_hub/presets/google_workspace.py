@@ -8,7 +8,6 @@ Refresh: access_token renovado automaticamente se refresh_token fornecido.
 
 from .base import _google_oauth_fields
 
-
 PRESETS = [
     # === Google Workspace (Oficiais — Streamable HTTP + OAuth 2.0) ===
     # Servidores MCP oficiais do Google. Cada produto tem um endpoint proprio.

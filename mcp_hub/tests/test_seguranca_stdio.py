@@ -12,8 +12,8 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from django.test import Client
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from mcp_hub.forms import McpForm

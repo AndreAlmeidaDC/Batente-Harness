@@ -16,7 +16,6 @@ from agente_runtime.especificacao.spec import (
     AgentSpec,
     GateEspec,
     LimiteEspec,
-    ModeloEspec,
     ToolSpec,
 )
 from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
@@ -92,8 +91,6 @@ def _skills_de_plugins(agent_template) -> list[tuple[str, Skill]]:
     As skills de plugins são tratadas como escopo "plugin".
     """
     try:
-        from plugin.models import Plugin
-
         plugins_ativos = agent_template.plugins.filter(status="ACTIVE")
     except Exception:
         return []
@@ -138,7 +135,7 @@ def _ler_skill_content(plugin, comp) -> str | None:
         if plugin_dir:
             full_path = os.path.join(plugin_dir, comp.skill_path)
             if os.path.exists(full_path):
-                with open(full_path, "r", encoding="utf-8") as f:
+                with open(full_path, encoding="utf-8") as f:
                     return f.read()
 
     # Tenta ler do config

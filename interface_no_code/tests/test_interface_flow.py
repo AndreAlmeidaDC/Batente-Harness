@@ -7,7 +7,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from agente_runtime.models import AgentTemplate, AgentSession
+from agente_runtime.models import AgentSession, AgentTemplate
 from billing_byok.models import BillingPlan, TenantByokConfig
 from multi_tenant.models import (
     Department,

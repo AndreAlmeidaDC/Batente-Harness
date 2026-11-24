@@ -1,8 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | McpPreset, McpServerConnector | sha256:bbc72d29
+# TRACE: 008-alta-coesao-baixo-acoplamento | McpPreset, McpServerConnector | sha256:69eb192d
 """Models do MCP Hub — Marketplace de conectores MCP."""
 
+import socket
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from multi_tenant.models import Department, Employee, Tenant
@@ -169,6 +171,36 @@ class McpServerConnector(models.Model):
     class Meta:
         verbose_name = "Servidor MCP"
         verbose_name_plural = "Servidores MCP"
+
+    def clean(self):
+        """Validação de campo único: endpoint_url deve resolver DNS (SSE/HTTP).
+
+        Para transportes SSE e STREAMABLE_HTTP, o hostname do endpoint_url
+        deve resolver via DNS antes de gravar. Isso evita conectores com
+        endereços inalcançáveis que falhariam em tempo de execução do agente.
+        STDIO não usa endpoint_url e fica isento.
+        """
+        super().clean()
+        transporte = self.transport_type
+        endpoint = (self.endpoint_url or "").strip()
+
+        if transporte in ("SSE", "STREAMABLE_HTTP") and endpoint:
+            # Extrai hostname da URL (formato: esquema://host[:porta]/caminho)
+            try:
+                sem_esquema = endpoint.split("://", 1)[-1]
+                hostname = sem_esquema.split("/", 1)[0].split(":", 1)[0]
+            except (IndexError, AttributeError):
+                raise ValidationError({"endpoint_url": f"URL inválida: {endpoint}"}) from None
+            if not hostname:
+                raise ValidationError(
+                    {"endpoint_url": f"Hostname não informado na URL: {endpoint}"}
+                ) from None
+            try:
+                socket.gethostbyname(hostname)
+            except OSError as exc:
+                raise ValidationError(
+                    {"endpoint_url": (f"Hostname '{hostname}' não resolve via DNS: {exc}")}
+                ) from exc
 
     def __str__(self):
         return f"{self.department.name} / {self.name}"

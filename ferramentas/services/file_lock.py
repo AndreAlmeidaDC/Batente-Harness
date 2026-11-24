@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência. | sha256:fec85273
 # TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo (anti-TOCTOU). | sha256:pendente
 """Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência.
 
@@ -12,9 +13,9 @@ import fcntl
 import logging
 import os
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +88,7 @@ def lock_exclusivo(
                     raise TimeoutError(
                         f"Nao foi possivel adquirir lock exclusivo para "
                         f"{caminho_arquivo} apos {timeout}s"
-                    )
+                    ) from None
                 time.sleep(intervalo_poll)
 
         yield

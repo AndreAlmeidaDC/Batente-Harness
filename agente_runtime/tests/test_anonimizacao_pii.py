@@ -9,9 +9,8 @@ anonimização obrigatória está ativa e provedor é externo.
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestDetectacaoPII(TestCase):
@@ -71,7 +70,7 @@ class TestMascaracaoReversivel(TestCase):
 
     @pytest.mark.django_db
     def test_mascarar_e_desmascarar_cpf(self):
-        from agente_runtime.services.anonimizacao import mascarar_pii, desmascarar_pii
+        from agente_runtime.services.anonimizacao import desmascarar_pii, mascarar_pii
 
         sessao_id = "sessao-teste-123"
         texto = "CPF: 111.444.777-35"
@@ -85,7 +84,7 @@ class TestMascaracaoReversivel(TestCase):
 
     @pytest.mark.django_db
     def test_mascaracao_nao_vaza_para_outra_sessao(self):
-        from agente_runtime.services.anonimizacao import mascarar_pii, desmascarar_pii
+        from agente_runtime.services.anonimizacao import desmascarar_pii, mascarar_pii
 
         texto = "CPF: 111.444.777-35"
 

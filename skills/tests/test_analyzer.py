@@ -2,8 +2,8 @@
 """Testes para o Skill Analyzer."""
 
 import pytest
-from skills.analyzer import analisar_skill, AnalyzerResult
 
+from skills.analyzer import AnalyzerResult, analisar_skill
 
 # ── Skills válidas ────────────────────────────────────────────────────
 

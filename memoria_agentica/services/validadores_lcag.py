@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Validadores LCAG (Logic-Checking and Guardrails) para dreaming. | sha256:ebb2a3ad
 # TRACE: 008-alta-coesao-baixo-acoplamento | Validadores LCAG para dreaming. | sha256:pendente
 """Validadores LCAG (Logic-Checking and Guardrails) para dreaming.
 
@@ -9,7 +10,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ class SymbolicValidator:
         texto: str,
         metadata: dict,
         kg_snapshot: dict | None = None,
-    ) -> "ValidationResult":
+    ) -> ValidationResult:
         """Valida uma proposta de memória contra regras simbólicas.
 
         Args:

@@ -15,7 +15,6 @@ from ferramentas.sql_seguro import citar, validar_identificador
 from plugin.nativos.data_scientist.tratamento.patterns import (
     eh_formato_br,
     eh_formato_us,
-    normalizar_coluna,
 )
 
 logger = logging.getLogger(__name__)

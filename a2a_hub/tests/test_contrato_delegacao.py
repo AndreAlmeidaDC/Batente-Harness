@@ -13,6 +13,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
+
 from a2a_hub.models import A2aAgentCard
 from a2a_hub.services.bridge import _extrair_conteudo_a2a, delegar_tarefa
 from multi_tenant.models import Department, Tenant

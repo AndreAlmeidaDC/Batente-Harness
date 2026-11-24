@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `registro` (onboarding) | sha256:8f2638dd
+# TRACE: 008-alta-coesao-baixo-acoplamento | `registro` (onboarding) | sha256:995655ca
 """Views de autenticação e onboarding.
 
 Este módulo contém views relacionadas ao onboarding e registro de novos tenants.

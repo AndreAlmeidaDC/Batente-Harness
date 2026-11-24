@@ -15,7 +15,6 @@ import pytest
 from django.utils import timezone
 
 from auditoria.views import _calcular_score_conformidade
-
 from interface_no_code.test_gestao import criar_empresa, criar_usuario
 
 
@@ -236,8 +235,8 @@ def test_verificacao_cai_sem_resultado_e_sobe_com_pass():
 @pytest.mark.django_db
 def test_cenario_totalmente_conforme_atinge_100():
     """Tenant com todos os criterios atendidos pontua 100 (CONFORME)."""
-    from observabilidade.evals import classificar_risco_tenant
     from auditoria.models import SessionIO
+    from observabilidade.evals import classificar_risco_tenant
     from verificacao.models import VerificationResult
 
     tenant, dept = criar_empresa()

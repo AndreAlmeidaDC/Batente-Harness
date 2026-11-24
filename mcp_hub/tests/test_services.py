@@ -1,12 +1,12 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos servicos MCP Hub (credentials + OAuth refresh). | sha256:d0e32e06
 """Testes dos servicos MCP Hub (credentials + OAuth refresh)."""
 
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 from mcp_hub.services.credentials import (
     McpCredentialService,
-    _parse_vault_refs,
     _build_vault_refs,
+    _parse_vault_refs,
 )
 
 

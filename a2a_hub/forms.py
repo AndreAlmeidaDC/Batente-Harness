@@ -5,7 +5,7 @@ import json
 
 from django import forms
 
-from a2a_hub.models import A2aAgentCard, A2aConnector
+from a2a_hub.models import A2aAgentCard
 
 
 class A2aAgentCardForm(forms.ModelForm):
@@ -15,7 +15,11 @@ class A2aAgentCardForm(forms.ModelForm):
         label="Chave de API",
         widget=forms.PasswordInput(
             attrs={
-                "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                "class": (
+                    "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                    "bg-surface text-on-surface text-sm focus:outline-none "
+                    "focus:border-primary"
+                ),
                 "placeholder": "Chave de API do agente (opcional)",
                 "autocomplete": "new-password",
             }
@@ -42,67 +46,111 @@ class A2aAgentCardForm(forms.ModelForm):
         widgets = {
             "nome": forms.TextInput(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm focus:outline-none "
+                        "focus:border-primary"
+                    ),
                     "placeholder": "Ex: Agente de Credito",
                 }
             ),
             "descricao": forms.TextInput(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm focus:outline-none "
+                        "focus:border-primary"
+                    ),
                     "placeholder": "O que este agente faz",
                 }
             ),
             "card_url": forms.URLInput(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm font-mono focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm font-mono "
+                        "focus:outline-none focus:border-primary"
+                    ),
                     "placeholder": "https://agente.example.com/.well-known/agent-card.json",
                 }
             ),
             "card_type": forms.Select(
                 attrs={
-                    "class": "w-full px-3 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-3 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm focus:outline-none "
+                        "focus:border-primary"
+                    ),
                 }
             ),
             "endpoint_url": forms.URLInput(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm font-mono focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm font-mono "
+                        "focus:outline-none focus:border-primary"
+                    ),
                     "placeholder": "https://agente.example.com/a2a",
                 }
             ),
             "auth_type": forms.Select(
                 attrs={
-                    "class": "w-full px-3 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-3 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm focus:outline-none "
+                        "focus:border-primary"
+                    ),
                 }
             ),
             "auth_config": forms.Textarea(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm font-mono focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm font-mono "
+                        "focus:outline-none focus:border-primary"
+                    ),
                     "rows": 2,
                     "placeholder": '{"header": "X-API-Key", "prefix": ""}',
                 }
             ),
             "skills_json": forms.Textarea(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm font-mono focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm font-mono "
+                        "focus:outline-none focus:border-primary"
+                    ),
                     "rows": 4,
                     "placeholder": '[{"id": "skill-id", "name": "Nome", "description": "...", "tags": ["tag"]}]',
                 }
             ),
             "provider_org": forms.TextInput(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm focus:outline-none "
+                        "focus:border-primary"
+                    ),
                     "placeholder": "Nome da organizacao",
                 }
             ),
             "provider_url": forms.URLInput(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm focus:outline-none "
+                        "focus:border-primary"
+                    ),
                     "placeholder": "https://example.com",
                 }
             ),
             "version": forms.TextInput(
                 attrs={
-                    "class": "w-full px-4 py-2.5 rounded-lg border border-border-muted bg-surface text-on-surface text-sm focus:outline-none focus:border-primary",
+                    "class": (
+                        "w-full px-4 py-2.5 rounded-lg border border-border-muted "
+                        "bg-surface text-on-surface text-sm focus:outline-none "
+                        "focus:border-primary"
+                    ),
                     "placeholder": "1.0",
                 }
             ),

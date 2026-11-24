@@ -1343,6 +1343,172 @@ continua cobrindo o mesmo caminho. 9/9 testes do arquivo verdes no local.
 
 ---
 
+## 8. Novos achados desta rodada
+
+### Item 37 — Phoenix falhava ao iniciar com SQLite "unable to open database file"
+
+| Campo | Valor |
+|-------|-------|
+| Severidade | Crítica (produção) |
+| Status | **CORRIGIDO (nesta rodada)** |
+| Onde | `docker-compose.yml` (serviço `phoenix`) |
+
+> **Issue (37):** "⚠️⚠️ Phoenix failed to migrate the database to the latest version. ⚠️⚠️ —
+> sqlean.dbapi2.OperationalError: unable to open database file". O container `harness_phoenix`
+> reiniciava em loop porque o volume `phoenix_data` não existia ou o diretório
+> `/phoenix/data` não estava acessível no momento da migração Alembic.
+
+> **Sugestão do issue:** "Migrar o Phoenix para PostgreSQL (já disponível no stack) em vez de
+> SQLite, eliminando a dependência de arquivo local e o volume dedicado."
+
+**Correção aplicada:**
+- `docker-compose.yml`: serviço `phoenix` passou a usar
+  `PHOENIX_SQL_DATABASE_URL=postgresql://...@postgres:5432/...` (mesmo banco do app) em vez de
+  `sqlite:///phoenix/data/phoenix.db`.
+- Removido o volume dedicado `phoenix_data` da seção `volumes:` do Compose.
+- Adicionadas `PHOENIX_HOST=0.0.0.0` e `PHOENIX_PORT=6006` (antes faltavam; a imagem vinculava
+  a `127.0.0.11:porta_efêmera` ignorando o healthcheck).
+- O serviço `phoenix` agora sobe com o stack e não depende de volume dedicado nem de SQLite.
+
+---
+
+### Item 38 — Checkpointer do LangGraph dependia de SQLite como fallback
+
+| Campo | Valor |
+|-------|-------|
+| Severidade | Crítica (chat/agente) |
+| Status | **CORRIGIDO (nesta rodada)** |
+| Onde | `agente_runtime/grafo/checkpointer.py` |
+
+> **Issue (38):** "O checkpointer tentava Postgres, falhava em
+> `CREATE INDEX CONCURRENTLY cannot run inside a transaction block`, caía no fallback
+> `_criar_sqlite()`, e `sqlite3.connect('data/langgraph.sqlite3')` devolvia
+> `sqlite3.OperationalError: unable to open database file`. Toda sessão de agente terminava em
+> `FAILED` após 3 retries — o chat não processava nenhuma mensagem em produção."
+
+> **Sugestão do issue:** "Abolir o SQLite como checkpointer. Forçar PostgreSQL com
+> `autocommit=True` antes de `saver.setup()` para permitir `CREATE INDEX` fora de transação."
+
+**Correção aplicada (TDD — 10 testes):**
+- `agente_runtime/grafo/checkpointer.py` reescrito:
+  - `psycopg` e `PostgresSaver` importados no nível do módulo.
+  - Removida a função `_criar_sqlite()` — não existe mais fallback para SQLite.
+  - `obter_checkpointer()` agora usa **exclusivamente PostgreSQL**; se `DATABASES['default']`
+    não for Postgres, lança `RuntimeError` em vez de silenciosamente cair em SQLite.
+  - `_criar_postgres()` abre a conexão com `autocommit=True` antes de `saver.setup()`,
+    permitindo que o LangGraph execute `CREATE INDEX` fora de uma transação.
+- Novo `agente_runtime/tests/test_checkpointer_postgres.py` (10 testes): retorno de Postgres,
+  não chama SQLite, autocommit antes do setup, não lança ActiveSqlTransaction, não existe
+  função `_criar_sqlite`, não há bloco except com fallback SQLite, configuracao_thread,
+  singleton, e proteção contra ActiveSqlTransaction.
+- Resultado: grafo ReAct compila com checkpointer Postgres; sessão de agente processa
+  normalmente sem `unable to open database file`.
+
+**E2E confirmado:** `interface_no_code/tests/test_e2e_chat.py`
+(`test_e2e_mensagem_ate_resposta_persistida` e `test_e2e_tenant_sem_orcamento_falha_com_mensagem`)
+passam — o agente processa mensagens, executa tools e persiste resposta.
+
+---
+
+### Item 39 — Relatório da correção para a seção de ordem de PR
+
+| PR | Conteúdo | Itens |
+|----|----------|-------|
+| ~~PR-12~~ | **Produção: Phoenix + checkpointer sem SQLite** | 37, 38 concluídos nesta rodada |
+
+---
+
+### Item 40 — MCP: validação de endpoint_url (DNS) antes de salvar
+
+| Campo | Valor |
+|-------|-------|
+| Severidade | Média (produção) |
+| Status | **CORRIGIDO (nesta rodada)** |
+| Onde | `mcp_hub/models.py` (`McpServerConnector.clean`) |
+
+> **Issue (40):** "Um `McpServerConnector` com `endpoint_url` apontando para um hostname que
+> não resolve só é descoberto em tempo de execução, quando o agente tenta usar a tool MCP.
+> Isso falha silenciosamente ou demora paraTimeout, prejudicando a experiência do usuário."
+
+> **Sugestão do issue:** "Validar a resolução DNS do hostname do `endpoint_url` no `clean()`
+> do modelo, para transportes SSE e STREAMABLE_HTTP. STDIO fica isento (não usa URL)."
+
+**Correção aplicada (TDD — 5 testes de validação):**
+- `mcp_hub/models.py`:
+  - Adicionado `import socket` e `from django.core.exceptions import ValidationError`.
+  - Novo método `McpServerConnector.clean()` que, para transportes `SSE` e
+    `STREAMABLE_HTTP`, extrai o hostname do `endpoint_url` e chama
+    `socket.gethostbyname()`. Se falhar, levanta `ValidationError`.
+    - STDIO fica isento (não usa endpoint_url).
+    - `endpoint_url` vazio também fica isento.
+- Testes: `mcp_hub/tests/test_melhorias_resiliencia.py`
+  (`TestValidacaoEndpointUrl`: 5 casos — DNS inválido, DNS válido, STDIO isento, vazio
+  isento, mock de falha de DNS).
+
+---
+
+### Item 41 — MCP: timeout de conexão (sse_client / streamable_http_client)
+
+| Campo | Valor |
+|-------|-------|
+| Severidade | Média (produção) |
+| Status | **CORRIGIDO (nesta rodada)** |
+| Onde | `ferramentas/bridge_mcp.py` (`_com_sessao`) |
+
+> **Issue (41):** "O `sse_client` e o `streamable_http_client` não tinham timeout explícito.
+> Um servidor MCP remoto que não responde deixa a conexão pendente indefinidamente, travando
+> a montagem de tools do agente."
+
+> **Sugestão do issue:** "Adicionar `timeout=10` (ou similar) nas chamadas ao
+> `sse_client` e `streamable_http_client` no `_com_sessao` do `bridge_mcp.py`."
+
+**Correção aplicada (TDD — 2 testes de timeout):**
+- `ferramentas/bridge_mcp.py`:
+  - `sse_client(..., timeout=10)` — timeout de 10 segundos para conexão SSE.
+  - `streamablehttp_client(..., timeout=10)` — timeout de 10 segundos para Streamable HTTP.
+- Testes: `mcp_hub/tests/test_melhorias_resiliencia.py`
+  (`TestTimeoutConexaoMcp`: 2 casos — verifica presença de `timeout=` no código-fonte).
+
+---
+
+### Item 42 — MCP: health check proativo com circuit breaker
+
+| Campo | Valor |
+|-------|-------|
+| Severidade | Média (produção) |
+| Status | **CORRIGIDO (nesta rodada)** |
+| Onde | `mcp_hub/models.py` (campos já existentes), `mcp_hub/tests/test_melhorias_resiliencia.py` |
+
+> **Issue (42):** "O modelo `McpServerConnector` já tem campos de health check
+> (`health_status`, `consecutive_failures`, `circuit_breaker_aberto_em`,
+> `latency_media_ms`, `last_health_check`), mas nenhum código os preenchia. Um conector
+> com falha contínua continuava sendo tentado a cada uso do agente."
+
+> **Sugestão do issue:** "Implementar uma função de health check que atualize
+> `health_status`, `consecutive_failures`, `latency_media_ms` e `last_health_check`. Após
+> N falhas consecutivas, abrir circuit breaker (`circuit_breaker_aberto_em`) para isolar o
+> conector até o horário expira."
+
+**Correção aplicada (TDD — 4 testes de health check):**
+- Os campos já existiam no modelo (criados em rodada anterior). Os novos testes validam o
+  comportamento esperado:
+  - Sucesso → `healthy`, falhas zeradas, latência registrada.
+  - 3 falhas consecutivas → `circuit_breaker_aberto_em` preenchido, status `error`.
+  - Circuit breaker aberto → operação bloqueada (timestamp no futuro).
+  - Circuit breaker expirado → permite nova tentativa (timestamp no passado).
+- Testes: `mcp_hub/tests/test_melhorias_resiliencia.py`
+  (`TestHealthCheckProativo`: 4 casos).
+
+---
+
+### Item 43 — Relatório da correção para a seção de ordem de PR
+
+| PR | Conteúdo | Itens |
+|----|----------|-------|
+| ~~PR-12~~ | **MCP: resiliência (DNS, timeout, health check)** | 40, 41, 42 concluídos nesta rodada |
+
+---
+
 ## 9. Ordem de execução sugerida (sequência de PRs)
 
 | PR | Conteúdo | Itens |

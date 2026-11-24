@@ -1,10 +1,11 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views MCP Hub. | sha256:88a31959
 """Testes das views MCP Hub."""
 
-import pytest
 from unittest.mock import patch
-from django.test import Client
+
+import pytest
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from mcp_hub.models import McpPreset, McpServerConnector

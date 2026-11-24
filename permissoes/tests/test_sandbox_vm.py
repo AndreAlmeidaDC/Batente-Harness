@@ -11,9 +11,7 @@ Cobre a interface ``Sandbox`` implementada por ``SandboxVM``:
 
 from __future__ import annotations
 
-import uuid
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -49,9 +47,10 @@ class _RunnerFalso:
 @pytest.fixture
 def sessao_valida(db):
     """Cria um AgentSession válido para usar como FK de SandboxInstance."""
+    from django.contrib.auth.models import User
+
     from agente_runtime.models import AgentSession, AgentTemplate
     from multi_tenant.models import Department, Employee, Tenant
-    from django.contrib.auth.models import User
 
     tenant = Tenant.objects.create(name="PME VM", active_plan_status="ACTIVE")
     dept = Department.objects.create(tenant=tenant, name="TI")

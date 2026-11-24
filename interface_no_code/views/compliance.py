@@ -9,14 +9,14 @@ autenticação e validação de tenant (TenantGatekeeperMiddleware).
 
 from __future__ import annotations
 
-import json
 import logging
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_http_methods
-from multi_tenant.models import Tenant
 
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.http import require_http_methods
+
+from multi_tenant.models import Tenant
 from observabilidade.compliance import (
     exportar_dados,
     gerar_dpia,

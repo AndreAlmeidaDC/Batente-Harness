@@ -5,7 +5,6 @@ from django.core.management.base import BaseCommand
 
 from plugin.models import PluginPreset
 
-
 PRESETS = [
     {
         "nome": "Data Scientist",

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete). | sha256:6fd10119
 # TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (quarentena, soft-delete 30 dias). | sha256:pendente
 """Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete)."""
 
@@ -5,7 +6,6 @@ from __future__ import annotations
 
 import hashlib
 import shutil
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -13,13 +13,11 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from ferramentas.caminhos import CaminhoBloqueado, resolver_caminho
+from ferramentas.caminhos import resolver_caminho
 from ferramentas.models import (
-    FileOperationLog,
-    OperacaoArquivo,
     PacoteMudancas,
 )
-from ferramentas.services.rate_limit import RateLimitExcedido, verificar_rate_limit
+from ferramentas.services.rate_limit import verificar_rate_limit
 
 
 def _verificar_rate_limit_contexto(contexto: dict) -> None:
@@ -90,7 +88,7 @@ def excluir_arquivo(
             status="pronto",
             hash_pacote="",
         )
-        from ferramentas.models import OperacaoArquivo, FileOperationLog
+        from ferramentas.models import FileOperationLog, OperacaoArquivo
 
         operacao = OperacaoArquivo.objects.create(
             pacote=pacote,
@@ -163,7 +161,7 @@ def excluir_pasta_vazia(
 
     preview = f"Excluir pasta vazia: {caminho}"
     with transaction.atomic():
-        from ferramentas.models import OperacaoArquivo, FileOperationLog
+        from ferramentas.models import FileOperationLog, OperacaoArquivo
 
         pacote = PacoteMudancas.objects.create(
             tenant=contexto["tenant_id"],
@@ -258,7 +256,7 @@ def restaurar_da_quarentena(
 
     preview = f"Restaurar da quarentena: {caminho_q.name} → {raiz_destino}"
     with transaction.atomic():
-        from ferramentas.models import OperacaoArquivo, FileOperationLog
+        from ferramentas.models import FileOperationLog, OperacaoArquivo
 
         pacote = PacoteMudancas.objects.create(
             tenant=contexto["tenant_id"],

@@ -1,27 +1,51 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views CRUD para skills reutilizáveis do catálogo. | sha256:9de96a6c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views CRUD para skills reutilizáveis do catálogo. | sha256:a90e5c68
 """Views CRUD para skills reutilizáveis do catálogo."""
 
-import io
-import json
 import zipfile
 from pathlib import Path
 
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillBundle, SkillVersion
-from skills.analyzer import analisar_skill
 from interface_no_code.permissoes_ui import (
     employee_atual,
-    e_tenant_admin,
     requerir_supervisor,
     scoped_templates,
     tenant_do,
 )
+from skills.analyzer import analisar_skill
+from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillBundle, SkillVersion
+
+
+def _sync_politica_skill(request, tenant, skill):
+    """Sincroniza skill criada/importada com o rascunho da Política de IA (best-effort)."""
+    if tenant is None or skill is None:
+        return
+    try:
+        from interface_no_code.services.politica_sync import (
+            AVISO_PENDENTE_PUBLICACAO,
+            sincronizar_rascunho,
+        )
+
+        _rascunho, alterou = sincronizar_rascunho(
+            tenant,
+            skills_ids=[str(skill.id)],
+            skills_habilitar=True,
+        )
+    except Exception:
+        import logging as _logging
+
+        _logging.getLogger(__name__).exception(
+            "Falha ao sincronizar skill com a Política de IA (tenant=%s)",
+            getattr(tenant, "id", None),
+        )
+        return
+    if alterou:
+        messages.warning(request, AVISO_PENDENTE_PUBLICACAO)
 
 
 def scoped_skills(request):
@@ -188,6 +212,7 @@ def skill_nova(request):
                 employee=employee_atual(request),
                 after=resultado.to_dict(),
             )
+            _sync_politica_skill(request, tenant, skill)
             if not resultado.approved:
                 messages.warning(
                     request,
@@ -374,7 +399,7 @@ def skill_importar(request):
             messages.error(request, "Arquivo deve ser UTF-8.")
             return redirect("skills:skill_importar")
 
-        from agente_runtime.especificacao.skill_parser import SkillInvalida, parsear_skill
+        from agente_runtime.especificacao.skill_parser import SkillInvalida
         from skills.business import _parsear_de_string
 
         try:
@@ -417,6 +442,7 @@ def skill_importar(request):
             employee=employee_atual(request),
             after=resultado.to_dict(),
         )
+        _sync_politica_skill(request, tenant, skill)
 
         if not resultado.approved:
             messages.warning(
@@ -462,12 +488,11 @@ def skill_importar_zip(request):
         from io import BytesIO
 
         from agente_runtime.especificacao.skill_parser import (
+            SkillInvalida,
             calcular_checksum_sha256,
             classificar_tipo_arquivo,
             parsear_skill_zip,
-            SkillInvalida,
         )
-        from skills.business import _parsear_de_string
 
         try:
             dados_zip = arquivo.read()
@@ -579,6 +604,8 @@ def skill_importar_zip(request):
             employee=employee_atual(request),
             after=resultado.to_dict(),
         )
+
+        _sync_politica_skill(request, tenant, skill)
 
         if not resultado.approved:
             messages.warning(

@@ -55,6 +55,7 @@ def provisionar_tenant(
     admin_usuario: User,
     nome_departamento: str = NOME_DEPARTAMENTO_PADRAO,
     plano: BillingPlan | None = None,
+    cnpj: str | None = None,
 ) -> TenantProvisionado:
     """Cria o tenant com o mínimo válido de dados de operação.
 
@@ -67,6 +68,9 @@ def provisionar_tenant(
         admin_usuario: usuário Django que será o administrador principal.
         nome_departamento: nome do primeiro departamento.
         plano: plano de cobrança; quando ausente usa o plano padrão do catálogo.
+        cnpj: CNPJ opcional; quando vazio ou None, grava NULL (permitido
+            por unique=True + null=True: múltiplos tenants sem CNPJ
+            coexistem sem violar a constraint).
 
     Returns:
         TenantProvisionado com tenant, departamento, admin, config e nível.
@@ -79,7 +83,13 @@ def provisionar_tenant(
     if admin_usuario is None:
         raise ValueError("usuário administrador é obrigatório")
 
-    tenant = Tenant.objects.create(name=nome.strip(), active_plan_status=Tenant.ACTIVE)
+    cnpj_limpo = (cnpj or "").strip() or None
+
+    tenant = Tenant.objects.create(
+        name=nome.strip(),
+        cnpj=cnpj_limpo,
+        active_plan_status=Tenant.ACTIVE,
+    )
     departamento = Department.objects.create(
         tenant=tenant, name=nome_departamento, kind=Department.KIND_DEPARTAMENTO
     )

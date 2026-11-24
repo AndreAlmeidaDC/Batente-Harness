@@ -24,9 +24,6 @@ from celery import shared_task
 from agente_runtime.services.polling_email import (
     RateLimitador,
     conectar_imap,
-    deve_marcar_como_lido,
-    deve_processar_email,
-    email_casa_com_filtro,
     encontrar_agendamentos_para_email,
     marcar_uid_processado,
     uid_ja_processado,

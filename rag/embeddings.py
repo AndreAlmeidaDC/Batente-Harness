@@ -303,7 +303,7 @@ async def _gerar_embeddings_api(
             results = []
             for texto in textos:
                 resp = await client.post(
-                    f"https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT/locations/us-central1/endpoints/ENDPOINT:predict",
+                    "https://us-central1-aiplatform.googleapis.com/v1/projects/PROJECT/locations/us-central1/endpoints/ENDPOINT:predict",
                     headers={"Authorization": f"Bearer {api_key}"},
                     json={"instances": [{"content": texto}]},
                     timeout=60.0,

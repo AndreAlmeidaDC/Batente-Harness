@@ -7,8 +7,8 @@ from agente_runtime.especificacao.skill_parser import (
     parsear_skill,
 )
 from agente_runtime.especificacao.spec import (
-    AgentSpec,
     BLUEPRINTS,
+    AgentSpec,
     GateEspec,
     LimiteEspec,
     ModeloEspec,

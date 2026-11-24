@@ -234,8 +234,6 @@ class ServicoVerificacaoProativa:
                 if m.get("role") == "assistant" and m.get("content") and not m.get("tool_calls"):
                     return m
             else:
-                from langchain_core.messages import AIMessage
-
                 if (
                     getattr(m, "type", "") == "ai"
                     and getattr(m, "content", "")

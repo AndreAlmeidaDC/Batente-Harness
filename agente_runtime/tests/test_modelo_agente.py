@@ -12,6 +12,7 @@ from __future__ import annotations
 import weakref
 
 import pytest
+
 from agente_runtime.grafo.modelo import construir_chat_model
 from agente_runtime.grafo.nodes.agente_node import AgenteNode
 from agente_runtime.models import AgentSession, AgentTemplate

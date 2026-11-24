@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Benchmark LoCoMo — multi-hop recall para memória agêntica. | sha256:9a59aff4
 # TRACE: 008-alta-coesao-baixo-acoplamento | Benchmark LoCoMo (multi-hop recall). | sha256:pendente
 """Benchmark LoCoMo — multi-hop recall para memória agêntica.
 

@@ -9,9 +9,9 @@ from celery.exceptions import SoftTimeLimitExceeded
 
 from agente_runtime.grafo.registry import registry
 from agente_runtime.models import AgentSession
+from agente_runtime.seguranca.observador_custo import ObservadorDeCusto
 from agente_runtime.services.estado_sessao import expirar_sessoes_presas, finalizar_sessao
 from billing_byok.services.gatekeeper import Gatekeeper
-from agente_runtime.seguranca.observador_custo import ObservadorDeCusto
 from verificacao.servico_proativo import ServicoVerificacaoProativa
 
 logger = logging.getLogger(__name__)
@@ -92,7 +92,7 @@ def executar_sessao(self, sessao_id, mensagem_inicial):
 
     try:
         runtime = registry.construir(sessao.agent_template)
-        resultado = runtime.rodar(sessao, mensagem_inicial)
+        _resultado = runtime.rodar(sessao, mensagem_inicial)
         duracao_ms = int((time.monotonic() - t_inicio) * 1000)
         logger.info(
             "CELERY_FIM executar_sessao | sessao=%s status=%s turno=%d duracao=%dms",
@@ -175,7 +175,7 @@ def retomar_sessao(self, sessao_id, decisao):
 
     try:
         runtime = registry.construir(sessao.agent_template)
-        resultado = runtime.retomar(sessao, decisao)
+        _resultado = runtime.retomar(sessao, decisao)
         duracao_ms = int((time.monotonic() - t_inicio) * 1000)
         logger.info(
             "CELERY_FIM retomar_sessao | sessao=%s status=%s turno=%d duracao=%dms",

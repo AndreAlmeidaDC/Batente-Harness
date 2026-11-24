@@ -21,12 +21,8 @@ Uso:
 from __future__ import annotations
 
 import json
-import math
 import os
-import re
-import sys
 import time
-import uuid
 from datetime import datetime
 
 import django
@@ -34,11 +30,10 @@ import django
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "harness_base_pme.settings.dev")
 django.setup()
 
-from rag import config as rag_config
-from rag.chunks import fatiar_texto
-from rag.recuperador import mmr_rerank, _similaridade_texto
-from rag.geracao import montar_contexto, PROMPT_SISTEMA
-from rag.servico import _montar_fontes
+from rag.chunks import fatiar_texto  # noqa: E402
+from rag.geracao import PROMPT_SISTEMA, montar_contexto  # noqa: E402
+from rag.recuperador import _similaridade_texto, mmr_rerank  # noqa: E402
+from rag.servico import _montar_fontes  # noqa: E402
 
 # ── Documento de teste (simula um documento real de PME — 8 seções) ─────
 DOCUMENTO_TESTE = """

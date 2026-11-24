@@ -15,8 +15,9 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
-from agente_runtime.models import AgentSession, AgentTemplate
 from django.contrib.auth.models import User
+
+from agente_runtime.models import AgentSession, AgentTemplate
 from multi_tenant.models import Department, Employee, Tenant
 
 

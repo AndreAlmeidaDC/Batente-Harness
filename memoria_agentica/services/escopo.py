@@ -1,10 +1,10 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Resolução de escopo de leitura/escrita de memória por tenant/dept/agente/usuario. | sha256:ec50e429
 # TRACE: 008-alta-coesao-baixo-acoplamento | Resolução de escopo de memória. | sha256:pendente
 """Resolução de escopo de leitura/escrita de memória por tenant/dept/agente/usuario."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass(frozen=True)

@@ -13,9 +13,8 @@ Cobre:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestCalendarioVisualGrid(TestCase):
@@ -28,7 +27,7 @@ class TestCalendarioVisualGrid(TestCase):
         from django.test import Client
         from django.urls import reverse
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")
@@ -71,7 +70,7 @@ class TestCalendarioVisualGrid(TestCase):
         from django.test import Client
         from django.urls import reverse
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")
@@ -108,7 +107,7 @@ class TestCalendarioVisualGrid(TestCase):
         from django.test import Client
         from django.urls import reverse
 
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+        from agente_runtime.models import Agendamento, AgendamentoExecucao, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")
@@ -163,7 +162,7 @@ class TestCalendarioVisualGrid(TestCase):
         from django.test import Client
         from django.urls import reverse
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")

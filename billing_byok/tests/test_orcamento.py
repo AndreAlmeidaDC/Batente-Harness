@@ -12,6 +12,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
+
 from agente_runtime.auditoria.registro import registrar_custo
 from agente_runtime.models import CustoRecurso
 from billing_byok.models import BillingPlan, TenantByokConfig
@@ -21,7 +23,6 @@ from billing_byok.services.orcamento import (
     gasto_mensal,
     sincronizar_gasto_mensal,
 )
-from django.utils import timezone
 from multi_tenant.models import Tenant
 
 

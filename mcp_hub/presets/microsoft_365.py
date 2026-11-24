@@ -9,7 +9,6 @@ Refresh: access_token renovado automaticamente se refresh_token fornecido.
 
 from .base import _m365_oauth_fields
 
-
 PRESETS = [
     # === Microsoft 365 (Oficiais — Streamable HTTP + Entra ID OAuth) ===
     # MCPs remotos oficiais da Microsoft para M365.

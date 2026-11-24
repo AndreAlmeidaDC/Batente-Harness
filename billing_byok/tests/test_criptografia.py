@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de unidade do utilitário de criptografia de chaves de API no banco. | sha256:f434c611
 # TRACE: 012-chaves-cifradas-banco-magalu | Teste de criptografia de chaves no banco (TT-01). | sha256:pendente
 """Testes de unidade do utilitário de criptografia de chaves de API no banco.
 
@@ -6,6 +7,7 @@ antes da implementação do utilitário em `billing_byok/services/criptografia.p
 """
 
 import pytest
+from cryptography.fernet import InvalidToken
 
 from billing_byok.services.criptografia import cifrar, decifrar
 
@@ -35,12 +37,12 @@ class TestCifrarDecifrar:
 
     def test_decifrar_texto_invalido_leva_excecao(self):
         """Texto que não é cifrado válido levanta exceção ao decifrar."""
-        with pytest.raises(Exception):
+        with pytest.raises(InvalidToken):
             decifrar("isso-nao-e-um-texto-cifrado-valido")
 
     def test_decifrar_string_vazia_leva_excecao(self):
         """String vazia não é um texto cifrado válido."""
-        with pytest.raises(Exception):
+        with pytest.raises(InvalidToken):
             decifrar("")
 
     def test_cifrar_string_vazia_produz_cifrado_valido(self):

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Anonimização de dados pessoais antes de enviar para modelos LLM. | sha256:93a51c5c
 # TRACE: 008-alta-coesao-baixo-acoplamento | Anonimização PII para LLM | sha256:pendente
 """Anonimização de dados pessoais antes de enviar para modelos LLM externos.
 
@@ -19,7 +20,7 @@ import hashlib
 import logging
 import re
 import uuid
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from django.core.cache import cache
 
@@ -62,19 +63,19 @@ def _gerar_token(tipo: str, valor: str, tenant_id: str, sessao_id: str = "") -> 
     Usa hash SHA256 do tenant + sessão + valor para garantir que o mesmo valor
     sempre gere o mesmo token dentro do mesmo tenant e sessão.
     """
-    hash_valor = hashlib.sha256(f"{tenant_id}:{sessao_id}:{valor}".encode("utf-8")).hexdigest()[:8]
+    hash_valor = hashlib.sha256(f"{tenant_id}:{sessao_id}:{valor}".encode()).hexdigest()[:8]
     prefixo = _TOKEN_PREFIXOS.get(tipo, "DADO")
     return f"[{prefixo}_{hash_valor}]"
 
 
-def detectar_pii(texto: str) -> List[Dict[str, Any]]:
+def detectar_pii(texto: str) -> list[dict[str, Any]]:
     """Detecta dados pessoais em um texto.
 
     Returns:
         Lista de dicionários com tipo, valor, inicio e fim, ordenados
         por posição decrescente (para substituição segura).
     """
-    encontrados: List[Dict[str, Any]] = []
+    encontrados: list[dict[str, Any]] = []
     for tipo, padrao in _PADROES_PII.items():
         for match in padrao.finditer(texto):
             encontrados.append(
@@ -90,7 +91,7 @@ def detectar_pii(texto: str) -> List[Dict[str, Any]]:
     return encontrados
 
 
-def mascarar_pii(texto: str, sessao_id: str, tenant_id: str) -> Tuple[str, Dict[str, str]]:
+def mascarar_pii(texto: str, sessao_id: str, tenant_id: str) -> tuple[str, dict[str, str]]:
     """Substitui dados pessoais por tokens reversíveis.
 
     Args:
@@ -102,7 +103,7 @@ def mascarar_pii(texto: str, sessao_id: str, tenant_id: str) -> Tuple[str, Dict[
         Tupla (texto_mascarado, mapa) onde mapa associa token -> valor original.
     """
     chave_cache = _chave_cache(sessao_id, tenant_id)
-    mapa: Dict[str, str] = cache.get(chave_cache, {})
+    mapa: dict[str, str] = cache.get(chave_cache, {})
 
     ocorrencias = detectar_pii(texto)
     texto_saida = texto
@@ -144,7 +145,7 @@ def _segsredo_token() -> str:
 
 
 def desmascarar_pii(
-    texto_mascarado: str, sessao_id: str, tenant_id: str, mapa: Dict[str, str] | None = None
+    texto_mascarado: str, sessao_id: str, tenant_id: str, mapa: dict[str, str] | None = None
 ) -> str:
     """Restaura valores originais a partir de texto mascarado.
 
@@ -175,7 +176,7 @@ def desmascarar_pii(
     return texto_saida
 
 
-def anonimizar_para_llm(texto: str, sessao_id: str, tenant_id: str) -> Dict[str, Any]:
+def anonimizar_para_llm(texto: str, sessao_id: str, tenant_id: str) -> dict[str, Any]:
     """Anonimiza texto para envio seguro a modelo LLM externo.
 
     Returns:

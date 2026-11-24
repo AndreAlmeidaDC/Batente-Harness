@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:75c984d0
+# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:46360e97
 """GraphCache: Cache de grafo compilado por fingerprint de tools + model_builder.
 
 Evita recompilação do StateGraph a cada sessão.
@@ -7,16 +7,17 @@ Evita recompilação do StateGraph a cada sessão.
 from __future__ import annotations
 
 import hashlib
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from langchain_core.tools import StructuredTool
 from langgraph.graph import END, StateGraph
 
-from agente_runtime.grafo.react_loop_helpers import EstadoReact
+from agente_runtime.grafo.checkpointer import obter_checkpointer
 from agente_runtime.grafo.nodes import (
     AgenteNode,
-    AposGateNode,
     AnonimizacaoNode,
+    AposGateNode,
     DecidirNode,
     DecidirParaleloNode,
     DecidirReflexivoNode,
@@ -29,7 +30,7 @@ from agente_runtime.grafo.nodes import (
     ReflexaoNode,
     VerificacaoProativaNode,
 )
-from agente_runtime.grafo.checkpointer import obter_checkpointer
+from agente_runtime.grafo.react_loop_helpers import EstadoReact
 
 
 class GraphCache:

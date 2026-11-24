@@ -107,7 +107,7 @@ class FerramentaNode(BaseNode):
                     dados_sensiveis_externo = politica.get(
                         "dados_sensiveis_externo_permitido", False
                     )
-                    anonimizacao_obrigatoria = politica.get("anonimizacao_obrigatoria", False)
+                    _anonimizacao_obrigatoria = politica.get("anonimizacao_obrigatoria", False)
 
                     if rede_externa or dados_sensiveis_externo:
                         from agente_runtime.services.anonimizacao import detectar_pii

@@ -88,9 +88,9 @@ class VaultMock(VaultAdaptador):
         return (self._path(vault_ref), self._path_legado(vault_ref))
 
     def set_secret(self, tenant_id, provider, api_key):
-        from cryptography.fernet import Fernet
-
         import uuid
+
+        from cryptography.fernet import Fernet
 
         ref = f"{tenant_id}:{provider}:{uuid.uuid4().hex[:12]}"
         key = Fernet.generate_key()

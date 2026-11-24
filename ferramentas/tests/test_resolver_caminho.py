@@ -1,8 +1,6 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolver_caminho contra RaizAutorizada: caminho válido, traversal, symlink, isolamento. | sha256:5456a052
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolver_caminho contra RaizAutorizada. | sha256:pendente
 """Testes de resolver_caminho contra RaizAutorizada: caminho válido, traversal, symlink, isolamento."""
-
-import os
-import tempfile
 
 import pytest
 from django.contrib.auth.models import User
@@ -88,8 +86,8 @@ def test_resolver_caminho_symlink_raiz_bloqueado(tmp_path):
     symlink_raiz = tmp_path / "link_raiz"
     symlink_raiz.symlink_to(alvo_fora)
 
-    from ferramentas.caminhos import resolver_caminho
+    from ferramentas.caminhos import CaminhoBloqueado, resolver_caminho
 
     # O link_raiz não é uma raiz autorizada (não está no banco), então deve ser bloqueado
-    with pytest.raises(Exception):
+    with pytest.raises(CaminhoBloqueado):
         resolver_caminho("qualquer_coisa", {"tenant_id": str(raiz.tenant_id)})

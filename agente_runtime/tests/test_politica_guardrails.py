@@ -6,8 +6,6 @@ Não dependem de banco de dados: exercitam as funções de decisão com
 estados simulados.
 """
 
-import pytest
-
 from agente_runtime.grafo.politica_guardrails import (
     verificar_a2a,
     verificar_dados_sensiveis,

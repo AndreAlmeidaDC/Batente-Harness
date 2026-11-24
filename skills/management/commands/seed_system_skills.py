@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Comando para criar skills de sistema (skill-creator e skill-analyzer). | sha256:5ff44095
+# TRACE: 008-alta-coesao-baixo-acoplamento | Comando para criar skills de sistema (skill-creator e skill-analyzer). | sha256:c1f5b341
 """Comando para criar skills de sistema (skill-creator e skill-analyzer).
 
 Usage:
@@ -8,8 +8,6 @@ Usage:
 from django.core.management.base import BaseCommand
 
 from skills.models import Skill
-from skills.creator import gerar_skill_markdown
-
 
 # ── SKILL CREATOR ─────────────────────────────────────────────────────
 

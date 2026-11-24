@@ -4,7 +4,6 @@
 import logging
 
 from rag.llm import chamar_llm
-from rag.services.grafo_epochdb import consultar_entidades, consultar_relacoes
 
 logger = logging.getLogger(__name__)
 

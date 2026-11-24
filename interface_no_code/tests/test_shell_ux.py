@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes funcionais do shell da interface (S1 - Shell e prontidão). | sha256:67dc2a48
 # TRACE: S1-shell-prontidao | Testes funcionais do shell redesenhado (O1). | sha256:pending
 """Testes funcionais do shell da interface (S1 - Shell e prontidão).
 
@@ -78,10 +79,10 @@ class TestShellNavegacaoTenantAdmin:
         assert resp.status_code == 200
         html = _html(resp)
         assert "Empresa Alfa" in html
-        assert 'href="%s"' % reverse("interface_no_code:home") in html
-        assert 'href="%s"' % reverse("interface_no_code:chat_agente") in html
-        assert 'href="%s"' % reverse("interface_no_code:inbox_aprovacao") in html
-        assert 'href="%s"' % reverse("logout") in html
+        assert 'href="{}"'.format(reverse("interface_no_code:home")) in html
+        assert 'href="{}"'.format(reverse("interface_no_code:chat_agente")) in html
+        assert 'href="{}"'.format(reverse("interface_no_code:inbox_aprovacao")) in html
+        assert 'href="{}"'.format(reverse("logout")) in html
 
     def test_links_gestao_visiveis_para_admin(self, tenant_admin_client):
         client, _ = tenant_admin_client
@@ -115,7 +116,7 @@ class TestShellNavegacaoTenantAdmin:
         assert 'id="mobile-sidebar-toggle"' in html
         assert 'id="mobile-sidebar"' in html
         assert 'id="mobile-sidebar-close"' in html
-        assert 'href="%s"' % reverse("logout") in html
+        assert 'href="{}"'.format(reverse("logout")) in html
 
 
 class TestShellPermissoes:
@@ -124,13 +125,13 @@ class TestShellPermissoes:
         resp = client.get(reverse("interface_no_code:home"))
         assert resp.status_code == 200
         html = _html(resp)
-        assert 'href="%s"' % reverse("interface_no_code:home") in html
-        assert 'href="%s"' % reverse("interface_no_code:chat_agente") in html
-        assert 'href="%s"' % reverse("interface_no_code:inbox_aprovacao") in html
-        assert 'href="%s"' % reverse("interface_no_code:equipe_organograma") not in html
-        assert 'href="%s"' % reverse("interface_no_code:governanca") not in html
-        assert 'href="%s"' % reverse("interface_no_code:politica_ia_detalhe") not in html
-        assert 'href="%s"' % reverse("auditoria:dashboard") not in html
+        assert 'href="{}"'.format(reverse("interface_no_code:home")) in html
+        assert 'href="{}"'.format(reverse("interface_no_code:chat_agente")) in html
+        assert 'href="{}"'.format(reverse("interface_no_code:inbox_aprovacao")) in html
+        assert 'href="{}"'.format(reverse("interface_no_code:equipe_organograma")) not in html
+        assert 'href="{}"'.format(reverse("interface_no_code:governanca")) not in html
+        assert 'href="{}"'.format(reverse("interface_no_code:politica_ia_detalhe")) not in html
+        assert 'href="{}"'.format(reverse("auditoria:dashboard")) not in html
         # link de Configurações na sidebar é restrito a tenant admin;
         # atalho global de configurações no header pode existir para todos.
 
@@ -147,7 +148,7 @@ class TestShellPermissoes:
         resp = client.get(reverse("interface_no_code:home"))
         assert resp.status_code == 200
         html = _html(resp)
-        assert 'href="%s"' % reverse("super_admin:portal") in html
+        assert 'href="{}"'.format(reverse("super_admin:portal")) in html
 
 
 class TestShellMensagensEBlocos:

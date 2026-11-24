@@ -5,6 +5,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import reverse
+
 from mcp_hub.models import McpActivationLog, McpPreset
 from multi_tenant.models import Department, Employee, Tenant
 

@@ -7,8 +7,8 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 
-from agente_runtime.models import AgentTemplate, AgentSession
-from interface_no_code.permissoes_ui import tenant_do, requerir_supervisor
+from agente_runtime.models import AgentSession, AgentTemplate
+from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
 
 logger = logging.getLogger(__name__)
 

@@ -124,7 +124,7 @@ resultado = listar_diretorio(
     contexto={"tenant_id": str(tenant.id), "department_id": str(dept.id)},
     recursivo=True,
     padrao="*.pdf",
-    limite=100
+    limite=100,
 )
 ```
 
@@ -135,8 +135,12 @@ from ferramentas.services.tools_escrita import escrever_arquivo
 resultado = escrever_arquivo(
     caminho="relatorios/vendas_2024.pdf",
     conteudo="conteudo do arquivo...",
-    contexto={"tenant_id": str(tenant.id), "session_id": str(sessao.id), "agente_id": str(agente.id)},
-    modo="criar"
+    contexto={
+        "tenant_id": str(tenant.id),
+        "session_id": str(sessao.id),
+        "agente_id": str(agente.id),
+    },
+    modo="criar",
 )
 ```
 
@@ -146,7 +150,11 @@ from ferramentas.services.tools_exclusao import excluir_arquivo
 
 resultado = excluir_arquivo(
     caminho="relatorios/antigo.pdf",
-    contexto={"tenant_id": str(tenant.id), "session_id": str(sessao.id), "agente_id": str(agente.id)}
+    contexto={
+        "tenant_id": str(tenant.id),
+        "session_id": str(sessao.id),
+        "agente_id": str(agente.id),
+    },
 )
 # O arquivo vai para _quarentena/YYYYMMDD_HHMMSS/antigo.pdf
 ```

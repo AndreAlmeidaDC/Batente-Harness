@@ -17,8 +17,8 @@ import logging
 from pathlib import Path
 
 from rag import config
-from rag.llm import chamar_llm_json
 from rag.amostragem import amostrar_chunks
+from rag.llm import chamar_llm_json
 
 logger = logging.getLogger(__name__)
 

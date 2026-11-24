@@ -9,7 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from ferramentas.models import RestToolConfig
-from interface_no_code.permissoes_ui import tenant_do, requerir_supervisor
+from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
 from permissoes.filtro_saida import SaidaBloqueada, requisicao_egress
 
 

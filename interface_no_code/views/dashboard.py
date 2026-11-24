@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from django.db.models import Sum, Count, Q
-from django.utils import timezone
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
 
-from agente_runtime.models import CustoRecurso, SessionStep, AgentSession, AgentTemplate
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q, Sum
+from django.shortcuts import render
+from django.utils import timezone
+
+from agente_runtime.models import AgentSession, AgentTemplate, SessionStep
 from billing_byok.models import TenantModelConfig
 
 logger = logging.getLogger(__name__)

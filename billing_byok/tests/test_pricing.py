@@ -10,9 +10,10 @@ Cenários testados:
 6. Integração com react_loop._custo()
 """
 
-import pytest
 from decimal import Decimal
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
+
+import pytest
 
 
 @pytest.mark.django_db

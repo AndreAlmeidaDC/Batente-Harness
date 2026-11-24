@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Nó de anonimização PII para o grafo ReAct. | sha256:c6fcc624
 # TRACE: 008-alta-coesao-baixo-acoplamento | Anonimização PII no grafo React | sha256:pendente
 """Nó de anonimização PII para o grafo ReAct.
 
@@ -10,7 +11,6 @@ A desanonimização é feita apenas para exibição interna (nunca para o LLM).
 from __future__ import annotations
 
 import logging
-import uuid
 import weakref
 from typing import Any
 
@@ -21,12 +21,11 @@ from agente_runtime.grafo.nodes.base import BaseNode
 from agente_runtime.grafo.react_loop_helpers import (
     EstadoReact,
     _adicionar_step,
-    _salvar_live_status,
 )
 from agente_runtime.services.anonimizacao import (
     anonimizar_para_llm,
-    detectar_pii,
     desmascarar_pii,
+    detectar_pii,
 )
 
 logger = logging.getLogger(__name__)
@@ -73,20 +72,20 @@ class AnonimizacaoNode(BaseNode):
             # Obtém conteúdo da mensagem (pode ser objeto LangChain ou dict)
             if isinstance(msg, dict):
                 conteudo = msg.get("content", "")
-                role = msg.get("role", "")
-                msg_id = msg.get("id", "")
-                additional_kwargs = msg.get("additional_kwargs", {})
-                tool_calls = msg.get("tool_calls", None)
-                tool_call_id = msg.get("tool_call_id", "")
-                name = msg.get("name", "")
+                _role = msg.get("role", "")
+                _msg_id = msg.get("id", "")
+                _additional_kwargs = msg.get("additional_kwargs", {})
+                _tool_calls = msg.get("tool_calls", None)
+                _tool_call_id = msg.get("tool_call_id", "")
+                _name = msg.get("name", "")
             else:
                 conteudo = getattr(msg, "content", "")
-                role = getattr(msg, "type", "") or getattr(msg, "role", "")
-                msg_id = getattr(msg, "id", "")
-                additional_kwargs = getattr(msg, "additional_kwargs", {})
-                tool_calls = getattr(msg, "tool_calls", None) or []
-                tool_call_id = getattr(msg, "tool_call_id", "")
-                name = getattr(msg, "name", "")
+                _role = getattr(msg, "type", "") or getattr(msg, "role", "")
+                _msg_id = getattr(msg, "id", "")
+                _additional_kwargs = getattr(msg, "additional_kwargs", {})
+                _tool_calls = getattr(msg, "tool_calls", None) or []
+                _tool_call_id = getattr(msg, "tool_call_id", "")
+                _name = getattr(msg, "name", "")
 
             if not conteudo:
                 mensagens_anonimas.append(msg)
@@ -108,10 +107,11 @@ class AnonimizacaoNode(BaseNode):
 
         # Salva o mapa de desanonimização no estado para uso posterior
         if tem_pii:
+            from django.core.cache import cache
+
             from agente_runtime.services.anonimizacao import (
                 _chave_cache,
             )
-            from django.core.cache import cache
 
             chave_cache = _chave_cache(sessao_id, tenant_id)
             mapa = cache.get(chave_cache, {})

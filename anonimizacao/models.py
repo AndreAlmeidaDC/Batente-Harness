@@ -8,7 +8,6 @@ e registro de eventos para relatório de conformidade.
 """
 
 from django.db import models
-from django.utils import timezone
 
 
 class RegraAnonimizacao(models.Model):

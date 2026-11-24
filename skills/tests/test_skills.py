@@ -5,15 +5,14 @@ import pytest
 from django.contrib.auth.models import User
 
 from agente_runtime.models import AgentTemplate
-from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
+from multi_tenant.models import Department, Employee, Tenant
 from skills.business import (
     _get_primary,
     compilar_skills,
     persistir_compilacao,
     skills_do_agente,
 )
-from multi_tenant.models import Department, Employee, Tenant
-
+from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
 
 SKILL_MARKDOWN_VALIDA = """---
 name: skill-teste

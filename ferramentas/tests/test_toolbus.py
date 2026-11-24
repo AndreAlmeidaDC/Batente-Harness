@@ -2,17 +2,14 @@
 """Testes do ToolBus: registro, allowlist, execução, auditoria e sandbox."""
 
 import csv
-from pathlib import Path
 
 import pytest
 from langchain_core.tools import StructuredTool
 
 from agente_runtime.models import AgentSession, AgentTemplate, AgentTraceEvent
 from ferramentas import toolbus
-from ferramentas.duckdb_engine import conexao
 from ferramentas.models import ToolCallLog
 from ferramentas.toolbus import (
-    ArgumentosInvalidos,
     ToolBus,
     obter_ferramenta,
 )

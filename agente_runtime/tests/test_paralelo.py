@@ -4,10 +4,10 @@
 
 from unittest.mock import MagicMock, patch
 
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
-from agente_runtime.grafo.nodes.parallel_node import ParallelNode, JoinNode, LIMITE_PARALELO_PADRAO
 from agente_runtime.grafo.nodes.decidir_paralelo import DecidirParaleloNode
+from agente_runtime.grafo.nodes.parallel_node import LIMITE_PARALELO_PADRAO, JoinNode, ParallelNode
 
 
 class ParallelNodeTest(TestCase):

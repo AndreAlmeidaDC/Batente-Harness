@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import render
 
-from multi_tenant.models import Tenant, Department, Employee
+from multi_tenant.models import Department, Employee, Tenant
 
 
 @login_required
@@ -29,7 +29,7 @@ def super_admin_portal(request):
     for t in tenants:
         dept_count = Department.objects.filter(tenant=t).count()
         user_count = Employee.objects.filter(department__tenant=t).count()
-        from agente_runtime.models import AgentTemplate, AgentSession
+        from agente_runtime.models import AgentSession, AgentTemplate
 
         agent_count = AgentTemplate.objects.filter(department__tenant=t).count()
         session_count = AgentSession.objects.filter(employee__department__tenant=t).count()

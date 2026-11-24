@@ -8,6 +8,7 @@ de ``HARNESS_TOOLS`` com o catálogo e composição das fontes em
 
 import pytest
 
+from agente_runtime.models import AgentTemplate
 from ferramentas import toolbus
 from ferramentas.catalogo import (
     FONTES,
@@ -18,7 +19,6 @@ from ferramentas.catalogo import (
 from ferramentas.models import RestToolConfig
 from ferramentas.toolbus import classificar_risco, obter_ferramenta
 from multi_tenant.models import Department, Tenant
-from agente_runtime.models import AgentTemplate
 
 
 @pytest.fixture

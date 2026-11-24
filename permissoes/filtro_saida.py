@@ -23,7 +23,8 @@ from __future__ import annotations
 import ipaddress
 import logging
 import socket
-from typing import Callable, NoReturn
+from collections.abc import Callable
+from typing import NoReturn
 from urllib.parse import urljoin, urlparse
 
 import httpx

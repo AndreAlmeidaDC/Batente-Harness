@@ -17,10 +17,7 @@ from __future__ import annotations
 
 import json
 import os
-import re
-import sys
 import time
-import uuid
 from datetime import datetime
 
 import django
@@ -28,8 +25,7 @@ import django
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "harness_base_pme.settings.dev")
 django.setup()
 
-from rag.chunks import fatiar_texto
-from rag.geracao import PROMPT_SISTEMA as PROMPT_ATUAL
+from rag.chunks import fatiar_texto  # noqa: E402
 
 # ── Documento de teste (mesmo do benchmark depois) ─────────────────────
 DOCUMENTO_TESTE = """
@@ -349,7 +345,7 @@ def executar_benchmark_antes() -> dict:
 
     with open("/tmp/opencode/benchmark_antes.json", "w", encoding="utf-8") as f:
         json.dump(resumo, f, ensure_ascii=False, indent=2)
-    print(f"\n[OK] Resultado salvo em: /tmp/opencode/benchmark_antes.json")
+    print("\n[OK] Resultado salvo em: /tmp/opencode/benchmark_antes.json")
 
     print("=" * 78)
     return resumo

@@ -11,10 +11,10 @@ from typing import Any
 
 import duckdb
 
-from plugin.nativos.data_scientist.tratamento.profiler import DataProfiler
-from plugin.nativos.data_scientist.tratamento.cleaner import DataCleaner
 from plugin.nativos.data_scientist.tratamento.anonymizer import DataAnonymizer
+from plugin.nativos.data_scientist.tratamento.cleaner import DataCleaner
 from plugin.nativos.data_scientist.tratamento.preparador import PreparadorDados
+from plugin.nativos.data_scientist.tratamento.profiler import DataProfiler
 
 logger = logging.getLogger(__name__)
 

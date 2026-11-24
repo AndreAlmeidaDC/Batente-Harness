@@ -11,12 +11,11 @@ import asyncio
 import logging
 
 from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
 from mcp.client.sse import sse_client
+from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
 
 from billing_byok.models import TenantByokConfig
-
 from permissoes.mcp_stdio import env_mcp_isolado, validar_comando_stdio
 
 logger = logging.getLogger(__name__)

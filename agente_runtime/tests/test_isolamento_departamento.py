@@ -11,9 +11,8 @@ Regras de negócio:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestIsolamentoDepartamentoExecucao(TestCase):
@@ -23,7 +22,7 @@ class TestIsolamentoDepartamentoExecucao(TestCase):
     def test_agente_nao_executa_tarefa_de_outro_departamento(self):
         from django.contrib.auth.models import User
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -55,7 +54,7 @@ class TestIsolamentoDepartamentoExecucao(TestCase):
         ).definir_senha_imap("senha")
 
         # Agendamento do agente B com gatilho EMAIL
-        agendamento_b = Agendamento.objects.create(
+        _agendamento_b = Agendamento.objects.create(
             agent_template=agente_b,
             nome="Tarefa Juridico",
             gatilho_tipo="EMAIL",
@@ -79,7 +78,7 @@ class TestIsolamentoDepartamentoExecucao(TestCase):
     def test_agente_executa_tarefa_do_proprio_departamento(self):
         from django.contrib.auth.models import User
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -103,7 +102,7 @@ class TestIsolamentoDepartamentoExecucao(TestCase):
             ativo=True,
         ).definir_senha_imap("senha")
 
-        agendamento = Agendamento.objects.create(
+        _agendamento = Agendamento.objects.create(
             agent_template=agente,
             nome="Tarefa Financeiro",
             gatilho_tipo="EMAIL",
@@ -133,7 +132,7 @@ class TestVisualizacaoPorDepartamento(TestCase):
     def test_usuario_ve_apenas_agendamentos_do_seu_departamento(self):
         from django.contrib.auth.models import User
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")
@@ -194,7 +193,7 @@ class TestSolicitacaoMultiAgente(TestCase):
         """Criação de agendamento vinculado a agente de outro departamento é permitida (solicitação)."""
         from django.contrib.auth.models import User
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")
@@ -228,7 +227,7 @@ class TestSolicitacaoMultiAgente(TestCase):
         """Execução do agendamento cross-depto só ocorre se o gatilho vier do departamento dono do agente."""
         from django.contrib.auth.models import User
 
-        from agente_runtime.models import AgentTemplate, Agendamento
+        from agente_runtime.models import Agendamento, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -258,7 +257,7 @@ class TestSolicitacaoMultiAgente(TestCase):
         ).definir_senha_imap("senha")
 
         # Agendamento do agente B (depto B) criado pelo usuário do depto A (solicitação)
-        agendamento = Agendamento.objects.create(
+        _agendamento = Agendamento.objects.create(
             agent_template=agente_b,
             nome="Solicitacao Cross-Dept",
             gatilho_tipo="EMAIL",

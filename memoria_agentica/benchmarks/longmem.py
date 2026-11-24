@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Benchmark LongMemEval-v2 — recall de detalhes para memória agêntica. | sha256:c131b7dd
 # TRACE: 008-alta-coesao-baixo-acoplamento | Benchmark LongMemEval-v2 (recall de detalhes). | sha256:pendente
 """Benchmark LongMemEval-v2 — recall de detalhes para memória agêntica.
 

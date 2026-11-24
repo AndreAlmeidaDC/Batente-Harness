@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Criptografia simétrica de chaves de API armazenadas no banco PostgreSQL. | sha256:f0e695c6
 # TRACE: 012-chaves-cifradas-banco-magalu | Utilitário de criptografia de chaves de API no banco (Opção A). | sha256:pendente
 """Criptografia simétrica de chaves de API armazenadas no banco PostgreSQL.
 
@@ -25,8 +26,7 @@ from __future__ import annotations
 import base64
 import hashlib
 
-from cryptography.fernet import Fernet, InvalidToken
-
+from cryptography.fernet import Fernet
 from django.conf import settings
 
 

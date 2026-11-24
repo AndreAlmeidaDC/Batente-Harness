@@ -294,14 +294,12 @@ def test_byok_testar_conexao_sucesso_e_falha(monkeypatch):
     config.byok_api_key_vault_ref = f"{tenant.id}:openai:fake"
     config.save()
 
-    from billing_byok.services import roteador
-
     class RoteadorFake:
         def __init__(self, resposta=None, erro=None):
             self.resposta = resposta
             self.erro = erro
 
-        def chamar(self, tenant_id, messages, max_tokens=4096):
+        def chamar(self, tenant_id, messages, max_tokens=4096, hyperparameters=None):
             if self.erro:
                 raise self.erro
             return self.resposta

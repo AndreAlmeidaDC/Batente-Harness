@@ -10,14 +10,12 @@ import json
 import logging
 import re
 import time
-import uuid
+from datetime import UTC
 from decimal import Decimal
 from typing import Annotated
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
-from langgraph.graph import END
 from langgraph.graph.message import add_messages
-from langgraph.types import Command
 from typing_extensions import TypedDict
 
 logger = logging.getLogger(__name__)
@@ -196,13 +194,13 @@ def _debitar(sessao, custo: float) -> None:
 
 
 def _adicionar_step(live_status: dict, step_type: str, content: str, **kwargs) -> None:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     steps = live_status.setdefault("steps", [])
     step = {
         "seq": len(steps) + 1,
         "type": step_type,
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
         "content": content,
     }
     step.update(kwargs)
@@ -899,10 +897,40 @@ def _recuperar_rag_se_aplicavel(sessao, consulta: str) -> tuple[str, dict | None
             consulta,
             camadas=rag_camadas,
             max_chars=4000,
+            capturar_chunks=True,
         )
         duracao_ms = int((time.monotonic() - inicio) * 1000)
         contexto = resultado.get("contexto", "")
         fontes = resultado.get("fontes", [])
+        chunks_completos = resultado.get("chunks_completos", []) or []
+
+        # ── Rastreamento de auditoria (não quebra o ciclo se falhar) ──
+        _registrar_trilha_rag(
+            sessao=sessao,
+            turno=sessao.current_turn,
+            consulta=consulta,
+            resultado=resultado,
+            decisao_politica={
+                "modo": "hibrido",
+                "camadas": list(rag_camadas or []),
+                "top_k_solicitado": 20,
+                "top_k_retornado": len(chunks_completos),
+                "similaridade_minima": 0.500,
+                "mmr_habilitado": bool(
+                    getattr(
+                        __import__("rag.config", fromlist=["MMR_HABILITADO"]),
+                        "MMR_HABILITADO",
+                        False,
+                    )
+                ),
+                "mmr_lambda": 0.50,
+                "resultados_count": len(fontes),
+            },
+            chunks_recuperados=chunks_completos,
+            tenant_id=str(sessao.agent_template.department.tenant_id),
+            department_id=str(sessao.agent_template.department_id),
+        )
+
         info = {
             "estado": "ok",
             "duration_ms": duracao_ms,
@@ -925,6 +953,38 @@ def _recuperar_rag_se_aplicavel(sessao, consulta: str) -> tuple[str, dict | None
             "erro": str(exc)[:200],
             "fontes": [],
         }
+
+
+def _registrar_trilha_rag(
+    *,
+    sessao,
+    turno: int,
+    consulta: str,
+    resultado: dict,
+    decisao_politica: dict,
+    chunks_recuperados: list[dict],
+    tenant_id: str,
+    department_id: str,
+) -> None:
+    """Chama o serviço de trilha RAG sem quebrar o ciclo ReAct.
+
+    Qualquer exceção é capturada e logada; o ciclo continua normalmente.
+    """
+    from rag.services.trilha_rag import registrar_trilha_rag
+
+    try:
+        registrar_trilha_rag(
+            sessao=sessao,
+            turno=turno,
+            consulta=consulta,
+            resultado=resultado,
+            decisao_politica=decisao_politica,
+            chunks_recuperados=chunks_recuperados,
+            tenant_id=tenant_id,
+            department_id=department_id,
+        )
+    except Exception as exc:  # noqa: BLE001 — nunca quebra o ciclo RAG
+        logger.warning("[S:%s] Trilha RAG não registrada: %s", str(sessao.id)[:8], exc)
 
 
 def _registrar_execucao_aprovacao(estado, exigidas):

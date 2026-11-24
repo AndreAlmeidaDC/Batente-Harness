@@ -5,7 +5,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
-from multi_tenant.models import Department, MachineInstance, PolicyRule, ResourceScope, Tenant
+from multi_tenant.models import MachineInstance, PolicyRule, ResourceScope
 from multi_tenant.services import ExecutionBroker
 
 
@@ -63,7 +63,7 @@ def test_superuser_com_tenant_acessa_ao_dashboard():
     """Super admin COM vínculo de employee vê o painel da empresa."""
     from django.contrib.auth.models import User
 
-    from interface_no_code.test_gestao import criar_empresa, criar_usuario
+    from interface_no_code.test_gestao import criar_empresa
 
     _, dept = criar_empresa()
     user = User.objects.create_superuser("root2", "root2@exemplo.com", "senha-forte-123")

@@ -101,8 +101,8 @@ def _gerar_pizza(dados: list[dict], rotulo: str, valor: str) -> str:
     angulo_atual = 0
     cores = ["#10b981", "#f59e0b", "#6366f1", "#ef4444", "#0ea5e9", "#84cc16", "#a855f7"]
     partes = [
-        f'<svg viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg" role="img" '
-        f'style="width:100%;height:auto;font-family:sans-serif">'
+        '<svg viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg" role="img" '
+        'style="width:100%;height:auto;font-family:sans-serif">'
     ]
     for i, item in enumerate(dados):
         fatia = _numero(item["_valor"]) / total

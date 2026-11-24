@@ -3,15 +3,16 @@
 """Testes para os verificadores proativos (qualidade, PII, custo, compliance)
 e para o ServicoVerificacaoProativa (ciclo de 3 com feedback progressivo)."""
 
-from django.test import TestCase, override_settings
+from django.test import TestCase
+
+from verificacao.servico_proativo import FEEDBACK_POR_CICLO, ServicoVerificacaoProativa
 from verificacao.verificadores import (
-    VerificadorQualidadeResposta,
-    VerificadorPII,
-    VerificadorCustoProximoLimite,
     VerificadorComplianceTenant,
+    VerificadorCustoProximoLimite,
+    VerificadorPII,
+    VerificadorQualidadeResposta,
     obter_verificador,
 )
-from verificacao.servico_proativo import ServicoVerificacaoProativa, FEEDBACK_POR_CICLO
 
 
 class VerificadorQualidadeRespostaTest(TestCase):

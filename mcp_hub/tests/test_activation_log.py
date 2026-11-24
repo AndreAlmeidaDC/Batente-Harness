@@ -3,6 +3,7 @@
 
 import pytest
 from django.contrib.auth.models import User
+
 from mcp_hub.models import McpActivationLog, McpPreset
 from multi_tenant.models import Department, Employee, Tenant
 

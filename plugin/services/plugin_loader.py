@@ -142,11 +142,9 @@ class PluginToolLoader:
 
     def _read_skill_content(self, comp) -> str | None:
         """Lê o conteúdo SKILL.md de um componente skill."""
-        import os
 
         if comp.skill_path:
             # Caminho relativo ao diretório do plugin
-            from plugin.models import Plugin
 
             plugin = comp.plugin
             manifest = plugin.manifest_json or {}

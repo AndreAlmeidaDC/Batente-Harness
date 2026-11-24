@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime legado | sha256:3ea59baf
+# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime legado | sha256:454935e7
 """Runtime do agente: orquestra a sessão com o grafo LangGraph.
 
 Cada execução usa o checkpointer durável (Postgres/SQLite) por `thread_id`
@@ -10,12 +10,13 @@ evento + custo, congela em aprovação humana via `interrupt()` e retoma por
 import logging
 import time
 
+from langgraph.types import Command
+
 from agente_runtime.auditoria.registro import registrar_evento, registrar_uso_llm
 from agente_runtime.grafo.checkpointer import configuracao_thread, obter_checkpointer
 from agente_runtime.grafo.loop import construir_grafo, solicitar_aprovacao
 from agente_runtime.grafo.modelo import hiperparametros_do_template
-from billing_byok.services.roteador import PROVEDORES_BYOK, RoteadorLLM, RoteamentoError
-from langgraph.types import Command
+from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
 
 logger = logging.getLogger(__name__)
 

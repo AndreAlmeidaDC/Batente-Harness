@@ -2,6 +2,7 @@
 """Testes dos modelos MCP Hub (McpPreset, McpServerConnector)."""
 
 import pytest
+
 from mcp_hub.models import McpPreset, McpServerConnector
 from multi_tenant.models import Department, Tenant
 

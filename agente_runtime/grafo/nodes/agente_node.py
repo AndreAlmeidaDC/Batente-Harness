@@ -8,19 +8,17 @@ import time
 from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
-from langgraph.types import Command
 
 from agente_runtime.grafo.modelo import provider_do_modelo
 from agente_runtime.grafo.nodes.base import BaseNode
-from agente_runtime.grafo.politica_guardrails import verificar_provedor_llm
 from agente_runtime.grafo.react_loop_helpers import (
     EstadoReact,
     _adicionar_step,
     _salvar_live_status,
 )
 from agente_runtime.services.anonimizacao import anonimizar_para_llm, detectar_pii
-from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
 from billing_byok.services.pricing import calcular_custo_llm
+from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
 
 logger = logging.getLogger(__name__)
 

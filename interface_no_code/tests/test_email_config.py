@@ -9,9 +9,8 @@ criptografia de senha via Fernet, e integração com gatilho EMAIL de agendament
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestEmailConfigProvedoresTop5(TestCase):
@@ -183,7 +182,7 @@ class TestGatilhoEmailComEmailConfig(TestCase):
 
     @pytest.mark.django_db
     def test_executar_agendamento_email_sem_config_falha(self):
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+        from agente_runtime.models import Agendamento, AgentTemplate
         from multi_tenant.models import Department, Tenant
 
         tenant = Tenant.objects.create(name="Empresa Teste", active_plan_status="ACTIVE")
@@ -224,7 +223,7 @@ class TestGatilhoEmailComEmailConfig(TestCase):
         """Com EmailConfig vinculado ao agente, o gatilho EMAIL deve executar."""
         from django.contrib.auth.models import User
 
-        from agente_runtime.models import AgentTemplate, Agendamento, AgendamentoExecucao
+        from agente_runtime.models import Agendamento, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Tenant
 

@@ -17,9 +17,8 @@ Cobertura:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestTaskPollingEmail(TestCase):
@@ -38,7 +37,8 @@ class TestTaskPollingEmail(TestCase):
     def test_task_ignora_tenant_sem_email_config(self):
         """Tenant sem EmailConfig não deve causar erro."""
         from django.contrib.auth.models import User
-        from multi_tenant.models import Tenant, Department, Employee
+
+        from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Tenant Sem Email", active_plan_status="ACTIVE")
         dept = Department.objects.create(
@@ -56,8 +56,9 @@ class TestTaskPollingEmail(TestCase):
     def test_task_conecta_apenas_config_ativas(self):
         """Task deve conectar apenas em EmailConfig ativas."""
         from django.contrib.auth.models import User
+
         from interface_no_code.models import EmailConfig
-        from multi_tenant.models import Tenant, Department, Employee
+        from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Tenant Teste", active_plan_status="ACTIVE")
         dept = Department.objects.create(
@@ -113,7 +114,8 @@ class TestTaskPollingEmail(TestCase):
     def test_task_nao_envia_email_para_agendamento_sem_filtro_casando(self):
         """E-mail que não casa com nenhum filtro não dispara agendamento."""
         from django.contrib.auth.models import User
-        from agente_runtime.models import AgentTemplate, Agendamento
+
+        from agente_runtime.models import Agendamento, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -159,7 +161,8 @@ class TestTaskPollingEmail(TestCase):
     def test_task_processa_email_com_filtro_casando(self):
         """E-mail que casa com filtro dispara agendamento."""
         from django.contrib.auth.models import User
-        from agente_runtime.models import AgentTemplate, Agendamento
+
+        from agente_runtime.models import Agendamento, AgentTemplate
         from interface_no_code.models import EmailConfig
         from multi_tenant.models import Department, Employee, Tenant
 

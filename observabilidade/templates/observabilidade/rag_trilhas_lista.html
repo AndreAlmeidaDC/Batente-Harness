@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block titulo %}Trilhas RAG — {{ site_nome }}{% endblock %}
+{% block header_titulo %}Auditoria RAG — Trilhas de Consulta{% endblock %}
+{% block conteudo %}
+
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Trilhas RAG</h2>
+        <p class="font-body-md text-on-surface-variant mt-1">
+            Rastreamento de recuperações RAG por sessão/turno: chunks selecionados,
+            decisão de política e justificativa legal.
+        </p>
+    </div>
+    <a
+        href="{% url 'observabilidade:dashboard' %}"
+        class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors"
+    >
+        Voltar ao Observabilidade
+    </a>
+</div>
+
+<!-- Filtros -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 mb-6 shadow-sm">
+    <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="flex flex-col gap-1">
+            <label class="font-body-sm text-on-surface-variant">Sessão</label>
+            <input
+                name="sessao"
+                value="{{ filtro_sessao }}"
+                class="px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:ring-1 focus:ring-primary"
+                placeholder="ID da sessão"
+            />
+        </div>
+        <div class="flex flex-col gap-1">
+            <label class="font-body-sm text-on-surface-variant">Status</label>
+            <select
+                name="status"
+                class="px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:ring-1 focus:ring-primary"
+            >
+                <option value="">Todos</option>
+                <option value="ok" {% if filtro_status == "ok" %}selected{% endif %}>OK</option>
+                <option value="desligado" {% if filtro_status == "desligado" %}selected{% endif %}>Desligado</option>
+                <option value="indisponivel" {% if filtro_status == "indisponivel" %}selected{% endif %}>Indisponível</option>
+                <option value="erro" {% if filtro_status == "erro" %}selected{% endif %}>Erro</option>
+            </select>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label class="font-body-sm text-on-surface-variant">Período (dias)</label>
+            <input
+                name="dias"
+                value="{{ filtro_dias }}"
+                type="number"
+                min="1"
+                class="px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:ring-1 focus:ring-primary"
+            />
+        </div>
+        <div class="flex items-end">
+            <button
+                type="submit"
+                class="px-4 py-2 bg-primary text-on-primary rounded-lg font-semibold text-sm hover:bg-primary-hover transition-colors"
+            >
+                Filtrar
+            </button>
+            <a
+                href="{% url 'observabilidade:rag_trilhas_lista' %}"
+                class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface rounded-lg font-semibold text-sm transition-colors"
+            >
+                Limpar
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Tabela -->
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl shadow-sm overflow-hidden">
+    <table class="w-full text-left border-collapse">
+        <thead>
+            <tr class="bg-surface-container-low text-on-surface-variant text-xs font-semibold uppercase border-b border-border-muted">
+                <th class="px-4 py-3">Criado em</th>
+                <th class="px-4 py-3">Sessão</th>
+                <th class="px-4 py-3">Turno</th>
+                <th class="px-4 py-3">Consulta (redigida)</th>
+                <th class="px-4 py-3">Modo</th>
+                <th class="px-4 py-3">Chunks</th>
+                <th class="px-4 py-3">Duração</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Ação</th>
+            </tr>
+        </thead>
+        <tbody class="text-sm text-on-surface">
+            {% for trilha in trilhas %}
+            <tr class="border-b border-border-muted hover:bg-surface-hover transition-colors">
+                <td class="px-4 py-3 font-body-xs text-on-surface-variant">{{ trilha.created_at|date:"d/m/Y H:i:s" }}</td>
+                <td class="px-4 py-3 font-mono-xs">{{ trilha.sessao_id.hex[:8] }}…</td>
+                <td class="px-4 py-3">{{ trilha.turno }}</td>
+                <td class="px-4 py-3 max-w-[300px] truncate">{{ trilha.consulta_redigida }}</td>
+                <td class="px-4 py-3">
+                    <span class="inline-block px-2 py-1 bg-surface-variant rounded text-xs font-medium">{{ trilha.get_modo_display }}</span>
+                </td>
+                <td class="px-4 py-3">
+                    <span class="font-mono-xs">{{ trilha.total_chunks }}</span>
+                </td>
+                <td class="px-4 py-3 font-mono-xs">{{ trilha.duracao_ms }} ms</td>
+                <td class="px-4 py-3">
+                    <span
+                        class="inline-block px-2 py-1 rounded text-xs font-medium
+                        {% if trilha.status == 'ok' %}bg-success text-on-success
+                        {% elif trilha.status == 'erro' %}bg-error text-on-error
+                        {% else %}bg-warning text-on-warning{% endif %}"
+                    >
+                        {{ trilha.get_status_display }}
+                    </span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                    <a
+                        href="{% url 'observabilidade:rag_trilha_detalhe' trilha.id %}"
+                        class="px-3 py-1.5 bg-surface-container-high hover:bg-surface-variant text-on-surface rounded text-xs font-medium transition-colors"
+                    >
+                        Detalhes
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" class="px-4 py-6 text-on-surface-variant text-center">Nenhuma trilha RAG encontrada.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p class="font-body-xs text-on-surface-variant mt-4">
+    Até 200 registros exibidos. Use os filtros para reduzir o resultado.
+    O tenant atual é: <code>{{ tenant_id }}</code>.
+</p>
+
+{% endblock %}

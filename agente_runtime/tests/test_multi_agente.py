@@ -10,7 +10,6 @@ Cobertura:
 - Trace completo
 """
 
-import pytest
 from django.test import TestCase
 
 
@@ -19,9 +18,10 @@ class TesteModeloWorkflow(TestCase):
 
     def setUp(self):
         """Cria fixtures para os testes."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
         self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
@@ -109,9 +109,10 @@ class TesteRuntimeMultiAgente(TestCase):
 
     def setUp(self):
         """Cria fixtures para os testes."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate, AgentWorkflow, WorkflowAgent
+        from multi_tenant.models import Department, Employee, Tenant
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
         self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
@@ -182,8 +183,9 @@ class TesteRuntimeMultiAgente(TestCase):
 
     def testa_rollback_em_falha(self):
         """Falha em agente deve parar execução."""
-        from agente_runtime.runtime_multi_agente import RuntimeMultiAgente
         from unittest.mock import patch
+
+        from agente_runtime.runtime_multi_agente import RuntimeMultiAgente
 
         runtime = RuntimeMultiAgente()
         with patch.object(runtime, "_executar_agente") as mock_exec:
@@ -204,9 +206,10 @@ class TesteSubSessoes(TestCase):
 
     def testa_sub_sessao_com_parent(self):
         """Sub-sessão deve ter parent definido."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
-        from agente_runtime.models import AgentTemplate, AgentSession
+
+        from agente_runtime.models import AgentSession, AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Tenant Teste")
         dept = Department.objects.create(tenant=tenant, name="Dept")

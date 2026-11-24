@@ -1,12 +1,12 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de organização da categoria os_arquivo (risco alto, requer aprovação). | sha256:d5f8b821
 # TRACE: 008-alta-coesao-baixo-acoplamento | Tools de organização da categoria os_arquivo (requer aprovação). | sha256:pendente
 """Tools de organização da categoria os_arquivo (risco alto, requer aprovação)."""
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
-from ferramentas.caminhos import CaminhoBloqueado, resolver_caminho
+from ferramentas.caminhos import resolver_caminho
 
 
 def organizar_por_extensao(

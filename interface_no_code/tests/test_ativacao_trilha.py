@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da trilha de ativação (S2/O2). | sha256:4632cda4
 # TRACE: S2-ativacao | Testes da trilha de ativação da Empresa. | sha256:pending
 """Testes da trilha de ativação (S2/O2)."""
 

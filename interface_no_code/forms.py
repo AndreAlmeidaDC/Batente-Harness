@@ -1,11 +1,9 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Forms da interface no-code (Django Forms). | sha256:cefd49a0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Forms da interface no-code (Django Forms). | sha256:d370240f
 """Forms da interface no-code (Django Forms).
 
 Centraliza a entrada de dados das telas: onboarding, governança,
 billing/motor LLM, designer, MCP e base de conhecimento.
 """
-
-import json
 
 from django import forms
 from django.contrib.auth.models import User
@@ -336,15 +334,22 @@ class ModeloLLMForm(forms.ModelForm):
     def __init__(self, *args, tenant=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.tenant = tenant
-        # Na edição, não exige a chave novamente se já houver uma salva.
-        if self.instance and self.instance.pk and self.instance.api_key_vault_ref:
+        # Na edição, não exige a chave novamente se já houver uma salva
+        # (no Vault ou cifrada no banco).
+        tem_chave_salva = bool(
+            self.instance
+            and self.instance.pk
+            and (self.instance.api_key_vault_ref or self.instance.api_key_cifrada)
+        )
+        if tem_chave_salva:
             self.fields["api_key"].required = False
             self.fields["api_key"].widget.attrs["placeholder"] = (
                 "Deixe em branco para manter a chave atual"
             )
-            self.fields["api_key"].help_text = (
-                "Deixe em branco para manter a chave já cadastrada no Vault. "
-                "Preencha apenas para alterar."
+            self.fields[
+                "api_key"
+            ].help_text = (
+                "Deixe em branco para manter a chave já cadastrada. Preencha apenas para alterar."
             )
 
     def save(self, commit=True):

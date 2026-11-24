@@ -11,11 +11,9 @@ Cobertura:
 - Métricas em CustoRecurso
 """
 
-import hashlib
 import json
 from unittest.mock import MagicMock, patch
 
-import pytest
 from django.test import TestCase
 
 

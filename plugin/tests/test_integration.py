@@ -5,6 +5,7 @@ Cobre: instalação de plugin, ativação e uso via skill.
 """
 
 from django.test import TestCase
+
 from plugin.models import Plugin, PluginComponent
 
 

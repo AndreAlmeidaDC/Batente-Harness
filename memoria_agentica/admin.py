@@ -1,9 +1,10 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria_agentica. | sha256:ea4796fe
 # TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria_agentica. | sha256:pendente
 """Admin do app memoria_agentica."""
 
 from django.contrib import admin
 
-from .models import ConfiguracaoMemoria, MemoriaNota, DreamingJob, SessaoMemoria
+from .models import ConfiguracaoMemoria, DreamingJob, MemoriaNota, SessaoMemoria
 
 
 @admin.register(ConfiguracaoMemoria)

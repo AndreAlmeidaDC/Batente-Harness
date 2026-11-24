@@ -1,6 +1,8 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de observabilidade: instrumentador | sha256:89de8eb1
 from __future__ import annotations
+
 from unittest.mock import MagicMock, patch
+
 from django.test import TestCase, override_settings
 
 
@@ -38,7 +40,6 @@ class TesteInstrumentador(TestCase):
 
     @override_settings(OTEL_HABILITADO=True)
     def testa_fallback_sem_beeai(self):
-        import importlib
 
         with patch.dict(
             "sys.modules",

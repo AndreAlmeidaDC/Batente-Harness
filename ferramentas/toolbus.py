@@ -25,13 +25,12 @@ Regras de allowlist (T131: mesma regra para TODAS as fontes):
 from __future__ import annotations
 
 import dataclasses
-import functools
 import logging
 import time
-from typing import Callable
+from collections.abc import Callable
 
-from pydantic import BaseModel, ValidationError
 from langchain_core.tools import StructuredTool
+from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -341,8 +340,10 @@ __all__ = [
 
 def _registrar_builtins() -> None:
     """Garante que as ferramentas built-in estejam registradas na importação."""
-    from ferramentas import tools_builtin  # noqa: F401
-    from ferramentas import nativos  # noqa: F401  (fonte única: 3 tiers + 4 utilitarios de texto)
+    from ferramentas import (
+        nativos,  # noqa: F401  (fonte única: 3 tiers + 4 utilitarios de texto)
+        tools_builtin,  # noqa: F401
+    )
 
 
 _registrar_builtins()

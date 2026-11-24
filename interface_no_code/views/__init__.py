@@ -1,29 +1,29 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Pacote de views da interface no-code: re-exporta módulos para compatibilidade. | sha256:b59f0c9d
 """Pacote de views da interface no-code: re-exporta módulos para compatibilidade."""
 
+from .admin import super_admin_portal
 from .auth import LoginComLimite, registro
 from .chat import (
     chat_agente,
+    chat_status_ajax,
+    encerrar_sessao,
     nova_sessao,
     retry_sessao,
-    encerrar_sessao,
-    chat_status_ajax,
 )
-from .dashboard import home, painel_executivo
-from .inbox import inbox_aprovacao, decidir_aprovacao
-from .sessao import relatorio_sessao
-from .admin import super_admin_portal
-from .orquestracao import painel_orquestracao
-from .conhecimento import listar_conhecimento, upload_conhecimento, melhorar_texto
-from .sequence import sequence
 from .compliance import (
-    portal_titular,
     confirma_tratamento,
-    exportar_dados_view,
     correcao_dados,
     eliminar_dados_view,
+    exportar_dados_view,
     gerar_dpia_view,
+    portal_titular,
 )
+from .conhecimento import listar_conhecimento, melhorar_texto, upload_conhecimento
+from .dashboard import home, painel_executivo
+from .inbox import decidir_aprovacao, inbox_aprovacao
+from .orquestracao import painel_orquestracao
+from .sequence import sequence
+from .sessao import relatorio_sessao
 
 __all__ = [
     "LoginComLimite",

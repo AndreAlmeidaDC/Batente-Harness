@@ -7,11 +7,10 @@ Reduz DB writes de 12/turno para 1/turno.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from typing import Any
 
-from agente_runtime.models import AgentSession
 from agente_runtime.grafo.react_loop_helpers import _adicionar_step
+from agente_runtime.models import AgentSession
 
 logger = logging.getLogger(__name__)
 

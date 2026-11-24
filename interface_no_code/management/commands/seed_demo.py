@@ -115,9 +115,10 @@ class Command(BaseCommand):
                 "created_by": emp,
             },
         )
-        from agente_runtime.especificacao.skill_parser import parsear_skill
-        from pathlib import Path
         import tempfile
+        from pathlib import Path
+
+        from agente_runtime.especificacao.skill_parser import parsear_skill
 
         arquivo = tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False)
         arquivo.write(SKILL_DEMO)

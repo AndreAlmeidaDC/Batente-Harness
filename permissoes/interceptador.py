@@ -7,7 +7,6 @@ SecurityEvent.
 """
 
 import logging
-import posixpath
 from pathlib import PurePosixPath
 
 from permissoes.models import SecurityEvent

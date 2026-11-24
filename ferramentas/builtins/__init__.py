@@ -6,10 +6,10 @@ Categoria: builtin.
 """
 
 from . import (
-    file_skill_office,
-    web_skill,
-    comm_skill,
     analise_sql,
+    comm_skill,
+    file_skill_office,
     gerar_visualizacao,
     supervisao_departamento,
+    web_skill,
 )

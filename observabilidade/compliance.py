@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | LGPD + PL 2338: anonimização, exportação, retenção, DPIA | sha256:d66a5703
+# TRACE: 008-alta-coesao-baixo-acoplamento | LGPD + PL 2338: anonimização, exportação, retenção, DPIA | sha256:247938c4
 """Compliance engine — LGPD + PL do Senado (PL 2338/2023).
 
 Fornece funcoes para anonimizacao, exportacao, retencao e relatorios
@@ -159,6 +159,7 @@ def _consultas_retencao(tenant_id: str, *, corte_operacional, corte_auditoria) -
     from auditoria.models import SessionIO
     from memoria_agentica.models import DreamingJob, MemoriaNota
     from multi_tenant.models import ApprovalRecord, ExecutionAuditRecord
+    from rag.models import RagChunkSelecionado, RagTrilhaConsulta
 
     caminho_tenant = "session__employee__department__tenant_id"
     return {
@@ -190,6 +191,15 @@ def _consultas_retencao(tenant_id: str, *, corte_operacional, corte_auditoria) -
         ),
         "aprovacoes": ApprovalRecord.objects.filter(
             execution_request__tenant_id=tenant_id,
+            created_at__lt=corte_auditoria,
+        ),
+        # Trilhas de rastreamento RAG (auditoria de decisão de IA)
+        "rag_trilhas": RagTrilhaConsulta.objects.filter(
+            tenant_id=tenant_id,
+            created_at__lt=corte_auditoria,
+        ),
+        "rag_chunks_selecionados": RagChunkSelecionado.objects.filter(
+            trilha__tenant_id=tenant_id,
             created_at__lt=corte_auditoria,
         ),
         "memoria_notas_expiradas": MemoriaNota.objects.filter(
@@ -383,7 +393,7 @@ def gerar_dpia(tenant_id: str) -> dict:
         Dict com o DPIA completo
     """
     return {
-        "identificacao_controlador": "Harness Base PME",
+        "identificacao_controlador": "Batente",
         "encarregado": "DPO (a definir)",
         "tenant_id": str(tenant_id),
         "descricao_processamento": "Observabilidade de decisoes IA via LLM",

@@ -1,7 +1,6 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Extração de entidades e relações por chunk via LLM com schema estrito. | sha256:65488d6c
 """Extração de entidades e relações por chunk via LLM com schema estrito."""
 
-import json
 import logging
 
 from rag.llm import chamar_llm_json

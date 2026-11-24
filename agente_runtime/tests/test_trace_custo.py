@@ -12,14 +12,14 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from langchain_core.messages import AIMessage, HumanMessage
+
 from agente_runtime.grafo.modelo import provider_do_modelo
 from agente_runtime.grafo.nodes.agente_node import AgenteNode
 from agente_runtime.grafo.runtime_react import RuntimeReact
-from agente_runtime.models import AgentSession, AgentTraceEvent, AgentTemplate, CustoRecurso
-from langchain_core.messages import AIMessage, HumanMessage
-from multi_tenant.models import Department, Tenant
-
+from agente_runtime.models import AgentSession, AgentTemplate, AgentTraceEvent, CustoRecurso
 from auditoria.models import SessionIO
+from multi_tenant.models import Department, Tenant
 
 
 @pytest.fixture

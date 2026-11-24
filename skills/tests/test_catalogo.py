@@ -10,9 +10,6 @@ Cobertura:
 - Categorias
 """
 
-import json
-
-import pytest
 from django.test import TestCase
 
 
@@ -21,9 +18,10 @@ class TesteModeloCatalogo(TestCase):
 
     def setUp(self):
         """Cria fixtures para os testes."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
         self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
@@ -77,9 +75,10 @@ class TestePermissoesCatalogo(TestCase):
 
     def setUp(self):
         """Cria fixtures."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
         from skills.models import AgentCatalogEntry
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
@@ -127,8 +126,9 @@ class TestePermissoesCatalogo(TestCase):
 
     def testa_nao_lista_private_de_outro(self):
         """Não deve listar agentes private de outro usuário."""
-        from skills.catalogo import listar_catalogo
         import uuid
+
+        from skills.catalogo import listar_catalogo
 
         # Listar como outro usuário (UUID inválido)
         entries = listar_catalogo(
@@ -145,9 +145,10 @@ class TesteBuscaCatalogo(TestCase):
 
     def setUp(self):
         """Cria fixtures."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
         from skills.models import AgentCatalogEntry
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
@@ -207,9 +208,10 @@ class TesteImportExportCatalogo(TestCase):
 
     def setUp(self):
         """Cria fixtures."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
         from skills.models import AgentCatalogEntry
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")

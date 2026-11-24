@@ -98,7 +98,10 @@ async def _com_sessao(connector):
     if connector.transport_type == "SSE":
         validar_egress(connector.endpoint_url)
         headers = _montar_auth_headers(connector)
-        async with sse_client(connector.endpoint_url, headers=headers or None) as (read, write):
+        async with sse_client(connector.endpoint_url, headers=headers or None, timeout=10) as (
+            read,
+            write,
+        ):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 yield session
@@ -108,7 +111,7 @@ async def _com_sessao(connector):
         url = credential_service.resolver_endpoint_url(connector)
         validar_egress(url)
         headers = _montar_auth_headers(connector)
-        async with streamablehttp_client(url, headers=headers) as (
+        async with streamablehttp_client(url, headers=headers, timeout=10) as (
             read,
             write,
             _,

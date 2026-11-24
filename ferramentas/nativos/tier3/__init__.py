@@ -5,17 +5,17 @@ Inclui: DOCX/PPTX/PDF ops, resumo, email, formatação texto, contagem, regex, t
 """
 
 from . import (
-    ler_docx,
-    gerar_docx,
-    criar_pptx,
     comprimir_pdf,
-    juntar_pdfs,
+    contar_palavras,
+    criar_pptx,
     dividir_pdf,
+    extrair_regex,
+    formatar_texto,
+    gerar_docx,
+    juntar_pdfs,
+    ler_docx,
     ler_xml_nf_e,
     resumo_texto,
-    validar_email,
-    formatar_texto,
-    contar_palavras,
-    extrair_regex,
     truncar_texto,
+    validar_email,
 )

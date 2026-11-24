@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import HumanMessage
 
 from agente_runtime.grafo.nodes.base import BaseNode
 from agente_runtime.grafo.react_loop_helpers import (
@@ -38,8 +38,8 @@ class ReflexaoNode(BaseNode):
     """
 
     def __call__(self, estado: EstadoReact) -> dict[str, Any]:
-        session_id = estado["session_id"][:8]
-        turno = estado["current_turn"]
+        _session_id = estado["session_id"][:8]
+        _turno = estado["current_turn"]
 
         ultima_ai = _ultima_ai_final({"messages": list(estado.get("messages", []))})
         if ultima_ai is None:

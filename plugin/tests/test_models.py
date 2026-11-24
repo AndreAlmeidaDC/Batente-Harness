@@ -1,12 +1,9 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes para models do app plugin. | sha256:260dbc35
 """Testes para models do app plugin."""
 
-import json
-
 from django.test import TestCase
-from django.utils import timezone
 
-from plugin.models import Plugin, PluginComponent, PluginTenantConfig, PluginAuditLog
+from plugin.models import Plugin, PluginAuditLog, PluginComponent
 
 
 class PluginModelTest(TestCase):

@@ -1,10 +1,10 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de detecção de TOCTOU e lock exclusivo por caminho. | sha256:5a8d12fa
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de TOCTOU e lock exclusivo (anti-TOCTOU). | sha256:pendente
 """Testes de detecção de TOCTOU e lock exclusivo por caminho."""
 
 import os
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,9 +13,9 @@ from django.contrib.auth.models import User
 
 from ferramentas.models import RaizAutorizada
 from ferramentas.services.file_lock import (
-    lock_exclusivo,
     bloqueio_disponivel,
     limpar_locks_estaleiros,
+    lock_exclusivo,
 )
 
 
@@ -80,7 +80,7 @@ def test_lock_exclusivo_timeout(tmp_path):
         try:
             with lock_exclusivo(str(arquivo), timeout=0.2):
                 pass
-            assert False, "Deveria ter levantado TimeoutError"
+            raise AssertionError("Deveria ter levantado TimeoutError")
         except TimeoutError:
             pass  # Esperado
 
@@ -144,13 +144,13 @@ def test_rate_limit_bloqueia_apos_limite(tmp_path):
     """Rate limit bloqueia apos exceder o numero máximo de operações."""
     raiz = _criar_raiz(tmp_path, "tenant-rate")
 
-    from ferramentas.services.rate_limit import verificar_rate_limit, RateLimitExcedido
+    from ferramentas.services.rate_limit import RateLimitExcedido, verificar_rate_limit
 
     tenant_id = str(raiz.tenant_id)
     session_id = "sessao-rate-test"
 
     # Faz N operações dentro do limite (default 60)
-    for i in range(5):
+    for _ in range(5):
         verificar_rate_limit(tenant_id, session_id, max_operacoes=5, janela_segundos=60)
 
     # A 6ª operação deve falhar

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app Memoria Agêntica. | sha256:d5da988d
 # TRACE: 008-alta-coesao-baixo-acoplamento | Views do app memoria_agentica. | sha256:pendente
 """Views do app Memoria Agêntica."""
 
@@ -5,9 +6,8 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 
-from multi_tenant.models import Department, Employee, Tenant
+from multi_tenant.models import Department
 
 from .models import ConfiguracaoMemoria
 

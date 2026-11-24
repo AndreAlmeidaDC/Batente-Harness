@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do A2A Hub — marketplace e runtime de conexoes agent↔agent. | sha256:33a44276
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do A2A Hub — marketplace e runtime de conexoes agent↔agent. | sha256:01981a78
 """Views do A2A Hub — marketplace e runtime de conexoes agent↔agent."""
 
 import json
@@ -15,9 +15,31 @@ from interface_no_code.permissoes_ui import departamento_do, requerir_supervisor
 from permissoes.filtro_saida import validar_egress
 
 from .forms import A2aAgentCardForm
-from .models import A2aAgentCard, A2aConnector, A2aDelegationLog
+from .models import A2aAgentCard, A2aDelegationLog
 
 logger = logging.getLogger(__name__)
+
+
+def _sync_politica_a2a(request, tenant, *, endpoints=()):
+    """Sincroniza endpoints A2A com o rascunho da Política de IA (best-effort)."""
+    try:
+        from interface_no_code.services.politica_sync import (
+            AVISO_PENDENTE_PUBLICACAO,
+            sincronizar_rascunho,
+        )
+
+        _rascunho, alterou = sincronizar_rascunho(
+            tenant,
+            a2a_endpoints=endpoints,
+            a2a_habilitar=bool([e for e in endpoints if e]),
+        )
+    except Exception:
+        logger.exception(
+            "Falha ao sincronizar A2A com a Política de IA (tenant=%s)", getattr(tenant, "id", None)
+        )
+        return
+    if alterou:
+        messages.warning(request, AVISO_PENDENTE_PUBLICACAO)
 
 
 @requerir_supervisor
@@ -103,6 +125,7 @@ def a2a_form(request, card_id=None):
                     card.auth_config = {**(card.auth_config or {}), "vault_ref": ref}
                     card.save(update_fields=["auth_config"])
 
+            _sync_politica_a2a(request, depto.tenant, endpoints=[getattr(card, "endpoint_url", "")])
             messages.success(request, f"Agent Card '{card.nome}' salva com sucesso.")
             return redirect("a2a_hub:a2a_lista")
     else:
@@ -245,6 +268,7 @@ def a2a_importar(request):
                 capabilities=card_data.get("capabilities", {}),
             )
 
+            _sync_politica_a2a(request, depto.tenant, endpoints=[getattr(card, "endpoint_url", "")])
             messages.success(
                 request,
                 f"Agent Card '{card.nome}' importada com sucesso ({len(card.skills_json)} skills).",

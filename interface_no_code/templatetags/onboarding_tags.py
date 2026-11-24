@@ -17,9 +17,10 @@ def onboarding_checklist(user):
     if not tenant:
         return {"items": [], "completou": False}
 
+    from django.db.models import Q
+
     from agente_runtime.models import AgentTemplate
     from billing_byok.models import TenantModelConfig
-    from django.db.models import Q
     from ferramentas.models import RestToolConfig
     from rag.models import RagDocumento
 

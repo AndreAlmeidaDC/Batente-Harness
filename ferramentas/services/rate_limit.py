@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Rate limit por sessão (tenant_id, session_id) para tools os_arquivo. | sha256:e6c39431
 # TRACE: 008-alta-coesao-baixo-acoplamento | Rate limit por sessão para tools os_arquivo. | sha256:pendente
 """Rate limit por sessão (tenant_id, session_id) para tools os_arquivo.
 
@@ -10,8 +11,6 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
-from typing import Any
 
 from django.conf import settings
 

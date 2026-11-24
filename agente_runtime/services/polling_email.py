@@ -17,10 +17,7 @@ Princípios de segurança:
 from __future__ import annotations
 
 import imaplib
-import re
 import ssl
-from typing import Any
-
 
 # ── Extensões de anexo suspeitas ──────────────────────────────────────────
 

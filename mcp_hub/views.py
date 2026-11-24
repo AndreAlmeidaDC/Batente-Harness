@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do MCP Hub — gestao de servidores MCP. | sha256:5f2b658a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do MCP Hub — gestao de servidores MCP. | sha256:e6f0dc35
 """Views do MCP Hub — gestao de servidores MCP."""
 
 import json
@@ -17,6 +17,31 @@ from interface_no_code.permissoes_ui import departamento_do, employee_atual, req
 from mcp_hub.forms import McpAtivarForm, McpForm
 from mcp_hub.models import McpActivationLog, McpPreset, McpServerConnector
 from mcp_hub.services.credentials import credential_service
+
+logger = logging.getLogger(__name__)
+
+
+def _sync_politica_mcp(request, tenant, *, preset_ids=()):
+    """Sincroniza presets MCP com o rascunho da Política de IA (best-effort)."""
+    try:
+        from interface_no_code.services.politica_sync import (
+            AVISO_PENDENTE_PUBLICACAO,
+            sincronizar_rascunho,
+        )
+
+        _rascunho, alterou = sincronizar_rascunho(
+            tenant,
+            mcp_preset_ids=preset_ids,
+            mcp_habilitar=bool(list(preset_ids)),
+        )
+    except Exception:
+        logger.exception(
+            "Falha ao sincronizar MCP com a Política de IA (tenant=%s)", getattr(tenant, "id", None)
+        )
+        return
+    if alterou:
+        messages.warning(request, AVISO_PENDENTE_PUBLICACAO)
+
 
 logger = logging.getLogger(__name__)
 
@@ -416,6 +441,7 @@ def mcp_instalar_preset(request, preset_id):
         connector_id=connector.id,
         metodo="wizard",
     )
+    _sync_politica_mcp(request, depto.tenant, preset_ids=[str(preset.id)])
     messages.success(request, f"MCP '{preset.nome}' instalado com sucesso.")
     return redirect("mcp_hub:mcp_lista")
 
@@ -432,40 +458,10 @@ def mcp_ativar_preset(request, preset_id):
 
     config_fields = preset.config_fields or []
 
-    if not config_fields:
-        McpServerConnector.objects.create(
-            tenant=depto.tenant,
-            department=depto,
-            name=preset.nome,
-            transport_type=preset.transport_type,
-            command=preset.command,
-            args=preset.args,
-            endpoint_url=preset.endpoint_url,
-            preset_origin=preset,
-            is_active=True,
-        )
-        connector = McpServerConnector.objects.create(
-            tenant=depto.tenant,
-            department=depto,
-            name=preset.nome,
-            transport_type=preset.transport_type,
-            command=preset.command,
-            args=preset.args,
-            endpoint_url=preset.endpoint_url,
-            preset_origin=preset,
-            is_active=True,
-        )
-        emp = employee_atual(request)
-        McpActivationLog.objects.create(
-            employee=emp,
-            preset=preset,
-            connector_id=connector.id,
-            metodo="wizard",
-        )
-        messages.success(request, f"MCP '{preset.nome}' ativado com sucesso!")
-        return redirect("mcp_hub:mcp_lista")
-
     form = McpAtivarForm(config_fields=config_fields, data=request.POST or None)
+
+    # Sem campos de configuracao: o GET apenas exibe a confirmacao;
+    # a criacao do conector so ocorre no POST, abaixo (uma unica vez).
 
     if request.method == "POST" and form.is_valid():
         user_config = {}
@@ -529,6 +525,7 @@ def mcp_ativar_preset(request, preset_id):
             metodo="wizard",
         )
 
+        _sync_politica_mcp(request, depto.tenant, preset_ids=[str(preset.id)])
         messages.success(
             request,
             f"MCP '{preset.nome}' ativado com sucesso! Teste a conexao no painel.",
@@ -592,6 +589,8 @@ def mcp_toggle(request, connector_id):
     connector.is_active = not connector.is_active
     connector.save(update_fields=["is_active"])
     estado = "ativado" if connector.is_active else "desativado"
+    if connector.is_active and connector.preset_origin_id:
+        _sync_politica_mcp(request, depto.tenant, preset_ids=[str(connector.preset_origin_id)])
     emp = employee_atual(request)
     McpActivationLog.objects.create(
         employee=emp,

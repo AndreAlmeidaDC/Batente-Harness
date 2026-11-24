@@ -2,7 +2,6 @@
 """Servico de registro e gerenciamento de plugins."""
 
 import hashlib
-import io
 import logging
 import zipfile
 from pathlib import Path
@@ -28,9 +27,8 @@ class PluginRegistry:
         self._cache = {}
 
     def install_plugin(self, plugin_dir: str, source: str = "claude_code") -> tuple[bool, str]:
-        from plugin.models import PluginAuditLog
         from plugin.services.claude_adapter import ClaudeCodeAdapter
-        from plugin.services.manifest_validator import validar_manifest, ManifestInvalido
+        from plugin.services.manifest_validator import ManifestInvalido, validar_manifest
 
         if source == "claude_code":
             adapter = ClaudeCodeAdapter(plugin_dir)
@@ -79,13 +77,12 @@ class PluginRegistry:
         """
         from io import BytesIO
 
-        from plugin.models import Plugin, PluginAuditLog
-        from plugin.services.claude_adapter import ClaudeCodeAdapter
+        from plugin.models import Plugin
         from plugin.services.manifest_validator import (
+            ManifestInvalido,
             classificar_seguranca,
             extrair_manifest_de_zip,
             validar_manifest,
-            ManifestInvalido,
         )
 
         try:
@@ -193,8 +190,8 @@ class PluginRegistry:
         self, plugin_spec: str, source: str = "claude_code"
     ) -> tuple[bool, str]:
         import os
-        import tempfile
         import subprocess
+        import tempfile
 
         if "@" not in plugin_spec:
             return False, f"Formato invalido: '{plugin_spec}'. Use: name@source"
@@ -269,7 +266,7 @@ class PluginRegistry:
                     contents = [d.name for d in plugins_dir.iterdir() if d.is_dir()]
                     return False, f"Plugin '{plugin_name}' nao encontrado. Disponiveis: {contents}"
                 else:
-                    return False, f"Diretorio 'plugins' nao encontrado no repositorio"
+                    return False, "Diretorio 'plugins' nao encontrado no repositorio"
 
             import shutil
 
@@ -324,7 +321,7 @@ class PluginRegistry:
                 shutil.rmtree(temp_dir, ignore_errors=True)
 
     def uninstall_plugin(self, plugin_name: str) -> tuple[bool, str]:
-        from plugin.models import Plugin, PluginAuditLog
+        from plugin.models import Plugin
 
         try:
             plugin = Plugin.objects.get(name=plugin_name)
@@ -341,8 +338,8 @@ class PluginRegistry:
             return False, f"Plugin '{plugin_name}' nao encontrado"
 
     def activate_plugin(self, plugin_name: str, tenant_id, department_id=None) -> tuple[bool, str]:
-        from multi_tenant.models import Tenant, Department
-        from plugin.models import Plugin, PluginTenantConfig, PluginAuditLog
+        from multi_tenant.models import Department, Tenant
+        from plugin.models import Plugin, PluginTenantConfig
 
         try:
             plugin = Plugin.objects.get(name=plugin_name)
@@ -392,8 +389,8 @@ class PluginRegistry:
     def deactivate_plugin(
         self, plugin_name: str, tenant_id, department_id=None
     ) -> tuple[bool, str]:
-        from multi_tenant.models import Tenant, Department
-        from plugin.models import Plugin, PluginTenantConfig, PluginAuditLog
+        from multi_tenant.models import Department, Tenant
+        from plugin.models import Plugin, PluginTenantConfig
 
         try:
             plugin = Plugin.objects.get(name=plugin_name)
@@ -437,6 +434,7 @@ class PluginRegistry:
 
     def get_active_plugins(self, tenant_id, department_id=None) -> list:
         from django.db import models
+
         from plugin.models import PluginTenantConfig
 
         if isinstance(tenant_id, str):

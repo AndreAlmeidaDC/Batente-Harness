@@ -6,7 +6,6 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -82,7 +81,6 @@ def equipe_organograma(request):
 @require_http_methods(["GET"])
 def equipe_status_execucao(request):
     """Endpoint HTMX que retorna JSON com IDs de agentes em execução."""
-    import json as _json
 
     tenant = tenant_do(request)
     if tenant is None:
@@ -124,10 +122,10 @@ def equipe_contratar(request):
     departamentos = Department.objects.filter(tenant=tenant).order_by("name")
 
     # Contexto para o GET (exibe o wizard com bibliotecas e departamentos)
-    from mcp_hub.models import McpServerConnector
-    from ferramentas.models import RestToolConfig
-    from skills.views import scoped_skills
     from billing_byok.models import TenantModelConfig
+    from ferramentas.models import RestToolConfig
+    from mcp_hub.models import McpServerConnector
+    from skills.views import scoped_skills
 
     ferramentas_mcp = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
     ferramentas_rest = RestToolConfig.objects.filter(tenant=tenant, is_active=True)

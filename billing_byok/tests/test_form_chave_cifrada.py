@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Teste de salvamento de chave cifrada via ModeloLLMForm. | sha256:05be255b
 # TRACE: 012-chaves-cifradas-banco-magalu | Teste de ModeloLLMForm com chave cifrada (TT-05). | sha256:pendente
 """Teste de salvamento de chave cifrada via ModeloLLMForm.
 
@@ -8,7 +9,7 @@ armazena em ``api_key_cifrada`` no banco, sem deixar texto claro.
 import pytest
 
 from billing_byok.models import BillingPlan, TenantByokConfig, TenantModelConfig
-from billing_byok.services.criptografia import decifrar, cifrar
+from billing_byok.services.criptografia import cifrar, decifrar
 from interface_no_code.forms import ModeloLLMForm
 from multi_tenant.models import Tenant
 
@@ -91,3 +92,36 @@ class TestModeloLLMFormChaveCifrada:
         config.refresh_from_db()
         assert decifrar(config.api_key_cifrada) == "chave-nova-456"
         assert decifrar(config.api_key_cifrada) != "chave-antiga-123"
+
+    def test_form_edicao_sem_vault_ref_mantem_chave_cifrada(self, tenant):
+        """Edição com chave só no banco (sem vault_ref) não exige reenvio."""
+        chave_antiga = cifrar("chave-antiga-123")
+        config = TenantModelConfig.objects.create(
+            tenant=tenant,
+            provider="openai",
+            model_name="gpt-4o-mini",
+            api_key_cifrada=chave_antiga,
+            api_key_vault_ref="",
+        )
+        form = ModeloLLMForm(instance=config, tenant=tenant)
+        assert form.fields["api_key"].required is False
+        assert (
+            form.fields["api_key"].widget.attrs.get("placeholder")
+            == "Deixe em branco para manter a chave atual"
+        )
+
+        form_post = ModeloLLMForm(
+            data={
+                "provider": "openai",
+                "model_name": "gpt-4o-mini",
+                "api_key": "",
+                "api_base_url": "",
+                "is_active": True,
+            },
+            tenant=tenant,
+            instance=config,
+        )
+        assert form_post.is_valid(), form_post.errors
+        config = form_post.save()
+        config.refresh_from_db()
+        assert decifrar(config.api_key_cifrada) == "chave-antiga-123"

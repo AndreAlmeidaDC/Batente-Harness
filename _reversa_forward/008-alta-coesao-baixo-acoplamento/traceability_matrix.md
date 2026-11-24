@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **625** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **682** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -832,7 +832,6 @@
 
 ## Cobertura Completa (sync automático)
 
-| `agente_runtime/grafo/nodes/subagente_node.py` | SubAgenteNode: dispara sub-sessões de agente para tarefas recursivas. | — | — | Não | — |
 | `agente_runtime/services/memoria_sessao.py` | Gestão de memória de curto prazo para sessões de agente. | — | — | Não | — |
 | `agente_runtime/tests/test_memoria_curto_prazo.py` | Testes TDD para gestão de contexto de curto prazo com compactação automática. | — | — | Não | — |
 | `agente_runtime/tests/test_memoria_curto_prazo_integracao.py` | Testes de integração: compactação de contexto aplicada no runtime do agente. | — | — | Não | — |
@@ -847,3 +846,64 @@
 
 | `agente_runtime/services/notificacao_email.py` | Notificações de e-mail para falhas de tarefas rotineiras. | — | — | Não | — |
 | `agente_runtime/tests/test_notificacao_email.py` | Testes TDD para notificações de falha por e-mail em tarefas rotineiras. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/grafo/nodes/anonimizacao_node.py` | Nó de anonimização PII para o grafo ReAct. | — | — | Não | — |
+| `agente_runtime/tests/test_anonimizacao_grafo.py` | Testes TDD para anonimização no grafo React. | — | — | Não | — |
+| `agente_runtime/tests/test_anonimizacao_pii_completa.py` | Testes TDD para anonimização de dados pessoais antes de enviar para LLMs externos. | — | — | Não | — |
+| `agente_runtime/tests/test_checkpointer_postgres.py` | Testes TDD para o checkpointer durável do LangGraph usando exclusivamente PostgreSQL. | — | — | Não | — |
+| `billing_byok/services/criptografia.py` | Criptografia simétrica de chaves de API armazenadas no banco PostgreSQL. | — | — | Não | — |
+| `billing_byok/tests/test_chave_banco.py` | Testes de resolução de chave de API do banco cifrado sem Vault. | — | — | Não | — |
+| `billing_byok/tests/test_criptografia.py` | Testes de unidade do utilitário de criptografia de chaves de API no banco. | — | — | Não | — |
+| `billing_byok/tests/test_form_chave_cifrada.py` | Teste de salvamento de chave cifrada via ModeloLLMForm. | — | — | Não | — |
+| `billing_byok/tests/test_provedor_magalu.py` | Testes do provedor Magalu Cloud no RoteadorLLM. | — | — | Não | — |
+| `billing_byok/tests/test_servico_modelos_magalu.py` | Teste de instanciação de chat model LangChain para o provedor Magalu. | — | — | Não | — |
+| `ferramentas/services/__init__.py` | Serviços de negócio do app ferramentas. | — | — | Não | — |
+| `ferramentas/services/file_lock.py` | Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência. | — | — | Não | — |
+| `ferramentas/services/rate_limit.py` | Rate limit por sessão (tenant_id, session_id) para tools os_arquivo. | — | — | Não | — |
+| `ferramentas/services/tools_escrita.py` | Tools de escrita da categoria os_arquivo (risco alto, requer aprovação). | — | — | Não | — |
+| `ferramentas/services/tools_exclusao.py` | Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete). | — | — | Não | — |
+| `ferramentas/services/tools_leitura.py` | Tools de leitura da categoria os_arquivo (risco baixo, sem aprovação). | — | — | Não | — |
+| `ferramentas/services/tools_organizacao.py` | Tools de organização da categoria os_arquivo (risco alto, requer aprovação). | — | — | Não | — |
+| `ferramentas/tests/test_resolver_caminho.py` | Testes de resolver_caminho contra RaizAutorizada: caminho válido, traversal, symlink, isolamento. | — | — | Não | — |
+| `ferramentas/tests/test_toctou.py` | Testes de detecção de TOCTOU e lock exclusivo por caminho. | — | — | Não | — |
+| `interface_no_code/services/ativacao.py` | Cálculo e persistência da trilha de ativação da Empresa (etapas 1–6). | — | — | Não | — |
+| `interface_no_code/services/politica_sync.py` | Sincroniza atribuições feitas no painel com o rascunho da Política de IA. | — | — | Não | — |
+| `interface_no_code/tests/test_ativacao_trilha.py` | Testes da trilha de ativação (S2/O2). | — | — | Não | — |
+| `interface_no_code/tests/test_home_ux.py` | Testes funcionais da Home (S3 - Início, O3). | — | — | Não | — |
+| `interface_no_code/tests/test_inbox_ux.py` | Testes funcionais do Inbox de aprovações (S5 - O3). | — | — | Não | — |
+| `interface_no_code/tests/test_shell_ux.py` | Testes funcionais do shell da interface (S1 - Shell e prontidão). | — | — | Não | — |
+| `mcp_hub/tests/test_e2e_mcp_fluxo.py` | Validacao ponta a ponta: biblioteca global de MCPs, pagina de | — | — | Não | — |
+| `mcp_hub/tests/test_melhorias_resiliencia.py` | Testes TDD para as melhorias de resiliência do MCP Hub. | — | — | Não | — |
+| `memoria_agentica/__init__.py` | App de memória agêntica de longo prazo (memoria_agentica). | — | — | Não | — |
+| `memoria_agentica/admin.py` | Admin do app memoria_agentica. | — | — | Não | — |
+| `memoria_agentica/apps.py` | Configuração do app memoria_agentica. | — | — | Não | — |
+| `memoria_agentica/benchmarks/__init__.py` | Benchmarks de memória agêntica (CS329Z). | — | — | Não | — |
+| `memoria_agentica/benchmarks/locomo.py` | Benchmark LoCoMo — multi-hop recall para memória agêntica. | — | — | Não | — |
+| `memoria_agentica/benchmarks/longmem.py` | Benchmark LongMemEval-v2 — recall de detalhes para memória agêntica. | — | — | Não | — |
+| `memoria_agentica/benchmarks/personamem.py` | Benchmark PersonaMem — preferências evolutivas para memória agêntica. | — | — | Não | — |
+| `memoria_agentica/camadas/__init__.py` | Camadas de memória CoALA (Working, Episodic, Semantic, Procedural). | — | — | Não | — |
+| `memoria_agentica/camadas/episodic.py` | Episodic Memory (Camada 2) — episódios de sessão no cold tier. | — | — | Não | — |
+| `memoria_agentica/camadas/procedural.py` | Procedural Memory (Camada 4) — procedimentos/SKILL atoms. | — | — | Não | — |
+| `memoria_agentica/camadas/semantic.py` | Semantic Memory (Camada 3) — notas, fatos, regras, correções. | — | — | Não | — |
+| `memoria_agentica/camadas/working.py` | Working Memory (Camada 1) — memória volátil de turno. | — | — | Não | — |
+| `memoria_agentica/models.py` | Modelos de memória agêntica de longo prazo. | — | — | Não | — |
+| `memoria_agentica/services/__init__.py` | Serviços de memória agêntica. | — | — | Não | — |
+| `memoria_agentica/services/epoch_adapter.py` | Adaptador EpochDB para memória agêntica. | — | — | Não | — |
+| `memoria_agentica/services/escopo.py` | Resolução de escopo de leitura/escrita de memória por tenant/dept/agente/usuario. | — | — | Não | — |
+| `memoria_agentica/services/fachada.py` | Fachada MemoriaService — ponto único de acesso à memória agêntica. | — | — | Não | — |
+| `memoria_agentica/services/validadores_lcag.py` | Validadores LCAG (Logic-Checking and Guardrails) para dreaming. | — | — | Não | — |
+| `memoria_agentica/services/working_memory.py` | Working Memory (Camada 1) — memória volátil de turno. | — | — | Não | — |
+| `memoria_agentica/signals.py` | Signals do app memoria_agentica (placeholder para futuros usos). | — | — | Não | — |
+| `memoria_agentica/tasks.py` | Celery task de dreaming offline para memória agêntica. | — | — | Não | — |
+| `memoria_agentica/tests/__init__.py` | Testes do app memoria_agentica. | — | — | Não | — |
+| `memoria_agentica/tests/test_epoch_adapter.py` | Testes unitários de EpochAdapter: remember, search com scope. | — | — | Não | — |
+| `memoria_agentica/tests/test_escopo.py` | Testes de constraint de exatamente um escopo em ConfiguracaoMemoria. | — | — | Não | — |
+| `memoria_agentica/tests/test_gate_politica_ia.py` | Testes de gate fail-closed: sem política de IA, memória bloqueada. | — | — | Não | — |
+| `memoria_agentica/tests/test_isolamento.py` | Testes de isolamento multi-tenant: tenant A não acessa memória do tenant B. | — | — | Não | — |
+| `memoria_agentica/urls.py` | URLs do app Memoria Agêntica. | — | — | Não | — |
+| `memoria_agentica/views.py` | Views do app Memoria Agêntica. | — | — | Não | — |
+| `observabilidade/evals_memoria.py` | Evals de memória agêntica — medição de qualidade antes/depois do dreaming. | — | — | Não | — |
+| `observabilidade/views_rag_trilha.py` | Views de auditoria de trilhas RAG (justificativa legal + chunks selecionados). | — | — | Não | — |
+| `rag/services/trilha_rag.py` | Registro de trilha de rastreamento de consultas RAG para auditoria. | — | — | Não | — |

@@ -1,18 +1,19 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Checkpointer Django para LangGraph | sha256:0eefa6e2
-"""Checkpointer durável do LangGraph.
+# TRACE: 008-alta-coesao-baixo-acoplamento | Checkpointer Django para LangGraph | sha256:b694c107
+# TRACE: 008-alta-coesao-baixo-acoplamento | Checkpointer PostgreSQL para LangGraph | sha256:pendente
+"""Checkpointer durável do LangGraph exclusivamente PostgreSQL.
 
-Produz o checkpointer adequado ao ambiente: Postgres em produção
-(`langgraph-checkpoint-postgres`) e SQLite local em desenvolvimento,
-permitindo replay, time-travel e retomada pós-crash por `thread_id`
-(= session_id). O objeto é um singleton por processo.
+Produz o checkpointer Postgres (`langgraph-checkpoint-postgres`) permitindo
+replay, time-travel e retomada pós-crash por `thread_id` (= session_id).
+SQLite foi abolido: não existe fallback para arquivo local.
 """
 
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
+import psycopg
 from django.conf import settings
+from langgraph.checkpoint.postgres import PostgresSaver
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ _CACHE: dict[str, object] = {}
 
 
 def _dsn_da_config(database_config: dict) -> str | None:
-    """Constrói o DSN postgres a partir da configuração do Django, se aplicável."""
+    """Constrói o DSN postgres a partir da configuração do Django."""
     engine = database_config.get("ENGINE", "")
     if "postgres" not in engine:
         return None
@@ -33,46 +34,36 @@ def _dsn_da_config(database_config: dict) -> str | None:
 
 
 def _criar_postgres(dsn: str):
-    """Cria o checkpointer Postgres com setup das tabelas."""
-    import psycopg
+    """Cria o checkpointer Postgres com setup das tabelas.
 
-    from langgraph.checkpoint.postgres import PostgresSaver
-
-    conexao = psycopg.connect(dsn)
+    A conexão abre com ``autocommit=True`` para que o
+    ``PostgresSaver.setup()`` possa executar ``CREATE INDEX`` (incluindo
+    índices que o LangGraph emite) fora de um bloco de transação, evitando
+    ``ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a
+    transaction block``.
+    """
+    conexao = psycopg.connect(dsn, autocommit=True)
     saver = PostgresSaver(conexao)
     saver.setup()
     return saver
 
 
-def _criar_sqlite():
-    """Cria o checkpointer SQLite local para desenvolvimento/testes."""
-    import sqlite3
-
-    from langgraph.checkpoint.sqlite import SqliteSaver
-
-    caminho = Path(
-        getattr(settings, "LANGGRAPH_CHECKPOINTER_SQLITE", None)
-        or (Path(settings.BASE_DIR) / "data" / "langgraph.sqlite3")
-    )
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    conexao = sqlite3.connect(str(caminho), check_same_thread=False)
-    saver = SqliteSaver(conexao)
-    saver.setup()
-    return saver
-
-
 def obter_checkpointer():
-    """Retorna o checkpointer singleton do processo."""
+    """Retorna o checkpointer singleton do processo.
+
+    Usa exclusivamente PostgreSQL.
+    """
     if "checkpointer" in _CACHE:
         return _CACHE["checkpointer"]
 
     dsn = _dsn_da_config(settings.DATABASES["default"])
-    try:
-        checkpointer = _criar_postgres(dsn) if dsn else _criar_sqlite()
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Falha ao criar checkpointer Postgres; usando SQLite: %s", exc)
-        checkpointer = _criar_sqlite()
+    if not dsn:
+        raise RuntimeError(
+            "DATABASES['default'] não está configurado para PostgreSQL. "
+            "O checkpointer do LangGraph requer Postgres em produção."
+        )
 
+    checkpointer = _criar_postgres(dsn)
     _CACHE["checkpointer"] = checkpointer
     return checkpointer
 

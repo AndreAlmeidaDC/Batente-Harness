@@ -9,7 +9,7 @@ nao devem poluir o contexto de conversa do chat.
 import pytest
 
 from agente_runtime.grafo.react_loop import RuntimeReact
-from agente_runtime.models import AgentSession, AgentTemplate, Agendamento
+from agente_runtime.models import Agendamento, AgentSession, AgentTemplate
 from multi_tenant.models import Department, Employee, Tenant
 
 

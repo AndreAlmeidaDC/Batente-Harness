@@ -6,15 +6,14 @@ import io
 import json
 import zipfile
 
+import pytest
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, override_settings
+from django.test import Client
 from django.urls import reverse
-import pytest
-
-from plugin.models import Plugin
 
 from multi_tenant.models import Department, Employee, Tenant
+from plugin.models import Plugin
 
 
 def _criar_superuser():

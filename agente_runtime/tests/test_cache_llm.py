@@ -13,9 +13,8 @@ Cobre:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestCacheLLM(TestCase):

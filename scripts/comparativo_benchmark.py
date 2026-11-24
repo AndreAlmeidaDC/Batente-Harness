@@ -8,9 +8,6 @@ Se os arquivos não existirem (sem espaço em /tmp), usa os valores
 capturados na execução dos dois scripts.
 """
 
-import json
-import os
-
 ANTES = {
     "rotulo": "ANTES (Legacy)",
     "chunking": {

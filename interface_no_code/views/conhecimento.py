@@ -8,7 +8,6 @@ Responsabilidade: Upload/listagem de documentos RAG, melhoria de texto via LLM.
 
 from __future__ import annotations
 
-import json
 import logging
 
 from django.contrib.auth.decorators import login_required

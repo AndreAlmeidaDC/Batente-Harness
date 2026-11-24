@@ -13,9 +13,8 @@ Cobre:
 
 from __future__ import annotations
 
-from django.test import TestCase
-
 import pytest
+from django.test import TestCase
 
 
 class TestSubAgenteNode(TestCase):
@@ -25,6 +24,7 @@ class TestSubAgenteNode(TestCase):
     def test_subagente_cria_sessao_filha_vinculada_ao_pai(self):
         """Sub-sessão filha deve ter parent_id apontando para a sessão pai."""
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentSession, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -75,7 +75,7 @@ class TestSubAgenteNode(TestCase):
             "politica_ia": {},
         }
 
-        resultado = node(estado)
+        _resultado = node(estado)
 
         # Deve ter criado uma sub-sessão filha
         from agente_runtime.models import AgentSession as AS
@@ -89,6 +89,7 @@ class TestSubAgenteNode(TestCase):
     def test_subagente_propaga_orçamento(self):
         """Orçamento do pai deve ser dividido entre sub-sessões."""
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentSession, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 
@@ -150,6 +151,7 @@ class TestSubAgenteNode(TestCase):
     def test_subagente_propaga_politica_ia(self):
         """Política de IA do pai deve ser propagada para as filhas."""
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentSession, AgentTemplate
         from multi_tenant.models import Department, Employee, Tenant
 

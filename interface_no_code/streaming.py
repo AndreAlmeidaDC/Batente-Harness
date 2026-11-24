@@ -18,7 +18,7 @@ import json
 import logging
 import queue
 import threading
-from typing import Generator
+from collections.abc import Generator
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ class ProdutorStream:
 def consumir_stream(
     q: queue.Queue,
     timeout: float = 300.0,
-) -> Generator[str, None, None]:
+) -> Generator[str]:
     """Consome eventos de uma queue e gera strings SSE.
 
     Args:

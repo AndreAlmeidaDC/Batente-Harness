@@ -10,8 +10,9 @@ Verifica que:
 
 import pytest
 from django.contrib.auth.models import User
-from django.test import TestCase, Client
-from multi_tenant.models import Employee, Department, GovernanceLevel, Tenant
+from django.test import Client
+
+from multi_tenant.models import Department, Employee, GovernanceLevel, Tenant
 
 
 @pytest.fixture
