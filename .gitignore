@@ -57,6 +57,8 @@ backups/
 # Junk package artifacts / stray files
 =*
 
+# Artigos técnicos e comerciais (divulgação) — não versionados
+artigos/
 # OS
 .DS_Store
 Thumbs.db

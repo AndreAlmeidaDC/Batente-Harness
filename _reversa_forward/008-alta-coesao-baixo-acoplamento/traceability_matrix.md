@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **682** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **684** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -907,3 +907,8 @@
 | `observabilidade/evals_memoria.py` | Evals de memória agêntica — medição de qualidade antes/depois do dreaming. | — | — | Não | — |
 | `observabilidade/views_rag_trilha.py` | Views de auditoria de trilhas RAG (justificativa legal + chunks selecionados). | — | — | Não | — |
 | `rag/services/trilha_rag.py` | Registro de trilha de rastreamento de consultas RAG para auditoria. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `ferramentas/tests/test_session_artifacts_seguranca.py` | Avaliação de segurança: registro de artefatos de sessão na sandbox. | — | — | Não | — |
+| `interface_no_code/tests/test_session_artifact_download.py` | Avaliação de segurança: download de artefatos de sessão. | — | — | Não | — |

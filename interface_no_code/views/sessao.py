@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `relatorio_sessao` | sha256:2b3acb61
+# TRACE: 008-alta-coesao-baixo-acoplamento | `relatorio_sessao` | sha256:a02e58a3
 """Views de relatório de sessão.
 
 Este módulo contém a view de relatório final da sessão com rastreio, passos, custo e decisões.
@@ -8,12 +8,15 @@ Responsabilidade: Relatório detalhado de sessão com passos, trace, custos.
 from __future__ import annotations
 
 import json
+import mimetypes
+from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, render
 
-from agente_runtime.models import AgentSession
+from agente_runtime.models import AgentSession, SessionArtifact
+from ferramentas.caminhos import raiz_sandbox
 from interface_no_code.permissoes_ui import departments_no_escopo, employee_atual
 
 
@@ -140,5 +143,55 @@ def relatorio_sessao(request, session_id):
             "steps": steps,
             "trace": trace,
             "custos": sessao.custos_recurso.all(),
+            "artifacts": sessao.artifacts.all(),
         },
     )
+
+
+@login_required
+def download_artefato_sessao(request, session_id, artifact_id):
+    """Download seguro de artefato gerado em uma sessão (escopo tenant/sessão)."""
+    tenant = getattr(request, "tenant", None)
+    employee = employee_atual(request)
+    if tenant is None or employee is None:
+        return HttpResponseForbidden("Acesso negado.")
+
+    sessao = get_object_or_404(
+        AgentSession.objects.select_related(
+            "employee__department__tenant",
+            "agent_template__department__tenant",
+        ),
+        pk=session_id,
+    )
+    if sessao.employee_id is not None:
+        permitido = (
+            sessao.employee_id == employee.id and sessao.employee.department.tenant_id == tenant.id
+        )
+    else:
+        depto_sessao = sessao.agent_template.department
+        permitido = (
+            depto_sessao is not None
+            and depto_sessao.tenant_id == tenant.id
+            and depto_sessao in departments_no_escopo(employee)
+        )
+    if not permitido:
+        return HttpResponseForbidden("Acesso negado.")
+
+    artefato = get_object_or_404(SessionArtifact, pk=artifact_id, session=sessao, tenant=tenant)
+    caminho = Path(artefato.caminho_absoluto).resolve()
+    raiz = raiz_sandbox(str(tenant.id)).resolve()
+    # Permite também subdir por department
+    dept_id = (
+        str(sessao.agent_template.department_id) if sessao.agent_template.department_id else ""
+    )
+    raiz_depto = (raiz / dept_id).resolve() if dept_id else raiz
+    if not (caminho.is_relative_to(raiz) or caminho.is_relative_to(raiz_depto)):
+        return HttpResponseForbidden("Arquivo fora da sandbox.")
+    if not caminho.exists() or not caminho.is_file():
+        raise Http404("Arquivo não encontrado.")
+
+    mime = artefato.mime_type or mimetypes.guess_type(caminho.name)[0] or "application/octet-stream"
+    resp = FileResponse(caminho.open("rb"), content_type=mime)
+    resp["Content-Disposition"] = f'attachment; filename="{artefato.nome_arquivo}"'
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp

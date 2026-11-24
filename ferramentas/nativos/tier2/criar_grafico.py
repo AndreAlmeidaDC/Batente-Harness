@@ -24,7 +24,7 @@ class CriarGrafico(BaseModel):
     esquema=CriarGrafico,
     categoria="nativo",
 )
-@com_caminhos("caminho")
+@com_caminhos("caminho", escrita=True)
 def criar_grafico(
     dados: list[dict],
     tipo: str = "barras",

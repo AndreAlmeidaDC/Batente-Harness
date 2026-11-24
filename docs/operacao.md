@@ -89,6 +89,36 @@ para as 7 tabelas Django, (3) apagar/expirar o tenant no Postgres. Segunda
 chamada com o mesmo tenant retorna sucesso (idempotente) — seguro repetir
 para auditar. Registre tenant, data e resultado para a evidência (C-03).
 
+## 1.3 Sandbox de arquivos e permissões do volume `./data` (opção A, aprovada)
+
+**Problema:** o app roda como `harness` (uid 999, non-root) e o bind mount
+`./data:/app/data:Z` herda dono/permissões do host. Ferramentas de arquivo
+(`gerar_excel`, `gerar_pdf`, etc.) escrevem na sandbox
+`/app/data/sandbox/<tenant>/<dept>/`; sem permissão de escrita, a tool falha
+com `Permission denied` (falha fechada, sem vazamento).
+
+**Decisão aprovada (A — init one-shot, privilégios mínimos):**
+- Serviço `init-data` no `docker-compose.yml`, mesma imagem, `user: "0:0"`,
+  `restart: "no"`, comando idempotente que faz `mkdir -p` + `chown -R
+  harness:harness` **apenas** em diretórios graváveis: `/app/data/sandbox` e
+  `/app/data/locks` (não toca `/app`, nem código, nem banco).
+- `migrate`, `app`, `celery`, `celery-beat` dependem de `init-data` com
+  `condition: service_completed_successfully`.
+- O processo da aplicação continua `USER harness` em runtime; root só existe
+  dentro do container efêmero de init (dupla barreira: container + app non-root).
+- `SANDBOX_PROVIDER` para execução de código continua separado: em prod
+  `docker` é rejeitado (`settings/_producao.py`); a sandbox de arquivos aqui é
+  contenção de caminho, não execução arbitrária.
+
+**Não fazer:** `chmod 777` no host, rodar app como root, chown recursivo em
+`/app/data` inteiro sem escopo, ou usar sudo no host como procedimento normal.
+
+**Artefatos de sessão:** `SessionArtifact` registra arquivos gerados por tools na
+sandbox e os expõe para download autenticado (sessão/tenant). Os arquivos vivem
+no volume `./data/sandbox/...`; seguem o ciclo de vida do volume (não são backupados
+pelo dump do Postgres). A política de retenção/purge de artefatos deve ser alinhada
+à retenção de sessão/sandbox.
+
 ## 2. Restore (drill e incidente)
 
 ### 2.1 Drill — prova de recuperabilidade, sem risco

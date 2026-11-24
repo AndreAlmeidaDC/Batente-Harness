@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração Excel | sha256:40d0a26a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração Excel | sha256:409ad702
 """Tool nativa: gerar_excel - Cria planilha Excel (.xlsx) a partir de lista de registros."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class GerarExcel(BaseModel):
     esquema=GerarExcel,
     categoria="nativo",
 )
-@com_caminhos("caminho")
+@com_caminhos("caminho", escrita=True)
 def gerar_excel(
     caminho: str, dados: list[dict], nome_aba: str = "Dados", ctx: dict | None = None
 ) -> dict:

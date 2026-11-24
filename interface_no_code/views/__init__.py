@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Pacote de views da interface no-code: re-exporta módulos para compatibilidade. | sha256:339178cb
+# TRACE: 008-alta-coesao-baixo-acoplamento | Pacote de views da interface no-code: re-exporta módulos para compatibilidade. | sha256:02828372
 """Pacote de views da interface no-code: re-exporta módulos para compatibilidade."""
 
 from .admin import super_admin_portal
@@ -23,7 +23,7 @@ from .dashboard import home, painel_executivo
 from .inbox import decidir_aprovacao, inbox_aprovacao
 from .orquestracao import painel_orquestracao
 from .sequence import sequence
-from .sessao import relatorio_sessao
+from .sessao import download_artefato_sessao, relatorio_sessao
 
 __all__ = [
     "LoginComLimite",
@@ -38,6 +38,7 @@ __all__ = [
     "inbox_aprovacao",
     "decidir_aprovacao",
     "relatorio_sessao",
+    "download_artefato_sessao",
     "super_admin_portal",
     "painel_orquestracao",
     "listar_conhecimento",

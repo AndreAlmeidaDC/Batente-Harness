@@ -33,10 +33,33 @@
       <div><div class="text-xs text-muted uppercase tracking-wide font-semibold">Iniciada</div><div class="text-ink mt-0.5">{{ sessao.created_at|date:"d/m/Y H:i" }}</div></div>
       <div><div class="text-xs text-muted uppercase tracking-wide font-semibold">Concluída</div><div class="text-ink mt-0.5">{% if sessao.finished_at %}{{ sessao.finished_at|date:"d/m/Y H:i" }}{% else %}<span class="text-muted">—</span>{% endif %}</div></div>
     </div>
-    {% if sessao.state_data.terminal_motivo %}
+    {% if sessao.state_data.terminal_motivo or sessao.state_data.aprovacao.erro or sessao.state_data.aprovacao.reason %}
     <div class="mt-4 px-4 py-3 rounded-xl text-sm {% if sessao.status == 'FAILED' %}bg-danger-soft/60 text-danger border border-danger/20{% else %}bg-surface-muted text-ink border border-line{% endif %}">
-      <strong>Motivo:</strong> {{ sessao.state_data.terminal_motivo }}
+      <strong>Motivo:</strong>
+      {% if sessao.state_data.terminal_motivo %}{{ sessao.state_data.terminal_motivo }}{% elif sessao.state_data.aprovacao.erro %}{{ sessao.state_data.aprovacao.erro }}{% elif sessao.state_data.aprovacao.reason %}{{ sessao.state_data.aprovacao.reason }}{% endif %}
     </div>
+    {% elif sessao.status == 'FAILED' %}
+    <div class="mt-4 px-4 py-3 rounded-xl text-sm bg-danger-soft/60 text-danger border border-danger/20">
+      <strong>Motivo:</strong> Falha sem motivo detalhado registrado. Verifique os eventos da trilha abaixo e os logs do worker.
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="bg-surface border border-line rounded-2xl p-5 shadow-sm">
+    <h3 class="font-head text-lg font-bold text-ink m-0 mb-1 flex items-center gap-2"><span class="ms text-accent" aria-hidden="true">folder_open</span> Arquivos gerados</h3>
+    <p class="text-sm text-muted mb-4">Arquivos criados pelas ferramentas nesta sessão, disponíveis para download.</p>
+    {% if artifacts %}
+    <div class="flex flex-wrap gap-2">
+      {% for a in artifacts %}
+      <a href="{% url 'interface_no_code:download_artefato_sessao' sessao.id a.id %}" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line bg-surface hover:border-accent/40 hover:bg-accent-soft/20 transition text-sm text-ink no-underline">
+        <span class="ms sm text-accent" aria-hidden="true">download</span>
+        <span class="font-medium">{{ a.nome_arquivo }}</span>
+        <span class="text-[11px] text-muted">{{ a.tamanho_bytes|filesizeformat }}{% if a.tool_nome %} · {{ a.tool_nome }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-muted m-0">Nenhum arquivo gerado nesta sessão.</p>
     {% endif %}
   </section>
 

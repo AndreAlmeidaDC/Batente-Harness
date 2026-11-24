@@ -26,6 +26,8 @@ Implementado e coberto por teste/gate — ao mexer em qualquer item, preserve a 
 | Segredo de tenant | `billing_byok/services/vault.py` | `VAULT_MODE` desconhecido falha alto; mock recusado fora de `DEBUG` |
 | Isolamento de rede | `docker-compose.yml` | só o app publica porta; dados em rede `backend` sem egress |
 | Estado runtime fora do Git/imagem | `.gitignore`, `.dockerignore` | `data/` (checkpointer, EpochDB embarcado, sandbox, beat) ignorado nos dois |
+| Sandbox de arquivos (permissão bind mount) | `docker-compose.yml` (`init-data`), `harness_base_pme/tests/test_deploy_compose.py` | one-shot `user: "0:0"` faz `mkdir -p` + `chown -R harness:harness` apenas em `/app/data/sandbox` e `/app/data/locks`; `app/celery/celery-beat/migrate` dependem de `service_completed_successfully`; app continua non-root |
+| Artefatos de sessão (download seguro) | `agente_runtime/models.py` (`SessionArtifact`), `ferramentas/caminhos.py`, `interface_no_code/views/sessao.py` | tools de escrita com `@com_caminhos` registram artefato best-effort na sandbox; download exige autenticação, acesso à sessão, tenant correspondente e caminho `is_relative_to` na raiz da sandbox |
 | Retenção por tenant | `observabilidade/compliance.py` | `limpar_retidos(tenant_id, ...)` obrigatório; 7 tabelas (incl. `SessionIO`/`session_io`); `dry_run` |
 | Observabilidade | `observabilidade/apps.py` | `ready()` instrumenta OTEL; span sem prompt/resposta |
 | CI | `.github/workflows/ci.yml` | jobs `lint` (+ratchet), `deploy` (compose/Dockerfile), `test` (check/migrations/pytest) |

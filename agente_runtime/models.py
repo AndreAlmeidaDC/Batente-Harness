@@ -766,3 +766,47 @@ class WorkflowAgent(models.Model):
 
     def __str__(self):
         return f"{self.workflow.nome} / {self.papel} (ordem {self.ordem})"
+
+
+class SessionArtifact(models.Model):
+    """Arquivo gerado por uma tool durante uma sessão, disponível para download."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    session = models.ForeignKey(
+        AgentSession,
+        on_delete=models.CASCADE,
+        related_name="artifacts",
+        verbose_name="Sessão",
+    )
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="session_artifacts",
+        verbose_name="Tenant",
+    )
+    employee = models.ForeignKey(
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="session_artifacts",
+        verbose_name="Funcionário",
+    )
+    nome_arquivo = models.CharField("Nome do arquivo", max_length=255)
+    caminho_absoluto = models.TextField("Caminho absoluto na sandbox")
+    mime_type = models.CharField("MIME type", max_length=120, blank=True)
+    tamanho_bytes = models.BigIntegerField("Tamanho (bytes)", default=0)
+    tool_nome = models.CharField("Tool", max_length=120, blank=True)
+    criado_em = models.DateTimeField("Criado em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Artefato da sessão"
+        verbose_name_plural = "Artefatos da sessão"
+        ordering = ["-criado_em"]
+        indexes = [
+            models.Index(fields=["session", "-criado_em"]),
+            models.Index(fields=["tenant", "-criado_em"]),
+        ]
+
+    def __str__(self):
+        return f"{self.nome_arquivo} ({self.session_id})"

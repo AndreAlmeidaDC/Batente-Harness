@@ -171,33 +171,76 @@ def resolver_caminho(
     return alvo
 
 
+def _registrar_artefatos_sessao(
+    *,
+    caminhos_resolvidos: list[str],
+    ctx: dict | None,
+    tool_nome: str,
+    resultado: Any = None,
+) -> None:
+    """Registra arquivos gerados na sessão como artefatos baixáveis (best-effort)."""
+    ctx = ctx or {}
+    session_id = ctx.get("session_id")
+    tenant_id = ctx.get("tenant_id")
+    if not session_id or not tenant_id:
+        return
+    try:
+        import mimetypes
+        from pathlib import Path
+
+        from agente_runtime.models import SessionArtifact
+
+        candidatos = list(caminhos_resolvidos)
+        if isinstance(resultado, dict):
+            for chave in ("arquivo", "saida", "path", "caminho_saida"):
+                valor = resultado.get(chave)
+                if isinstance(valor, str) and valor:
+                    candidatos.append(valor)
+                elif isinstance(valor, list):
+                    candidatos.extend([v for v in valor if isinstance(v, str)])
+
+        raiz = raiz_sandbox(tenant_id, ctx.get("department_id")).resolve()
+        vistos: set[str] = set()
+        for caminho in candidatos:
+            p = Path(str(caminho)).resolve()
+            sp = str(p)
+            if sp in vistos:
+                continue
+            vistos.add(sp)
+            if not p.is_relative_to(raiz):
+                continue
+            if not p.exists() or not p.is_file():
+                continue
+            mime, _ = mimetypes.guess_type(p.name)
+            SessionArtifact.objects.get_or_create(
+                session_id=session_id,
+                tenant_id=tenant_id,
+                caminho_absoluto=sp,
+                defaults={
+                    "employee_id": ctx.get("employee_id") or None,
+                    "nome_arquivo": p.name,
+                    "mime_type": mime or "application/octet-stream",
+                    "tamanho_bytes": p.stat().st_size,
+                    "tool_nome": tool_nome or "",
+                },
+            )
+    except Exception:
+        logger.exception("[caminhos] falha ao registrar artefato de sessão | %s", tool_nome)
+
+
 def com_caminhos(
-    *nomes: str, escrita: bool = False, verificar_tamanho_max: bool = True
+    *nomes: str,
+    escrita: bool | tuple[str, ...] | list[str] = False,
+    verificar_tamanho_max: bool = True,
 ) -> Callable:
-    """Decorator de tool: resolve parâmetros de caminho na sandbox antes de rodar.
+    """Decorator de tool: resolve caminhos na sandbox antes de rodar.
 
-    Uso (sempre ABAIXO de ``@registrar_tool``, que o embrulha por último)::
-
-        @registrar_tool(...)
-        @com_caminhos("caminho", escrita=True)
-        def escrever_arquivo(caminho, conteudo, ..., ctx=None): ...
-
-        @registrar_tool(...)
-        @com_caminhos("caminho")
-        def ler_texto(caminho, ..., ctx=None): ...
-
-    Itens de ``list[str]`` (ex.: ``juntar_pdfs``) são resolvidos um a um e
-    valores padrão entram via ``apply_defaults`` (ex.: ``criar_grafico``).
-    Caminho bloqueado vira ``{"erro": ...}`` sem invocar a função original.
-
-    Args:
-        nomes: parâmetros da tool que são caminhos de arquivo.
-        escrita: se True, valida que a raiz permite escrita (modo leitura_escrita).
-        verificar_tamanho_max: se True, verifica tamanho_max_arquivo_mb do arquivo existente.
-
-    Returns:
-        Decorator que preserva nome e assinatura da função original.
+    ``escrita`` pode ser ``True`` (todos os params são saída), ``False``
+    (somente leitura) ou uma coleção com os nomes dos params de saída. Só
+    params de saída geram artefato de sessão quando a tool retorna sucesso.
     """
+
+    nomes_escrita = set(nomes) if escrita is True else set(escrita or [])
 
     def decorador(funcao: Callable) -> Callable:
         assinatura = inspect.signature(funcao)
@@ -207,35 +250,51 @@ def com_caminhos(
             vinculo = assinatura.bind(*args, **kwargs)
             vinculo.apply_defaults()
             contexto = vinculo.arguments.get("ctx") or {}
+            caminhos_saida: list[str] = []
             for nome in nomes:
                 valor = vinculo.arguments.get(nome)
                 if valor is None:
                     continue
+                eh_escrita = nome in nomes_escrita
                 try:
                     if isinstance(valor, (list, tuple)):
-                        vinculo.arguments[nome] = [
+                        resolvidos = [
                             str(
                                 resolver_caminho(
                                     str(item),
                                     contexto,
-                                    operacao_requer_escrita=escrita,
+                                    operacao_requer_escrita=eh_escrita,
                                     verificar_tamanho_max=verificar_tamanho_max,
                                 )
                             )
                             for item in valor
                         ]
+                        vinculo.arguments[nome] = resolvidos
+                        if eh_escrita:
+                            caminhos_saida.extend(resolvidos)
                     else:
-                        vinculo.arguments[nome] = str(
+                        resolvido = str(
                             resolver_caminho(
                                 str(valor),
                                 contexto,
-                                operacao_requer_escrita=escrita,
+                                operacao_requer_escrita=eh_escrita,
                                 verificar_tamanho_max=verificar_tamanho_max,
                             )
                         )
+                        vinculo.arguments[nome] = resolvido
+                        if eh_escrita:
+                            caminhos_saida.append(resolvido)
                 except CaminhoBloqueado as exc:
                     return {"erro": str(exc)}
-            return funcao(*vinculo.args, **vinculo.kwargs)
+            resultado = funcao(*vinculo.args, **vinculo.kwargs)
+            if not (isinstance(resultado, dict) and resultado.get("erro")):
+                _registrar_artefatos_sessao(
+                    caminhos_resolvidos=caminhos_saida,
+                    ctx=contexto,
+                    tool_nome=getattr(funcao, "__name__", ""),
+                    resultado=resultado,
+                )
+            return resultado
 
         return interna
 

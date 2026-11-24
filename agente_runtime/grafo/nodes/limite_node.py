@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | LimiteNode: fecha a sessão quando max_turns estoura com tool_calls pendentes (T127). | sha256:efd5e77d
+# TRACE: 008-alta-coesao-baixo-acoplamento | LimiteNode: fecha a sessão quando max_turns estoura com tool_calls pendentes (T127). | sha256:97538353
 """LimiteNode: fecha a sessão quando max_turns estoura com tool_calls pendentes (T127)."""
 
 from __future__ import annotations

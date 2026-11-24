@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PPTX | sha256:017db874
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PPTX | sha256:d11c81ea
 """Tool nativa: criar_pptx - Gera apresentação PowerPoint (.pptx)."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class CriarPPTX(BaseModel):
     esquema=CriarPPTX,
     categoria="nativo",
 )
-@com_caminhos("caminho")
+@com_caminhos("caminho", escrita=True)
 def criar_pptx(caminho: str, titulo: str, slides: list[dict], ctx: dict | None = None) -> dict:
     try:
         from pptx import Presentation

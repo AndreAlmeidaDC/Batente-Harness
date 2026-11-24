@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: conversão CSV↔Excel | sha256:66dffaca
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: conversão CSV↔Excel | sha256:a974d092
 """Tool nativa: converter_csv_excel - Converte CSV para Excel ou Excel para CSV."""
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ class ConverterCSVExcel(BaseModel):
     esquema=ConverterCSVExcel,
     categoria="nativo",
 )
-@com_caminhos("entrada", "saida")
+@com_caminhos("entrada", "saida", escrita=("saida",))
 def converter_csv_excel(entrada: str, saida: str, ctx: dict | None = None) -> dict:
     import pandas as pd
 

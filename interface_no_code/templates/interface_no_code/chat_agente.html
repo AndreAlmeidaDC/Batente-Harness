@@ -240,7 +240,17 @@ details.agent-trace[open] > summary{margin-bottom:.25rem}
             <div class="message message-system" style="background:#FEF2F2;color:#991B1B;border-color:#FECACA;" role="alert">
                 <div class="message-content">
                     <strong>O agente encontrou um problema.</strong><br/>
-                    <span class="text-sm">{% if active_session.state_data.aprovacao.erro %}{{ active_session.state_data.aprovacao.erro|truncatechars:240 }}{% else %}Detalhes nao disponiveis. Verifique o relatorio da sessao.{% endif %}</span>
+                    <span class="text-sm">
+                        {% if active_session.state_data.terminal_motivo %}
+                            {{ active_session.state_data.terminal_motivo|truncatechars:280 }}
+                        {% elif active_session.state_data.aprovacao.erro %}
+                            {{ active_session.state_data.aprovacao.erro|truncatechars:280 }}
+                        {% elif active_session.state_data.aprovacao.reason %}
+                            {{ active_session.state_data.aprovacao.reason|truncatechars:280 }}
+                        {% else %}
+                            Falha sem motivo detalhado registrado. Abra o relatório para ver a trilha e os logs.
+                        {% endif %}
+                    </span>
                 </div>
                 <div class="mt-2 flex flex-wrap gap-2">
                     <form method="post" action="{% url 'interface_no_code:retry_sessao' active_session.id %}" class="inline">
@@ -284,6 +294,24 @@ details.agent-trace[open] > summary{margin-bottom:.25rem}
             {% endif %}
             {% endif %}
         </div>
+
+        {% if artifacts %}
+        <div class="border-t border-line bg-slate-50/70 px-5 py-3">
+            <div class="flex items-center gap-2 mb-2">
+                <span class="ms sm text-accent" aria-hidden="true">folder_open</span>
+                <span class="text-xs font-semibold uppercase tracking-wide text-muted">Arquivos gerados</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                {% for a in artifacts %}
+                <a href="{% url 'interface_no_code:download_artefato_sessao' active_session.id a.id %}" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line bg-white hover:border-accent/40 hover:bg-accent-soft/20 transition text-sm text-ink no-underline">
+                    <span class="ms sm text-accent" aria-hidden="true">download</span>
+                    <span class="font-medium">{{ a.nome_arquivo }}</span>
+                    <span class="text-[11px] text-muted">{{ a.tamanho_bytes|filesizeformat }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
 
         {% if active_session.status == 'RUNNING' or active_session.status == 'COMPLETED' %}
         <div class="chat-input-area">

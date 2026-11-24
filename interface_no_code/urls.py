@@ -50,6 +50,11 @@ urlpatterns = [
     path("inbox/", views.inbox_aprovacao, name="inbox_aprovacao"),
     path("inbox/<uuid:request_id>/<str:acao>/", views.decidir_aprovacao, name="decidir_aprovacao"),
     path("sessao/<uuid:session_id>/", views.relatorio_sessao, name="relatorio_sessao"),
+    path(
+        "sessao/<uuid:session_id>/artefatos/<uuid:artifact_id>/download/",
+        views.download_artefato_sessao,
+        name="download_artefato_sessao",
+    ),
     # Designer (delegado a agent_designer)
     path("designer/", designer_views.designer_list, name="designer"),
     path("designer/novo/", designer_views.criar_agente_wizard, name="criar_agente_wizard"),

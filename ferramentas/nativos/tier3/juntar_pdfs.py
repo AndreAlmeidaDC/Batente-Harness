@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: merge PDFs | sha256:8f34055f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: merge PDFs | sha256:689c8da6
 """Tool nativa: juntar_pdfs - Junta múltiplos PDFs em um único arquivo."""
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ class JuntarPDFs(BaseModel):
     esquema=JuntarPDFs,
     categoria="nativo",
 )
-@com_caminhos("arquivos", "saida")
+@com_caminhos("arquivos", "saida", escrita=("saida",))
 def juntar_pdfs(arquivos: list[str], saida: str, ctx: dict | None = None) -> dict:
     try:
         import pymupdf

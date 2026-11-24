@@ -52,15 +52,15 @@ SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 # perfil define a constante). O base.html tem scripts inline próprios
 # (config do Tailwind e app) por isso 'unsafe-inline' em script-src — trocar
 # por nonce/hash é dívida conhecida; as origens externas são exatamente as
-# que o template carrega (Tailwind CDN, htmx em unpkg, fontes Google).
+# que os templates carregam (Tailwind/htmx/fontes + marked/highlight/DOMPurify no chat).
 CSP = (
     "default-src 'self'; "
     "base-uri 'self'; "
     "form-action 'self'; "
     "frame-ancestors 'none'; "
     "object-src 'none'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
     "font-src 'self' data: https://fonts.gstatic.com; "
     "img-src 'self' data: blob:; "
     "connect-src 'self'; "

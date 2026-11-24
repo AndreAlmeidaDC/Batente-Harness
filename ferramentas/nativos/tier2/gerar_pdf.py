@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PDF texto | sha256:f11396b1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PDF texto | sha256:38f6f331
 """Tool nativa: gerar_pdf - Gera PDF a partir de texto simples."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class GerarPDF(BaseModel):
     esquema=GerarPDF,
     categoria="nativo",
 )
-@com_caminhos("caminho")
+@com_caminhos("caminho", escrita=True)
 def gerar_pdf(caminho: str, titulo: str = "", conteudo: str = "", ctx: dict | None = None) -> dict:
     try:
         import pymupdf

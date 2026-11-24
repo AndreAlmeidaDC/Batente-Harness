@@ -253,6 +253,7 @@ def chat_agente(request, session_id=None):
             "modelo_padrao": modelo_padrao,
             "modelos_completos": modelos_completos,
             "fontes_rag": fontes_rag,
+            "artifacts": list(active.artifacts.all()) if active else [],
         },
     )
 

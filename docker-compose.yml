@@ -38,10 +38,33 @@ services:
       retries: 3
       start_period: 40s
     depends_on:
+      init-data:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  # ── Init dados (permissões do bind mount ./data) ───────────────
+  # one-shot: garante que dirs graváveis do sandbox existam e pertençam ao
+  # usuário harness (uid 999). Root só neste container efêmero; app/celery
+  # continuam non-root (opção A aprovada).
+  init-data:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_init_data
+    restart: "no"
+    user: "0:0"
+    command:
+      [
+        "sh",
+        "-c",
+        "mkdir -p /app/data/sandbox /app/data/locks && chown -R harness:harness /app/data/sandbox /app/data/locks",
+      ]
+    volumes:
+      - ./data:/app/data:Z
 
   # ── Migrations (janela única antes de qualquer tráfego) ────────
   # one-shot: sobe, aplica as migrations e sai com código 0. `app` e
@@ -68,6 +91,8 @@ services:
       - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     depends_on:
+      init-data:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
 
@@ -215,6 +240,8 @@ services:
       retries: 3
       start_period: 30s
     depends_on:
+      init-data:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
       redis:
@@ -253,6 +280,8 @@ services:
       # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
       - ./.vault:/app/.vault:Z
     depends_on:
+      init-data:
+        condition: service_completed_successfully
       migrate:
         condition: service_completed_successfully
       redis:
