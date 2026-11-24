@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 3 presets Monitor | sha256:4dd79c8f
+# TRACE: 008-alta-coesao-baixo-acoplamento | 3 presets Monitor | sha256:acd832f8
 """Presets MCP: Monitoramento (Community + Microsoft)."""
 
 from .base import _api_key_field

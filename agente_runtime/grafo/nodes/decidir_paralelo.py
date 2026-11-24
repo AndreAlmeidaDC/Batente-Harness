@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirParaleloNode: Roteamento condicional para blueprint com paralelismo. | sha256:6c8ccb21
+# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirParaleloNode: Roteamento condicional para blueprint com paralelismo. | sha256:51667ebc
 # TRACE: 008-alta-coesao-baixo-acoplamento | DecidirParaleloNode: roteamento condicional para execução paralela de sub-agentes | sha256:placeholder
 """DecidirParaleloNode: Roteamento condicional para blueprint com paralelismo.
 

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos guardrails de segurança de entrada do agente. | sha256:103f6108
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos guardrails de segurança de entrada do agente. | sha256:bc8f5839
 # TRACE: politica-ia | Testes dos guardrails de input (prompt injection, anexos) | sha256:pendente
 """Testes dos guardrails de segurança de entrada do agente."""
 

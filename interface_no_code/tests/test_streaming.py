@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Streaming SSE — interface_no_code/streaming.py | sha256:0164467e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Streaming SSE — interface_no_code/streaming.py | sha256:ff0eb6e1
 """Testes do Streaming SSE — interface_no_code/streaming.py
 
 Cobertura:

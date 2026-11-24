@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: formatação CPF/CNPJ | sha256:2b446f20
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: formatação CPF/CNPJ | sha256:c53f5928
 """Tool nativa: formatar_cpf_cnpj - Formata CPF (XXX.XXX.XXX-XX) ou CNPJ (XX.XXX.XXX/XXXX-XX)."""
 
 from __future__ import annotations

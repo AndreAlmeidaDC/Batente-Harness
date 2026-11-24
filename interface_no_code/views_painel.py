@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Custos e segurança dashboard | sha256:fc9ff216
+# TRACE: 008-alta-coesao-baixo-acoplamento | Custos e segurança dashboard | sha256:b1c74f00
 """Views de observabilidade (custos) e segurança."""
 
 from collections import Counter

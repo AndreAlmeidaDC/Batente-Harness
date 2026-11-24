@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T131: allowlist e gate uniformes para todas as fontes. | sha256:6d6495da
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T131: allowlist e gate uniformes para todas as fontes. | sha256:2c7f8319
 """Testes da T131: allowlist e gate uniformes para todas as fontes.
 
 Cobre: predicado unico ``ferramenta_permitida``, recheck de allowlist na

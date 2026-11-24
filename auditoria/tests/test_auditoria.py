@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do app de auditoria. | sha256:461eed56
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do app de auditoria. | sha256:2e0c674e
 """Testes do app de auditoria."""
 
 import pytest

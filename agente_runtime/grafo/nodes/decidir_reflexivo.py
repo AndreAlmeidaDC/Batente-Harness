@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirReflexivoNode: Roteamento condicional para o blueprint reflexivo. | sha256:ea02d934
+# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirReflexivoNode: Roteamento condicional para o blueprint reflexivo. | sha256:a0324802
 # TRACE: 008-alta-coesao-baixo-acoplamento | `DecidirReflexivoNode` — roteamento para ReAct + reflexão | sha256:placeholder
 """DecidirReflexivoNode: Roteamento condicional para o blueprint reflexivo.
 

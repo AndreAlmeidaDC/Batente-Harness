@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Wizard criação skill | sha256:0ec63a41
+# TRACE: 008-alta-coesao-baixo-acoplamento | Wizard criação skill | sha256:3db0a9b3
 """Skill Creator — gera SKILL.md a partir de descrição em linguagem natural.
 
 Este módulo fornece a lógica para criar skills novas a partir de:

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PDF texto | sha256:bd39cd2e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PDF texto | sha256:f11396b1
 """Tool nativa: gerar_pdf - Gera PDF a partir de texto simples."""
 
 from __future__ import annotations

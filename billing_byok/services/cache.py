@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Cache LLM via Redis/django-redis | sha256:edaf561e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cache LLM via Redis/django-redis | sha256:648e28a6
 """Cache de LLM — módulo de cache transparente para respostas de LLM.
 
 Fornece cache content-hash com Redis, isolado por tenant.

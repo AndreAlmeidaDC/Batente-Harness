@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Extração de entidades e relações por chunk via LLM com schema estrito. | sha256:65488d6c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Extração de entidades e relações por chunk via LLM com schema estrito. | sha256:d5332fea
 """Extração de entidades e relações por chunk via LLM com schema estrito."""
 
 import logging

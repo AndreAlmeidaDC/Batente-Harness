@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime Multi-Agente — executor sequencial de workflows. | sha256:327126af
+# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime Multi-Agente — executor sequencial de workflows. | sha256:99a93aec
 """Runtime Multi-Agente — executor sequencial de workflows.
 
 Executa uma sequência de agentes (WorkflowAgent) em ordem definida,

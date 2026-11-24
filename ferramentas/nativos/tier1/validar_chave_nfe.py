@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação chave NF-e | sha256:cf9a3b0e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação chave NF-e | sha256:53a935ca
 """Tool nativa: validar_chave_nfe - Valida chave de acesso NF-e/NFC-e/NFSE com módulo 11."""
 
 from __future__ import annotations

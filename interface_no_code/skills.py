@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Skills reutilizáveis: hierarquia, merge, compilação e persistência. | sha256:267eee8b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Skills reutilizáveis: hierarquia, merge, compilação e persistência. | sha256:9c199332
 """Skills reutilizáveis: hierarquia, merge, compilação e persistência.
 
 Hierarquia empresa → departamento → agente, mesmo padrão do RAG.

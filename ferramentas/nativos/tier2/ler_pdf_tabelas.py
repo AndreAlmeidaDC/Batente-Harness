@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração tabelas PDF | sha256:726b9c8b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração tabelas PDF | sha256:39321a6d
 """Tool nativa: ler_pdf_tabelas - Extrai tabelas de PDF como dados estruturados."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `super_admin_portal` | sha256:dc2b2919
+# TRACE: 008-alta-coesao-baixo-acoplamento | `super_admin_portal` | sha256:9999c57b
 """Views de administração: portal super admin.
 
 Este módulo contém a view do portal de super administração para gerenciar todos os tenants.

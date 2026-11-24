@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: comm_skill - comunicados mutáveis | sha256:be97997e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: comm_skill - comunicados mutáveis | sha256:032b083a
 """Tool built-in: comm_skill - Envia comunicados (ação mutável requer aprovação)."""
 
 from __future__ import annotations

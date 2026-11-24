@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Dashboard auditoria, timeline, grafo, score | sha256:c04eec8a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Dashboard auditoria, timeline, grafo, score | sha256:f72c371c
 """Views do app de auditoria.
 
 Dashboard completo com: KPIs, ultimas sessoes com I/O, alertas de seguranca,

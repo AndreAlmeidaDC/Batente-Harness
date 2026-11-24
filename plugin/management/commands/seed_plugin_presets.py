@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Seed command para presets de plugins nativos. | sha256:dcfe60a0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Seed command para presets de plugins nativos. | sha256:82ed8274
 """Seed command para presets de plugins nativos."""
 
 from django.core.management.base import BaseCommand

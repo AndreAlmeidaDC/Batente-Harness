@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Validacao ponta a ponta: biblioteca global de MCPs, pagina de | sha256:690b2929
+# TRACE: 008-alta-coesao-baixo-acoplamento | Validacao ponta a ponta: biblioteca global de MCPs, pagina de | sha256:3416bae9
 # TRACE: 008-alta-coesao-baixo-acoplamento | E2E: fluxo completo MCP + isolamento tenant | sha256:pendente
 """Validacao ponta a ponta: biblioteca global de MCPs, pagina de
 vinculacao/homologacao, isolamento por tenant e fluxo ativar/desativar/

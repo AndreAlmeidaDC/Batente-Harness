@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de integração: compactação de contexto aplicada no runtime do agente. | sha256:94a235b0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de integração: compactação de contexto aplicada no runtime do agente. | sha256:2de5690e
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: integração compactação contexto no runtime | sha256:pendente
 """Testes de integração: compactação de contexto aplicada no runtime do agente."""
 

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 2 presets Dados | sha256:882a62e1
+# TRACE: 008-alta-coesao-baixo-acoplamento | 2 presets Dados | sha256:c32f2b25
 """Presets MCP: Banco de Dados (Community)."""
 
 from .base import _api_key_field

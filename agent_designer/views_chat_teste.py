@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Endpoint de teste sincrono para agente no designer. | sha256:508da513
+# TRACE: 008-alta-coesao-baixo-acoplamento | Endpoint de teste sincrono para agente no designer. | sha256:ec01b6a5
 """Endpoint de teste sincrono para agente no designer."""
 
 import logging

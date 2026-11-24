@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: file_skill_office - sandbox files | sha256:2b9f01b7
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: file_skill_office - sandbox files | sha256:8595f5d7
 """Tool built-in: file_skill_office - Cria ou edita arquivos na sandbox do tenant."""
 
 from __future__ import annotations

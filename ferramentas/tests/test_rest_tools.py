@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das Tools REST criadas via UI. | sha256:71ee7e1f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das Tools REST criadas via UI. | sha256:0974dd3a
 """Testes das Tools REST criadas via UI.
 
 Verifica que:

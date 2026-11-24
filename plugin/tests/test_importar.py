@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para a view de importacao de plugins (plugin:plugin_importar). | sha256:6b94bece
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para a view de importacao de plugins (plugin:plugin_importar). | sha256:ef05faed
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de importacao de plugins (zip e arquivos avulsos). | sha256:placeholder
 """Testes para a view de importacao de plugins (plugin:plugin_importar)."""
 

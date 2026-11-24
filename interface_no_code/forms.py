@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Forms da interface no-code (Django Forms). | sha256:d370240f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Forms da interface no-code (Django Forms). | sha256:9319af70
 """Forms da interface no-code (Django Forms).
 
 Centraliza a entrada de dados das telas: onboarding, governança,
@@ -7,6 +7,7 @@ billing/motor LLM, designer, MCP e base de conhecimento.
 
 from django import forms
 from django.contrib.auth.models import User
+from django.db.models import Q
 
 from agente_runtime.models import AgentTemplate
 from billing_byok.models import BillingPlan, TenantByokConfig, TenantModelConfig
@@ -247,11 +248,9 @@ class UsuarioForm(forms.Form):
         self.fields["departamento"].queryset = Department.objects.filter(tenant=tenant)
         self.fields["governance_level"].queryset = GovernanceLevel.objects.filter(tenant=tenant)
         # Recursos do tenant (menor privilégio: nada selecionado por padrão).
-        self.fields["modelos_llm"].queryset = (
-            TenantModelConfig.objects.filter(tenant=tenant)
-            .exclude(api_key_vault_ref__isnull=True)
-            .exclude(api_key_vault_ref="")
-        )
+        self.fields["modelos_llm"].queryset = TenantModelConfig.objects.filter(
+            tenant=tenant
+        ).filter(Q(api_key_vault_ref__gt="") | Q(api_key_cifrada__gt=""))
         self.fields["mcps_permitidos"].queryset = McpServerConnector.objects.filter(
             tenant=tenant, is_active=True
         )

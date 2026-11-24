@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Verifica tenant ativo | sha256:75c7bda5
+# TRACE: 008-alta-coesao-baixo-acoplamento | Verifica tenant ativo | sha256:2189f9b3
 """Gatekeeper de tenants e middleware de bloqueio.
 
 Garante que apenas tenants com configuração válida possam iniciar sessões.

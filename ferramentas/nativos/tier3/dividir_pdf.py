@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: split PDF | sha256:51f0a8d7
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: split PDF | sha256:cac871dc
 """Tool nativa: dividir_pdf - Extrai páginas específicas de um PDF para novo arquivo."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de integração para o sistema de plugins (feature 007). | sha256:b6059287
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de integração para o sistema de plugins (feature 007). | sha256:73461198
 """Testes de integração para o sistema de plugins (feature 007).
 
 Cobre: instalação de plugin, ativação e uso via skill.

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app plugin. | sha256:71277963
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app plugin. | sha256:f39493d4
 """Admin do app plugin."""
 
 from django.contrib import admin

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Cleaner — limpeza e normalização de dados no DuckDB. | sha256:571bab50
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cleaner — limpeza e normalização de dados no DuckDB. | sha256:fe28aace
 """Cleaner — limpeza e normalização de dados no DuckDB.
 
 Remove duplicatas, converte tipos, trata nulos e cria tabela limpa.

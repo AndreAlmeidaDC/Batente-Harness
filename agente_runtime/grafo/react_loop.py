@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Orquestração ReAct: nodes, live_status, system_prompt, auditoria | sha256:25bf57ae
+# TRACE: 008-alta-coesao-baixo-acoplamento | Orquestração ReAct: nodes, live_status, system_prompt, auditoria | sha256:84b0c79a
 """Fachada de compatibilidade: reexporta RuntimeReact e helpers do novo módulo.
 
 O código real está em:

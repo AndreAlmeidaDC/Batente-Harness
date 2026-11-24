@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: consulta CEP ViaCEP | sha256:97d96323
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: consulta CEP ViaCEP | sha256:c7d13f2f
 """Tool nativa: buscar_cep - Consulta endereço por CEP via ViaCEP (API pública)."""
 
 from __future__ import annotations

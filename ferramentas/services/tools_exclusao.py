@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete). | sha256:6fd10119
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete). | sha256:efca828f
 # TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (quarentena, soft-delete 30 dias). | sha256:pendente
 """Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete)."""
 

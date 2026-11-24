@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 3 presets Busca | sha256:402ae7ae
+# TRACE: 008-alta-coesao-baixo-acoplamento | 3 presets Busca | sha256:aa63aa93
 """Presets MCP: Busca Web (Community)."""
 
 from .base import _api_key_field

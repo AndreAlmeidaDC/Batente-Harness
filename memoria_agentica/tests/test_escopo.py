@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de constraint de exatamente um escopo em ConfiguracaoMemoria. | sha256:b4bb12cb
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de constraint de exatamente um escopo em ConfiguracaoMemoria. | sha256:bf2a25cc
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de constraint de escopo de ConfiguracaoMemoria. | sha256:pendente
 """Testes de constraint de exatamente um escopo em ConfiguracaoMemoria."""
 

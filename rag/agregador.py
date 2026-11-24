@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Agregação map-reduce sem LLM do snapshot de entidades e relações. | sha256:6c009013
+# TRACE: 008-alta-coesao-baixo-acoplamento | Agregação map-reduce sem LLM do snapshot de entidades e relações. | sha256:f9c9bcbe
 """Agregação map-reduce sem LLM do snapshot de entidades e relações.
 
 Consolida os resultados de extração por chunk em um snapshot único:

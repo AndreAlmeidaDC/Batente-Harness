@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 3 presets BR (Fiscal, Agro, Jurídico) | sha256:9b46f40c
+# TRACE: 008-alta-coesao-baixo-acoplamento | 3 presets BR (Fiscal, Agro, Jurídico) | sha256:b4f102d6
 """Presets MCP: Verticais Brasil (DeHor Labs) — Python via uvx.
 
 Todos rodam via uvx (Python) — sem cadastro, sem chave para fiscal/agro.

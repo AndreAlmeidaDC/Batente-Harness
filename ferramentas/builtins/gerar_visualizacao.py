@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: gerar_visualizacao - gráficos SVG/HTML | sha256:14e3d48e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: gerar_visualizacao - gráficos SVG/HTML | sha256:59cc824f
 """Tool built-in: gerar_visualizacao - Gera gráfico HTML/SVG a partir de dados tabulares."""
 
 from __future__ import annotations

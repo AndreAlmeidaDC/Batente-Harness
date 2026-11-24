@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Wizard agente/equipe | sha256:91bf94b2
+# TRACE: 008-alta-coesao-baixo-acoplamento | Wizard agente/equipe | sha256:a3b1e6c3
 """Views do Gêmeo Digital — Organograma e Wizard de Contratação de Equipe PME."""
 
 import json

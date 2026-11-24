@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da interface no-code. | sha256:cd58efa7
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs da interface no-code. | sha256:5b12312f
 """URLs da interface no-code."""
 
 from django.urls import path

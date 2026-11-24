@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views para configuração de provedores de email (IMAP/SMTP) por usuário humano. | sha256:e57f204b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views para configuração de provedores de email (IMAP/SMTP) por usuário humano. | sha256:06283b62
 # TRACE: 008-alta-coesao-baixo-acoplamento | Views de gestão de EmailConfig por usuário | sha256:pendente
 """Views para configuração de provedores de email (IMAP/SMTP) por usuário humano.
 

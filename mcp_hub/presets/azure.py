@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 2 presets Azure | sha256:ddecbc76
+# TRACE: 008-alta-coesao-baixo-acoplamento | 2 presets Azure | sha256:5dd0ba15
 """Presets MCP: Azure (Locais — STDIO)."""
 
 from .base import _api_key_field

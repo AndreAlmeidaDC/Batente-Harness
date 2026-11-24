@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração DOCX | sha256:965d362b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração DOCX | sha256:9eef00bc
 """Tool nativa: gerar_docx - Gera documento Word (.docx) a partir de texto."""
 
 from __future__ import annotations

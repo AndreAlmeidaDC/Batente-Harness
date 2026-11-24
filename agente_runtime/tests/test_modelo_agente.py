@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do modelo configurado no 'AgentTemplate' (T145). | sha256:68e801f6
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do modelo configurado no 'AgentTemplate' (T145). | sha256:cad6c980
 """Testes do modelo configurado no `AgentTemplate` (T145).
 
 Cobre a prioridade do agente sobre o padrão do tenant, o fallback quando
@@ -197,6 +197,36 @@ class TestModeloDoAgente:
         with pytest.raises(RoteamentoError):
             construir_chat_model(str(cenario["tenant_a"].id), agent_template_id=str(template.id))
 
+    def test_modelo_do_agente_com_chave_cifrada_sem_vault(self, cenario, monkeypatch):
+        """Chave cifrada no banco basta quando não há Vault (VAULT_MODE vazio)."""
+        from billing_byok.services.criptografia import cifrar
+
+        config = TenantModelConfig.objects.create(
+            tenant=cenario["tenant_a"],
+            provider="openai",
+            model_name="modelo-cifrado",
+            api_key_vault_ref="",
+            api_key_cifrada=cifrar("sk-teste-cifrada"),
+        )
+        template = AgentTemplate.objects.create(
+            department=cenario["depto_a"],
+            name="Agente cifrado",
+            model_config=config,
+            life_status="ATIVO",
+        )
+        capturas: list[tuple] = []
+        monkeypatch.setattr(VAULT, lambda: None)
+        monkeypatch.setattr(
+            POR_PROVEDOR,
+            lambda provider, cfg, api_key: (
+                capturas.append((provider, cfg, api_key)) or _ModeloFake()
+            ),
+        )
+
+        construir_chat_model(str(cenario["tenant_a"].id), agent_template_id=str(template.id))
+
+        assert capturas == [("openai", config, "sk-teste-cifrada")]
+
 
 class TestEstadoEAgenteNode:
     """`agent_template_id` chega ao estado e ao call do model_builder."""
@@ -329,7 +359,7 @@ class TestHiperparametrosDoTemplate:
         monkeypatch.setattr(VAULT, lambda: _VaultFake())
         monkeypatch.setattr(
             "agente_runtime.grafo.modelo._obter_chave_da_config",
-            lambda provider, vault_ref: "chave-teste",
+            lambda provider, vault_ref, config=None: "chave-teste",
         )
         modelo = ChatOpenAI(model="gpt-4o", api_key="teste", temperature=0.7)
         monkeypatch.setattr(POR_PROVEDOR, lambda provider, cfg, api_key: modelo)

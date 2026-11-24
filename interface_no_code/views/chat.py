@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `chat_agente`, `nova_sessao`, `retry_sessao`, `encerrar_sessao`, `chat_status_ajax` | sha256:8d37bc57
+# TRACE: 008-alta-coesao-baixo-acoplamento | `chat_agente`, `nova_sessao`, `retry_sessao`, `encerrar_sessao`, `chat_status_ajax` | sha256:0c0088d8
 """Views de chat com agentes.
 
 Este módulo contém views para o chat com agentes: criação de sessões,
@@ -12,6 +12,7 @@ import logging
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -196,10 +197,8 @@ def chat_agente(request, session_id=None):
     active = _sessao_do_usuario(request, session_id, tenant) if session_id else None
     config = TenantByokConfig.objects.filter(tenant=tenant).first()
     # Modelos completos: ativos e com chave de API configurada (disponíveis ao usuário).
-    modelos_completos = (
-        TenantModelConfig.objects.filter(tenant=tenant, is_active=True)
-        .exclude(api_key_vault_ref__isnull=True)
-        .exclude(api_key_vault_ref="")
+    modelos_completos = TenantModelConfig.objects.filter(tenant=tenant, is_active=True).filter(
+        Q(api_key_vault_ref__gt="") | Q(api_key_cifrada__gt="")
     )
     tem_modelo = modelos_completos.exists()
     # Pré-carrega o modelo padrão das settings quando o tenant não configurou
@@ -244,7 +243,12 @@ def chat_agente(request, session_id=None):
             "ia_nao_conectada": not tem_modelo
             and (
                 config is None
-                or not (config.byok_api_key_vault_ref or config.platform_api_key_vault_ref)
+                or not (
+                    config.byok_api_key_vault_ref
+                    or config.byok_api_key_cifrada
+                    or config.platform_api_key_vault_ref
+                    or config.platform_api_key_cifrada
+                )
             ),
             "modelo_padrao": modelo_padrao,
             "modelos_completos": modelos_completos,

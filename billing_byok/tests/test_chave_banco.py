@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolução de chave de API do banco cifrado sem Vault. | sha256:e4fac277
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolução de chave de API do banco cifrado sem Vault. | sha256:21c8d4d7
 # TRACE: 012-chaves-cifradas-banco-magalu | Teste de resolução de chave do banco sem Vault (TT-02). | sha256:pendente
 """Testes de resolução de chave de API do banco cifrado sem Vault.
 

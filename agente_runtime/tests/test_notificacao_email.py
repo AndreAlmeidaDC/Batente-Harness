@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para notificações de falha por e-mail em tarefas rotineiras. | sha256:822a30c9
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para notificações de falha por e-mail em tarefas rotineiras. | sha256:0997aa17
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: notificação de falha por e-mail | sha256:pendente
 """Testes TDD para notificações de falha por e-mail em tarefas rotineiras.
 

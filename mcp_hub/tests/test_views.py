@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views MCP Hub. | sha256:88a31959
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views MCP Hub. | sha256:9378f255
 """Testes das views MCP Hub."""
 
 from unittest.mock import patch

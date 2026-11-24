@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do copilot na view mcp_lista. | sha256:f588885f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do copilot na view mcp_lista. | sha256:3dc38724
 """Testes do copilot na view mcp_lista."""
 
 import pytest

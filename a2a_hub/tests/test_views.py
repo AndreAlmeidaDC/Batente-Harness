@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views do A2A Hub. | sha256:e4122e07
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views do A2A Hub. | sha256:66deb5d9
 """Testes das views do A2A Hub."""
 
 import pytest

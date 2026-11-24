@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes unitários puros dos guardrails da Política de IA. | sha256:7bc2d3d5
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes unitários puros dos guardrails da Política de IA. | sha256:03a5e008
 # TRACE: politica-ia | Testes unitários dos guardrails da Política de IA | sha256:pendente
 """Testes unitários puros dos guardrails da Política de IA.
 

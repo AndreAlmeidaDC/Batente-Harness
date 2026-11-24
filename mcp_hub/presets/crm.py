@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | 5 presets CRM | sha256:3dd8e23a
+# TRACE: 008-alta-coesao-baixo-acoplamento | 5 presets CRM | sha256:e9040c34
 """Presets MCP: CRM (Community + Mercado Eletronico)."""
 
 from .base import _api_key_field

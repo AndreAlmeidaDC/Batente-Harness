@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: leitura Excel/CSV | sha256:20455202
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: leitura Excel/CSV | sha256:8595ac05
 """Tool nativa: ler_excel - Lê planilhas Excel ou CSV e retorna dados estruturados."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de gate fail-closed: sem política de IA, memória bloqueada. | sha256:943efd92
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de gate fail-closed: sem política de IA, memória bloqueada. | sha256:01eac74a
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de gate fail-closed de política de IA. | sha256:pendente
 """Testes de gate fail-closed: sem política de IA, memória bloqueada."""
 

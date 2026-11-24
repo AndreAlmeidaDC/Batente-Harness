@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views de auditoria de trilhas RAG (justificativa legal + chunks selecionados). | sha256:61f9547d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de auditoria de trilhas RAG (justificativa legal + chunks selecionados). | sha256:236daebc
 """Views de auditoria de trilhas RAG (justificativa legal + chunks selecionados).
 
 Reaproveita a autorização de observabilidade (_pode_ver_observabilidade,

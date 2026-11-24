@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:46360e97
+# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:861adb9c
 """GraphCache: Cache de grafo compilado por fingerprint de tools + model_builder.
 
 Evita recompilação do StateGraph a cada sessão.

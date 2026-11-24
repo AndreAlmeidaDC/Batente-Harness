@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa: ler_xml_nf_e - Extrai campos principais de XML de NF-e/NFC-e. | sha256:a44eed3d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa: ler_xml_nf_e - Extrai campos principais de XML de NF-e/NFC-e. | sha256:d5f24060
 # TRACE: 008-alta-coesao-baixo-acoplamento | Tool: leitura XML NF-e | sha256:corrigido-ler-xml
 """Tool nativa: ler_xml_nf_e - Extrai campos principais de XML de NF-e/NFC-e."""
 

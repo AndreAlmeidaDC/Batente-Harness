@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do agent_designer — criação, edição e gerenciamento de agentes. | sha256:7bb22660
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do agent_designer — criação, edição e gerenciamento de agentes. | sha256:90e5835c
 """Views do agent_designer — criação, edição e gerenciamento de agentes."""
 
 import logging

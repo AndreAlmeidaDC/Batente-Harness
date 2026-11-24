@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Factory de chat models (BYOK) | sha256:a4238823
+# TRACE: 008-alta-coesao-baixo-acoplamento | Factory de chat models (BYOK) | sha256:bcdd0a7a
 """Fábrica de chat models LangChain por tenant/agente.
 
 Espelha a resolução de provedor do ``RoteadorLLM`` (BYOK ou plataforma),
@@ -83,12 +83,13 @@ def _extract_vault_ref(provider, config):
     return extrair_vault_ref(provider, config)
 
 
-def _obter_chave_da_config(provider: str, vault_ref: str | None) -> str:
-    """Obtém a chave de API para o provedor (Vault primeiro, .env como fallback).
+def _obter_chave_da_config(provider: str, vault_ref: str | None, config=None) -> str:
+    """Obtém a chave de API para o provedor.
 
-    Espelha a lógica de ``RoteadorLLM._obter_api_key``, mas usando a
-    referência local de ``obter_adaptador_vault`` para permitir monkeypatch
-    nos testes.
+    Ordem: Vault (se houver ref), chave cifrada no banco do tenant,
+    variável de ambiente. Espelha ``RoteadorLLM._obter_api_key``, mas usa
+    a referência local de ``obter_adaptador_vault`` para monkeypatch nos
+    testes.
     """
     import os
 
@@ -99,20 +100,44 @@ def _obter_chave_da_config(provider: str, vault_ref: str | None) -> str:
             if vault is not None:
                 return vault.get_secret(vault_ref)
         except Exception:  # noqa: BLE001
-            pass  # Vault indisponível: cai para .env
+            pass  # Vault indisponível: cai para banco/.env
 
-    # 2. Variável de ambiente específica do provedor
+    # 2. Chave cifrada no banco do tenant
+    chave_banco = _chave_cifrada_banco(config, provider)
+    if chave_banco:
+        return chave_banco
+
+    # 3. Variável de ambiente específica do provedor
     env_var = _PROVIDER_ENV_KEY.get(provider)
     if env_var:
         chave = os.environ.get(env_var)
         if chave:
             return chave
 
-    # 3. Sem chave disponível
+    # 4. Sem chave disponível
     raise RoteamentoError(
         f"Configure um provedor de IA: sem chave de API para {provider}. "
         "Defina a variável de ambiente ou configure o Vault."
     )
+
+
+def _chave_cifrada_banco(config, provider: str) -> str | None:
+    """Lê a chave cifrada do banco do tenant (TenantModelConfig/BYOK)."""
+    from billing_byok.services.criptografia import decifrar
+
+    if config is None:
+        return None
+    if isinstance(config, TenantModelConfig):
+        if config.api_key_cifrada:
+            return decifrar(config.api_key_cifrada)
+        return None
+    if isinstance(config, TenantByokConfig):
+        if config.byok_enabled and config.byok_provider == provider and config.byok_api_key_cifrada:
+            return decifrar(config.byok_api_key_cifrada)
+        if config.platform_api_key_cifrada:
+            return decifrar(config.platform_api_key_cifrada)
+        return None
+    return None
 
 
 def _extract_model_name(config):
@@ -171,7 +196,7 @@ def construir_chat_model(tenant_id: str, *, tools=None, agent_template_id: str |
         raise RoteamentoError("Tenant sem plano/configuração de provedor.")
 
     vault_ref = _extract_vault_ref(provider, config)
-    api_key = _obter_chave_da_config(provider, vault_ref)
+    api_key = _obter_chave_da_config(provider, vault_ref, config)
     model = _aplicar_hiperparametros(_por_provedor(provider, config, api_key), hiperparams)
     if tools:
         model = model.bind_tools(tools)
@@ -292,7 +317,7 @@ def _modelo_do_template(agent_template_id: str | None, tenant_id: str):
 
     config = template.model_config
     vault_ref = config.api_key_vault_ref or None
-    api_key = _obter_chave_da_config(config.provider, vault_ref)
+    api_key = _obter_chave_da_config(config.provider, vault_ref, config)
     return _por_provedor(config.provider, config, api_key)
 
 

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: dias úteis BR | sha256:fd1ca5d9
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: dias úteis BR | sha256:ef4037a9
 """Tool nativa: calcular_dias_uteis - Calcula dias úteis entre duas datas (considera feriados fixos BR)."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos presets MCP. | sha256:30b700af
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos presets MCP. | sha256:29dfa793
 """Testes dos presets MCP.
 
 Verifica que:

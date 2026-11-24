@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Schema ontológico: extração de tipos de entidade/relação via LLM. | sha256:a870fd92
+# TRACE: 008-alta-coesao-baixo-acoplamento | Schema ontológico: extração de tipos de entidade/relação via LLM. | sha256:d6e58a98
 """Schema ontológico: extração de tipos de entidade/relação via LLM.
 
 O schema é persistido em ``rag/schema/entities_types.json`` e usado para

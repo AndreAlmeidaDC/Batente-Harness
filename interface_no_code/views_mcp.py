@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views MCP — incluido endpoint AJAX de teste de conexao. | sha256:503c6790
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views MCP — incluido endpoint AJAX de teste de conexao. | sha256:b7efac40
 """Views MCP — incluido endpoint AJAX de teste de conexao.
 
 Feature 003 - Motor de Agentes (Fase 6, T086).

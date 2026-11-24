@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de detecção de TOCTOU e lock exclusivo por caminho. | sha256:5a8d12fa
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de detecção de TOCTOU e lock exclusivo por caminho. | sha256:ef4ce109
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de TOCTOU e lock exclusivo (anti-TOCTOU). | sha256:pendente
 """Testes de detecção de TOCTOU e lock exclusivo por caminho."""
 

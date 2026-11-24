@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Motor de Workflow YAML — agente_runtime/motor_workflow.py | sha256:b7c23c6e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Motor de Workflow YAML — agente_runtime/motor_workflow.py | sha256:c7929629
 """Testes do Motor de Workflow YAML — agente_runtime/motor_workflow.py
 
 Cobertura:

@@ -50,7 +50,7 @@
             <div class="flex justify-between items-center gap-3 p-3 rounded-xl bg-surface-muted/30 border border-line text-sm">
                 <div class="min-w-0">
                     <div class="font-semibold text-ink truncate">{{ cfg.provider|upper }} · {{ cfg.model_name }}</div>
-                    <div class="text-xs text-muted">{% if cfg.is_active %}<span class="text-success font-semibold">Ativo</span>{% else %}Inativo{% endif %} · {% if cfg.api_key_vault_ref %}Chave configurada{% else %}Sem chave{% endif %}</div>
+                    <div class="text-xs text-muted">{% if cfg.is_active %}<span class="text-success font-semibold">Ativo</span>{% else %}Inativo{% endif %} · {% if cfg.api_key_vault_ref or cfg.api_key_cifrada %}Chave configurada{% else %}Sem chave{% endif %}</div>
                 </div>
                 <a href="{% url 'interface_no_code:llm_config_editar' cfg.id %}" class="text-xs text-accent font-semibold hover:underline shrink-0">Editar</a>
             </div>
@@ -64,7 +64,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-4 border-t border-line text-sm mt-4">
             <div class="bg-surface-muted/40 border border-line rounded-xl p-3">
                 <span class="text-[11px] text-muted block uppercase font-semibold mb-1">Chave do provedor</span>
-                <span class="font-semibold text-ink">{% if byok.byok_api_key_vault_ref %}Configurada no Vault{% else %}Nao configurada{% endif %}</span>
+                <span class="font-semibold text-ink">{% if byok.byok_api_key_vault_ref or byok.byok_api_key_cifrada or byok.platform_api_key_vault_ref or byok.platform_api_key_cifrada %}Chave configurada{% else %}Não configurada{% endif %}</span>
             </div>
             <div class="bg-surface-muted/40 border border-line rounded-xl p-3">
                 <span class="text-[11px] text-muted block uppercase font-semibold mb-1">Modelo associado</span>

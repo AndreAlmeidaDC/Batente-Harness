@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos servicos MCP Hub (credentials + OAuth refresh). | sha256:d0e32e06
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos servicos MCP Hub (credentials + OAuth refresh). | sha256:934c9c20
 """Testes dos servicos MCP Hub (credentials + OAuth refresh)."""
 
 from unittest.mock import MagicMock, patch

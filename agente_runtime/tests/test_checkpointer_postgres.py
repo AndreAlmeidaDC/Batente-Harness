@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para o checkpointer durável do LangGraph usando exclusivamente PostgreSQL. | sha256:fa75ea12
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para o checkpointer durável do LangGraph usando exclusivamente PostgreSQL. | sha256:cc10e9d9
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes do checkpointer PostgreSQL sem fallback SQLite. | sha256:pendente
 """Testes TDD para o checkpointer durável do LangGraph usando exclusivamente PostgreSQL.
 

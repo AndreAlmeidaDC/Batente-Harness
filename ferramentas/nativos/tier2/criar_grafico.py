@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: gráficos matplotlib | sha256:7f95e193
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: gráficos matplotlib | sha256:838e1cb2
 """Tool nativa: criar_grafico - Gera gráfico PNG a partir de dados."""
 
 from __future__ import annotations

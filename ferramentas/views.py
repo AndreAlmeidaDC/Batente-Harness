@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas. | sha256:b35d28dd
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas. | sha256:e48b27c8
 """Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas."""
 
 import json

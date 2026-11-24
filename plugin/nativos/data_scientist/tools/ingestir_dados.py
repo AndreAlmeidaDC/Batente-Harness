@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: ingestir_dados — importa CSV/Parquet/JSON para DuckDB. | sha256:f421f81a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: ingestir_dados — importa CSV/Parquet/JSON para DuckDB. | sha256:8d805723
 """Tool: ingestir_dados — importa CSV/Parquet/JSON para DuckDB."""
 
 from __future__ import annotations

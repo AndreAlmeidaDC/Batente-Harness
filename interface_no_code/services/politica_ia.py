@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Service da Política de IA: etapas do fluxo guiado, geração da minuta padrão, | sha256:f8a6f084
+# TRACE: 008-alta-coesao-baixo-acoplamento | Service da Política de IA: etapas do fluxo guiado, geração da minuta padrão, | sha256:0296edb0
 # TRACE: politica-ia | Service de orquestração da Política de IA por tenant | sha256:pendente
 """Service da Política de IA: etapas do fluxo guiado, geração da minuta padrão,
 validação de provedores e verificação de conformidade (guardrails).

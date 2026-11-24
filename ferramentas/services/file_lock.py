@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência. | sha256:fec85273
+# TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência. | sha256:d3c6177f
 # TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo (anti-TOCTOU). | sha256:pendente
 """Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência.
 

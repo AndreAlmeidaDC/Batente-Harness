@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | RuntimeReact refatorado: cache + batch + nodes | sha256:e55aa86d
+# TRACE: 008-alta-coesao-baixo-acoplamento | RuntimeReact refatorado: cache + batch + nodes | sha256:a374d58b
 """RuntimeReact refatorado: usa nodes class-based, GraphCache e BatchLiveStatus.
 
 Mantém API pública idêntica para compatibilidade.

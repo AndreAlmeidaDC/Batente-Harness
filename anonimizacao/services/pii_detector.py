@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Detecção de dados pessoais sensíveis (PII) conforme LGPD Art. 11. | sha256:9c801f02
+# TRACE: 008-alta-coesao-baixo-acoplamento | Detecção de dados pessoais sensíveis (PII) conforme LGPD Art. 11. | sha256:7ec0b665
 """Detecção de dados pessoais sensíveis (PII) conforme LGPD Art. 11.
 
 Este módulo é intencionalmente independente do restante do projeto: pode ser

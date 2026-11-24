@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Catálogo de Agentes — marketplace de templates de agentes. | sha256:c7c05bc3
+# TRACE: 008-alta-coesao-baixo-acoplamento | Catálogo de Agentes — marketplace de templates de agentes. | sha256:784d1cbe
 """Catálogo de Agentes — marketplace de templates de agentes.
 
 Fornece CRUD, busca, import/export e controle de permissões para

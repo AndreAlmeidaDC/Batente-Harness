@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação CPF/CNPJ algoritmo | sha256:f2602b05
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação CPF/CNPJ algoritmo | sha256:e4169ec6
 """Tool nativa: validar_cpf_cnpj - Valida CPF ou CNPJ brasileiro por algoritmo."""
 
 from __future__ import annotations

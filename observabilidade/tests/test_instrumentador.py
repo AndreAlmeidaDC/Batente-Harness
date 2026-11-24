@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de observabilidade: instrumentador | sha256:89de8eb1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de observabilidade: instrumentador | sha256:c375f272
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `DecidirNode` — roteamento puro stateless | sha256:a5878eb7
+# TRACE: 008-alta-coesao-baixo-acoplamento | `DecidirNode` — roteamento puro stateless | sha256:f5aafe25
 """DecidirNode: Roteamento condicional puro (stateless)."""
 
 from __future__ import annotations

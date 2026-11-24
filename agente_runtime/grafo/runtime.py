@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime legado | sha256:454935e7
+# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime legado | sha256:fa651e95
 """Runtime do agente: orquestra a sessão com o grafo LangGraph.
 
 Cada execução usa o checkpointer durável (Postgres/SQLite) por `thread_id`

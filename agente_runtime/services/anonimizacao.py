@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Anonimização de dados pessoais antes de enviar para modelos LLM. | sha256:93a51c5c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Anonimização de dados pessoais antes de enviar para modelos LLM. | sha256:2f624f74
 # TRACE: 008-alta-coesao-baixo-acoplamento | Anonimização PII para LLM | sha256:pendente
 """Anonimização de dados pessoais antes de enviar para modelos LLM externos.
 

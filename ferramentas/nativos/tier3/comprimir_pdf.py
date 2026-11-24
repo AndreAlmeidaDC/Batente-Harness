@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: compressão PDF | sha256:c8cee06c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: compressão PDF | sha256:92b2a253
 """Tool nativa: comprimir_pdf - Remove imagens embutidas para reduzir tamanho do PDF."""
 
 from __future__ import annotations

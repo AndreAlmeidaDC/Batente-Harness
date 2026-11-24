@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Template tags para onboarding guiado. | sha256:9f78c283
+# TRACE: 008-alta-coesao-baixo-acoplamento | Template tags para onboarding guiado. | sha256:5f691214
 """Template tags para onboarding guiado."""
 
 from django import template

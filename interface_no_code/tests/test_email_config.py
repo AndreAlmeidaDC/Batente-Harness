@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para configuração de provedores de email por tenant. | sha256:6d707a50
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para configuração de provedores de email por tenant. | sha256:94798a52
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: configuração de provedores de email por usuário/agente (top 5) | sha256:pendente
 """Testes TDD para configuração de provedores de email por usuário humano e agente opcional.
 

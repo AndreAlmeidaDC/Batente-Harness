@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da verificação de artefato registrada e visível (T149). | sha256:0c1cb189
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da verificação de artefato registrada e visível (T149). | sha256:456cdd9e
 """Testes da verificação de artefato registrada e visível (T149).
 
 Cobertura:

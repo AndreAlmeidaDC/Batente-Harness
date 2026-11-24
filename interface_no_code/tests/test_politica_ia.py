@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do service e modelo da Política de IA. | sha256:c75c771c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do service e modelo da Política de IA. | sha256:f6eb8ef2
 # TRACE: politica-ia | Testes da Política de IA (service + modelo) | sha256:pendente
 """Testes do service e modelo da Política de IA.
 

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para models do app plugin. | sha256:260dbc35
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para models do app plugin. | sha256:69b0c138
 """Testes para models do app plugin."""
 
 from django.test import TestCase

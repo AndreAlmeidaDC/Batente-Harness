@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: supervisao_departamento - métricas operacionais | sha256:be772e99
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: supervisao_departamento - métricas operacionais | sha256:8f195a4d
 """Tool built-in: supervisao_departamento - Consulta métricas do departamento."""
 
 from __future__ import annotations

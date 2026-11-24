@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views do fluxo guiado de criação/revisão da Política de IA. | sha256:9cc4091e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do fluxo guiado de criação/revisão da Política de IA. | sha256:fd307961
 # TRACE: politica-ia | Views do canvas único de Política de IA por tenant | sha256:pendente
 """Views do canvas único da Política de IA.
 

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de observabilidade: callback roteador | sha256:adb55af3
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de observabilidade: callback roteador | sha256:8c02726b
 from __future__ import annotations
 
 from django.test import TestCase

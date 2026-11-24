@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para anonimização de dados pessoais antes de enviar para LLMs externos. | sha256:b5c59866
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para anonimização de dados pessoais antes de enviar para LLMs externos. | sha256:8228ebbd
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: anonimização PII para LLM | sha256:pendente
 """Testes TDD para anonimização de dados pessoais antes de enviar para LLMs externos.
 

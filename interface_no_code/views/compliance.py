@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views de conformidade LGPD: acesso, correção, eliminação, portabilidade. | sha256:2edd138a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de conformidade LGPD: acesso, correção, eliminação, portabilidade. | sha256:0415bf11
 # TRACE: 008-alta-coesao-baixo-acoplamento | Views LGPD — direitos do titular (Art. 18). | sha256:placeholder
 """Views de conformidade LGPD: acesso, correção, eliminação, portabilidade.
 

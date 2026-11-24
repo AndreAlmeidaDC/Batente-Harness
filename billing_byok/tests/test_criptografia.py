@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de unidade do utilitário de criptografia de chaves de API no banco. | sha256:f434c611
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de unidade do utilitário de criptografia de chaves de API no banco. | sha256:a9718ec4
 # TRACE: 012-chaves-cifradas-banco-magalu | Teste de criptografia de chaves no banco (TT-01). | sha256:pendente
 """Testes de unidade do utilitário de criptografia de chaves de API no banco.
 

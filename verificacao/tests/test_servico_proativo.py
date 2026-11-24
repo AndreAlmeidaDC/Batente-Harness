@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para os verificadores proativos (qualidade, PII, custo, compliance) | sha256:0e942239
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para os verificadores proativos (qualidade, PII, custo, compliance) | sha256:671f9361
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos verificadores proativos e serviço de verificação | sha256:placeholder
 """Testes para os verificadores proativos (qualidade, PII, custo, compliance)
 e para o ServicoVerificacaoProativa (ciclo de 3 com feedback progressivo)."""

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para o serviço de polling IMAP de tarefas rotineiras. | sha256:f0540331
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para o serviço de polling IMAP de tarefas rotineiras. | sha256:5fcbd697
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: serviço de polling IMAP para gatilho EMAIL | sha256:pendente
 """Testes TDD para o serviço de polling IMAP de tarefas rotineiras.
 

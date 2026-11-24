@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD do provedor VM da sandbox (máquina virtual remota via SSH). | sha256:954d489e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD do provedor VM da sandbox (máquina virtual remota via SSH). | sha256:ab363324
 """Testes TDD do provedor VM da sandbox (máquina virtual remota via SSH).
 
 Cobre a interface ``Sandbox`` implementada por ``SandboxVM``:

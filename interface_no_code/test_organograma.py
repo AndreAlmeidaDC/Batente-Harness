@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do organograma: presets de departamento, cargo/dono no designer, | sha256:7d347394
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do organograma: presets de departamento, cargo/dono no designer, | sha256:21e5bcb3
 """Testes do organograma: presets de departamento, cargo/dono no designer,
 supervisor de departamento e árvore Empresa→Deptos→Agentes.
 """

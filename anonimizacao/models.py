@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do app de anonimização LGPD. | sha256:eff25146
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do app de anonimização LGPD. | sha256:d6d6e78e
 """Modelos do app de anonimização LGPD.
 
 Mantido intencionalmente enxuto: a lógica reside nos services para manter

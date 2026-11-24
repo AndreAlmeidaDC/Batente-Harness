@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Interceptador de permissões do zero-trust. | sha256:82117e34
+# TRACE: 008-alta-coesao-baixo-acoplamento | Interceptador de permissões do zero-trust. | sha256:b7f6388f
 """Interceptador de permissões do zero-trust.
 
 Valida comandos contra uma allowlist determinística e caminhos de

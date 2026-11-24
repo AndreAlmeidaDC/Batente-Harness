@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para a view de gestão de configurações de email por usuário. | sha256:afa15409
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para a view de gestão de configurações de email por usuário. | sha256:ca833752
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD: view de gestão de EmailConfig por usuário | sha256:pendente
 """Testes TDD para a view de gestão de configurações de email por usuário.
 

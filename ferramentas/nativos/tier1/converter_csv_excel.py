@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: conversão CSV↔Excel | sha256:bdcc65f9
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: conversão CSV↔Excel | sha256:66dffaca
 """Tool nativa: converter_csv_excel - Converte CSV para Excel ou Excel para CSV."""
 
 from __future__ import annotations

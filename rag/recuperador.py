@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Recuperacao vetorial top-k por escopo (departamento) e em uniao de camadas. | sha256:7af37372
+# TRACE: 008-alta-coesao-baixo-acoplamento | Recuperacao vetorial top-k por escopo (departamento) e em uniao de camadas. | sha256:85c2e5ce
 """Recuperacao vetorial top-k por escopo (departamento) e em uniao de camadas.
 
 Suporta threshold de similaridade configuravel por tenant para filtrar

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: analise_sql - DuckDB read-only | sha256:baf4140a
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: analise_sql - DuckDB read-only | sha256:4138d6d8
 """Tool built-in: analise_sql - Executa consultas SQL somente leitura no DuckDB."""
 
 from __future__ import annotations

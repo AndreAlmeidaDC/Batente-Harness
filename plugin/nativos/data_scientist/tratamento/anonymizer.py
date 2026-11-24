@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Anonymizer — detecção e anonimização de PII conforme LGPD. | sha256:4be128ca
+# TRACE: 008-alta-coesao-baixo-acoplamento | Anonymizer — detecção e anonimização de PII conforme LGPD. | sha256:c01285c6
 """Anonymizer — detecção e anonimização de PII conforme LGPD.
 
 Detecta colunas com dados pessoais (CPF, email, telefone, CNPJ, CEP)

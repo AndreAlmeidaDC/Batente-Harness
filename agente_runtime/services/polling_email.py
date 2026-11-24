@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de polling IMAP para disparar tarefas rotineiras por e-mail. | sha256:5b02844f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de polling IMAP para disparar tarefas rotineiras por e-mail. | sha256:84ee5edf
 # TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de polling IMAP para gatilho EMAIL de tarefas | sha256:pendente
 """Serviço de polling IMAP para disparar tarefas rotineiras por e-mail.
 
