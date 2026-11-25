@@ -1,5 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria_agentica. | sha256:adb3b330
-# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria_agentica. | sha256:pendente
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria_agentica. | sha256:d861c53b
 """Admin do app memoria_agentica."""
 
 from django.contrib import admin
@@ -9,15 +8,18 @@ from .models import ConfiguracaoMemoria, DreamingJob, MemoriaNota, SessaoMemoria
 
 @admin.register(ConfiguracaoMemoria)
 class ConfiguracaoMemoriaAdmin(admin.ModelAdmin):
+    """Admin de configuração de memória por escopo."""
+
     list_display = (
         "__str__",
         "working_habilitado",
         "episodic_habilitado",
         "semantic_habilitado",
         "procedural_habilitado",
+        "min_confianca_injecao",
+        "max_itens_injecao",
+        "max_tokens_injecao",
         "dreaming_habilitado",
-        "dreaming_frequencia",
-        "dreaming_budget_tokens",
         "criado_em",
     )
     list_filter = (
@@ -31,11 +33,31 @@ class ConfiguracaoMemoriaAdmin(admin.ModelAdmin):
     search_fields = ("tenant__name", "department__name", "agente__name")
 
 
+@admin.action(description="Marcar notas selecionadas como verificadas")
+def marcar_verificadas(modeladmin, request, queryset):
+    """Marca notas como verificadas para curadoria humana."""
+    queryset.update(verificado=True)
+
+
+@admin.action(description="Expirar notas selecionadas")
+def expirar_notas(modeladmin, request, queryset):
+    """Marca notas como expiradas."""
+    queryset.update(expirada=True)
+
+
+@admin.action(description="Marcar notas selecionadas como quarentena")
+def quarentenar_notas(modeladmin, request, queryset):
+    """Coloca notas em quarentena operacional."""
+    queryset.update(verificado=False, expirada=False)
+
+
 @admin.register(MemoriaNota)
 class MemoriaNotaAdmin(admin.ModelAdmin):
+    """Admin de curadoria de notas de memória."""
+
     list_display = (
         "tipo",
-        "conteudo",
+        "conteudo_curto",
         "confianca",
         "verificado",
         "expirada",
@@ -45,6 +67,11 @@ class MemoriaNotaAdmin(admin.ModelAdmin):
     )
     list_filter = ("tipo", "verificado", "expirada", "fonte", "tenant")
     search_fields = ("conteudo", "tags", "tenant__name")
+    actions = [marcar_verificadas, expirar_notas, quarentenar_notas]
+
+    @admin.display(description="Conteúdo")
+    def conteudo_curto(self, obj):
+        return (obj.conteudo or "")[:80]
 
 
 @admin.register(DreamingJob)

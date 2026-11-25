@@ -366,3 +366,22 @@ class EpochAdapter:
         """Fecha a instância EpochDB."""
         if hasattr(self._db, "close"):
             self._db.close()
+
+    def esquecer(self, memory_id: str, *, hard: bool = False) -> None:
+        """Remove ou marca memória como excluída no EpochDB.
+
+        Usa ``delete`` nativo quando disponível; caso contrário aplica
+        soft-delete por metadados ``_deleted=True``.
+        """
+        db = self._db
+        delete = getattr(db, "delete", None)
+        if callable(delete):
+            try:
+                delete(memory_id, hard=hard)
+                return
+            except TypeError:
+                delete(memory_id)
+                return
+        update = getattr(db, "update", None)
+        if callable(update):
+            update(memory_id=memory_id, metadata={"_deleted": True, "_deleted_hard": bool(hard)})

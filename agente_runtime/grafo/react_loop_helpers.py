@@ -854,6 +854,7 @@ def _montar_system_message(sessao, consulta: str = "", live: dict | None = None)
             "usuario_id": str(sessao.employee.user_id)
             if sessao.employee and sessao.employee.user_id
             else "",
+            "employee_id": str(sessao.employee_id) if sessao.employee_id else "",
             "sessao_id": str(sessao.id),
             "query": str(consulta or "")[:500],
         }

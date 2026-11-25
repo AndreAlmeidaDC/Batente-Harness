@@ -163,7 +163,7 @@ class RuntimeReact:
         # Item 13: persona e RAG em TODO turno (antes só no turno 0 — a partir
         # da 2ª mensagem o agente perdia persona e documentos). O id fixo faz o
         # reducer add_messages substituir o system prompt anterior (item 12).
-        system_msg = self._montar_system_message(sessao)
+        system_msg = self._montar_system_message(sessao, mensagem_inicial, live=live)
         rag_ctx, rag_info = self._recuperar_rag_se_aplicavel(sessao, mensagem_inicial)
 
         if rag_info:
@@ -269,8 +269,8 @@ class RuntimeReact:
         )
         return estado
 
-    def _montar_system_message(self, sessao):
-        return _montar_system_message(sessao)
+    def _montar_system_message(self, sessao, consulta: str = "", live: dict | None = None):
+        return _montar_system_message(sessao, consulta=consulta, live=live)
 
     def _recuperar_rag_se_aplicavel(self, sessao, consulta: str):
         return _recuperar_rag_se_aplicavel(sessao, consulta)

@@ -113,6 +113,18 @@
                     <input type="number" name="retencao_notas_dias" value="365" min="1" class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all">
                 </div>
                 <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Confiança mínima para injeção</label>
+                    <input type="number" name="min_confianca_injecao" value="0.3" min="0" max="1" step="0.05" class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Máx. itens injetados</label>
+                    <input type="number" name="max_itens_injecao" value="10" min="1" max="50" class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Máx. tokens de injeção</label>
+                    <input type="number" name="max_tokens_injecao" value="1200" min="100" max="8000" class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all">
+                </div>
+                <div>
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="dreaming_habilitado" value="on" checked class="rounded border-border-muted text-primary focus:ring-primary">
                         <span class="text-sm font-semibold text-on-surface">Dreaming Habilitado</span>

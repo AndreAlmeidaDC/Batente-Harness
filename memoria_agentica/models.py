@@ -74,6 +74,9 @@ class ConfiguracaoMemoria(models.Model):
     max_episodios_por_sessao = models.IntegerField(default=100)
     retencao_episodios_dias = models.IntegerField(default=90)
     retencao_notas_dias = models.IntegerField(default=365)
+    min_confianca_injecao = models.FloatField(default=0.3)
+    max_itens_injecao = models.IntegerField(default=10)
+    max_tokens_injecao = models.IntegerField(default=1200)
 
     # Privacidade
     anonimizar_dados_sensiveis = models.BooleanField(default=True)
@@ -129,6 +132,12 @@ class ConfiguracaoMemoria(models.Model):
                 "ConfiguracaoMemoria deve ter exatamente um escopo preenchido "
                 "(tenant, department, agente ou usuario)."
             )
+        if not (0.0 <= float(self.min_confianca_injecao) <= 1.0):
+            raise ValidationError("min_confianca_injecao deve estar entre 0 e 1.")
+        if not (1 <= int(self.max_itens_injecao) <= 50):
+            raise ValidationError("max_itens_injecao deve estar entre 1 e 50.")
+        if not (100 <= int(self.max_tokens_injecao) <= 8000):
+            raise ValidationError("max_tokens_injecao deve estar entre 100 e 8000.")
         super().clean()
 
     def __str__(self):
@@ -154,6 +163,7 @@ class MemoriaNota(models.Model):
         ("dreaming", "Dreaming (offline)"),
         ("inferido", "Inferido pelo agente"),
         ("manual", "Manual (admin)"),
+        ("migracao_legado", "Migração de memória legada"),
     ]
 
     tenant = models.ForeignKey(

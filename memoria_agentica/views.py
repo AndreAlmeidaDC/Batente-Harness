@@ -121,6 +121,15 @@ def _salvar_configuracao(request, tenant):
         request.POST.get("retencao_episodios_dias", 90) or 90
     )
     configuracao.retencao_notas_dias = int(request.POST.get("retencao_notas_dias", 365) or 365)
+    configuracao.min_confianca_injecao = max(
+        0.0, min(1.0, float(request.POST.get("min_confianca_injecao", 0.3) or 0.3))
+    )
+    configuracao.max_itens_injecao = max(
+        1, min(50, int(request.POST.get("max_itens_injecao", 10) or 10))
+    )
+    configuracao.max_tokens_injecao = max(
+        100, min(8000, int(request.POST.get("max_tokens_injecao", 1200) or 1200))
+    )
 
     # Privacidade
     configuracao.anonimizar_dados_sensiveis = request.POST.get("anonimizar_dados_sensiveis") == "on"
@@ -199,4 +208,46 @@ def revisar_dreaming(request):
             "tenant": tenant,
             "jobs_pendentes": jobs_pendentes,
         },
+    )
+
+
+def metricas_memoria(request):
+    """Endpoint JSON de métricas/salubridade da memória agêntica (C1/C3)."""
+    from django.http import JsonResponse
+
+    tenant = _tenant_do_usuario(request)
+    if tenant is None:
+        return JsonResponse({"erro": "tenant_nao_encontrado"}, status=403)
+    if not request.user.is_authenticated:
+        return JsonResponse({"erro": "nao_autenticado"}, status=401)
+
+    from .services.metricas import snapshot_metricas
+
+    contadores = snapshot_metricas()
+    injecoes = contadores.get("injecoes", 0)
+    bloqueios = contadores.get("bloqueios", 0)
+    quarentena = contadores.get("quarentena", 0)
+    recuperados = contadores.get("itens_recuperados.sum", 0)
+    injetados = contadores.get("itens_injetados.sum", 0)
+
+    # SLOs simples (documentados): bloqueios por política esperados quando sem config;
+    # quarentena deve ser baixa; injeção não deve ficar vazia sistematicamente.
+    slo = {
+        "bloqueio_taxa": (bloqueios / injecoes) if injecoes else 0.0,
+        "quarentena_total": quarentena,
+        "itens_recuperados_total": recuperados,
+        "itens_injetados_total": injetados,
+        "status": "ok",
+    }
+    if injecoes >= 20 and (bloqueios / injecoes) > 0.5:
+        slo["status"] = "atencao"
+    if quarentena >= 50:
+        slo["status"] = "atencao"
+
+    return JsonResponse(
+        {
+            "tenant_id": str(tenant.id),
+            "contadores": contadores,
+            "slo": slo,
+        }
     )

@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **684** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **700** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -912,3 +912,28 @@
 
 | `ferramentas/tests/test_session_artifacts_seguranca.py` | Avaliação de segurança: registro de artefatos de sessão na sandbox. | — | — | Não | — |
 | `interface_no_code/tests/test_session_artifact_download.py` | Avaliação de segurança: download de artefatos de sessão. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `memoria_agentica/services/configuracao_efetiva.py` | Resolução da configuração efetiva de memória agêntica. | — | — | Não | — |
+| `memoria_agentica/tests/test_configuracao_efetiva.py` | Testes TDD para enforcement da configuração efetiva de memória. | — | — | Não | — |
+| `memoria_agentica/tests/test_injecao_query_trace.py` | Testes TDD para query real e rastreabilidade da injeção de memória. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `memoria_agentica/services/governanca.py` | Serviços de governança, retenção e DSAR da memória agêntica. | — | — | Não | — |
+| `memoria_agentica/services/legado_episodico.py` | Compatibilidade de leitura com memória episódica legada. | — | — | Não | — |
+| `memoria_agentica/services/sanitizacao.py` | Sanitização e quarentena de conteúdo de memória agêntica. | — | — | Não | — |
+| `memoria_agentica/tests/test_governanca_retencao.py` | Testes TDD P2 para governança, retenção e DSAR da memória agêntica. | — | — | Não | — |
+| `memoria_agentica/tests/test_legado_compat.py` | Testes TDD para compatibilidade de leitura com memória episódica legada. | — | — | Não | — |
+| `memoria_agentica/tests/test_p1_seguranca_qualidade.py` | Testes TDD P1 para segurança e qualidade da memória agêntica. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `memoria_agentica/management/__init__.py` | Pacote memoria_agentica/management — importações e exports | — | — | Não | — |
+| `memoria_agentica/management/commands/__init__.py` | Pacote memoria_agentica/management/commands — importações e exports | — | — | Não | — |
+| `memoria_agentica/management/commands/migrar_memoria_legada.py` | Comando de migração idempotente da memória episódica legada. | — | — | Não | — |
+| `memoria_agentica/services/metricas.py` | Métricas leves de memória agêntica. | — | — | Não | — |
+| `memoria_agentica/services/migracao_legado.py` | Migração idempotente da memória episódica legada para MemoriaNota. | — | — | Não | — |
+| `memoria_agentica/tests/test_metricas_eval.py` | Testes de métricas e avaliação offline da memória agêntica. | — | — | Não | — |
+| `memoria_agentica/tests/test_migracao_legado.py` | Testes TDD para migração idempotente de EpisodicMemory para CoALA. | — | — | Não | — |

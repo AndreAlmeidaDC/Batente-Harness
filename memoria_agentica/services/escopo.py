@@ -33,7 +33,7 @@ def resolver_escopo(contexto: dict) -> EscopoMemoria:
     if usuario_id:
         return EscopoMemoria(
             tenant_id=tenant_id,
-            departamento_id=contexto.get("department_id"),
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             usuario_id=usuario_id,
             nivel="usuario",
@@ -43,7 +43,7 @@ def resolver_escopo(contexto: dict) -> EscopoMemoria:
     if agente_id:
         return EscopoMemoria(
             tenant_id=tenant_id,
-            departamento_id=contexto.get("department_id"),
+            department_id=contexto.get("department_id"),
             agente_id=agente_id,
             nivel="agente",
         )

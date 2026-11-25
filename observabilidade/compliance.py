@@ -123,6 +123,7 @@ def exportar_dados(tenant_id: str) -> dict:
         Dict com todos os dados do tenant
     """
     from agente_runtime.models import AgentTraceEvent, CustoRecurso
+    from memoria_agentica.models import MemoriaNota, SessaoMemoria
 
     return {
         "tenant_id": str(tenant_id),
@@ -143,6 +144,33 @@ def exportar_dados(tenant_id: str) -> dict:
                 "unidade",
                 "custo",
                 "created_at",
+            )
+        ),
+        "memoria_notas": list(
+            MemoriaNota.objects.filter(tenant_id=tenant_id).values(
+                "id",
+                "tipo",
+                "conteudo",
+                "confianca",
+                "verificado",
+                "expirada",
+                "fonte",
+                "tags",
+                "criado_em",
+                "atualizado_em",
+                "usuario_id",
+                "agente_id",
+                "department_id",
+            )
+        ),
+        "sessao_memoria": list(
+            SessaoMemoria.objects.filter(nota__tenant_id=tenant_id).values(
+                "id",
+                "session_id",
+                "acao",
+                "timestamp",
+                "nota_id",
+                "procedimento_id",
             )
         ),
     }
@@ -271,6 +299,22 @@ def limpar_retidos(
         if dry_run:
             removidos[tabela] = queryset.count()
             continue
+        # C2: purge best-effort no EpochDB para notas de memória removidas.
+        if tabela.startswith("memoria_notas"):
+            try:
+                from memoria_agentica.services.epoch_adapter import EpochAdapter
+                from memoria_agentica.services.governanca import ServicoGovernancaMemoria
+
+                notas = list(queryset.only("id", "tenant_id", "epochdb_id"))
+                adapter = EpochAdapter(tenant_id=str(tenant_id), namespace="retencao")
+                svc = ServicoGovernancaMemoria(adapter=adapter)
+                svc._purgar_epochdb(notas, hard=False)
+            except Exception:
+                logger.warning(
+                    "Purge EpochDB best-effort falhou na retenção",
+                    extra={"tenant_id": str(tenant_id), "tabela": tabela},
+                    exc_info=True,
+                )
         # Cascata do Django cuida dos dependents (steps ao apagar a sessão).
         total, _detalhes = queryset.delete()
         removidos[tabela] = total

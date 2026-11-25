@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Configurações base do projeto Harness Base PME. | sha256:b718e1f4
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configurações base do projeto Harness Base PME. | sha256:ac19dc5f
 """Configurações base do projeto Harness Base PME.
 
 Este módulo é importado pelos ambientes (dev/prod) e centraliza a
@@ -7,6 +7,7 @@ configuração compartilhada, incluindo apps, middlewares e integrações.
 
 import json
 import logging
+import os
 from pathlib import Path
 
 import environ
@@ -286,6 +287,10 @@ EPOCHDB_STORAGE_DIR = env("EPOCHDB_STORAGE_DIR", default=str(BASE_DIR / "data" /
 EPOCHDB_TIMEOUT = env.int("EPOCHDB_TIMEOUT", default=10)
 # Token opcional cliente→wrapper (evolução de auth documentada na interface).
 EPOCHDB_TOKEN = env("EPOCHDB_TOKEN", default="")
+
+# Memória agêntica: leitura de compatibilidade da trilha episódica legada.
+# Desative após migração idempotente para descontinuar a trilha legada.
+MEMORIA_LEGADO_LEITURA_HABILITADA = env.bool("MEMORIA_LEGADO_LEITURA_HABILITADA", default=True)
 # Embedder proxy (B2/M04): o epochdb_server chama a app em /internal/embed/.
 RAG_EMBED_URL = env("RAG_EMBED_URL", default="")
 RAG_EMBED_TOKEN = env("RAG_EMBED_TOKEN", default="")

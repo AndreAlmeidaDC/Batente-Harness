@@ -1,0 +1,42 @@
+name: Memoria Evals
+
+on:
+  pull_request:
+    paths:
+      - 'memoria_agentica/**'
+      - 'agente_runtime/grafo/react_loop_helpers.py'
+      - 'observabilidade/compliance.py'
+      - '.github/workflows/memoria-evals.yml'
+  push:
+    branches: [main, master]
+    paths:
+      - 'memoria_agentica/**'
+
+jobs:
+  evals:
+    name: Evals offline de memória
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DJANGO_SECRET_KEY: ci-not-a-secret
+      DEBUG: "True"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: sqlite:////tmp/memoria_evals.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Sync dependências
+        run: uv sync --frozen --group dev
+      - name: Rodar evals offline de memória
+        run: |
+          uv run python -m pytest \
+            memoria_agentica/tests/test_metricas_eval.py \
+            memoria_agentica/tests/test_p1_seguranca_qualidade.py \
+            memoria_agentica/tests/test_governanca_retencao.py \
+            memoria_agentica/tests/test_configuracao_efetiva.py \
+            memoria_agentica/tests/test_injecao_query_trace.py \
+            memoria_agentica/tests/test_legado_compat.py \
+            memoria_agentica/tests/test_migracao_legado.py -q
