@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria_agentica. | sha256:88690f70
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app memoria_agentica. | sha256:eb6f4807
 """Admin do app memoria_agentica."""
 
 from django.contrib import admin
@@ -26,6 +26,7 @@ class ConfiguracaoMemoriaAdmin(admin.ModelAdmin):
         "max_itens_injecao",
         "max_tokens_injecao",
         "dreaming_habilitado",
+        "legado_leitura_habilitado",
         "criado_em",
     )
     list_filter = (

@@ -133,6 +133,7 @@ def _salvar_configuracao(request, tenant):
 
     # Privacidade
     configuracao.anonimizar_dados_sensiveis = request.POST.get("anonimizar_dados_sensiveis") == "on"
+    configuracao.legado_leitura_habilitado = request.POST.get("legado_leitura_habilitado") == "on"
 
     configuracao.save()
     return configuracao

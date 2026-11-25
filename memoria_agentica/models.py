@@ -81,6 +81,12 @@ class ConfiguracaoMemoria(models.Model):
     # Privacidade
     anonimizar_dados_sensiveis = models.BooleanField(default=True)
 
+    # Descontinuação controlada da trilha legada por escopo/tenant
+    legado_leitura_habilitado = models.BooleanField(
+        default=True,
+        verbose_name="Leitura de memória legada habilitada",
+    )
+
     # Timestamps
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)

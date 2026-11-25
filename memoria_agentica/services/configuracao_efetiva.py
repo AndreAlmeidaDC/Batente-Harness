@@ -29,6 +29,7 @@ class ConfiguracaoEfetiva:
     anonimizar_dados_sensiveis: bool = True
     dreaming_habilitado: bool = True
     dreaming_revisao_humana: bool = True
+    legado_leitura_habilitado: bool = True
     escopo_origem: str = "default"
 
 
@@ -49,6 +50,7 @@ def _de_modelo(config: Any, escopo_origem: str) -> ConfiguracaoEfetiva:
         anonimizar_dados_sensiveis=bool(config.anonimizar_dados_sensiveis),
         dreaming_habilitado=bool(config.dreaming_habilitado),
         dreaming_revisao_humana=bool(config.dreaming_revisao_humana),
+        legado_leitura_habilitado=bool(getattr(config, "legado_leitura_habilitado", True)),
         escopo_origem=escopo_origem,
     )
 

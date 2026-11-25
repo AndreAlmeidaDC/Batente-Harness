@@ -126,15 +126,16 @@ class MemoriaService:
         chars_usados = sum(len(p) for p in partes)
 
         legado_injetados = 0
-        legado_habilitado = True
+        legado_global_habilitado = True
         try:
             from django.conf import settings as dj_settings
 
-            legado_habilitado = bool(
+            legado_global_habilitado = bool(
                 getattr(dj_settings, "MEMORIA_LEGADO_LEITURA_HABILITADA", True)
             )
         except Exception:
-            legado_habilitado = True
+            legado_global_habilitado = True
+        legado_habilitado = bool(legado_global_habilitado and cfg.legado_leitura_habilitado)
         if legado_habilitado and (cfg.semantic_habilitado or cfg.working_habilitado):
             try:
                 from .legado_episodico import carregar_memorias_legadas

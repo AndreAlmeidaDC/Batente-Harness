@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **702** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **703** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -942,3 +942,7 @@
 
 | `memoria_agentica/services/evals.py` | Avaliações offline determinísticas para memória agêntica. | — | — | Não | — |
 | `memoria_agentica/tests/test_pendencias_fechamento.py` | Testes TDD para fechamento de pendências P1/P2 de memória agêntica. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `memoria_agentica/tests/test_descontinuacao_legado.py` | Testes TDD para descontinuação controlada da memória legada por tenant. | — | — | Não | — |
