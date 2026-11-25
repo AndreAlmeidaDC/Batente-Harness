@@ -678,7 +678,8 @@ def _aplicar_regras_finais(sessao, resultado: dict, status_resultado: str) -> st
     return status_resultado
 
 
-def _montar_system_message(sessao) -> str:
+def _montar_system_message(sessao, consulta: str = "", live: dict | None = None) -> str:
+    """Monta o system message do agente, incluindo memória agêntica quando habilitada."""
     template = sessao.agent_template
     partes = []
 
@@ -854,12 +855,32 @@ def _montar_system_message(sessao) -> str:
             if sessao.employee and sessao.employee.user_id
             else "",
             "sessao_id": str(sessao.id),
-            "query": "",
+            "query": str(consulta or "")[:500],
         }
         servico_memoria = MemoriaService(contexto=contexto_memoria)
         memoria_injetada = servico_memoria.injetar_contexto()
         if memoria_injetada:
             partes.append("## Memória Agêntica (longo prazo)\n" + memoria_injetada)
+        if live is not None:
+            trace = getattr(servico_memoria, "ultimo_trace_injecao", {}) or {}
+            _adicionar_step(
+                live,
+                "memory",
+                "Memória agêntica consultada",
+                phase="prompt",
+                result="ok" if memoria_injetada else "vazio",
+                **{
+                    k: trace[k]
+                    for k in (
+                        "bloqueada_por_politica",
+                        "camadas_consultadas",
+                        "qtd_recuperada",
+                        "qtd_injetada",
+                        "escopo_origem_config",
+                    )
+                    if k in trace
+                },
+            )
     except Exception:  # noqa: BLE001
         logger.debug("Falha ao injetar memória agêntica para sessao %s", sessao.id)
 
@@ -907,9 +928,11 @@ def _recuperar_rag_se_aplicavel(sessao, consulta: str) -> tuple[str, dict | None
         chunks_completos = resultado.get("chunks_completos", []) or []
 
         # ── Rastreamento de auditoria (não quebra o ciclo se falhar) ──
+        _tmpl = getattr(sessao, "agent_template", None)
+        _dept = getattr(_tmpl, "department", None)
         _registrar_trilha_rag(
             sessao=sessao,
-            turno=sessao.current_turn,
+            turno=getattr(sessao, "current_turn", 0),
             consulta=consulta,
             resultado=resultado,
             decisao_politica={
@@ -929,8 +952,8 @@ def _recuperar_rag_se_aplicavel(sessao, consulta: str) -> tuple[str, dict | None
                 "resultados_count": len(fontes),
             },
             chunks_recuperados=chunks_completos,
-            tenant_id=str(sessao.agent_template.department.tenant_id),
-            department_id=str(sessao.agent_template.department_id),
+            tenant_id=str(getattr(_dept, "tenant_id", "") or ""),
+            department_id=str(getattr(_tmpl, "department_id", "") or ""),
         )
 
         info = {
@@ -1117,7 +1140,7 @@ def _fechar_tool_calls_pendentes(resultado: dict, max_turns: int) -> None:
         motivo = (
             f"Limite total de {teto_total} turnos atingido; chamadas de ferramenta não executadas."
         )
-        terminal_motivo = f"limite total de {teto_total} turnos atingido (rede de segurança T127)"
+        terminal_motivo = f"limite de {teto_total} turnos atingido (rede de segurança T127)"
     content = getattr(msg, "content", "") or ""
     if pode_continuar:
         aviso = (
