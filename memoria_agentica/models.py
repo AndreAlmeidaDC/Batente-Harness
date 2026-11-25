@@ -211,6 +211,7 @@ class MemoriaNota(models.Model):
         verbose_name="Substituído por",
     )
     expirada = models.BooleanField(default=False, verbose_name="Expirada")
+    quarentenada = models.BooleanField(default=False, verbose_name="Em quarentena")
 
     # Proveniência
     fonte = models.CharField(max_length=30, choices=FONTES, verbose_name="Fonte")
@@ -368,3 +369,33 @@ class SessaoMemoria(models.Model):
 
     def __str__(self):
         return f"{self.session_id} / {self.acao}"
+
+
+class MemoriaGovernancaEvento(models.Model):
+    """Recibo persistido de ações de governança/DSAR da memória."""
+
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="memoria_governanca_eventos",
+        verbose_name="Tenant",
+    )
+    acao = models.CharField(max_length=64, verbose_name="Ação")
+    escopo = models.CharField(max_length=32, blank=True, default="", verbose_name="Escopo")
+    alvo_id = models.CharField(max_length=64, blank=True, default="", verbose_name="ID alvo")
+    django_removidos = models.IntegerField(default=0, verbose_name="Removidos no Django")
+    epochdb_removidos = models.IntegerField(default=0, verbose_name="Removidos no EpochDB")
+    hard = models.BooleanField(default=False, verbose_name="Hard delete")
+    detalhes = models.JSONField(default=dict, blank=True, verbose_name="Detalhes")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Evento de governança de memória"
+        verbose_name_plural = "Eventos de governança de memória"
+        indexes = [
+            models.Index(fields=["tenant", "criado_em"], name="mem_gov_tenant_criado_idx"),
+        ]
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"{self.acao} / {self.tenant_id}"

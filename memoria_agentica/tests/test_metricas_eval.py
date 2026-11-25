@@ -86,3 +86,15 @@ class TestEvalContaminacao(TestCase):
         # Adapter é instanciado com tenant do contexto
         _, kwargs = mock_adapter.call_args
         self.assertEqual(kwargs.get("tenant_id"), "tenant-A")
+
+
+class TestEvalRunner(SimpleTestCase):
+    """Runner determinístico de eval offline."""
+
+    def test_dataset_padrao_tem_taxa_total(self):
+        from memoria_agentica.services.evals import dataset_padrao, executar_eval_memoria
+
+        rel = executar_eval_memoria(dataset_padrao())
+        self.assertEqual(rel["total"], 5)
+        self.assertEqual(rel["acertos"], 5)
+        self.assertEqual(rel["taxa"], 1.0)

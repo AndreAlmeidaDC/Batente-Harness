@@ -251,3 +251,61 @@ def metricas_memoria(request):
             "slo": slo,
         }
     )
+
+
+def dashboard_memoria(request):
+    """Dashboard visual simples de salubridade da memória (C1)."""
+    from django.http import HttpResponseForbidden
+
+    tenant = _tenant_do_usuario(request)
+    if tenant is None:
+        return HttpResponseForbidden("Tenant não encontrado.")
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden("Não autenticado.")
+
+    from .models import MemoriaGovernancaEvento, MemoriaNota
+    from .services.metricas import snapshot_metricas
+
+    contadores = snapshot_metricas()
+    contexto = {
+        "tenant": tenant,
+        "contadores": contadores,
+        "total_notas": MemoriaNota.objects.filter(tenant=tenant).count(),
+        "notas_quarentenadas": MemoriaNota.objects.filter(tenant=tenant, quarentenada=True).count(),
+        "notas_expiradas": MemoriaNota.objects.filter(tenant=tenant, expirada=True).count(),
+        "eventos_recentes": MemoriaGovernancaEvento.objects.filter(tenant=tenant)[:20],
+    }
+    return render(request, "memoria_agentica/dashboard.html", contexto)
+
+
+def metricas_prometheus(request):
+    """Exporta métricas de memória em formato Prometheus text plain."""
+    from django.http import HttpResponse, HttpResponseForbidden
+
+    tenant = _tenant_do_usuario(request)
+    if tenant is None:
+        return HttpResponseForbidden("Tenant não encontrado.")
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden("Não autenticado.")
+
+    from .services.metricas import snapshot_metricas
+
+    c = snapshot_metricas()
+    linhas = [
+        "# HELP memoria_injecoes_total Injeções de memória avaliadas",
+        "# TYPE memoria_injecoes_total counter",
+        f"memoria_injecoes_total {c.get('injecoes', 0)}",
+        "# HELP memoria_bloqueios_total Bloqueios por política/config",
+        "# TYPE memoria_bloqueios_total counter",
+        f"memoria_bloqueios_total {c.get('bloqueios', 0)}",
+        "# HELP memoria_quarentena_total Itens quarentenados",
+        "# TYPE memoria_quarentena_total counter",
+        f"memoria_quarentena_total {c.get('quarentena', 0)}",
+        "# HELP memoria_itens_recuperados_total Itens recuperados",
+        "# TYPE memoria_itens_recuperados_total counter",
+        f"memoria_itens_recuperados_total {c.get('itens_recuperados.sum', 0)}",
+        "# HELP memoria_itens_injetados_total Itens injetados",
+        "# TYPE memoria_itens_injetados_total counter",
+        f"memoria_itens_injetados_total {c.get('itens_injetados.sum', 0)}",
+    ]
+    return HttpResponse("\n".join(linhas) + "\n", content_type="text/plain; version=0.0.4")

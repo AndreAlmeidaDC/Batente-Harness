@@ -154,6 +154,7 @@ def exportar_dados(tenant_id: str) -> dict:
                 "confianca",
                 "verificado",
                 "expirada",
+                "quarentenada",
                 "fonte",
                 "tags",
                 "criado_em",

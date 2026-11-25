@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Serviços de governança, retenção e DSAR da memória agêntica. | sha256:382983ff
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviços de governança, retenção e DSAR da memória agêntica. | sha256:633166fe
 """Serviços de governança, retenção e DSAR da memória agêntica.
 
 Opera sobre o espelho Django (``MemoriaNota``) e, quando um adapter é
@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from memoria_agentica.models import MemoriaNota
+from memoria_agentica.models import MemoriaGovernancaEvento, MemoriaNota
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,35 @@ class ServicoGovernancaMemoria:
                 )
         return removidos
 
+    def _registrar_evento(self, **dados: Any) -> None:
+        """Persiste recibo de governança para auditoria ponta a ponta."""
+        try:
+            MemoriaGovernancaEvento.objects.create(
+                tenant_id=str(dados.get("tenant_id")),
+                acao=str(dados.get("acao", "")),
+                escopo=str(dados.get("escopo", "")),
+                alvo_id=str(dados.get("alvo_id", "")),
+                django_removidos=int(dados.get("django_removidos", 0)),
+                epochdb_removidos=int(dados.get("epochdb_removidos", 0)),
+                hard=bool(dados.get("hard", False)),
+                detalhes={
+                    k: v
+                    for k, v in dados.items()
+                    if k
+                    not in {
+                        "acao",
+                        "tenant_id",
+                        "escopo",
+                        "alvo_id",
+                        "django_removidos",
+                        "epochdb_removidos",
+                        "hard",
+                    }
+                },
+            )
+        except Exception:
+            logger.warning("Falha ao persistir recibo de governança", exc_info=True)
+
     def purgar_por_usuario(self, *, tenant_id: str, usuario_id: str, hard: bool = False) -> int:
         """Remove notas do usuário no tenant, preservando outros escopos."""
         qs = MemoriaNota.objects.filter(tenant_id=tenant_id, usuario_id=usuario_id)
@@ -63,10 +92,13 @@ class ServicoGovernancaMemoria:
             "acao": "purgar_por_usuario",
             "tenant_id": str(tenant_id),
             "usuario_id": str(usuario_id),
+            "escopo": "usuario",
+            "alvo_id": str(usuario_id),
             "django_removidos": int(qtd),
             "epochdb_removidos": int(epochdb_removidos),
             "hard": bool(hard),
         }
+        self._registrar_evento(**self.ultima_evidencia)
         logger.info("Memória purgada por usuário", extra=self.ultima_evidencia)
         return int(qtd)
 
@@ -79,10 +111,13 @@ class ServicoGovernancaMemoria:
         self.ultima_evidencia = {
             "acao": "purgar_por_tenant",
             "tenant_id": str(tenant_id),
+            "escopo": "tenant",
+            "alvo_id": str(tenant_id),
             "django_removidos": int(qtd),
             "epochdb_removidos": int(epochdb_removidos),
             "hard": bool(hard),
         }
+        self._registrar_evento(**self.ultima_evidencia)
         logger.info("Memória purgada por tenant", extra=self.ultima_evidencia)
         return int(qtd)
 
@@ -96,10 +131,13 @@ class ServicoGovernancaMemoria:
             "acao": "purgar_por_sessao",
             "tenant_id": str(tenant_id),
             "sessao_id": str(sessao_id),
+            "escopo": "sessao",
+            "alvo_id": str(sessao_id),
             "django_removidos": int(qtd),
             "epochdb_removidos": int(epochdb_removidos),
             "hard": bool(hard),
         }
+        self._registrar_evento(**self.ultima_evidencia)
         logger.info("Memória purgada por sessão", extra=self.ultima_evidencia)
         return int(qtd)
 
