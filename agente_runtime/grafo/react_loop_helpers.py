@@ -270,6 +270,30 @@ def _para_mensagem(objeto):
     return objeto
 
 
+def _texto_conteudo(conteudo) -> str:
+    """Extrai texto visível de um ``content`` que pode ser string, lista de
+    blocos (formato de provedores com thinking/tool use) ou objeto.
+
+    Evita que ``[object Object]`` vaze para o front-end quando o LLM devolve
+    ``content`` como lista de blocos em vez de string pura.
+    """
+    if conteudo is None:
+        return ""
+    if isinstance(conteudo, str):
+        return conteudo
+    if isinstance(conteudo, list):
+        partes = []
+        for bloco in conteudo:
+            if isinstance(bloco, dict):
+                partes.append(bloco.get("text", "") or bloco.get("content", "") or "")
+            else:
+                partes.append(str(bloco))
+        return "".join(partes)
+    if isinstance(conteudo, dict):
+        return conteudo.get("text", "") or conteudo.get("content", "") or str(conteudo)
+    return str(conteudo)
+
+
 def _serializar_estado(estado: dict) -> dict:
     dados = dict(estado)
     originais = estado.get("messages") or []
@@ -280,7 +304,7 @@ def _serializar_estado(estado: dict) -> dict:
 
         msg_dict = {
             "role": "assistant" if m.type == "ai" else ("tool" if m.type == "tool" else "user"),
-            "content": getattr(m, "content", ""),
+            "content": _texto_conteudo(getattr(m, "content", "")),
             "id": getattr(m, "tool_call_id", "") if m.type == "tool" else str(id(m)),
             # Item 12: id estável da mensagem p/ o reducer substituir em vez
             # de duplicar quando o estado é restaurado.
