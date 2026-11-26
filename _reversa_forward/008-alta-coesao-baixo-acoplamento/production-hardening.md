@@ -657,11 +657,14 @@ Fora do T113 (encaminhados): export de auditoria → T116; sessões de sistema/a
 
 **T127 (implementada, aguardando validação conjunta):**
 
-- `DecidirNode`: rota `limite` quando há `tool_calls` e `current_turn >= max_turns` (senão `gate`/`END`). `END` nunca é atingido com `tool_calls` pendentes.
-- Novo `LimiteNode` (`nodes/limite_node.py`): substitui a última AIMessage por final sem `tool_calls`, `status=COMPLETED`, step `limite_turnos` no live_status, `terminal_motivo` e `SessionIO` (`gate_output`); wire em `graph_cache` (`agente --decidir--> limite --> END`).
-- `EstadoReact` ganhou `terminal_motivo: str | None` — sem a chave no schema o LangGraph filtra updates desconhecidos (`_get_updates` só grava `output_keys`); `_estado_inicial` reseta para `None` a cada run.
+- `DecidirNode`: rota `limite` quando há `tool_calls` e (a) o teto absoluto `max_turns` foi atingido, ou (b) o input atual atingiu `limite_aviso_turnos` (aviso não-bloqueante por input, configurado pelo admin). Senão roteia `gate`/`END`. `END` nunca é atingido com `tool_calls` pendentes.
+- Novo `LimiteNode` (`nodes/limite_node.py`): dois modos.
+  1. **Aviso por input (não bloqueante, pausável):** quando `turno - turno_inicio_input >= limite_aviso_turnos` e ainda não avisou neste input, substitui a última AIMessage por final sem `tool_calls`, `status=COMPLETED`, `terminal_motivo = "pausa por aviso de turnos do input (resumível)"`, avisa o humano "continuar ou reformular?" (`pode_continuar=True`). A marca `aviso_turnos_input_enviado` evita repetir o aviso dentro do mesmo input; é reiniciada em cada novo `rodar` (novo input do usuário).
+  2. **Teto absoluto de segurança (bloqueio definitivo):** quando `current_turn >= max_turns` (rede contra loop infinito), `status=COMPLETED`, `terminal_motivo = "limite absoluto de N turnos atingido"`, `pode_continuar=False`.
+- Grava step `limite_turnos` no `live_status` (com flags `eh_aviso_por_input`, `turnos_input`, `pode_continuar`) e `SessionIO` (`gate_output`); wire em `graph_cache` (`agente --decidir--> limite --> END`).
+- `EstadoReact` ganhou `turno_inicio_input: int`, `aviso_turnos_input_enviado: bool` e `limite_aviso_turnos: int | None` — chaves declaradas no schema para o LangGraph não descartar updates; `_estado_inicial` reseta `turno_inicio_input = current_turn` e `aviso_turnos_input_enviado = False` a cada novo input do usuário.
 - `_persistir` rede de segurança: caminho `RUNNING` chama `_fechar_tool_calls_pendentes` **somente se a última mensagem** for AIMessage com `tool_calls` (mensagens intermediárias pareadas intocadas; no-op grava nada), e sincroniza `resultado["status"]` para o `state_data`.
-- Testes: `test_react_loop_max_turns_com_tool_call_pendente_fecha_sessao`, `test_fechar_tool_calls_pendentes_rede_seguranca_t127`, `test_fechar_tool_calls_pendentes_nao_toca_conversa_normal_t127`.
+- Testes: `test_react_loop_max_turns_com_tool_call_pendente_fecha_sessao`, `test_fechar_tool_calls_pendentes_rede_seguranca_t127`, `test_fechar_tool_calls_pendentes_nao_toca_conversa_normal_t127`; novos testes em `agente_runtime/tests/test_aviso_turnos_input.py` (aviso por input, não repetição, teto absoluto, `pode_continuar`).
 - Achado (fora do escopo da ação, registrar em INV): `EstadoReact.messages` usa `Annotated[list, "add_messages"]` (string) — o canal vira `LastValue`, não reducer; cada node substitui a lista inteira. Verificado no langgraph instalado (`_get_channels` → `LastValue`).
 
 **T130 (implementada, aguardando validação conjunta):**

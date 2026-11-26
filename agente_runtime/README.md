@@ -90,7 +90,8 @@ Sessao de execucao de um agente com um funcionario.
 | `employee` | FK -> Employee | Funcionario |
 | `status` | Choice | RUNNING / WAITING_FOR_APPROVAL / COMPLETED / FAILED |
 | `current_turn` | PositiveInt | Turno atual |
-| `max_turns` | PositiveInt | Maximo de turnos |
+| `max_turns` | PositiveInt | Teto absoluto de turnos (segurança contra loop infinito; default 600). Não é mais o orçamento por input. |
+| `limite_aviso_turnos` | PositiveInt (null) | Aviso não-bloqueante de turnos por input. Quantos turnos um único input do usuário pode consumir antes de avisar o humano ("continuar ou reformular?"). Null = sem trava, começa sem limite por input. Configurado pelo admin no template (`spec_json.limites.limite_aviso_turnos`) ou na sessão. |
 | `budget_limit` | Decimal | Limite de orcamento |
 | `accumulated_cost` | Decimal | Custo acumulado |
 | `state_data` | JSONField | Estado do ReAct loop |
@@ -197,7 +198,7 @@ O loop de execucao segue o padrao ReAct (Reasoning + Acting):
 2. **Gate** verifica se a acao e permitida
 3. **Tool** executa a ferramenta (MCP, REST, deterministica)
 4. **Verificacao** valida o artefato gerado
-5. Repete ate atingir o objetivo ou limite de turnos
+5. **Controle de turnos:** repete até atingir o objetivo, ou (a) emite **aviso não-bloqueante por input** quando `limite_aviso_turnos` é atingido ("continuar ou reformular?", pausável), ou (b) atinge o **teto absoluto** `max_turns` (rede de segurança contra loop infinito).
 
 ### Guardrails de Política de IA (fail-closed)
 
