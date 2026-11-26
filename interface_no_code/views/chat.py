@@ -272,13 +272,22 @@ def nova_sessao(request):
         scoped_templates(request),
         pk=template_id,
     )
+    # max_turns e o teto absoluto de seguranca da sessao (default 600).
+    # Nao eh mais o orçamento por input: esse controle virou o aviso
+    # nao-bloqueante limite_aviso_turnos (configuravel pelo admin no template).
+    limites_spec = (
+        template.spec_json.get("limites", {}) if isinstance(template.spec_json, dict) else {}
+    )
     sessao = AgentSession.objects.create(
         agent_template=template,
         employee=request.user.employee,
         subject=assunto,
-        max_turns=template.spec_json.get("limites", {}).get("max_turns", 15)
-        if template.spec_json
-        else 15,
+        # max_turns mantem o default do modelo (teto absoluto alto);
+        # nao mapeamos mais spec_json.limites.max_turns para ele.
+        limite_aviso_turnos=limites_spec.get("limite_aviso_turnos")
+        if isinstance(limites_spec.get("limite_aviso_turnos"), int)
+        and limites_spec["limite_aviso_turnos"] >= 1
+        else None,
         # T126: sem mensagem não há task — não nasça RUNNING presa
         status="COMPLETED" if not mensagem else "RUNNING",
         finished_at=None if mensagem else timezone.now(),

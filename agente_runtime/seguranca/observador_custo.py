@@ -1,8 +1,10 @@
 # TRACE: 008-alta-coesao-baixo-acoplamento | Watchdog de orçamento por sessão. | sha256:aa6c63c3
 """Watchdog de orçamento por sessão.
 
-Interrompe a sessão quando o custo acumulado excede o limite ou quando o
-número de turnos passa do máximo, evitando gastos descontrolados.
+Interrompe a sessão apenas quando o custo acumulado excede o limite.
+O controle de turnos deixou de ser trava na abertura da sessão: agora é um
+aviso não-bloqueante por input (``limite_aviso_turnos``), aplicado dentro do
+grafo (``DecidirNode``/``LimiteNode``), e não um limite da sessão aberta.
 """
 
 import logging
@@ -11,22 +13,19 @@ logger = logging.getLogger(__name__)
 
 
 class ObservadorDeCusto:
-    """Valida limites de custo e turnos da sessão."""
+    """Valida limite de orçamento da sessão."""
 
     @staticmethod
     def dentro_do_orcamento(sessao):
         """True se o custo acumulado está abaixo do limite da sessão."""
         return sessao.accumulated_cost <= sessao.budget_limit
 
-    @staticmethod
-    def dentro_dos_turnos(sessao):
-        """True se o turno atual não excedeu o máximo."""
-        return sessao.current_turn < sessao.max_turns
-
     def avaliar(self, sessao):
-        """Retorna (ok, motivo). Falha interrompe a execução."""
+        """Retorna (ok, motivo). Falha interrompe a execução.
+
+        Só o orçamento é verificado aqui; turnos não travam a abertura da
+        sessão (aviso não-bloqueante por input é tratado no grafo).
+        """
         if not self.dentro_do_orcamento(sessao):
             return False, f"orçamento excedido: {sessao.accumulated_cost} > {sessao.budget_limit}"
-        if not self.dentro_dos_turnos(sessao):
-            return False, "máximo de turnos atingido"
         return True, "ok"

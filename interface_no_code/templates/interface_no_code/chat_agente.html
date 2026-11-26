@@ -280,8 +280,13 @@ details.agent-trace[open] > summary{margin-bottom:.25rem}
             {% if 'resumível' in active_session.state_data.terminal_motivo|default:'' %}
             <div class="message message-system" style="background:#FFFBEB;color:#92400E;border-color:#FDE68A;" role="status">
                 <div class="message-content">
+                    {% if 'aviso de turnos do input' in active_session.state_data.terminal_motivo|default:'' %}
+                    <strong>Aviso de turnos deste input.</strong><br/>
+                    <span class="text-sm">O colaborador usou muitos turnos neste input sem concluir. Envie <strong>continuar</strong> para retomar de onde parou, ou escreva uma nova mensagem para <strong>reformular</strong> a solicitação.</span>
+                    {% else %}
                     <strong>Pausa por orçamento da etapa.</strong><br/>
                     <span class="text-sm">O colaborador usou os turnos desta etapa e pode continuar. Envie <strong>continuar</strong> (ou uma nova instrução) para retomar.</span>
+                    {% endif %}
                 </div>
             </div>
             {% else %}

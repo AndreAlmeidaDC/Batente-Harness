@@ -111,13 +111,40 @@ class TestRegrasConfiguradas:
     """Transporte das regras do template para o estado do grafo."""
 
     def test_cap_de_max_turns_pelo_template(self, cenario):
+        """Turnos pararam de ser trava rigida capada pelo template.
+
+        ``max_turns`` e o teto absoluto de seguranca da sessao (rede contra
+        loop infinito), nao o orçamento por input. O controle por input e o
+        aviso nao-bloqueante ``limite_aviso_turnos``.
+        """
         regras = regras_configuradas(cenario["sessao"])
-        assert regras["max_turns"] == 5
+        assert regras["max_turns"] == 15  # teto absoluto da sessao, nao capado pelo template
 
     def test_sem_config_usa_max_turns_da_sessao(self, cenario):
         cenario["sessao"].agent_template.gates_config = {}
         regras = regras_configuradas(cenario["sessao"])
         assert regras["max_turns"] == 15
+
+    def test_limite_aviso_turnos_vem_do_spec_json(self, cenario):
+        """Admin configura a trava de aviso (nao bloqueante) no template."""
+        cenario["template"].spec_json = {"limites": {"limite_aviso_turnos": 20}}
+        cenario["template"].save(update_fields=["spec_json"])
+        regras = regras_configuradas(cenario["sessao"])
+        assert regras["limite_aviso_turnos"] == 20
+
+    def test_sem_limite_aviso_eh_none_sem_trava(self, cenario):
+        """Começa sem trava: sem limite_aviso_turnos significa sem aviso por input."""
+        regras = regras_configuradas(cenario["sessao"])
+        assert regras["limite_aviso_turnos"] is None
+
+    def test_campo_da_sessao_sobrescreve_spec_json(self, cenario):
+        """O campo da sessao tem prioridade sobre o spec_json (edicao por sessao)."""
+        cenario["sessao"].limite_aviso_turnos = 7
+        cenario["sessao"].save(update_fields=["limite_aviso_turnos"])
+        cenario["template"].spec_json = {"limites": {"limite_aviso_turnos": 20}}
+        cenario["template"].save(update_fields=["spec_json"])
+        regras = regras_configuradas(cenario["sessao"])
+        assert regras["limite_aviso_turnos"] == 7
 
     def test_extrai_regras_e_acao(self, cenario):
         regras = regras_configuradas(cenario["sessao"])

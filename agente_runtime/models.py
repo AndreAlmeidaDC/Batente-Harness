@@ -300,7 +300,17 @@ class AgentSession(models.Model):
     )
     status = models.CharField("Status", max_length=30, choices=STATUS, default="RUNNING")
     current_turn = models.PositiveIntegerField("Turno atual", default=0)
-    max_turns = models.PositiveIntegerField("Máximo de turnos", default=15)
+    max_turns = models.PositiveIntegerField(
+        "Teto absoluto de turnos (segurança)",
+        default=600,
+        help_text="Teto absoluto de segurança contra loop infinito. Não é mais o orçamento por input: o controle por input é o aviso de turnos (limite_aviso_turnos).",
+    )
+    limite_aviso_turnos = models.PositiveIntegerField(
+        "Aviso de turnos por input",
+        null=True,
+        blank=True,
+        help_text="Quantos turnos um único input do usuário pode consumir antes de avisar o humano (não bloqueante). Nulo = sem trava, começa sem limite por input.",
+    )
     budget_limit = models.DecimalField(
         "Limite de orçamento", max_digits=12, decimal_places=2, default=10.00
     )

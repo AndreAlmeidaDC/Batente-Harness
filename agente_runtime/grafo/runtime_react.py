@@ -61,17 +61,24 @@ def regras_configuradas(sessao) -> dict:
     template = sessao.agent_template
     cfg = template.gates_config if isinstance(template.gates_config, dict) else {}
 
-    # Orçamento por invocação (mensagem do usuário): 15 turnos por input,
-    # com possibilidade de continuar. O limite efetivo desta execução é
-    # current_turn + budget, limitado por um teto total anti-runaway.
-    budget_por_input = int(sessao.max_turns or 15)
+    # max_turns é agora o teto absoluto de segurança anti-runaway (não o
+    # orçamento por input). O controle por input é o limite_aviso_turnos
+    # (aviso não bloqueante), lido do campo da sessão ou do spec_json.
+    max_turns = int(sessao.max_turns or 600)
     max_cfg = cfg.get("max_turns")
     if isinstance(max_cfg, (int, float)) and int(max_cfg) >= 1:
-        budget_por_input = min(budget_por_input, int(max_cfg))
-    teto_total_cfg = cfg.get("max_turns_total", 60)
-    teto_total = int(teto_total_cfg) if isinstance(teto_total_cfg, (int, float)) else 60
-    teto_total = max(teto_total, budget_por_input)
-    max_turns = min(int(sessao.current_turn) + budget_por_input, teto_total)
+        max_turns = max(max_turns, int(max_cfg))
+
+    limite_aviso_turnos = sessao.limite_aviso_turnos
+    if limite_aviso_turnos is None:
+        limites_spec = (
+            (template.spec_json or {}).get("limites", {})
+            if isinstance(template.spec_json, dict)
+            else {}
+        )
+        candidato = limites_spec.get("limite_aviso_turnos")
+        if isinstance(candidato, (int, float)) and int(candidato) >= 1:
+            limite_aviso_turnos = int(candidato)
 
     requisito = cfg.get("requirement")
     acao = requisito.get("acao_se_violar", "avisar") if isinstance(requisito, dict) else "avisar"
@@ -92,8 +99,11 @@ def regras_configuradas(sessao) -> dict:
         if isinstance(template.output_schema, dict)
         else None,
         "limite_contexto_tokens": limite_contexto,
-        "budget_por_input": budget_por_input,
-        "max_turns_total": teto_total,
+        "budget_por_input": int(sessao.max_turns or 15),
+        "max_turns_total": max_turns,
+        "limite_aviso_turnos": int(limite_aviso_turnos)
+        if limite_aviso_turnos is not None
+        else None,
     }
 
 
@@ -265,6 +275,10 @@ class RuntimeReact:
                 "aprovacao_automatica": bool(estado.get("aprovacao_automatica", False)),
                 # Mapa de anonimização PII: inicia vazio.
                 "mapa_anonimizacao": estado.get("mapa_anonimizacao", {}),
+                # ── Turnos por input (contagem do input atual, reiniciada a cada mensagem) ──
+                "turno_inicio_input": sessao.current_turn,
+                "aviso_turnos_input_enviado": False,
+                "limite_aviso_turnos": regras.get("limite_aviso_turnos"),
             }
         )
         return estado

@@ -59,6 +59,10 @@ class EstadoReact(TypedDict):
     # ── Mapa de anonimização PII (sessão) ──
     # Armazena mapas de desmascaramento por sessão_id para exibição interna.
     mapa_anonimizacao: dict[str, dict[str, str]]
+    # ── Turnos por input (contagem do input atual, reiniciada a cada mensagem) ──
+    turno_inicio_input: int
+    aviso_turnos_input_enviado: bool
+    limite_aviso_turnos: int | None
 
 
 def _requer_aprovacao(nome: str, estado: dict | None = None) -> bool:
