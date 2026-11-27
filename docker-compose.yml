@@ -160,6 +160,9 @@ services:
       - .env
     environment:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      # O EpochDB não embute modelo: pede embeddings ao app (B2). Dentro da
+      # rede do Compose o host é `app`, nunca 127.0.0.1 (que seria ele mesmo).
+      - RAG_EMBED_URL=http://app:8000
       - TZ=America/Sao_Paulo
     volumes:
       - epochdb_data:/app/data/epochdb
@@ -195,7 +198,8 @@ services:
       - PHOENIX_PORT=6006
       - TZ=America/Sao_Paulo
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:6006')\" || exit 1"]
+      # A imagem do Phoenix não tem /bin/sh: healthcheck precisa ser exec form.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6006')"]
       interval: 15s
       timeout: 10s
       retries: 8

@@ -260,6 +260,40 @@ if [ "$PERFIL" = "producao" ]; then
   read -r -p "Pressione Enter para validar e continuar com a infraestrutura... "
 fi
 
+# ── Normalização do .env para o stack Docker (perfil prod) ────────────
+# O Compose usa harness_base_pme.settings.prod mesmo no perfil local. O
+# guard de produção recusa DEBUG=True, VAULT_MODE=mock, SANDBOX_PROVIDER=docker,
+# segredo curto e senha de banco trivial. Ajusta apenas o necessário para o
+# stack local subir; valores já válidos são preservados.
+if [ "$MODE_NAME" = "full" ] && [ "$PERFIL" = "desenvolvimento" ]; then
+  log "Normalizando .env para o stack Docker local (settings.prod)..."
+  _secret=$(grep -E '^DJANGO_SECRET_KEY=' .env 2>/dev/null | cut -d= -f2- || echo "")
+  if [ -z "$_secret" ] || [ "$_secret" = "troque-por-uma-chave-secreta-forte" ] || [ "${#_secret}" -lt 50 ]; then
+    _novo_secret=$(python3 -c "import secrets; print(secrets.token_urlsafe(64))")
+    sed -i.bak "s#^DJANGO_SECRET_KEY=.*#DJANGO_SECRET_KEY=$_novo_secret#" .env
+    ok "DJANGO_SECRET_KEY gerada com 50+ caracteres."
+  fi
+
+  _dbpass=$(grep -E '^POSTGRES_PASSWORD=' .env 2>/dev/null | cut -d= -f2- || echo "")
+  case "${_dbpass,,}" in
+    ""|harness|postgres|admin|changeme|senha|password|123456)
+      _dbpass=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
+      sed -i.bak "s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=$_dbpass#" .env
+      ok "POSTGRES_PASSWORD forte gerada."
+      ;;
+  esac
+
+  sed -i.bak "s#^DEBUG=.*#DEBUG=False#" .env
+  sed -i.bak "s#^SECURE_SSL_REDIRECT=.*#SECURE_SSL_REDIRECT=False#" .env
+  sed -i.bak "s#^VAULT_MODE=.*#VAULT_MODE=#" .env
+  sed -i.bak "s#^SANDBOX_PROVIDER=.*#SANDBOX_PROVIDER=microvm#" .env
+  sed -i.bak "s#^ALLOWED_HOSTS=.*#ALLOWED_HOSTS=localhost,127.0.0.1#" .env
+  _dbuser=$(grep -E '^POSTGRES_USER=' .env 2>/dev/null | cut -d= -f2- || echo "harness")
+  _dbname=$(grep -E '^POSTGRES_DB=' .env 2>/dev/null | cut -d= -f2- || echo "harness_base_pme")
+  sed -i.bak "s#^DATABASE_URL=.*#DATABASE_URL=postgresql://${_dbuser:-harness}:${_dbpass:-harness}@postgres:5432/${_dbname:-harness_base_pme}#" .env
+  ok ".env normalizado para o stack local (HTTP na 8000, sem TLS)."
+fi
+
 # ── Validação de segurança de produção (após o preenchimento do .env) ─
 if [ "$PERFIL" = "producao" ]; then
   # Carrega variáveis do .env para validação simples (sem source completo
@@ -379,8 +413,9 @@ if [ "$MODE_NAME" = "full" ]; then
     ok "Volume Phoenix recriado."
   fi
 
-  if ! docker compose up -d postgres redis epochdb phoenix; then
-    erro "Falha ao subir serviços de infraestrutura. Verifique o Docker."
+  if ! docker compose up -d --wait postgres redis epochdb phoenix; then
+    warn "Alguns serviços ainda não estão saudáveis; aguardando PostgreSQL manualmente."
+    docker compose up -d postgres redis epochdb phoenix || erro "Falha ao subir serviços de infraestrutura. Verifique o Docker."
   fi
 
   log "Aguardando PostgreSQL ficar saudável..."
@@ -505,7 +540,10 @@ fi
 if [ "$MODE_NAME" = "full" ]; then
   echo
   log "Subindo a stack completa (app, celery, celery-beat)..."
-  docker compose up -d app celery celery-beat
+  if ! docker compose up -d --wait app celery celery-beat; then
+    warn "Stack ainda inicializando; aguardando healthcheck da aplicação."
+    docker compose up -d app celery celery-beat
+  fi
   ok "Stack completa em execução."
 
   echo
