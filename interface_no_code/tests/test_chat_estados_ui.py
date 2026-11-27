@@ -74,7 +74,8 @@ class EstadosDaSessaoUiTests(TestCase):
     def test_failed_sem_detalhe_mostra_aviso_generico(self):
         """Sem causa registrada, o painel oferece o relatório (fallback)."""
         resp = self._pagina("FAILED")
-        self.assertContains(resp, "Detalhes nao disponiveis")
+        self.assertContains(resp, "Falha sem motivo detalhado registrado")
+        self.assertContains(resp, "Abra o relatório para ver a trilha e os logs")
 
     def test_polling_recarrega_em_mudanca_de_estado_e_no_limite(self):
         """Polling cobre ambos estados ativos e recarrega em transição/limite."""

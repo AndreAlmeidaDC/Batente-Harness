@@ -283,6 +283,15 @@ services:
       - ./data:/app/data:Z
       # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
       - ./.vault:/app/.vault:Z
+    healthcheck:
+      # Beat não é worker (não responde a `inspect ping`) nem escuta HTTP.
+      # Sem este bloco ele herda o HEALTHCHECK do Dockerfile (gunicorn:8000)
+      # e fica eternamente "unhealthy". O schedule é criado no startup.
+      test: ["CMD-SHELL", "test -f /app/data/celerybeat-schedule"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
     depends_on:
       init-data:
         condition: service_completed_successfully
