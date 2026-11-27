@@ -28,7 +28,7 @@ def test_servico_init_data_e_one_shot_seguro():
     cmd = " ".join(init["command"]) if isinstance(init["command"], list) else str(init["command"])
     assert "mkdir -p /app/data/sandbox /app/data/locks" in cmd
     assert "chown -R harness:harness /app/data/sandbox /app/data/locks" in cmd
-    assert "./data:/app/data:Z" in init.get("volumes", [])
+    assert "./data:/app/data:z" in init.get("volumes", [])
     assert "ports" not in init
 
 

@@ -28,9 +28,13 @@ services:
       - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data:Z
+      # `:z` (compartilhado), nunca `:Z` (privado): app/celery/beat/migrate
+      # montam o mesmo ./data. Com `:Z` cada container recebe um rótulo SELinux
+      # exclusivo e só o último a subir consegue ler/escrever — os demais
+      # recebem "Permission denied" mesmo como root.
+      - ./data:/app/data:z
       # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
-      - ./.vault:/app/.vault:Z
+      - ./.vault:/app/.vault:z
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
       interval: 30s
@@ -50,6 +54,10 @@ services:
   # usuário harness (uid 999). Root só neste container efêmero; app/celery
   # continuam non-root (opção A aprovada).
   init-data:
+    networks:
+      # Só precisa da rede interna para o Compose resolver o serviço; não
+      # acessa nada externo (roda mkdir/chown no bind mount).
+      - backend
     build:
       context: .
       dockerfile: Dockerfile
@@ -64,7 +72,7 @@ services:
         "mkdir -p /app/data/sandbox /app/data/locks && chown -R harness:harness /app/data/sandbox /app/data/locks",
       ]
     volumes:
-      - ./data:/app/data:Z
+      - ./data:/app/data:z
 
   # ── Migrations (janela única antes de qualquer tráfego) ────────
   # one-shot: sobe, aplica as migrations e sai com código 0. `app` e
@@ -234,9 +242,9 @@ services:
       - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data:Z
+      - ./data:/app/data:z
       # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
-      - ./.vault:/app/.vault:Z
+      - ./.vault:/app/.vault:z
     healthcheck:
       test: ["CMD-SHELL", "celery -A harness_base_pme inspect ping --timeout 10"]
       interval: 60s
@@ -280,9 +288,9 @@ services:
       - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data:Z
+      - ./data:/app/data:z
       # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
-      - ./.vault:/app/.vault:Z
+      - ./.vault:/app/.vault:z
     healthcheck:
       # Beat não é worker (não responde a `inspect ping`) nem escuta HTTP.
       # Sem este bloco ele herda o HEALTHCHECK do Dockerfile (gunicorn:8000)

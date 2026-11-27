@@ -92,7 +92,7 @@ para auditar. Registre tenant, data e resultado para a evidência (C-03).
 ## 1.3 Sandbox de arquivos e permissões do volume `./data` (opção A, aprovada)
 
 **Problema:** o app roda como `harness` (uid 999, non-root) e o bind mount
-`./data:/app/data:Z` herda dono/permissões do host. Ferramentas de arquivo
+`./data:/app/data:z` herda dono/permissões do host. Ferramentas de arquivo
 (`gerar_excel`, `gerar_pdf`, etc.) escrevem na sandbox
 `/app/data/sandbox/<tenant>/<dept>/`; sem permissão de escrita, a tool falha
 com `Permission denied` (falha fechada, sem vazamento).

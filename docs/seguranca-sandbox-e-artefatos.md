@@ -12,7 +12,7 @@ Durante o uso do chat, a tool `gerar_excel` falhou com:
 [Errno 13] Permission denied: '/app/data/sandbox/b5fa3a74-248a-4f17-a843-2f110d7badfb'
 ```
 
-A causa raiz foi operacional: o processo da aplicação roda como usuário não-root `harness` (uid 999), enquanto o bind mount `./data:/app/data:Z` herdou dono/permissões do host incompatíveis com escrita pelo uid 999. A tool falhou de forma fechada (retornou erro; não escreveu fora do escopo). O incidente expôs dois pontos: (1) permissão de escrita na sandbox e (2) ausência de um fluxo de entrega do arquivo gerado ao usuário humano.
+A causa raiz foi operacional: o processo da aplicação roda como usuário não-root `harness` (uid 999), enquanto o bind mount `./data:/app/data:z` herdou dono/permissões do host incompatíveis com escrita pelo uid 999. A tool falhou de forma fechada (retornou erro; não escreveu fora do escopo). O incidente expôs dois pontos: (1) permissão de escrita na sandbox e (2) ausência de um fluxo de entrega do arquivo gerado ao usuário humano.
 
 ## 2. Objetivos de segurança
 
@@ -34,7 +34,7 @@ Foi adotada a **Opção A**: serviço `init-data` no `docker-compose.yml`.
 | Usuário | `user: "0:0"` | privilégio só no container efêmero de init |
 | Restart | `"no"` | one-shot, idempotente |
 | Comando | `mkdir -p /app/data/sandbox /app/data/locks && chown -R harness:harness /app/data/sandbox /app/data/locks` | escopo mínimo: só dirs graváveis |
-| Volume | `./data:/app/data:Z` | mesmo bind mount do app |
+| Volume | `./data:/app/data:z` | mesmo bind mount do app |
 | Dependentes | `migrate`, `app`, `celery`, `celery-beat` com `service_completed_successfully` | tráfego só após permissão correta |
 | Rede/portas | sem `ports`, sem rede extra necessária | sem superfície exposta |
 
