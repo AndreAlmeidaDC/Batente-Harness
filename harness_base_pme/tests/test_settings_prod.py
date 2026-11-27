@@ -175,3 +175,42 @@ def test_middleware_csp_desligada_sem_setting():
     with override_settings(CSP=None):
         with pytest.raises(MiddlewareNotUsed):
             CabecalhoCSPMiddleware(lambda _r: None)
+
+
+# ── Perfil de transporte (TLS x HTTP local) ──────────────────────────────
+
+
+def test_perfil_http_com_tls_mantem_hardening():
+    """Com proxy TLS, cookies/HSTS/CSP ficam no modo seguro."""
+    from harness_base_pme.settings._producao import perfil_http
+
+    perfil = perfil_http(True)
+
+    assert perfil.redirecionar_https is True
+    assert perfil.cookie_seguro is True
+    assert perfil.hsts_segundos > 0
+    assert perfil.hsts_inclui_subdominios is True
+    assert "upgrade-insecure-requests" in perfil.csp
+
+
+def test_perfil_http_sem_tls_nao_quebra_o_localhost():
+    """HTTP puro: sem cookie `Secure`, sem HSTS e sem upgrade de estáticos.
+
+    Este é o modo do Compose local (`http://localhost:8000`). Cookie `Secure`
+    seria descartado pelo navegador (login não persiste) e o
+    `upgrade-insecure-requests` reescreveria `/static/...` para https.
+    """
+    from harness_base_pme.settings._producao import perfil_http
+
+    perfil = perfil_http(False)
+
+    assert perfil.redirecionar_https is False
+    assert perfil.cookie_seguro is False
+    assert perfil.hsts_segundos == 0
+    assert perfil.hsts_inclui_subdominios is False
+    assert perfil.hsts_preload is False
+    assert "upgrade-insecure-requests" not in perfil.csp
+    # O resto da CSP continua valendo no modo HTTP.
+    assert "default-src 'self'" in perfil.csp
+    assert "frame-ancestors 'none'" in perfil.csp
+    assert not perfil.csp.endswith(";")

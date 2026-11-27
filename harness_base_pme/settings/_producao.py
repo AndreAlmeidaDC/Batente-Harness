@@ -7,6 +7,8 @@ separado de ``prod.py`` para ser testável sem subir o ambiente de produção
 (importar ``prod.py`` executa o guard).
 """
 
+from dataclasses import dataclass
+
 from django.core.exceptions import ImproperlyConfigured
 
 __all__ = [
@@ -14,6 +16,7 @@ __all__ = [
     "CHAVE_MINIMA",
     "CSRF_COOKIE_SECURE",
     "CSP",
+    "PerfilHttp",
     "SENHAS_FRACAS",
     "SECURE_CONTENT_TYPE_NOSNIFF",
     "SECURE_HSTS_INCLUDE_SUBDOMAINS",
@@ -25,6 +28,7 @@ __all__ = [
     "VAULT_MODE_PRODUCAO",
     "X_FRAME_OPTIONS",
     "checar_producao",
+    "perfil_http",
 ]
 
 # ── Endurecimento HTTP/TLS ───────────────────────────────────────────────
@@ -47,6 +51,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # proxy de borda); sem a isenção o Docker marca o container como unhealthy.
 SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 
+
 # ── Content-Security-Policy (item 25 da auditoria 2.0) ───────────────────
 # Enviada pelo harness_base_pme.middleware.CabecalhoCSPMiddleware (só este
 # perfil define a constante). O base.html tem scripts inline próprios
@@ -66,6 +71,64 @@ CSP = (
     "connect-src 'self'; "
     "upgrade-insecure-requests"
 )
+
+
+# ── Perfil de HTTP/TLS ───────────────────────────────────────────────────
+@dataclass(frozen=True)
+class PerfilHttp:
+    """Flags de cookie, HSTS e CSP coerentes com o modo de transporte.
+
+    Existe para impedir o estado meio-ligado: redirecionamento desligado
+    (Compose puro, ``http://localhost:8000``) mas cookie ``Secure`` — o
+    navegador descarta o cookie de sessão e o login não persiste —, ou CSP
+    com ``upgrade-insecure-requests``, que reescreve ``/static/...`` para
+    https e deixa a página sem CSS/JS.
+
+    Attributes:
+        redirecionar_https: ``SECURE_SSL_REDIRECT``.
+        cookie_seguro: ``SESSION_COOKIE_SECURE``/``CSRF_COOKIE_SECURE``.
+        hsts_segundos: ``SECURE_HSTS_SECONDS`` (0 desliga o header).
+        hsts_inclui_subdominios: ``SECURE_HSTS_INCLUDE_SUBDOMAINS``.
+        hsts_preload: ``SECURE_HSTS_PRELOAD``.
+        csp: valor de ``Content-Security-Policy``.
+    """
+
+    redirecionar_https: bool
+    cookie_seguro: bool
+    hsts_segundos: int
+    hsts_inclui_subdominios: bool
+    hsts_preload: bool
+    csp: str
+
+
+def perfil_http(tls_ativo: bool) -> PerfilHttp:
+    """Monta o perfil de transporte a partir de um único interruptor.
+
+    Args:
+        tls_ativo: ``True`` quando há proxy TLS na frente (produção real);
+            ``False`` para HTTP puro (Compose local, ``localhost:8000``).
+
+    Returns:
+        PerfilHttp com todos os flags derivados do mesmo modo.
+    """
+    if tls_ativo:
+        return PerfilHttp(
+            redirecionar_https=True,
+            cookie_seguro=True,
+            hsts_segundos=SECURE_HSTS_SECONDS,
+            hsts_inclui_subdominios=SECURE_HSTS_INCLUDE_SUBDOMAINS,
+            hsts_preload=SECURE_HSTS_PRELOAD,
+            csp=CSP,
+        )
+    return PerfilHttp(
+        redirecionar_https=False,
+        cookie_seguro=False,
+        hsts_segundos=0,
+        hsts_inclui_subdominios=False,
+        hsts_preload=False,
+        csp=CSP.replace("upgrade-insecure-requests", "").rstrip("; "),
+    )
+
 
 # ── Recusas de configuração insegura ─────────────────────────────────────
 CHAVE_MINIMA = 50

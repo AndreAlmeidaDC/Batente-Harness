@@ -119,6 +119,30 @@ no volume `./data/sandbox/...`; seguem o ciclo de vida do volume (não são back
 pelo dump do Postgres). A política de retenção/purge de artefatos deve ser alinhada
 à retenção de sessão/sandbox.
 
+## 1.4 Acesso local: HTTP na 8000 (a porta não fala TLS)
+
+O Compose publica `8000:8000` com **gunicorn em HTTP puro**. Abrir
+`https://localhost:8000` resulta em `ERR_TIMED_OUT` / `Connection timed out` —
+não é bug nem firewall: não há handshake TLS nessa porta. Use
+`http://localhost:8000`.
+
+`SECURE_SSL_REDIRECT` (`.env`) é o interruptor único do conjunto TLS:
+
+| Valor | Efeito |
+|-------|--------|
+| `False` (dev/local) | sem redirect para https, cookies de sessão/CSRF **sem** `Secure`, HSTS desligado, CSP sem `upgrade-insecure-requests` |
+| `True` (produção, atrás de proxy TLS) | redirect 301, cookies `Secure`, HSTS 1 ano, CSP com upgrade |
+
+O estado meio-ligado (redirect desligado + cookie `Secure`) quebra o login no
+navegador: o cookie de sessão é descartado e o usuário volta para a tela de
+login. Já o `upgrade-insecure-requests` na CSP reescreve `/static/...` para
+https e a página abre sem CSS/JS. Por isso `settings/prod.py` deriva todos os
+flags de `perfil_http()` (`settings/_producao.py`), nunca de valores soltos.
+
+Em produção real, mantenha `SECURE_SSL_REDIRECT=True` e termine o TLS no proxy
+(`SECURE_PROXY_SSL_HEADER`); o healthcheck interno continua isento
+(`SECURE_REDIRECT_EXEMPT`) para o Docker não marcar o container como unhealthy.
+
 ## 2. Restore (drill e incidente)
 
 ### 2.1 Drill — prova de recuperabilidade, sem risco
