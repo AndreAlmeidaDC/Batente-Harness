@@ -575,8 +575,8 @@ if [ "$PERFIL" = "producao" ]; then
   warn "Modo produção selecionado. Revise o .env antes de expor a aplicação:"
   warn "  - DJANGO_SECRET_KEY (50+ caracteres reais)"
   warn "  - ALLOWED_HOSTS (sem curinga '*')"
-  warn "  - VAULT_MODE=hashicorp + VAULT_ADDR + VAULT_TOKEN"
-  warn "  - SANDBOX_PROVIDER vazio (não use docker em produção)"
+  warn "  - VAULT_MODE vazio (BYOK desligado) ou hashicorp + VAULT_ADDR + VAULT_TOKEN"
+  warn "  - SANDBOX_PROVIDER com provedor efêmero seguro (microvm/e2b/daytona) — não use docker"
 fi
 
 echo "Validações finais:"

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Configurações base do projeto Harness Base PME. | sha256:ac19dc5f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configurações base do projeto Harness Base PME. | sha256:b718e1f4
 """Configurações base do projeto Harness Base PME.
 
 Este módulo é importado pelos ambientes (dev/prod) e centraliza a
@@ -7,7 +7,6 @@ configuração compartilhada, incluindo apps, middlewares e integrações.
 
 import json
 import logging
-import os
 from pathlib import Path
 
 import environ

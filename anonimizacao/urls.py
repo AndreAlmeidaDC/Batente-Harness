@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do app de anonimização LGPD. | sha256:27840e5e
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do app de anonimização LGPD. | sha256:dd0aaa9c
 """URLs do app de anonimização LGPD."""
 
 app_name = "anonimizacao"

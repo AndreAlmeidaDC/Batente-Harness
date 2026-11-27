@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação de segurança: download de artefatos de sessão. | sha256:f658bfa8
+# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação de segurança: download de artefatos de sessão. | sha256:38055441
 """Avaliação de segurança: download de artefatos de sessão.
 
 Valida autenticação, escopo tenant/sessão, e bloqueio de path fora da sandbox.
@@ -7,7 +7,6 @@ Valida autenticação, escopo tenant/sessão, e bloqueio de path fora da sandbox
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import User

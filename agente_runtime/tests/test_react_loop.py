@@ -328,6 +328,7 @@ def test_fechar_tool_calls_pendentes_rede_seguranca_t127():
 
     resultado = {
         "status": "RUNNING",
+        "current_turn": 3,
         "messages": [
             AIMessage(content="olá"),
             AIMessage(
@@ -341,7 +342,7 @@ def test_fechar_tool_calls_pendentes_rede_seguranca_t127():
     _fechar_tool_calls_pendentes(resultado, max_turns=3)
     ultima = resultado["messages"][-1]
     assert not getattr(ultima, "tool_calls", None)
-    assert "Limite de 3 turnos" in ultima.content
+    assert "Limite total de 3 turnos" in ultima.content
     assert "limite de 3 turnos" in resultado["terminal_motivo"]
 
 

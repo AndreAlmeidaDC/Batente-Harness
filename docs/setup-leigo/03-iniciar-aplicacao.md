@@ -2,27 +2,27 @@
 
 Agora a instalação foi concluída e o super administrador foi criado ou será criado no processo de setup.
 
-## Rodar o servidor
-
-Se estiver dentro da pasta do projeto:
+## Modo dev (SQLite local)
 
 ```bash
 cd <caminho-do-projeto>
 uv run python manage.py runserver 127.0.0.1:8000
 ```
 
-Se estiver em outro computador e já clonou o projeto:
+## Modo full (Docker Compose)
+
+Se você usou o `scripts/setup_leigo.sh 2`, a stack já deve estar no ar. Para conferir ou subir:
 
 ```bash
-git clone <url-do-repositorio>
-cd <nome-do-repositorio>
-uv run python manage.py runserver 127.0.0.1:8000
+docker compose up -d app celery celery-beat
+curl -fsS http://127.0.0.1:8000/health/
 ```
 
 A aplicação ficará disponível em:
 
 - http://127.0.0.1:8000/
 - http://127.0.0.1:8000/admin/
+- http://127.0.0.1:8000/health/ (healthcheck)
 
 ## Fazer login
 

@@ -1,9 +1,7 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para fechamento de pendências P1/P2 de memória agêntica. | sha256:dda81434
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD para fechamento de pendências P1/P2 de memória agêntica. | sha256:90f6c6de
 """Testes TDD para fechamento de pendências P1/P2 de memória agêntica."""
 
 from __future__ import annotations
-
-from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase

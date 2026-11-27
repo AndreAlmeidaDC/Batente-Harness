@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Compatibilidade de leitura com memória episódica legada. | sha256:f6c34c38
+# TRACE: 008-alta-coesao-baixo-acoplamento | Compatibilidade de leitura com memória episódica legada. | sha256:9a7701e8
 """Compatibilidade de leitura com memória episódica legada.
 
 Fornece leitura somente-leitura do app ``memoria`` para transição ao
@@ -6,8 +6,6 @@ modelo CoALA canônico, sem escrita duplicada.
 """
 
 from __future__ import annotations
-
-from typing import Any
 
 
 def carregar_memorias_legadas(*, employee_id: str, limite: int = 5) -> list[str]:

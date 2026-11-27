@@ -73,30 +73,32 @@ class TestMascaracaoReversivel(TestCase):
         from agente_runtime.services.anonimizacao import desmascarar_pii, mascarar_pii
 
         sessao_id = "sessao-teste-123"
+        tenant_id = "tenant-teste"
         texto = "CPF: 111.444.777-35"
 
-        mascarado, mapa = mascarar_pii(texto, sessao_id)
+        mascarado, mapa = mascarar_pii(texto, sessao_id, tenant_id)
         assert "111.444.777-35" not in mascarado
         assert "[CPF" in mascarado or "[PII" in mascarado
 
-        original = desmascarar_pii(mascarado, sessao_id, mapa)
+        original = desmascarar_pii(mascarado, sessao_id, tenant_id, mapa)
         assert "111.444.777-35" in original
 
     @pytest.mark.django_db
     def test_mascaracao_nao_vaza_para_outra_sessao(self):
         from agente_runtime.services.anonimizacao import desmascarar_pii, mascarar_pii
 
+        tenant_id = "tenant-teste"
         texto = "CPF: 111.444.777-35"
 
-        mascarado_a, mapa_a = mascarar_pii(texto, "sessao-a")
-        mascarado_b, mapa_b = mascarar_pii(texto, "sessao-b")
+        mascarado_a, mapa_a = mascarar_pii(texto, "sessao-a", tenant_id)
+        mascarado_b, mapa_b = mascarar_pii(texto, "sessao-b", tenant_id)
 
         # Chaves de sessão diferentes não devem desmascarar corretamente
-        original_a = desmascarar_pii(mascarado_a, "sessao-a", mapa_a)
+        original_a = desmascarar_pii(mascarado_a, "sessao-a", tenant_id, mapa_a)
         assert "111.444.777-35" in original_a
 
         # Tentar desmascarar sessao-a com mapa de sessao-b deve falhar ou não conter original
-        original_cruzado = desmascarar_pii(mascarado_a, "sessao-a", mapa_b)
+        original_cruzado = desmascarar_pii(mascarado_a, "sessao-a", tenant_id, mapa_b)
         assert "111.444.777-35" not in original_cruzado
 
 
@@ -158,9 +160,10 @@ class TestIntegracaoAnonimizacaoPipeline(TestCase):
         from agente_runtime.services.anonimizacao import anonimizar_para_llm
 
         sessao_id = "sessao-teste"
+        tenant_id = "tenant-teste"
         texto_tool = "Cliente: João Silva, CPF 111.444.777-35, email joao@empresa.com"
 
-        resultado = anonimizar_para_llm(texto_tool, sessao_id)
+        resultado = anonimizar_para_llm(texto_tool, sessao_id, tenant_id)
         assert "111.444.777-35" not in resultado["texto_anonimizado"]
         assert "joao@empresa.com" not in resultado["texto_anonimizado"]
         assert "mapa_desmascaramento" in resultado

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Governance levels UI | sha256:ffc5c229
+# TRACE: 008-alta-coesao-baixo-acoplamento | Governance levels UI | sha256:8aa7a455
 """Views de governança (Super Admin do tenant): painel, departamentos,
 usuários e níveis de governança.
 """
@@ -23,7 +23,12 @@ from interface_no_code.permissoes_ui import (  # noqa: E402
     requerir_tenant_admin,
     tenant_do,
 )
-from multi_tenant.models import Department, Employee, GovernanceLevel, UsuarioPermissao  # noqa: E402
+from multi_tenant.models import (  # noqa: E402
+    Department,
+    Employee,
+    GovernanceLevel,
+    UsuarioPermissao,
+)
 
 
 @requerir_tenant_admin

@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **703** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **704** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -277,7 +277,7 @@
 | `agente_runtime/especificacao/spec.py` | Especificação declarativa do agente (AgentSpec). | — | — | Não | — |
 | `agente_runtime/grafo/__init__.py` | Grafo LangGraph do loop do agente (Perceber-Planejar-Agir-Observar). | — | — | Não | — |
 | `agente_runtime/grafo/nodes/__init__.py` | Nodes do grafo ReAct - Class-based com cache e testabilidade. | — | — | Não | — |
-| `agente_runtime/grafo/nodes/limite_node.py` | LimiteNode: fecha a sessão quando max_turns estoura com tool_calls pendentes (T127). | — | — | Não | — |
+| `agente_runtime/grafo/nodes/limite_node.py` | LimiteNode: aviso nao-bloqueante por input e teto absoluto de seguranca (T127). | — | — | Não | — |
 | `agente_runtime/grafo/react_loop_helpers.py` | Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original. | — | — | Não | — |
 | `agente_runtime/models.py` | Modelos de runtime do agente do Harness Base PME. | — | — | Não | — |
 | `agente_runtime/motor_workflow.py` | Motor de Workflow YAML — parser e executor de workflows declarativos. | — | — | Não | — |
@@ -946,3 +946,7 @@
 ## Cobertura Completa (sync automático)
 
 | `memoria_agentica/tests/test_descontinuacao_legado.py` | Testes TDD para descontinuação controlada da memória legada por tenant. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/tests/test_aviso_turnos_input.py` | Aviso de turnos por input (nao bloqueante) sem trava na sessao aberta. | — | — | Não | — |

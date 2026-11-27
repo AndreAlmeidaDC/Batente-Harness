@@ -275,22 +275,68 @@ def _texto_conteudo(conteudo) -> str:
     blocos (formato de provedores com thinking/tool use) ou objeto.
 
     Evita que ``[object Object]`` vaze para o front-end quando o LLM devolve
-    ``content`` como lista de blocos em vez de string pura.
+    ``content`` como lista de blocos ou objeto em vez de string pura.
     """
     if conteudo is None:
         return ""
     if isinstance(conteudo, str):
         return conteudo
     if isinstance(conteudo, list):
-        partes = []
+        partes: list[str] = []
         for bloco in conteudo:
+            if isinstance(bloco, str):
+                partes.append(bloco)
+                continue
             if isinstance(bloco, dict):
-                partes.append(bloco.get("text", "") or bloco.get("content", "") or "")
-            else:
-                partes.append(str(bloco))
+                tipo = bloco.get("type", "")
+                # Blocos de thinking/reasoning não são resposta ao usuário.
+                if tipo in {"thinking", "reasoning", "reasoning_content"}:
+                    continue
+                texto = bloco.get("text")
+                if texto is None:
+                    texto = bloco.get("content")
+                if texto is None:
+                    texto = bloco.get("output_text")
+                if texto is None:
+                    texto = bloco.get("value")
+                if texto is not None:
+                    partes.append(_texto_conteudo(texto))
+                    continue
+                # Bloco sem texto conhecido: ignora metadados/tool_use.
+                if tipo in {"tool_use", "tool_call", "input_json_delta", "citations"}:
+                    continue
+                continue
+            # Objeto com atributo .text (ex.: content block pydantic).
+            texto_attr = getattr(bloco, "text", None)
+            if isinstance(texto_attr, str):
+                partes.append(texto_attr)
+                continue
+            if texto_attr is not None:
+                partes.append(_texto_conteudo(texto_attr))
+                continue
+            partes.append(str(bloco))
         return "".join(partes)
     if isinstance(conteudo, dict):
-        return conteudo.get("text", "") or conteudo.get("content", "") or str(conteudo)
+        tipo = conteudo.get("type", "")
+        if tipo in {"thinking", "reasoning", "reasoning_content"}:
+            return ""
+        for chave in ("text", "content", "output_text", "value"):
+            valor = conteudo.get(chave)
+            if valor is not None and valor != conteudo:
+                return _texto_conteudo(valor)
+        # Último recurso: representação legível, nunca [object Object].
+        try:
+            import json
+
+            return json.dumps(conteudo, ensure_ascii=False)
+        except Exception:
+            return str(conteudo)
+    # Objeto com .text
+    texto_attr = getattr(conteudo, "text", None)
+    if isinstance(texto_attr, str):
+        return texto_attr
+    if texto_attr is not None:
+        return _texto_conteudo(texto_attr)
     return str(conteudo)
 
 
@@ -302,9 +348,26 @@ def _serializar_estado(estado: dict) -> dict:
         if getattr(m, "type", None) == "system":
             continue
 
+        conteudo = _texto_conteudo(getattr(m, "content", ""))
+        if not conteudo and m.type == "ai":
+            # Fallback: alguns provedores colocam o retorno em metadados.
+            ak = getattr(m, "additional_kwargs", None) or {}
+            for chave in ("text", "output_text", "answer", "response"):
+                valor = ak.get(chave)
+                if isinstance(valor, str) and valor.strip():
+                    conteudo = valor
+                    break
+            if not conteudo:
+                rm = getattr(m, "response_metadata", None) or {}
+                for chave in ("text", "output_text", "answer", "response"):
+                    valor = rm.get(chave)
+                    if isinstance(valor, str) and valor.strip():
+                        conteudo = valor
+                        break
+
         msg_dict = {
             "role": "assistant" if m.type == "ai" else ("tool" if m.type == "tool" else "user"),
-            "content": _texto_conteudo(getattr(m, "content", "")),
+            "content": conteudo,
             "id": getattr(m, "tool_call_id", "") if m.type == "tool" else str(id(m)),
             # Item 12: id estável da mensagem p/ o reducer substituir em vez
             # de duplicar quando o estado é restaurado.
@@ -828,16 +891,22 @@ def _montar_system_message(sessao, consulta: str = "", live: dict | None = None)
     partes.append(
         "## Metodo de raciocínio (ReAct + Reflexão + CoT)\n"
         "Voce opera em ciclos de raciocínio estruturado. Para cada mensagem do usuario:\n"
-        "1. PENSAR (CoT): razore passo a passo, em voz interna, o que o usuario pediu, quais informacoes "
-        "ja possui, o que falta e qual plano de acao. Nao pule diretamente para a resposta final.\n"
-        "2. AGIR (ReAct): decida se e necessario usar uma das suas ferramentas disponiveis para buscar ou processar informacoes. "
-        "Chame no maximo uma ferramenta por turno, aguarde o resultado e entao continue.\n"
-        "3. OBSERVAR: analise o resultado da ferramenta e atualize seu entendimento antes de proxima acao.\n"
-        "4. RESPONDER: apenas quando tiver informacao suficiente, entregue a resposta final ao usuario, em portugues, clara e objetiva.\n"
-        "5. AUTO-AVALIACAO (Reflexao): antes de finalizar, verifique se sua resposta atende a todos os requisitos do agente. "
-        "Se houver qualquer lacuna e ainda restarem ciclos de reflexao, corrija a resposta propria antes de entregar.\n"
-        "Nunca invente ferramentas que nao estao listadas. Nunca atravesse o usuario com cadeia de pensamento bruta: "
-        "apresente somente a resposta final (o raciocínio fica nos passos internos de trace)."
+        "1. PENSAR (CoT): razore passo a passo, em voz interna, o que o usuario pediu, "
+        "quais informacoes ja possui, o que falta e qual plano de acao. "
+        "Nao pule diretamente para a resposta final.\n"
+        "2. AGIR (ReAct): decida se e necessario usar uma das suas ferramentas disponiveis "
+        "para buscar ou processar informacoes. Chame no maximo uma ferramenta por turno, "
+        "aguarde o resultado e entao continue.\n"
+        "3. OBSERVAR: analise o resultado da ferramenta e atualize seu entendimento "
+        "antes de proxima acao.\n"
+        "4. RESPONDER: apenas quando tiver informacao suficiente, entregue a resposta final "
+        "ao usuario, em portugues, clara e objetiva.\n"
+        "5. AUTO-AVALIACAO (Reflexao): antes de finalizar, verifique se sua resposta atende "
+        "a todos os requisitos do agente. Se houver qualquer lacuna e ainda restarem ciclos "
+        "de reflexao, corrija a resposta propria antes de entregar.\n"
+        "Nunca invente ferramentas que nao estao listadas. Nunca atravesse o usuario com "
+        "cadeia de pensamento bruta: apresente somente a resposta final "
+        "(o raciocínio fica nos passos internos de trace)."
     )
 
     # 9. Memória episódica do funcionário (perfil e preferências retidas)
@@ -993,7 +1062,9 @@ def _recuperar_rag_se_aplicavel(sessao, consulta: str) -> tuple[str, dict | None
         }
         if contexto:
             return (
-                f"## Base de Conhecimento\nUse as informacoes abaixo para responder quando relevante:\n\n{contexto}",
+                "## Base de Conhecimento\n"
+                "Use as informacoes abaixo para responder quando relevante:\n\n"
+                f"{contexto}",
                 info,
             )
         return "", info

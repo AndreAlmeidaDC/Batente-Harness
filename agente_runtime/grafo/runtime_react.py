@@ -29,6 +29,7 @@ from agente_runtime.grafo.react_loop_helpers import (
     _registrar_io,
     _requer_aprovacao,
     _salvar_live_status,
+    _texto_conteudo,
     logar_io,
 )
 from agente_runtime.services.memoria_sessao import (
@@ -492,12 +493,7 @@ class RuntimeReact:
 
             raciocinio = _extrair_raciocinio(resposta)
             prompt_texto = _extrair_prompt(estado)
-            resposta_texto = getattr(resposta, "content", "")
-            if isinstance(resposta_texto, list):
-                resposta_texto = " ".join(
-                    str(b.get("text", "")) if isinstance(b, dict) else str(b)
-                    for b in resposta_texto
-                )
+            resposta_texto = _texto_conteudo(getattr(resposta, "content", ""))
 
             texto_intermediario = raciocinio or (
                 f"Modelo {modelo} respondeu no turno {estado['current_turn']}: "

@@ -82,12 +82,16 @@ uv run python manage.py createsuperuser
 
 ### Modo full manual
 
+> No modo full, o PostgreSQL fica na rede interna do Docker Compose (sem porta publicada no host). Por isso, migrações e comandos Django devem rodar via `docker compose run --rm migrate ...`.
+
 ```bash
-docker compose up -d postgres redis epochdb phoenix
-uv sync
 cp .env.example .env
-uv run python manage.py migrate
-uv run python manage.py createsuperuser
+# Ajuste .env conforme necessário (senha do banco, hosts, segredos)
+docker compose build app
+docker compose up -d postgres redis epochdb phoenix
+docker compose run --rm migrate python manage.py migrate --noinput
+docker compose run --rm migrate python manage.py createsuperuser
+docker compose up -d app celery celery-beat
 ```
 
 ## Importante sobre banco e performance

@@ -26,6 +26,8 @@ celerybeat-schedule*
 .env
 .env.local
 .env.*.local
+.env.bak
+.env.*.bak
 .venv/
 venv/
 

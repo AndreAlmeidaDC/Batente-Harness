@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Aviso de turnos por input (nao bloqueante) sem trava na sessao aberta. | sha256:00000001
+# TRACE: 008-alta-coesao-baixo-acoplamento | Aviso de turnos por input (nao bloqueante) sem trava na sessao aberta. | sha256:0aead276
 """Testes unitários do aviso de turnos por input.
 
 Cobertura:

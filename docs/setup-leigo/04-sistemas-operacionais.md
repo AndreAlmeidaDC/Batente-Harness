@@ -157,7 +157,7 @@ Durante a instalação, o sistema pede usuário, e-mail e senha.
 
 - Linux/macOS: script bash completo funciona melhor
 - Windows: use WSL2 para evitar erros de PATH, Docker e permissões
-- Full mode: exige Docker funcional e acesso local às portas 5432, 6379, 7474 e 6006
+- Full mode: exige Docker funcional; a stack sobe via Docker Compose (PostgreSQL/Redis/EpochDB/Phoenix ficam na rede interna do Compose). Para acesso local às portas, use o overlay de dev (`docker-compose.dev.yml`)
 - Dev mode: é a escolha mais simples para quem quer começar sem complicação
 
 ## 10) Resumo rápido

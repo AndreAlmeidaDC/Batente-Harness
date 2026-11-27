@@ -50,6 +50,7 @@ if errorlevel 1 (
   set DJANGO_SUPERUSER_EMAIL=demo@localhost
   set DJANGO_SUPERUSER_PASSWORD=admin123
   uv run python manage.py createsuperuser --noinput >nul 2>nul
+  uv run python manage.py shell -c "from django.contrib.auth import get_user_model; from multi_tenant.onboarding import provisionar_tenant; u=get_user_model().objects.get(username='demo'); provisionar_tenant(nome='Empresa Demo', admin_usuario=u, nome_departamento='Geral'); print('Tenant provisionado.')"
 ) else (
   echo       Super admin ja existe.
 )

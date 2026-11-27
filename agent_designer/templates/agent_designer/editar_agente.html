@@ -18,34 +18,34 @@
 </style>
 
 <div class="mb-8">
-    <h2 class="font-headline-lg text-headline-lg text-on-background mb-3">Editar Agente Humanizado</h2>
-    <p class="font-body-lg text-body-lg text-on-surface-variant">Atualize a configuracao do agente <strong>{{ template.name }}</strong>.</p>
+    <h2 class="font-head text-2xl font-bold text-ink mb-3">Editar Agente Humanizado</h2>
+    <p class="text-sm text-muted">Atualize a configuração do agente <strong>{{ template.name }}</strong>.</p>
 </div>
 
 <form method="post" class="flex flex-col">
     {% csrf_token %}
 
-        <!-- 0. Departamento e Responsavel -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <!-- 0. Departamento e Responsável -->
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">business</span> Departamento e Responsavel
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">business</span> Departamento e Responsável
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Estrutura organizacional</span>
+                <span class="text-[11px] text-muted">Estrutura organizacional</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Estrutura organizacional e quem é o responsável pelo agente dentro da empresa.</p>
+            <p class="text-sm text-muted mb-4">Estrutura organizacional e quem é o responsável pelo agente dentro da empresa.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_departamento">Departamento</label>
-                    <select name="department_id" id="id_departamento" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                    <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_departamento">Departamento</label>
+                    <select name="department_id" id="id_departamento" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent">
                         {% for dept in departamentos %}
                         <option value="{{ dept.id }}" {% if template.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
                         {% endfor %}
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_funcionario">Funcionario Dono</label>
-                    <select name="employee_id" id="id_funcionario" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                    <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_funcionario">Funcionário Dono</label>
+                    <select name="employee_id" id="id_funcionario" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent">
                         <option value="">Nenhum</option>
                         {% for emp in employees %}
                         <option value="{{ emp.id }}" {% if template.employee_id == emp.id %}selected{% endif %}>{{ emp.user.get_full_name|default:emp.user.username }}</option>
@@ -56,272 +56,272 @@
         </section>
 
         <!-- 1. Perfil de Referencia -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">person_add</span> Perfil de Referencia (Personificacao)
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">person_add</span> Perfil de Referência (Personificação)
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Identidade do agente</span>
+                <span class="text-[11px] text-muted">Identidade do agente</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Identidade do agente: nome, papel/cargo e foto de referência.</p>
+            <p class="text-sm text-muted mb-4">Identidade do agente: nome, papel/cargo e foto de referência.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_nome">Nome do Agente</label>
-                    <input name="nome" id="id_nome" required value="{{ template.name }}" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" type="text" />
+                    <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_nome">Nome do Agente</label>
+                    <input name="nome" id="id_nome" required value="{{ template.name }}" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent" type="text" />
                 </div>
                 <div>
-                    <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_cargo">Papel / Cargo</label>
-                    <input name="cargo" id="id_cargo" value="{{ template.role }}" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" type="text" />
+                    <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_cargo">Papel / Cargo</label>
+                    <input name="cargo" id="id_cargo" value="{{ template.role }}" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent" type="text" />
                 </div>
             </div>
         </section>
 
         <!-- 1b. Objetivos do Agente -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">flag</span> O que este agente faz
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">flag</span> O que este agente faz
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Objetivos e responsabilidades</span>
+                <span class="text-[11px] text-muted">Objetivos e responsabilidades</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Descreva os objetivos, metas e responsabilidades do agente.</p>
+            <p class="text-sm text-muted mb-4">Descreva os objetivos, metas e responsabilidades do agente.</p>
             <div class="relative">
-                <textarea name="objetivos" id="objetivos" rows="4" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none pr-24" placeholder="Ex: Atender clientes via WhatsApp...">{{ template.objetivos }}</textarea>
-                <button type="button" onclick="melhorarTexto('objetivos')" class="absolute bottom-2 right-2 px-3 py-1.5 bg-secondary-container text-on-secondary-container rounded-lg text-xs font-semibold hover:bg-secondary-container/80 transition-colors flex items-center gap-1 shadow-sm" title="Melhorar com IA">
-                    <span class="material-symbols-outlined text-sm">auto_awesome</span>
+                <textarea name="objetivos" id="objetivos" rows="4" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent resize-none pr-24" placeholder="Ex: Atender clientes via WhatsApp...">{{ template.objetivos }}</textarea>
+                <button type="button" onclick="melhorarTexto('objetivos')" class="absolute bottom-2 right-2 px-3 py-1.5 bg-accent-soft text-accent rounded-lg text-xs font-semibold hover:bg-secondary-container/80 transition-colors flex items-center gap-1 shadow-sm" title="Melhorar com IA">
+                    <span class="ms text-sm">auto_awesome</span>
                     Melhorar com IA
                 </button>
             </div>
         </section>
 
         <!-- 2. DNA da Personalidade -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">psychology</span> DNA da Personalidade
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">psychology</span> DNA da Personalidade
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Traços de comportamento</span>
+                <span class="text-[11px] text-muted">Traços de comportamento</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Traços de personalidade que moldam o tom e o comportamento do agente.</p>
+            <p class="text-sm text-muted mb-4">Traços de personalidade que moldam o tom e o comportamento do agente.</p>
             <div class="space-y-6">
                 <div>
-                    <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2"><span>Formal</span><span>Casual</span></div>
+                    <div class="flex justify-between font-label-sm text-label-sm text-muted mb-2"><span>Formal</span><span>Casual</span></div>
                     <input name="dna_formal" type="range" min="0" max="100" value="{{ dna_formal }}" class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="font-label-sm text-label-sm text-on-surface-variant ml-2">{{ dna_formal }}</span>
+                    <span class="font-label-sm text-label-sm text-muted ml-2">{{ dna_formal }}</span>
                 </div>
                 <div>
-                    <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2"><span>Analogico</span><span>Criativo</span></div>
+                    <div class="flex justify-between font-label-sm text-label-sm text-muted mb-2"><span>Analogico</span><span>Criativo</span></div>
                     <input name="dna_analitico" type="range" min="0" max="100" value="{{ dna_analitico }}" class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="font-label-sm text-label-sm text-on-surface-variant ml-2">{{ dna_analitico }}</span>
+                    <span class="font-label-sm text-label-sm text-muted ml-2">{{ dna_analitico }}</span>
                 </div>
                 <div>
-                    <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant mb-2"><span>Direto</span><span>Empatico</span></div>
+                    <div class="flex justify-between font-label-sm text-label-sm text-muted mb-2"><span>Direto</span><span>Empatico</span></div>
                     <input name="dna_direto" type="range" min="0" max="100" value="{{ dna_direto }}" class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="font-label-sm text-label-sm text-on-surface-variant ml-2">{{ dna_direto }}</span>
+                    <span class="font-label-sm text-label-sm text-muted ml-2">{{ dna_direto }}</span>
                 </div>
             </div>
         </section>
 
         <!-- 3. Amostra de Tom de Voz -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">record_voice_over</span> Amostra de Tom de Voz
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">record_voice_over</span> Amostra de Tom de Voz
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Como o agente se expressa</span>
+                <span class="text-[11px] text-muted">Como o agente se expressa</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Exemplo de como o agente deve se expressar nas respostas.</p>
-            <textarea name="amostra_voz" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none" rows="5">{{ amostra_voz }}</textarea>
+            <p class="text-sm text-muted mb-4">Exemplo de como o agente deve se expressar nas respostas.</p>
+            <textarea name="amostra_voz" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent resize-none" rows="5">{{ amostra_voz }}</textarea>
         </section>
 
         <!-- 4. Modelo LLM -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">smart_toy</span> Modelo LLM
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">smart_toy</span> Modelo LLM
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Modelo de linguagem</span>
+                <span class="text-[11px] text-muted">Modelo de linguagem</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Provedor e modelo de linguagem usados pelo agente para raciocinar e gerar respostas.</p>
-            <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_model_config">Modelo LLM</label>
-            <select name="model_config_id" id="id_model_config" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+            <p class="text-sm text-muted mb-4">Provedor e modelo de linguagem usados pelo agente para raciocinar e gerar respostas.</p>
+            <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_model_config">Modelo LLM</label>
+            <select name="model_config_id" id="id_model_config" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent">
                 <option value="">Padrao do tenant</option>
                 {% for mc in llm_configs %}
                 <option value="{{ mc.id }}" {% if template.model_config_id == mc.id %}selected{% endif %}>{{ mc.model_name|default:mc.get_provider_display }} ({{ mc.get_provider_display }})</option>
                 {% endfor %}
             </select>
             {% if not llm_configs %}
-            <p class="text-xs text-on-surface-variant mt-2 flex items-center gap-1">
-                <span class="material-symbols-outlined text-sm">info</span>
-                Nenhum modelo configurado. Acesse <a href="{% url 'interface_no_code:llm_configs' %}" class="text-primary underline">Billing > LLM</a> para adicionar.
+            <p class="text-xs text-muted mt-2 flex items-center gap-1">
+                <span class="ms text-sm">info</span>
+                Nenhum modelo configurado. Acesse <a href="{% url 'interface_no_code:llm_configs' %}" class="text-accent underline">Billing > LLM</a> para adicionar.
             </p>
             {% endif %}
             <div class="mt-4">
-                <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_agente_gestor">Agente gestor (sub-agente)</label>
-                <select name="agente_gestor_id" id="id_agente_gestor" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_agente_gestor">Agente gestor (sub-agente)</label>
+                <select name="agente_gestor_id" id="id_agente_gestor" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent">
                     <option value="">Nenhum (sem gestor direto)</option>
                     {% for g in agentes_gestores %}
                     <option value="{{ g.id }}" {% if template.agente_gestor_id == g.id %}selected{% endif %}>{{ g.name }}{% if g.role %} — {{ g.role }}{% endif %}</option>
                     {% endfor %}
                 </select>
-                <p class="text-xs text-on-surface-variant mt-2">Opcional: vincula este colaborador como sub-agente de um gestor.</p>
+                <p class="text-xs text-muted mt-2">Opcional: vincula este colaborador como sub-agente de um gestor.</p>
             </div>
         </section>
 
         <!-- 5. Skills do Catalogo -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">school</span> Skills do Catalogo
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">school</span> Skills do Catalogo
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Capacidades reutilizáveis</span>
+                <span class="text-[11px] text-muted">Capacidades reutilizáveis</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Capacidades reutilizáveis que podem ser acopladas ao agente. Cada skill é compilada a partir de um SKILL.md.</p>
+            <p class="text-sm text-muted mb-4">Capacidades reutilizáveis que podem ser acopladas ao agente. Cada skill é compilada a partir de um SKILL.md.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for skill in skills %}
-                <div class="border border-border-muted rounded-xl p-4">
+                <div class="border border-line rounded-xl p-4">
                     <label class="flex items-start gap-3 cursor-pointer">
-                        <input name="skills" type="checkbox" value="{{ skill.id }}" {% if skill.id in skill_ids %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <input name="skills" type="checkbox" value="{{ skill.id }}" {% if skill.id in skill_ids %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2 flex-wrap mb-1">
-                                <span class="font-semibold text-on-surface">{{ skill.nome }}</span>
+                                <span class="font-semibold text-ink">{{ skill.nome }}</span>
                                 <span class="badge badge-blue">{{ skill.get_categoria_display }}</span>
                                 {% if skill.is_system %}<span class="badge badge-gray">Sistema</span>{% endif %}
                             </div>
                             {% if skill.descricao %}
-                            <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">{{ skill.descricao }}</p>
+                            <p class="text-xs text-muted mt-1 line-clamp-2">{{ skill.descricao }}</p>
                             {% endif %}
                         </div>
                     </label>
                 </div>
-                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhuma skill disponivel.</p>{% endfor %}
+                {% empty %}<p class="font-label-sm text-label-sm text-muted">Nenhuma skill disponivel.</p>{% endfor %}
             </div>
         </section>
 
         <!-- 6. Conectores MCP -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">extension</span> Conectores MCP
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">extension</span> Conectores MCP
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Integrações externas</span>
+                <span class="text-[11px] text-muted">Integrações externas</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Servidores MCP (Model Context Protocol) para integrar ferramentas e serviços externos ao agente.</p>
+            <p class="text-sm text-muted mb-4">Servidores MCP (Model Context Protocol) para integrar ferramentas e serviços externos ao agente.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for f in ferramentas %}
-                <div class="border border-border-muted rounded-xl p-4">
+                <div class="border border-line rounded-xl p-4">
                     <label class="flex items-start gap-3 cursor-pointer">
-                        <input name="mcp_servers" type="checkbox" value="{{ f.id }}" {% if f.id in mcp_server_ids %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <input name="mcp_servers" type="checkbox" value="{{ f.id }}" {% if f.id in mcp_server_ids %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2 flex-wrap mb-1">
-                                <span class="font-semibold text-on-surface">{{ f.name }}</span>
+                                <span class="font-semibold text-ink">{{ f.name }}</span>
                                 <span class="badge {% if f.health_status == 'healthy' %}badge-green{% elif f.health_status == 'error' %}badge-red{% else %}badge-amber{% endif %}">
-                                    {% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Nao verificado{% endif %}
+                                    {% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Não verificado{% endif %}
                                 </span>
                                 <span class="badge badge-gray">{{ f.get_transport_type_display }}</span>
                             </div>
                             {% if f.endpoint_url %}
-                            <p class="text-xs text-on-surface-variant mt-1 truncate">{{ f.endpoint_url }}</p>
+                            <p class="text-xs text-muted mt-1 truncate">{{ f.endpoint_url }}</p>
                             {% elif f.command %}
-                            <p class="text-xs text-on-surface-variant mt-1 font-mono">{{ f.command }}</p>
+                            <p class="text-xs text-muted mt-1 font-mono">{{ f.command }}</p>
                             {% endif %}
                         </div>
                     </label>
                 </div>
-                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhum conector MCP configurado.</p>{% endfor %}
+                {% empty %}<p class="font-label-sm text-label-sm text-muted">Nenhum conector MCP configurado.</p>{% endfor %}
             </div>
         </section>
 
         <!-- 6.1 Plugins -->
         {% if plugin_activations %}
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">extension</span> Plugins
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">extension</span> Plugins
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Extensões do agente</span>
+                <span class="text-[11px] text-muted">Extensões do agente</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Extensões que adicionam capacidades ao agente.</p>
+            <p class="text-sm text-muted mb-4">Extensões que adicionam capacidades ao agente.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for p in plugin_activations %}
-                <div class="border border-border-muted rounded-xl p-4">
+                <div class="border border-line rounded-xl p-4">
                     <label class="flex items-start gap-3 cursor-pointer">
-                        <input name="plugins" type="checkbox" value="{{ p.plugin_id }}" {% if p.plugin_id in plugin_ids %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <input name="plugins" type="checkbox" value="{{ p.plugin_id }}" {% if p.plugin_id in plugin_ids %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2 flex-wrap mb-1">
-                                <span class="font-semibold text-on-surface">{{ p.name }}</span>
+                                <span class="font-semibold text-ink">{{ p.name }}</span>
                                 <span class="badge badge-green">Ativo</span>
                                 {% if p.preset_origin %}
                                 <span class="badge badge-gray">{{ p.preset_origin.get_categoria_display }}</span>
                                 {% endif %}
                             </div>
                             {% if p.preset_origin.descricao %}
-                            <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">{{ p.preset_origin.descricao }}</p>
+                            <p class="text-xs text-muted mt-1 line-clamp-2">{{ p.preset_origin.descricao }}</p>
                             {% endif %}
                         </div>
                     </label>
                 </div>
-                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhum plugin ativo.</p>{% endfor %}
+                {% empty %}<p class="font-label-sm text-label-sm text-muted">Nenhum plugin ativo.</p>{% endfor %}
             </div>
         </section>
         {% endif %}
 
         <!-- 7. Ferramentas REST -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">http</span> Ferramentas REST
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">http</span> Ferramentas REST
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">APIs como ferramentas</span>
+                <span class="text-[11px] text-muted">APIs como ferramentas</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">APIs HTTP expostas como ferramentas para o agente, com allowlist e auditoria.</p>
+            <p class="text-sm text-muted mb-4">APIs HTTP expostas como ferramentas para o agente, com allowlist e auditoria.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for tool in rest_tools %}
                 {% with rest_key="rest_"|add:tool.nome %}
-                <div class="border border-border-muted rounded-xl p-4">
+                <div class="border border-line rounded-xl p-4">
                     <label class="flex items-start gap-3 cursor-pointer">
-                        <input name="tool_allowlist" type="checkbox" value="rest_{{ tool.nome }}" {% if rest_key in tool_allowlist_names %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <input name="tool_allowlist" type="checkbox" value="rest_{{ tool.nome }}" {% if rest_key in tool_allowlist_names %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2 flex-wrap mb-1">
-                                <span class="font-semibold text-on-surface">{{ tool.nome }}</span>
+                                <span class="font-semibold text-ink">{{ tool.nome }}</span>
                                 <span class="badge {% if tool.auth_type == 'none' %}badge-green{% else %}badge-amber{% endif %}">
                                     {% if tool.auth_type == 'none' %}Sem auth{% elif tool.auth_type == 'api_key' %}API Key{% elif tool.auth_type == 'bearer' %}Bearer{% else %}OAuth2{% endif %}
                                 </span>
                                 <span class="badge badge-gray">{{ tool.method }}</span>
                             </div>
                             {% if tool.descricao %}
-                            <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">{{ tool.descricao }}</p>
+                            <p class="text-xs text-muted mt-1 line-clamp-2">{{ tool.descricao }}</p>
                             {% endif %}
-                            <p class="text-xs text-on-surface-variant mt-1 font-mono">{{ tool.url }}</p>
+                            <p class="text-xs text-muted mt-1 font-mono">{{ tool.url }}</p>
                         </div>
                     </label>
                 </div>
                 {% endwith %}
-                {% empty %}<p class="font-label-sm text-label-sm text-on-surface-variant">Nenhuma ferramenta REST configurada.</p>{% endfor %}
+                {% empty %}<p class="font-label-sm text-label-sm text-muted">Nenhuma ferramenta REST configurada.</p>{% endfor %}
             </div>
         </section>
 
         <!-- 7b. Ferramentas Nativas -->
         {% if nativas_tools %}
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">auto_awesome</span> Ferramentas Nativas
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">auto_awesome</span> Ferramentas Nativas
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Tools Python prontas</span>
+                <span class="text-[11px] text-muted">Tools Python prontas</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Tools Python prontas — selecione o que este agente pode usar.</p>
+            <p class="text-sm text-muted mb-4">Tools Python prontas — selecione o que este agente pode usar.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {% for tool in nativas_tools %}
-                <div class="border border-border-muted rounded-xl p-4">
+                <div class="border border-line rounded-xl p-4">
                     <label class="flex items-start gap-3 cursor-pointer">
-                        <input name="tool_allowlist" type="checkbox" value="{{ tool.nome }}" {% if tool.nome in tool_allowlist_names %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                        <input name="tool_allowlist" type="checkbox" value="{{ tool.nome }}" {% if tool.nome in tool_allowlist_names %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2 flex-wrap mb-1">
-                                <span class="font-semibold text-on-surface font-mono text-sm">{{ tool.nome }}</span>
-                                {% if tool.requer_aprovacao %}<span class="badge badge-amber">Requer aprovacao</span>{% endif %}
+                                <span class="font-semibold text-ink font-mono text-sm">{{ tool.nome }}</span>
+                                {% if tool.requer_aprovacao %}<span class="badge badge-amber">Requer aprovação</span>{% endif %}
                             </div>
-                            <p class="text-xs text-on-surface-variant mt-1 line-clamp-2">{{ tool.descricao }}</p>
+                            <p class="text-xs text-muted mt-1 line-clamp-2">{{ tool.descricao }}</p>
                         </div>
                     </label>
                 </div>
@@ -331,53 +331,53 @@
         {% endif %}
 
         <!-- 8. Conhecimento do Agente -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">menu_book</span> Conhecimento do Agente
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">menu_book</span> Conhecimento do Agente
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Camadas RAG</span>
+                <span class="text-[11px] text-muted">Camadas RAG</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Camadas de conhecimento (RAG) que o agente pode acessar para responder com base em documentos.</p>
+            <p class="text-sm text-muted mb-4">Camadas de conhecimento (RAG) que o agente pode acessar para responder com base em documentos.</p>
             <div class="mb-4">
-                <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Camadas de Conhecimento (RAG)</label>
+                <label class="block text-xs text-muted uppercase font-semibold mb-2">Camadas de Conhecimento (RAG)</label>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="border border-border-muted rounded-xl p-4">
+                    <div class="border border-line rounded-xl p-4">
                         <label class="flex items-start gap-3 cursor-pointer">
-                            <input name="rag_camadas" type="checkbox" value="agente" {% if 'agente' in rag_camadas %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                            <input name="rag_camadas" type="checkbox" value="agente" {% if 'agente' in rag_camadas %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                             <div>
-                                <div class="font-semibold text-on-surface">Agente</div>
-                                <p class="text-xs text-on-surface-variant mt-1">Documentos e histórico específicos deste agente</p>
+                                <div class="font-semibold text-ink">Agente</div>
+                                <p class="text-xs text-muted mt-1">Documentos e histórico específicos deste agente</p>
                             </div>
                         </label>
                     </div>
-                    <div class="border border-border-muted rounded-xl p-4">
+                    <div class="border border-line rounded-xl p-4">
                         <label class="flex items-start gap-3 cursor-pointer">
-                            <input name="rag_camadas" type="checkbox" value="departamento" {% if 'departamento' in rag_camadas %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                            <input name="rag_camadas" type="checkbox" value="departamento" {% if 'departamento' in rag_camadas %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                             <div>
-                                <div class="font-semibold text-on-surface">Departamento</div>
-                                <p class="text-xs text-on-surface-variant mt-1">Base de conhecimento compartilhada do departamento</p>
+                                <div class="font-semibold text-ink">Departamento</div>
+                                <p class="text-xs text-muted mt-1">Base de conhecimento compartilhada do departamento</p>
                             </div>
                         </label>
                     </div>
-                    <div class="border border-border-muted rounded-xl p-4">
+                    <div class="border border-line rounded-xl p-4">
                         <label class="flex items-start gap-3 cursor-pointer">
-                            <input name="rag_camadas" type="checkbox" value="empresa" {% if 'empresa' in rag_camadas %}checked{% endif %} class="mt-1 text-primary focus:ring-2 focus:ring-primary h-4 w-4 border-outline-variant" />
+                            <input name="rag_camadas" type="checkbox" value="empresa" {% if 'empresa' in rag_camadas %}checked{% endif %} class="mt-1 text-accent focus:ring-2 focus:ring-accent/20 focus:border-accent h-4 w-4 border-outline-variant" />
                             <div>
-                                <div class="font-semibold text-on-surface">Empresa</div>
-                                <p class="text-xs text-on-surface-variant mt-1">Conhecimento geral da organização</p>
+                                <div class="font-semibold text-ink">Empresa</div>
+                                <p class="text-xs text-muted mt-1">Conhecimento geral da organização</p>
                             </div>
                         </label>
                     </div>
                 </div>
             </div>
             <div class="mb-4">
-                <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_skill_file">Arquivo de Instrucoes (SKILL.md)</label>
-                <input name="skill_markdown_file" id="id_skill_file" value="{{ template.skill_markdown_file }}" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary" type="text" />
+                <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_skill_file">Arquivo de Instrucoes (SKILL.md)</label>
+                <input name="skill_markdown_file" id="id_skill_file" value="{{ template.skill_markdown_file }}" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent" type="text" />
             </div>
             <div class="mb-6">
-                <label class="block text-xs text-on-surface-variant uppercase font-semibold mb-2" for="id_blueprint">Blueprint de Execucao</label>
-                <select name="blueprint" id="id_blueprint" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                <label class="block text-xs text-muted uppercase font-semibold mb-2" for="id_blueprint">Blueprint de Execucao</label>
+                <select name="blueprint" id="id_blueprint" class="w-full px-3 py-2 bg-surface border border-line rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent">
                     <option value="react_loop" {% if template.blueprint == 'react_loop' %}selected{% endif %}>React Loop (padrao)</option>
                     <option value="simple_chain" {% if template.blueprint == 'simple_chain' %}selected{% endif %}>Cadeia Simples</option>
                     <option value="multi_agent" {% if template.blueprint == 'multi_agent' %}selected{% endif %}>Multi-Agente</option>
@@ -386,51 +386,51 @@
         </section>
 
         <!-- 9. Hiperparametros -->
-        <section class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+        <section class="scroll-mt-24 bg-surface border border-line rounded-2xl p-6 mb-6">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
-                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">tune</span> Hiperparametros
+                <h3 class="font-head text-base font-bold text-ink m-0 flex items-center gap-2">
+                    <span class="ms text-accent">tune</span> Hiperparametros
                 </h3>
-                <span class="text-[11px] text-on-surface-variant">Ajuste fino do modelo</span>
+                <span class="text-[11px] text-muted">Ajuste fino do modelo</span>
             </div>
-            <p class="text-sm text-on-surface-variant mb-4">Parâmetros de ajuste fino do modelo de linguagem (temperatura, top-p, tokens máximos, etc.).</p>
+            <p class="text-sm text-muted mb-4">Parâmetros de ajuste fino do modelo de linguagem (temperatura, top-p, tokens máximos, etc.).</p>
             <div class="space-y-4">
                 <div class="flex items-center gap-3">
-                    <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_temperature">Temperature</label>
+                    <label class="text-xs text-muted uppercase font-semibold w-32 shrink-0" for="id_temperature">Temperature</label>
                     <input name="temperature" id="id_temperature" type="range" min="0" max="1.5" step="0.1" value="{{ template.temperature }}" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="text-xs text-on-surface-variant w-10 text-center">{{ template.temperature }}</span>
+                    <span class="text-xs text-muted w-10 text-center">{{ template.temperature }}</span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_top_p">Top P</label>
+                    <label class="text-xs text-muted uppercase font-semibold w-32 shrink-0" for="id_top_p">Top P</label>
                     <input name="top_p" id="id_top_p" type="range" min="0" max="1" step="0.05" value="{{ template.top_p }}" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="text-xs text-on-surface-variant w-10 text-center">{{ template.top_p }}</span>
+                    <span class="text-xs text-muted w-10 text-center">{{ template.top_p }}</span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" title="Top K: considera só os K tokens mais prováveis (0 = desativado)" for="id_top_k">Top K</label>
+                    <label class="text-xs text-muted uppercase font-semibold w-32 shrink-0" title="Top K: considera só os K tokens mais prováveis (0 = desativado)" for="id_top_k">Top K</label>
                     <input name="top_k" id="id_top_k" type="range" min="0" max="200" step="5" value="{{ template.top_k }}" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="text-xs text-on-surface-variant w-10 text-center">{{ template.top_k }}</span>
+                    <span class="text-xs text-muted w-10 text-center">{{ template.top_k }}</span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_max_tokens">Max Tokens</label>
+                    <label class="text-xs text-muted uppercase font-semibold w-32 shrink-0" for="id_max_tokens">Max Tokens</label>
                     <input name="max_tokens" id="id_max_tokens" type="range" min="256" max="16384" step="256" value="{{ template.max_tokens }}" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="text-xs text-on-surface-variant w-10 text-center">{{ template.max_tokens }}</span>
+                    <span class="text-xs text-muted w-10 text-center">{{ template.max_tokens }}</span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_frequency_penalty">Freq Penalty</label>
+                    <label class="text-xs text-muted uppercase font-semibold w-32 shrink-0" for="id_frequency_penalty">Freq Penalty</label>
                     <input name="frequency_penalty" id="id_frequency_penalty" type="range" min="0" max="2" step="0.1" value="{{ template.frequency_penalty }}" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="text-xs text-on-surface-variant w-10 text-center">{{ template.frequency_penalty }}</span>
+                    <span class="text-xs text-muted w-10 text-center">{{ template.frequency_penalty }}</span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <label class="text-xs text-on-surface-variant uppercase font-semibold w-32 shrink-0" for="id_presence_penalty">Pres Penalty</label>
+                    <label class="text-xs text-muted uppercase font-semibold w-32 shrink-0" for="id_presence_penalty">Pres Penalty</label>
                     <input name="presence_penalty" id="id_presence_penalty" type="range" min="0" max="2" step="0.1" value="{{ template.presence_penalty }}" class="flex-1 h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" oninput="this.nextElementSibling.textContent=this.value" />
-                    <span class="text-xs text-on-surface-variant w-10 text-center">{{ template.presence_penalty }}</span>
+                    <span class="text-xs text-muted w-10 text-center">{{ template.presence_penalty }}</span>
                 </div>
             </div>
         </section>
 
         <div class="flex justify-end gap-4 mt-8">
-            <a href="{% url 'interface_no_code:designer' %}" class="px-6 py-3 border border-border-muted text-on-surface-variant rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition-colors">Cancelar</a>
-            <button type="submit" class="px-6 py-3 bg-primary text-on-primary rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm">Salvar Alteracoes</button>
+            <a href="{% url 'interface_no_code:designer' %}" class="px-6 py-3 border border-line text-muted rounded-lg font-button-text text-button-text hover:bg-surface-variant/20 transition-colors">Cancelar</a>
+            <button type="submit" class="px-6 py-3 bg-nav text-white rounded-lg font-button-text text-button-text hover:bg-primary/90 transition-colors shadow-sm">Salvar Alteracoes</button>
         </div>
 </form>
 
@@ -439,14 +439,14 @@
 <div id="modal-mcp-{{ f.id }}" class="modal-overlay" onclick="if(event.target===this) closeModal('mcp-{{ f.id }}')">
     <div class="modal-content">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="font-headline-md text-headline-md text-on-background">{{ f.name }}</h3>
-            <button type="button" onclick="closeModal('mcp-{{ f.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="material-symbols-outlined">close</span></button>
+            <h3 class="font-headline-md text-headline-md text-ink">{{ f.name }}</h3>
+            <button type="button" onclick="closeModal('mcp-{{ f.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="ms">close</span></button>
         </div>
         <div class="space-y-3">
-            <div class="flex items-center gap-2"><span class="badge {% if f.health_status == 'healthy' %}badge-green{% elif f.health_status == 'error' %}badge-red{% else %}badge-amber{% endif %}">{% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Nao verificado{% endif %}</span><span class="badge badge-gray">{{ f.get_transport_type_display }}</span></div>
-            {% if f.endpoint_url %}<p class="font-body-md text-body-md text-on-surface-variant"><strong>URL:</strong> {{ f.endpoint_url }}</p>{% endif %}
-            {% if f.command %}<p class="font-body-md text-body-md text-on-surface-variant"><strong>Comando:</strong> <code class="bg-surface-container-low px-1 rounded">{{ f.command }}</code></p>{% endif %}
-            <p class="font-label-sm text-label-sm text-on-surface-variant mt-2">Para configurar, acesse a pagina de Conectores MCP.</p>
+            <div class="flex items-center gap-2"><span class="badge {% if f.health_status == 'healthy' %}badge-green{% elif f.health_status == 'error' %}badge-red{% else %}badge-amber{% endif %}">{% if f.health_status == 'healthy' %}Funcional{% elif f.health_status == 'error' %}Com erro{% else %}Não verificado{% endif %}</span><span class="badge badge-gray">{{ f.get_transport_type_display }}</span></div>
+            {% if f.endpoint_url %}<p class="font-body-md text-body-md text-muted"><strong>URL:</strong> {{ f.endpoint_url }}</p>{% endif %}
+            {% if f.command %}<p class="font-body-md text-body-md text-muted"><strong>Comando:</strong> <code class="bg-surface-muted px-1 rounded">{{ f.command }}</code></p>{% endif %}
+            <p class="font-label-sm text-label-sm text-muted mt-2">Para configurar, acesse a pagina de Conectores MCP.</p>
         </div>
     </div>
 </div>
@@ -456,14 +456,14 @@
 <div id="modal-tool-{{ tool.id }}" class="modal-overlay" onclick="if(event.target===this) closeModal('tool-{{ tool.id }}')">
     <div class="modal-content">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="font-headline-md text-headline-md text-on-background">{{ tool.nome }}</h3>
-            <button type="button" onclick="closeModal('tool-{{ tool.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="material-symbols-outlined">close</span></button>
+            <h3 class="font-headline-md text-headline-md text-ink">{{ tool.nome }}</h3>
+            <button type="button" onclick="closeModal('tool-{{ tool.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="ms">close</span></button>
         </div>
         <div class="space-y-3">
             <div class="flex items-center gap-2"><span class="badge badge-gray">{{ tool.method }}</span><span class="badge {% if tool.auth_type == 'none' %}badge-green{% else %}badge-amber{% endif %}">{% if tool.auth_type == 'none' %}Sem auth{% elif tool.auth_type == 'api_key' %}API Key{% elif tool.auth_type == 'bearer' %}Bearer{% else %}OAuth2{% endif %}</span></div>
-            <p class="font-body-md text-body-md text-on-surface-variant"><strong>URL:</strong> <code class="bg-surface-container-low px-1 rounded text-xs">{{ tool.url }}</code></p>
-            {% if tool.descricao %}<p class="font-body-md text-body-md text-on-surface-variant">{{ tool.descricao }}</p>{% endif %}
-            <p class="font-label-sm text-label-sm text-on-surface-variant mt-2">Para configurar, acesse a pagina de Ferramentas REST.</p>
+            <p class="font-body-md text-body-md text-muted"><strong>URL:</strong> <code class="bg-surface-muted px-1 rounded text-xs">{{ tool.url }}</code></p>
+            {% if tool.descricao %}<p class="font-body-md text-body-md text-muted">{{ tool.descricao }}</p>{% endif %}
+            <p class="font-label-sm text-label-sm text-muted mt-2">Para configurar, acesse a pagina de Ferramentas REST.</p>
         </div>
     </div>
 </div>
@@ -473,12 +473,12 @@
 <div id="modal-skill-{{ skill.id }}" class="modal-overlay" onclick="if(event.target===this) closeModal('skill-{{ skill.id }}')">
     <div class="modal-content">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="font-headline-md text-headline-md text-on-background">{{ skill.nome }}</h3>
-            <button type="button" onclick="closeModal('skill-{{ skill.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="material-symbols-outlined">close</span></button>
+            <h3 class="font-headline-md text-headline-md text-ink">{{ skill.nome }}</h3>
+            <button type="button" onclick="closeModal('skill-{{ skill.id }}')" class="p-1 rounded hover:bg-surface-variant/30"><span class="ms">close</span></button>
         </div>
         <div class="space-y-3">
             <div class="flex items-center gap-2"><span class="badge badge-blue">{{ skill.get_categoria_display }}</span>{% if skill.is_system %}<span class="badge badge-gray">Sistema</span>{% endif %}</div>
-            {% if skill.descricao %}<p class="font-body-md text-body-md text-on-surface-variant">{{ skill.descricao }}</p>{% endif %}
+            {% if skill.descricao %}<p class="font-body-md text-body-md text-muted">{{ skill.descricao }}</p>{% endif %}
             {% if skill.tags %}<div class="flex flex-wrap gap-1">{% for tag in skill.tags %}<span class="badge badge-gray">{{ tag }}</span>{% endfor %}</div>{% endif %}
         </div>
     </div>
@@ -496,7 +496,7 @@ function melhorarTexto(fieldId) {
 
     var btn = textarea.parentElement.querySelector('button');
     var originalText = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">sync</span> Melhorando...';
+    btn.innerHTML = '<span class="ms text-sm animate-spin">sync</span> Melhorando...';
     btn.disabled = true;
 
     fetch('{% url "interface_no_code:melhorar_texto" %}', {

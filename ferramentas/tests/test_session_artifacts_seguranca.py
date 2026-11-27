@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação de segurança: registro de artefatos de sessão na sandbox. | sha256:112d952b
+# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação de segurança: registro de artefatos de sessão na sandbox. | sha256:42074f7c
 """Avaliação de segurança: registro de artefatos de sessão na sandbox.
 
 Cobre: registro apenas para escrita bem-sucedida, somente dentro da sandbox
@@ -11,11 +11,11 @@ import shutil
 from pathlib import Path
 
 import pytest
+from django.contrib.auth.models import User
 
 from agente_runtime.models import AgentSession, AgentTemplate, SessionArtifact
 from ferramentas.caminhos import com_caminhos, raiz_sandbox
 from multi_tenant.models import Department, Employee, GovernanceLevel, Tenant
-from django.contrib.auth.models import User
 
 
 @pytest.fixture

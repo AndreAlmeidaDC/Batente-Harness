@@ -222,6 +222,19 @@ def chat_agente(request, session_id=None):
             if step.get("type") == "rag" and step.get("fontes"):
                 fontes_rag.extend(step["fontes"])
 
+    historico = []
+    if active:
+        from agente_runtime.grafo.react_loop_helpers import _texto_conteudo
+
+        for m in (active.state_data or {}).get("messages", []):
+            if m.get("role") not in ("user", "assistant"):
+                continue
+            item = dict(m)
+            content = item.get("content", "")
+            if not isinstance(content, str):
+                item["content"] = _texto_conteudo(content)
+            historico.append(item)
+
     return render(
         request,
         "interface_no_code/chat_agente.html",
@@ -229,13 +242,7 @@ def chat_agente(request, session_id=None):
             "sessions": sessions,
             "active_session": active,
             "agentes": agentes,
-            "historico": [
-                m
-                for m in (active.state_data or {}).get("messages", [])
-                if m.get("role") in ("user", "assistant")
-            ]
-            if active
-            else [],
+            "historico": historico,
             # T164: causa real do FAILED (terminal_motivo) e erro de aprovação
             # só aparecem se o state_data chegar ao template. O trace por
             # mensagem (T165) vem embutido em cada item de historico.

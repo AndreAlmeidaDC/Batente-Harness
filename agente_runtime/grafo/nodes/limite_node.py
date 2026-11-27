@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | LimiteNode: aviso nao-bloqueante por input e teto absoluto de seguranca (T127). | sha256:97538353
+# TRACE: 008-alta-coesao-baixo-acoplamento | LimiteNode: aviso nao-bloqueante por input e teto absoluto de seguranca (T127). | sha256:dfd4a29b
 """LimiteNode: fecha a invocacao com aviso nao-bloqueante por input ou teto absoluto.
 
 Dois modos:
@@ -40,7 +40,6 @@ class LimiteNode(BaseNode):
         turno_inicio = int(estado.get("turno_inicio_input", 0))
         turnos_input = turno - turno_inicio
         limite_aviso = estado.get("limite_aviso_turnos")
-        ja_avisou = bool(estado.get("aviso_turnos_input_enviado"))
         teto_absoluto = turno >= max_turns
 
         eh_aviso_por_input = (
@@ -62,8 +61,10 @@ class LimiteNode(BaseNode):
             content = getattr(ultima, "content", "") or ""
             aviso = (
                 "\n\n---\n"
-                f"⚠️ **Aviso de turnos deste input** ({turnos_input} turnos usados neste input, sem resposta ainda).\n"
-                "Deseja que eu **continue** de onde parei ou prefere **reformular** a solicitação?\n"
+                f"⚠️ **Aviso de turnos deste input** ({turnos_input} turnos usados "
+                "neste input, sem resposta ainda).\n"
+                "Deseja que eu **continue** de onde parei ou prefere **reformular** "
+                "a solicitação?\n"
                 "Envie **continuar** para retomar ou escreva uma nova mensagem."
             )
             content = (content + aviso).strip() if content else motivo

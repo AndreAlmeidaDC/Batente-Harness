@@ -85,5 +85,5 @@ class TestBudgetDedupe(TestCase):
         )
         texto = servico.injetar_contexto()
         # 3 itens no máximo
-        itens = [l for l in texto.splitlines() if l.startswith("- ")]
+        itens = [linha for linha in texto.splitlines() if linha.startswith("- ")]
         self.assertLessEqual(len(itens), 3)

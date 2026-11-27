@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `relatorio_sessao` | sha256:a02e58a3
+# TRACE: 008-alta-coesao-baixo-acoplamento | `relatorio_sessao` | sha256:768a6554
 """Views de relatório de sessão.
 
 Este módulo contém a view de relatório final da sessão com rastreio, passos, custo e decisões.
@@ -18,7 +18,6 @@ from django.shortcuts import get_object_or_404, render
 from agente_runtime.models import AgentSession, SessionArtifact
 from ferramentas.caminhos import raiz_sandbox
 from interface_no_code.permissoes_ui import departments_no_escopo, employee_atual
-
 
 _DETALHE_LABELS = {
     "prompt": "Prompt",
