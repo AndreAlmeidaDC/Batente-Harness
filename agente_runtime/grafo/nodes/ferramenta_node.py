@@ -83,6 +83,7 @@ class FerramentaNode(BaseNode):
 
             # T132: decisão do broker é obrigatória ANTES de invocar (fail-closed)
             autorizada, motivo_bloqueio = _autorizada_por_broker(estado, nome)
+            resultado_eh_erro = False
 
             if not autorizada:
                 conteudo = f"Execução bloqueada: {motivo_bloqueio}"
@@ -94,9 +95,30 @@ class FerramentaNode(BaseNode):
                 )
             elif ferramenta is None:
                 conteudo = f"Ferramenta não encontrada: {nome}"
+                resultado_eh_erro = True
             else:
+                is_mcp_tool = nome.startswith("mcp_") or nome.startswith("mcp.")
+                is_skill_tool = "skill" in nome.lower()
+                is_a2a_tool = nome.startswith("a2a_") or "delegar" in nome.lower()
+                if is_mcp_tool:
+                    label_tool = f"Acessando MCP: {nome}"
+                elif is_skill_tool:
+                    label_tool = f"Acessando skill: {nome}"
+                elif is_a2a_tool:
+                    label_tool = f"Acessando agente (A2A): {nome}"
+                else:
+                    label_tool = f"Acessando ferramenta: {nome}"
+                _adicionar_step(
+                    live,
+                    "tool_call",
+                    label_tool,
+                    phase="tool",
+                    tool_name=nome,
+                )
+                _salvar_live_status(estado["session_id"], live)
                 try:
                     resultado = ferramenta.invoke(args)
+                    resultado_eh_erro = isinstance(resultado, dict) and "erro" in resultado
                     conteudo = resultado if isinstance(resultado, str) else str(resultado)
 
                     # ── Anonimização PII antes de enviar para LLM externo ──
@@ -130,6 +152,7 @@ class FerramentaNode(BaseNode):
                                 )
                 except Exception as exc:  # noqa: BLE001
                     conteudo = f"Erro ao executar {nome}: {exc}"
+                    resultado_eh_erro = True
 
             duracao_tool = int((time.monotonic() - inicio_tool) * 1000)
 
@@ -149,7 +172,11 @@ class FerramentaNode(BaseNode):
             # Live status: tool step
             if conteudo.startswith("Execução bloqueada"):
                 status_tool = "denied"
-            elif "Erro" in conteudo or "não encontrada" in conteudo:
+            elif (
+                resultado_eh_erro
+                or "erro" in conteudo.lower()
+                or "não encontrada" in conteudo.lower()
+            ):
                 status_tool = "erro"
             else:
                 status_tool = "ok"

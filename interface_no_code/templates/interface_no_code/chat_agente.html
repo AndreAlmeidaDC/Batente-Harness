@@ -14,31 +14,38 @@ function escapeHtmlChat(text) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 }
+function highlightCodeChat(code, lang) {
+    if (typeof hljs !== 'undefined' && lang && hljs.getLanguage(lang)) {
+        try { return hljs.highlight(code, { language: lang }).value; } catch(e) {}
+    }
+    if (typeof hljs !== 'undefined') {
+        try { return hljs.highlightAuto(code).value; } catch(e) {}
+    }
+    return escapeHtmlChat(code);
+}
 if (typeof marked !== 'undefined') {
     var renderer = new marked.Renderer();
     renderer.paragraph = function(text) {
+        text = (text && typeof text === 'object' && text.text) ? text.text : text;
         return '<p>' + text + '</p>\n';
     };
     renderer.listitem = function(text) {
+        text = (text && typeof text === 'object' && text.text) ? text.text : text;
         return '<li>' + text + '</li>\n';
     };
     renderer.code = function(code, lang) {
-        var langClass = lang ? ' class="language-' + lang + '"' : '';
-        return '<pre><code' + langClass + '>' + escapeHtmlChat(code) + '</code></pre>\n';
+        // marked v13+ passa objeto {text, lang, escaped}; versões antigas passam (code, lang)
+        if (code && typeof code === 'object') {
+            lang = code.lang || '';
+            code = code.text || code.raw || '';
+        }
+        var langClass = lang ? ' class="language-' + escapeHtmlChat(lang) + '"' : '';
+        return '<pre><code' + langClass + '>' + highlightCodeChat(String(code), lang) + '</code></pre>\n';
     };
     marked.setOptions({
         breaks: true,
         gfm: true,
-        renderer: renderer,
-        highlight: function(code, lang) {
-            if (typeof hljs !== 'undefined' && lang && hljs.getLanguage(lang)) {
-                try { return hljs.highlight(code, { language: lang }).value; } catch(e) {}
-            }
-            if (typeof hljs !== 'undefined') {
-                try { return hljs.highlightAuto(code).value; } catch(e) {}
-            }
-            return code;
-        }
+        renderer: renderer
     });
 }
 </script>
@@ -232,7 +239,7 @@ details.agent-trace[open] > summary{margin-bottom:.25rem}
                 <div class="flex items-center gap-2"><span class="ms sm text-accent" aria-hidden="true">progress_activity</span><span>Processando resposta…</span></div>
                 <div class="typing-dots"><span>.</span><span>.</span><span>.</span></div>
                 <div class="processing-bar"></div>
-                <p class="text-[11px] text-muted mt-2 m-0">Buscando contexto (RAG), ferramentas e gerando resposta. Atualiza automaticamente.</p>
+                <p id="typing-stage" class="text-[11px] text-muted mt-2 m-0">Iniciando processamento… Atualiza automaticamente.</p>
             </div>
             {% endif %}
 
@@ -357,7 +364,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 .replace(/^###\s*System[^\n]*\n?/gim, '')
                 .trim();
             if (cleaned) {
-                el.innerHTML = DOMPurify.sanitize(marked.parse(cleaned.trim()));
+                try {
+                    var parsed = marked.parse(cleaned.trim());
+                    if (parsed && typeof parsed.then === 'function') {
+                        parsed.then(function(html) {
+                            el.innerHTML = DOMPurify.sanitize(typeof html === 'string' ? html : String(html));
+                        }).catch(function() {
+                            el.textContent = cleaned;
+                        });
+                    } else {
+                        el.innerHTML = DOMPurify.sanitize(typeof parsed === 'string' ? parsed : String(parsed));
+                    }
+                } catch (e) {
+                    el.textContent = cleaned;
+                }
             }
         });
     }
@@ -424,13 +444,81 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    function descreverEtapa(live) {
+        if (!live) return 'Iniciando processamento\u2026 Atualiza automaticamente.';
+        var steps = live.steps || [];
+        if (!steps.length) {
+            var phase0 = live.phase || 'idle';
+            if (phase0 === 'thinking' || phase0 === 'llm') return 'Gerando resposta com o modelo\u2026 Atualiza automaticamente.';
+            if (phase0 === 'tool') return 'Acessando ferramentas\u2026 Atualiza automaticamente.';
+            if (phase0 === 'rag') return 'Consultando base de conhecimento (RAG)\u2026 Atualiza automaticamente.';
+            return 'Iniciando processamento\u2026 Atualiza automaticamente.';
+        }
+        var last = steps[steps.length - 1];
+        var type = last.type || '';
+        var tool = last.tool_name || '';
+        var content = (last.content || '');
+        var cl = content.toLowerCase();
+
+        if (type === 'tool_call' || type === 'tool') {
+            var nome = tool || '';
+            var isMcp = nome.indexOf('mcp_') === 0 || nome.indexOf('mcp.') === 0;
+            var isSkill = nome.toLowerCase().indexOf('skill') !== -1;
+            var isA2a = nome.indexOf('a2a_') === 0 || nome.toLowerCase().indexOf('delegar') !== -1;
+            if (last.result === 'denied' || cl.indexOf('bloqueou') !== -1) {
+                if (cl.indexOf('pol\u00edtica') !== -1 || cl.indexOf('politica') !== -1) {
+                    return 'Validando governan\u00e7a: acesso bloqueado por pol\u00edtica' + (nome ? ' (' + nome + ')' : '') + '. Atualiza automaticamente.';
+                }
+                return 'Validando governan\u00e7a: execu\u00e7\u00e3o bloqueada' + (nome ? ' (' + nome + ')' : '') + '. Atualiza automaticamente.';
+            }
+            if (type === 'tool_call') {
+                if (isMcp) return 'Acessando MCP: ' + nome + '\u2026 Atualiza automaticamente.';
+                if (isSkill) return 'Acessando skill: ' + nome + '\u2026 Atualiza automaticamente.';
+                if (isA2a) return 'Acessando agente (A2A): ' + nome + '\u2026 Atualiza automaticamente.';
+                return 'Acessando ferramenta: ' + nome + '\u2026 Atualiza automaticamente.';
+            }
+            if (isMcp) return 'MCP consultado: ' + nome + '. Processando\u2026 Atualiza automaticamente.';
+            if (isSkill) return 'Skill consultada: ' + nome + '. Processando\u2026 Atualiza automaticamente.';
+            if (isA2a) return 'Agente (A2A) consultado: ' + nome + '. Processando\u2026 Atualiza automaticamente.';
+            return 'Ferramenta consultada: ' + nome + '. Processando\u2026 Atualiza automaticamente.';
+        }
+
+        if (type === 'anonimizacao') return 'Passou pelo n\u00f3 de anonimiza\u00e7\u00e3o de dados sens\u00edveis. Atualiza automaticamente.';
+        if (type === 'guardrail_pre' || type === 'guardrail') return 'Governan\u00e7a e pol\u00edticas validadas. Preparando contexto\u2026 Atualiza automaticamente.';
+        if (type === 'guardrail_post') return 'Valida\u00e7\u00e3o final de governan\u00e7a conclu\u00edda. Finalizando\u2026 Atualiza automaticamente.';
+        if (type === 'gate') {
+            if (last.result === 'denied' || last.result === 'rejected') return 'Governan\u00e7a: a\u00e7\u00e3o bloqueada ou rejeitada. Atualiza automaticamente.';
+            if (last.result === 'approved' || last.result === 'approved_auto') return 'Governan\u00e7a aprovada. Executando pr\u00f3xima etapa\u2026 Atualiza automaticamente.';
+            return 'Validando governan\u00e7a e aprova\u00e7\u00e3o\u2026 Atualiza automaticamente.';
+        }
+        if (type === 'rag') return 'Consultando base de conhecimento (RAG)\u2026 Atualiza automaticamente.';
+        if (type === 'prompt_assembly' || type === 'prompt') return 'Montando contexto e instru\u00e7\u00f5es do agente\u2026 Atualiza automaticamente.';
+        if (type === 'memory') return 'Consultando mem\u00f3ria ag\u00eantica\u2026 Atualiza automaticamente.';
+        if (type === 'thinking') return 'Gerando resposta com o modelo\u2026 Atualiza automaticamente.';
+        if (type === 'llm' || type === 'llm_call' || type === 'llm_response') {
+            if (last.has_tools || (last.tool_calls && last.tool_calls.length)) return 'Modelo solicitou uso de ferramentas. Validando governan\u00e7a\u2026 Atualiza automaticamente.';
+            return 'Processando resposta do modelo\u2026 Atualiza automaticamente.';
+        }
+        if (type === 'llm_error' || type === 'llm_retry' || type === 'llm_no_response') return 'Recuperando comunica\u00e7\u00e3o com o modelo\u2026 Atualiza automaticamente.';
+        if (type === 'reflexao') return 'Revisando qualidade da resposta\u2026 Atualiza automaticamente.';
+        if (type === 'verificacao_proativa' || type === 'verificacao') return 'Verificando resultado e conformidade\u2026 Atualiza automaticamente.';
+        if (type === 'limite_turnos' || type === 'limite_orcamento') return 'Finalizando por limite de execu\u00e7\u00e3o\u2026 Atualiza automaticamente.';
+        if (type === 'paralelo_inicio' || type === 'paralelo_fim' || type === 'paralelo') return 'Executando tarefas em paralelo\u2026 Atualiza automaticamente.';
+        if (type === 'output' || type === 'success') return 'Finalizando resposta\u2026 Atualiza automaticamente.';
+        if (type === 'resume') return 'Retomando execu\u00e7\u00e3o\u2026 Atualiza automaticamente.';
+        if (type === 'input' || type === 'start') return 'Mensagem recebida. Iniciando processamento\u2026 Atualiza automaticamente.';
+        if (type === 'warn' || type === 'error') return 'Processando com alerta\u2026 Atualiza automaticamente.';
+        return 'Processando resposta\u2026 Atualiza automaticamente.';
+    }
+
     var sessionStatus = '{{ active_session.status|default:"" }}';
     var chatAjaxUrl = {% if active_session %}"{% url 'interface_no_code:chat_status_ajax' active_session.id %}"{% else %}null{% endif %};
     if (sessionStatus === 'RUNNING' || sessionStatus === 'WAITING_FOR_APPROVAL') {
         var pollCount = 0;
         var maxPolls = 90;
         var statusAtual = sessionStatus;
-        var pollInterval = setInterval(function() {
+        var typingStage = document.getElementById('typing-stage');
+        function pollStatus() {
             pollCount++;
             if (pollCount > maxPolls) { clearInterval(pollInterval); window.location.reload(); return; }
             if (!chatAjaxUrl) { clearInterval(pollInterval); return; }
@@ -438,9 +526,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     if (data.status !== statusAtual) { clearInterval(pollInterval); window.location.reload(); return; }
+                    if (typingStage && data.live_status) {
+                        typingStage.textContent = descreverEtapa(data.live_status);
+                    }
                 })
                 .catch(function() {});
-        }, 2000);
+        }
+        var pollInterval = setInterval(pollStatus, 2000);
+        pollStatus();
     }
 });
 </script>

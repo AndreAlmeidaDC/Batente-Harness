@@ -53,7 +53,19 @@ def file_skill_office(acao: str, caminho: str, conteudo: str = "", ctx: dict | N
     if acao == "criar" and alvo.exists():
         return {"erro": "Arquivo já existe; use acao='editar'."}
     alvo.write_text(conteudo or "", encoding="utf-8")
-    return {"acao": acao, "caminho": str(alvo.relative_to(raiz)), "bytes": len(conteudo or "")}
+    resultado = {"acao": acao, "caminho": str(alvo.relative_to(raiz)), "bytes": len(conteudo or "")}
+    try:
+        from ferramentas.caminhos import _registrar_artefatos_sessao
+
+        _registrar_artefatos_sessao(
+            caminhos_resolvidos=[str(alvo)],
+            ctx=contexto,
+            tool_nome="file_skill_office",
+            resultado=resultado,
+        )
+    except Exception:
+        logger.exception("[file_skill_office] falha ao registrar artefato de sessão")
+    return resultado
 
 
 # ---------------------------------------------------------------------------

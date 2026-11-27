@@ -121,3 +121,12 @@ Testes executados em 2026-11-24 no ambiente local do workspace:
 ## 7. Conclusão
 
 A correção adota defesa em profundidade: permissão mínima no deploy (init-data efêmero root), confinamento de caminho na sandbox, registro best-effort apenas de saídas válidas, e download com validação de autenticação, escopo tenant/sessão e contenção de caminho. Os testes automatizados adicionados cobrem os principais vetores de regressão e abuso da nova superfície (registro indevido, IDOR, path fora da sandbox, acesso anônimo/cross-tenant). O risco residual principal é operacional: falta smoke de integração do container e política formal de retenção/purge dos arquivos de artefato.
+
+## 8. Adendo 2026-11-26 — visibilidade de artefatos e erros de tool
+
+- **`file_skill_office`** passou a registrar `SessionArtifact` após escrita bem-sucedida (best-effort), alinhando com tools que usam `@com_caminhos(..., escrita=True)`.
+- **`ToolBus`** passou a auditar resultado dict com `erro` como `status=error` (antes, retorno normal com erro podia ser registrado como `done`).
+- **`FerramentaNode`** passou a classificar dict-erro/`erro` como erro no `live_status` (corrige falso “ok 135 chars” na UI) e a emitir step `tool_call` antes da execução, com label para ferramenta/MCP/skill/A2A.
+- **Relatório de sessão**: seção “Passos” usa fallback de `AgentTraceEvent` quando `SessionStep` está vazio, evitando “Sem passos registrados” em sessões ReAct normais.
+- **Chat**: a linha de processamento exibe a etapa atual a partir de `live_status` (polling AJAX), em vez de texto estático.
+- **Sandbox de arquivos**: `resolver_caminho` converte falha de `mkdir` (`OSError`) em `CaminhoBloqueado` com mensagem clara; em dev local, `data/sandbox`/`data/locks` precisam ser graváveis pelo usuário que roda a app (em Compose, `init-data` já faz chown).

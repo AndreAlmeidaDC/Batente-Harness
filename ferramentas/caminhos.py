@@ -167,7 +167,13 @@ def resolver_caminho(
         if tamanho > limite:
             raise CaminhoBloqueado(f"Arquivo {tamanho} bytes excede limite {limite} bytes da raiz.")
 
-    alvo.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        _auditar_bloqueio(caminho)
+        raise CaminhoBloqueado(
+            f"Não foi possível preparar a sandbox para {caminho}: {exc}"
+        ) from exc
     return alvo
 
 

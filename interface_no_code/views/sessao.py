@@ -134,6 +134,20 @@ def relatorio_sessao(request, session_id):
                 "cost": getattr(passo, "cost", 0),
             }
         )
+    if not steps:
+        for evento in sessao.trace_events.all().order_by("turn", "created_at"):
+            detalhe = evento.detalhe if isinstance(evento.detalhe, dict) else {}
+            ferramenta = detalhe.get("ferramenta") or detalhe.get("tool_name") or ""
+            status = detalhe.get("status") or detalhe.get("result") or "ok"
+            steps.append(
+                {
+                    "turn": evento.turn,
+                    "action": evento.get_tipo_display(),
+                    "tool": ferramenta or (evento.no or "—"),
+                    "status": status,
+                    "cost": evento.custo,
+                }
+            )
 
     return render(
         request,

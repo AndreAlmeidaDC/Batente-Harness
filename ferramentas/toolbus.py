@@ -251,7 +251,7 @@ class ToolBus:
         inicio = time.monotonic()
         try:
             resultado = spec.funcao(**espec.model_dump(), ctx=self.contexto)
-            status = "done"
+            status = "error" if isinstance(resultado, dict) and "erro" in resultado else "done"
         except Exception as exc:  # noqa: BLE001
             logger.warning("Falha na tool %s: %s", spec.nome, exc)
             resultado = {"erro": str(exc)}
