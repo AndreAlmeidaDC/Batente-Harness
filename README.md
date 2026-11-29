@@ -5,7 +5,7 @@
 **Slogan oficial:** IA que pega no Batente  
 **Slogan informal:** Bora pro batente!
 
-**v0.2.15** | Python 3.13+ | Django 5.x | LangGraph | PostgreSQL + EpochDB (RAG) + Redis  
+**v0.2.17** | Python 3.13+ | Django 5.x | LangGraph | PostgreSQL + EpochDB (RAG) + Redis  
 **Status:** Feature 008 concluída (correções 2.0: 36/36) | Feature 009 concluída (EpochDB) | Governança de IA implementada
 
 ---
