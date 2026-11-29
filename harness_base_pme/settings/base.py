@@ -246,6 +246,16 @@ CELERY_BEAT_SCHEDULE = {
 SANDBOX_PROVIDER = env("SANDBOX_PROVIDER", default="docker")
 SANDBOX_IMAGEM = env("SANDBOX_IMAGEM", default="python:3.11-slim")
 
+# Raiz das sandboxes de arquivo das tools (T135). Configurável para testes e
+# para volumes dedicados; o padrão é o bind mount documentado em
+# docs/operacao.md (``data/sandbox/<tenant>/<department>``).
+SANDBOX_BASE = Path(env("SANDBOX_BASE", default=str(BASE_DIR / "data" / "sandbox")))
+
+# Diretório de locks de arquivos (T135). Mesmo raciocínio de SANDBOX_BASE:
+# padrão em ``data/locks`` (chown do init-data em produção), configurável para
+# isolar testes em tmp_path.
+LOCK_DIR = Path(env("LOCK_DIR", default=str(BASE_DIR / "data" / "locks")))
+
 # Configuração de sandbox VM (provedor "vm")
 SANDBOX_VM_HOST = env("SANDBOX_VM_HOST", default="")
 SANDBOX_VM_USER = env("SANDBOX_VM_USER", default="")

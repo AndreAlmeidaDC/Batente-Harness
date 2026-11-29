@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Fachada MemoriaService — ponto único de acesso à memória agêntica. | sha256:58989883
+# TRACE: 008-alta-coesao-baixo-acoplamento | Fachada MemoriaService — ponto único de acesso à memória agêntica. | sha256:f5e4bd4a
 # TRACE: 008-alta-coesao-baixo-acoplamento | Fachada de memória agêntica. | sha256:pendente
 """Fachada MemoriaService — ponto único de acesso à memória agêntica.
 
@@ -14,12 +14,24 @@ from typing import Any
 
 from .configuracao_efetiva import ConfiguracaoEfetiva, resolver_configuracao_efetiva
 from .epoch_adapter import EpochAdapter
-from .escopo import resolver_escopo
+from .escopo import EscopoMemoria, resolver_escopo
 from .metricas import registrar_injecao, registrar_quarentena
 from .sanitizacao import analisar_conteudo_memoria
 from .working_memory import WorkingMemory
 
 logger = logging.getLogger(__name__)
+
+
+def namespace_do_escopo(escopo: EscopoMemoria) -> str:
+    """Namespace do EpochDB para o escopo resolvido.
+
+    O slot central carrega o identificador do escopo: ``agente_id`` nos
+    escopos de agente/usuário e ``department_id`` no escopo de departamento.
+    Sem o ``department_id``, todos os departamentos de um mesmo tenant
+    compartilham ``department::`` e a memória vaza entre departamentos.
+    """
+    escopo_id = escopo.agente_id or escopo.department_id or ""
+    return f"{escopo.nivel}:{escopo_id}:{escopo.usuario_id or ''}"
 
 
 class MemoriaService:
@@ -30,10 +42,11 @@ class MemoriaService:
         self.escopo = resolver_escopo(contexto)
         self.adapter = EpochAdapter(
             tenant_id=self.escopo.tenant_id,
-            namespace=f"{self.escopo.nivel}:{self.escopo.agente_id or ''}:{self.escopo.usuario_id or ''}",
+            namespace=namespace_do_escopo(self.escopo),
         )
         self.working = WorkingMemory(sessao_id=contexto.get("sessao_id", ""))
         self._configuracao_efetiva: ConfiguracaoEfetiva | None = None
+        self._politica_ia_ativa: bool | None = None
         self.ultimo_trace_injecao: dict[str, Any] = {}
 
     # ── Gate fail-closed de política de IA ──────────────────────────
@@ -43,14 +56,22 @@ class MemoriaService:
 
         Sem política ativa ⇒ memória desabilitada (fail-closed).
         Integrado a agente_runtime/grafo/politica_guardrails.py.
+
+        O resultado é cacheado por instância: um turno de chat chama este
+        gate em ``injetar_contexto`` e em cada ``armazenar_*``, e a política
+        não muda no meio da requisição.
         """
+        if self._politica_ia_ativa is not None:
+            return self._politica_ia_ativa
         try:
             from interface_no_code.models import PoliticaIA
 
-            return PoliticaIA.objects.filter(tenant_id=self.escopo.tenant_id, ativo=True).exists()
+            ativa = PoliticaIA.objects.filter(tenant_id=self.escopo.tenant_id, ativo=True).exists()
         except Exception:
             logger.exception("Falha ao verificar política de IA — fail-closed")
-            return False
+            ativa = False
+        self._politica_ia_ativa = ativa
+        return ativa
 
     def obter_configuracao_efetiva(self) -> ConfiguracaoEfetiva:
         """Retorna a configuração efetiva de memória (com cache por instância)."""
@@ -160,20 +181,21 @@ class MemoriaService:
             metadata = getattr(memoria, "metadata", {}) or {}
             if metadata.get("quarentena") or metadata.get("suspeita_injecao"):
                 continue
-            confianca = float(metadata.get("confianca", 0.5))
+            try:
+                confianca = float(metadata.get("confianca", 0.5))
+            except (TypeError, ValueError):
+                # Metadado malformado não pode derrubar a injeção inteira:
+                # usa a confiança padrão e segue para os demais itens.
+                confianca = 0.5
             if confianca < cfg.min_confianca:
                 continue
             chave = " ".join(conteudo.lower().split())
             if not chave or chave in vistos_conteudo:
                 continue
-            visto_hash = chave[:300]
-            if visto_hash in vistos_conteudo:
-                continue
             linha = f"- {conteudo[:200]}"
             if chars_usados + len(linha) > budget_chars:
                 continue
             vistos_conteudo.add(chave)
-            vistos_conteudo.add(visto_hash)
             partes.append(linha)
             chars_usados += len(linha)
             injetadas += 1
@@ -311,7 +333,10 @@ class MemoriaService:
             metadata = getattr(memoria, "metadata", {}) or {}
             if metadata.get("quarentena") or metadata.get("suspeita_injecao"):
                 continue
-            confianca = float(metadata.get("confianca", 0.5))
+            try:
+                confianca = float(metadata.get("confianca", 0.5))
+            except (TypeError, ValueError):
+                confianca = 0.5
             if confianca < cfg.min_confianca:
                 continue
             unicas.append(memoria)

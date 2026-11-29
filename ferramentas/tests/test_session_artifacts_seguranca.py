@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação de segurança: registro de artefatos de sessão na sandbox. | sha256:42074f7c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação de segurança: registro de artefatos de sessão na sandbox. | sha256:8460fceb
 """Avaliação de segurança: registro de artefatos de sessão na sandbox.
 
 Cobre: registro apenas para escrita bem-sucedida, somente dentro da sandbox
@@ -16,6 +16,21 @@ from django.contrib.auth.models import User
 from agente_runtime.models import AgentSession, AgentTemplate, SessionArtifact
 from ferramentas.caminhos import com_caminhos, raiz_sandbox
 from multi_tenant.models import Department, Employee, GovernanceLevel, Tenant
+
+
+@pytest.fixture(autouse=True)
+def _sandbox_isolada(tmp_path, settings):
+    """Isola a sandbox em diretório temporário gravável pelo usuário do host.
+
+    Em produção a raiz vem de ``SANDBOX_BASE`` (bind mount ``data/sandbox``,
+    dono ``harness`` uid 999 via ``init-data``). No host de desenvolvimento o
+    bind mount pode pertencer a outro uid e não ser gravável; apontar para
+    ``tmp_path`` mantém o teste fiel ao código sem depender da permissão do
+    bind mount.
+    """
+    settings.SANDBOX_BASE = tmp_path / "sandbox"
+    yield
+    shutil.rmtree(tmp_path / "sandbox", ignore_errors=True)
 
 
 @pytest.fixture

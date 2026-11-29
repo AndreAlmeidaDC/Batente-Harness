@@ -1,7 +1,8 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do ToolBus: registro, allowlist, execução, auditoria e sandbox. | sha256:224d0bdf
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do ToolBus: registro, allowlist, execução, auditoria e sandbox. | sha256:088262a7
 """Testes do ToolBus: registro, allowlist, execução, auditoria e sandbox."""
 
 import csv
+import shutil
 
 import pytest
 from langchain_core.tools import StructuredTool
@@ -15,6 +16,14 @@ from ferramentas.toolbus import (
 )
 from ferramentas.visualizacao import gerar_html, normalizar_dados
 from multi_tenant.models import Department, Employee, Tenant
+
+
+@pytest.fixture(autouse=True)
+def _sandbox_isolada_toolbus(tmp_path, settings):
+    """Isola a sandbox em tmp_path (mesma razão de SANDBOX_BASE)."""
+    settings.SANDBOX_BASE = tmp_path / "sandbox"
+    yield
+    shutil.rmtree(tmp_path / "sandbox", ignore_errors=True)
 
 
 @pytest.fixture

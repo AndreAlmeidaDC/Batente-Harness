@@ -309,9 +309,12 @@ class DataCleaner:
         cursor = conn.cursor()
         t = citar(validar_identificador(tabela))
 
+        # O total da tabela não muda dentro do laço: uma única varredura
+        # serve todas as colunas (antes era um COUNT(*) completo por coluna).
+        total = cursor.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+
         for col in colunas:
             c = citar(validar_identificador(col))
-            total = cursor.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
             nulos = cursor.execute(f"SELECT COUNT(*) FROM {t} WHERE {c} IS NULL").fetchone()[0]
 
             if nulos == 0:

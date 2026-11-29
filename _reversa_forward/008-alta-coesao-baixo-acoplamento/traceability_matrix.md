@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **704** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **706** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -950,3 +950,11 @@
 ## Cobertura Completa (sync automático)
 
 | `agente_runtime/tests/test_aviso_turnos_input.py` | Aviso de turnos por input (nao bloqueante) sem trava na sessao aberta. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `interface_no_code/tests/test_dashboard_agregacao.py` | Testes da agregação de tokens por dia/provedor do dashboard. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `memoria_agentica/tests/test_injecao_robustez.py` | Robustez da injeção de memória: um metadado ruim não derruba o contexto. | — | — | Não | — |

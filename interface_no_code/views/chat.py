@@ -78,6 +78,7 @@ def chat_agente(request, session_id=None):
                 # Anexo rejeitado pelos guardrails — não processa.
                 logger.warning("Anexo rejeitado por guardrails de input: %s", anexo.name)
                 continue
+            tmp_path = None
             try:
                 import tempfile
                 from pathlib import Path
@@ -108,12 +109,17 @@ def chat_agente(request, session_id=None):
                     partes.append(
                         f"[Arquivo: {anexo.name}] (conteúdo bloqueado por políticas de segurança)"
                     )
-                    Path(tmp_path).unlink(missing_ok=True)
                     continue
                 partes.append(f"[Arquivo: {anexo.name}]\n{conteudo_limpo[:8000]}")
-                Path(tmp_path).unlink(missing_ok=True)
             except Exception:
                 partes.append(f"[Arquivo: {anexo.name}] (falha ao ler)")
+            finally:
+                # Sempre remove o temporário, inclusive quando a leitura ou o
+                # guardrail de conteúdo falha (antes o arquivo vazava).
+                if tmp_path:
+                    from pathlib import Path as _Path
+
+                    _Path(tmp_path).unlink(missing_ok=True)
 
         mensagem_composta = "\n\n".join(partes) if partes else ""
         if mensagem_composta:

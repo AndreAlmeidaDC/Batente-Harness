@@ -44,14 +44,14 @@ class SemanticMemory:
         old_id: str,
         new_nota: dict,
     ) -> None:
-        """Supersede fato antigo."""
-        from ..services.epoch_adapter import EpochAdapter
+        """Supersede fato antigo.
 
-        contexto = self._servico.contexto
-        adapter = EpochAdapter(
-            tenant_id=contexto.get("tenant_id", ""),
-            namespace=f"{contexto.get('nivel', 'tenant')}:{contexto.get('agente_id', '')}",
-        )
+        Usa o adapter da fachada para gravar no mesmo namespace em que a
+        leitura acontece. Antes, o adapter local usava
+        ``nivel:agente`` enquanto a fachada usava ``nivel:agente:usuario``:
+        o fato novo ficava invisível para ``recuperar()``.
+        """
+        adapter = self._servico.adapter
         adapter.supersede(
             old_id=old_id,
             new_content=new_nota.get("conteudo", ""),

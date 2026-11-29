@@ -31,7 +31,7 @@ def _obter_diretorio_lock() -> Path:
         getattr(
             settings,
             LOCK_DIR_ENV,
-            settings.BASE_DIR / "data" / "locks",
+            settings.LOCK_DIR,
         )
     )
 

@@ -188,27 +188,31 @@ class EpochAdapter:
     ) -> str:
         """Sobrescrito por aplicação (não nativo no EpochDB).
 
-        Marca o antigo como _deleted via update() e cria um novo via remember()
-        com superseded_by nos metadados.
+        Cria o novo com ``supersedes`` apontando para o antigo e marca o
+        antigo com ``superseded_by`` apontando para o novo. A direção do
+        vínculo importa: ``superseded_by`` no registro novo invertia a
+        leitura (o novo parecia substituído pelo antigo).
         """
-        # 1. Marca o antigo como deletado
-        self._db.update(
-            memory_id=old_id,
-            metadata={"_deleted": True},
-        )
-        # 2. Cria o novo com referência ao antigo
+        # 1. Cria o novo com referência ao antigo
         metadados = metadados_escopo(
             metadata or {},
             tenant_id=self._tenant_id,
             namespace=self._namespace,
         )
-        metadados["superseded_by"] = old_id
+        metadados["supersedes"] = old_id
 
-        return self._db.remember(
+        new_id = self._db.remember(
             text=new_content,
             metadata=metadados,
             memory_type=memory_type,
         )
+        # 2. Marca o antigo como deletado e substituído (um único update
+        # preserva as duas chaves no mesmo metadata).
+        self._db.update(
+            memory_id=old_id,
+            metadata={"_deleted": True, "superseded_by": new_id},
+        )
+        return new_id
 
     def timeline(
         self,

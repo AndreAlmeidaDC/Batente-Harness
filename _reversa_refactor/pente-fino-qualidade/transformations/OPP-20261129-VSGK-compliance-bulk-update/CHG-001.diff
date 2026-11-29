@@ -1,0 +1,30 @@
+diff --git a/observabilidade/compliance.py b/observabilidade/compliance.py
+index 2a0a23c..1c7841c 100644
+--- a/observabilidade/compliance.py
++++ b/observabilidade/compliance.py
+@@ -77,7 +77,7 @@ def anonymizar_logs(tenant_id: str, dias: int = 90) -> int:
+         created_at__lt=timezone.now() - timedelta(days=dias),
+     )
+ 
+-    count = 0
++    alterados: list = []
+     for evento in queryset:
+         detalhe = evento.detalhe or {}
+         alterado = False
+@@ -106,9 +106,14 @@ def anonymizar_logs(tenant_id: str, dias: int = 90) -> int:
+ 
+         if alterado:
+             evento.detalhe = detalhe
+-            evento.save(update_fields=["detalhe"])
+-            count += 1
++            alterados.append(evento)
+ 
++    # Um UPDATE em lote em vez de um save() por registro: a saída é a mesma
++    # (mesmos registros, mesmo detalhe) com muito menos round-trips.
++    if alterados:
++        AgentTraceEvent.objects.bulk_update(alterados, ["detalhe"], batch_size=500)
++
++    count = len(alterados)
+     logger.info("Anonimizados %d registros para tenant %s", count, tenant_id)
+     return count
+ 

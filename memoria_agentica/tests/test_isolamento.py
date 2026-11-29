@@ -30,7 +30,7 @@ class TestIsolamentoMultitenant(TestCase):
         # Cria memória para tenant B
         nota_b = MemoriaNota.objects.create(
             tenant=self.tenant_b,
-            departamento=self.dept_b,
+            department=self.dept_b,
             tipo="fato",
             conteudo="Segredo do tenant B",
             confianca=0.9,
@@ -48,9 +48,9 @@ class TestIsolamentoMultitenant(TestCase):
         """Configuração de memória do tenant A não vaza para tenant B."""
         from memoria_agentica.models import ConfiguracaoMemoria
 
+        # A constraint exige exatamente um escopo: configuração no nível tenant.
         ConfiguracaoMemoria.objects.create(
             tenant=self.tenant_a,
-            departamento=self.dept_a,
             working_habilitado=True,
             episodic_habilitado=True,
             semantic_habilitado=True,
@@ -61,3 +61,28 @@ class TestIsolamentoMultitenant(TestCase):
         # Nenhuma configuração para tenant B
         resultado = ConfiguracaoMemoria.objects.filter(tenant=self.tenant_b)
         self.assertEqual(resultado.count(), 0)
+
+
+class TestNamespaceEscopo(TestCase):
+    """O namespace do EpochDB precisa distinguir departamentos do mesmo tenant."""
+
+    def test_departamentos_distintos_nao_compartilham_namespace(self):
+        from memoria_agentica.services.escopo import resolver_escopo
+        from memoria_agentica.services.fachada import namespace_do_escopo
+
+        ctx_a = {"tenant_id": "tenant_1", "department_id": "dept_a"}
+        ctx_b = {"tenant_id": "tenant_1", "department_id": "dept_b"}
+
+        ns_a = namespace_do_escopo(resolver_escopo(ctx_a))
+        ns_b = namespace_do_escopo(resolver_escopo(ctx_b))
+
+        self.assertNotEqual(ns_a, ns_b)
+        self.assertIn("dept_a", ns_a)
+        self.assertIn("dept_b", ns_b)
+
+    def test_escopo_de_agente_preserva_namespace_existente(self):
+        from memoria_agentica.services.escopo import resolver_escopo
+        from memoria_agentica.services.fachada import namespace_do_escopo
+
+        ctx = {"tenant_id": "tenant_1", "agente_id": "agente_x"}
+        self.assertEqual(namespace_do_escopo(resolver_escopo(ctx)), "agente:agente_x:")

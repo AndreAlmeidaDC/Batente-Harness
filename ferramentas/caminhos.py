@@ -33,8 +33,22 @@ class CaminhoBloqueado(Exception):
     """Caminho fora da sandbox do tenant/department (traversal ou absoluto alheio)."""
 
 
+def _base_sandbox() -> Path:
+    """Raiz base das sandboxes (``SANDBOX_BASE``, com fallback ao bind mount).
+
+    A configuração explícita permite isolar testes em diretório temporário e
+    montar um volume dedicado em produção sem mudar o código.
+    """
+    from django.conf import settings
+
+    base = getattr(settings, "SANDBOX_BASE", None)
+    if base:
+        return Path(base)
+    return Path(settings.BASE_DIR) / "data" / "sandbox"
+
+
 def raiz_sandbox(tenant_id: object, department_id: object = None) -> Path:
-    """Raiz de arquivos do escopo (``data/sandbox/<tenant>/<department>``).
+    """Raiz de arquivos do escopo (``<SANDBOX_BASE>/<tenant>/<department>``).
 
     Args:
         tenant_id: id do tenant; ausente vira ``anon``.
@@ -43,9 +57,7 @@ def raiz_sandbox(tenant_id: object, department_id: object = None) -> Path:
     Returns:
         Caminho absoluto (ainda não criado em disco).
     """
-    from django.conf import settings
-
-    raiz = Path(settings.BASE_DIR) / "data" / "sandbox" / str(tenant_id or "anon")
+    raiz = _base_sandbox() / str(tenant_id or "anon")
     if department_id:
         raiz = raiz / str(department_id)
     return raiz

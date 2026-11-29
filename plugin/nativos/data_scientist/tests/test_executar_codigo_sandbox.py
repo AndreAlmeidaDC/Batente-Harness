@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da tool ''executar_codigo_sandbox'': delegação fail-closed (T136). | sha256:bccd97be
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da tool ''executar_codigo_sandbox'': delegação fail-closed (T136). | sha256:e2ff8d4f
 """Testes da tool ``executar_codigo_sandbox``: delegação fail-closed (T136).
 
 Cobre: delegação ao gateway único (sem subprocess próprio), resultado
@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
-
-from django.conf import settings
 
 from permissoes.sandbox import SandboxIndisponivel
 from plugin.nativos.data_scientist.tools.executar_codigo_sandbox import (
@@ -64,7 +62,7 @@ def test_provedor_indisponivel_retorna_erro_sem_executar(monkeypatch):
     assert "erro" in resultado
 
 
-def test_workspace_vem_do_ctx_do_tenant(monkeypatch):
+def test_workspace_vem_do_ctx_do_tenant(tmp_path, settings, monkeypatch):
     import permissoes.sandbox as sandbox_mod
 
     capturado: dict = {}
@@ -76,7 +74,8 @@ def test_workspace_vem_do_ctx_do_tenant(monkeypatch):
 
     monkeypatch.setattr(sandbox_mod, "obter_sandbox", lambda: _FakeSandbox())
 
-    raiz = Path(settings.BASE_DIR) / "data" / "sandbox" / "t136plugin" / "d9"
+    settings.SANDBOX_BASE = tmp_path / "sandbox"
+    raiz = Path(settings.SANDBOX_BASE) / "t136plugin" / "d9"
     raiz.mkdir(parents=True, exist_ok=True)
     try:
         executar_codigo_sandbox(
@@ -85,7 +84,7 @@ def test_workspace_vem_do_ctx_do_tenant(monkeypatch):
         )
         assert capturado["workspace"] == str(raiz)
     finally:
-        shutil.rmtree(raiz.parents[1], ignore_errors=True)
+        shutil.rmtree(tmp_path / "sandbox", ignore_errors=True)
 
     executar_codigo_sandbox("print(1)", ctx={"tenant_id": "t136inexistente", "department_id": "1"})
     assert capturado["workspace"] is None

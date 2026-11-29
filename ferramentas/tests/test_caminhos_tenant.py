@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T135: filesystem e DuckDB isolados por tenant/department. | sha256:d24db993
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da T135: filesystem e DuckDB isolados por tenant/department. | sha256:b769ea61
 """Testes da T135: filesystem e DuckDB isolados por tenant/department.
 
 Cobre: raiz por escopo, ancoragem de relativos, bloqueio de traversal e de
@@ -29,13 +29,17 @@ CTX_B = {"tenant_id": TENANT, "department_id": DEPT_B}
 
 
 @pytest.fixture(autouse=True)
-def _limpar_sandbox_t135():
+def _sandbox_isolada(tmp_path, settings):
+    """Isola a sandbox em diretório temporário gravável pelo usuário de teste.
+
+    Em produção a raiz vem de ``SANDBOX_BASE`` (bind mount ``data/sandbox``,
+    dono ``harness``); no host de desenvolvimento o diretório pode pertencer
+    ao uid do container e não ser gravável. Apontar para ``tmp_path`` mantém o
+    teste fiel ao código sem depender da permissão do bind mount.
+    """
+    settings.SANDBOX_BASE = tmp_path / "sandbox"
     yield
-    shutil.rmtree(raiz_sandbox(TENANT), ignore_errors=True)
-    shutil.rmtree(raiz_sandbox("t135ctx"), ignore_errors=True)
-    shutil.rmtree(raiz_sandbox("t135fs"), ignore_errors=True)
-    arquivo_anon = raiz_sandbox(None) / "rel" / "anon.txt"
-    arquivo_anon.unlink(missing_ok=True)
+    shutil.rmtree(tmp_path / "sandbox", ignore_errors=True)
 
 
 # -- resolver_caminho --------------------------------------------------------
@@ -58,7 +62,8 @@ def test_department_muda_a_raiz():
 
 def test_sem_ctx_usa_anon():
     alvo = resolver_caminho("rel/anon.txt", None)
-    assert str(alvo).endswith("/data/sandbox/anon/rel/anon.txt")
+    assert alvo == raiz_sandbox(None) / "rel" / "anon.txt"
+    assert str(alvo).endswith("/anon/rel/anon.txt")
 
 
 def test_traversal_bloqueado_com_auditoria():
@@ -144,7 +149,7 @@ def test_decorator_resolve_padrao_de_caminho():
 def test_decorator_sem_ctx_ancora_em_anon():
     decorada = com_caminhos("entrada", "saida")(_falsa_tool)
     resultado = decorada(entrada="a.csv", saida="b.csv")
-    assert str(resultado["entrada"]).endswith("/data/sandbox/anon/a.csv")
+    assert resultado["entrada"] == str(raiz_sandbox(None) / "a.csv")
 
 
 # -- file_skill_office no helper único --------------------------------------
