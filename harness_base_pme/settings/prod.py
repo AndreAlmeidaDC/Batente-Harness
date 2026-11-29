@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do ambiente de produção. | sha256:83e79f8c
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do ambiente de produção. | sha256:c331d4a8
 """Configuração do ambiente de produção.
 
 Aplica as regras de endurecimento de ``_producao`` e **falha no startup**

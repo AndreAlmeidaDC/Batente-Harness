@@ -1,10 +1,12 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de detecção de TOCTOU e lock exclusivo por caminho. | sha256:ef4ce109
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de detecção de TOCTOU e lock exclusivo por caminho. | sha256:e7cb37fb
 # TRACE: 008-alta-coesao-baixo-acoplamento | Testes de TOCTOU e lock exclusivo (anti-TOCTOU). | sha256:pendente
 """Testes de detecção de TOCTOU e lock exclusivo por caminho."""
 
 import os
+import shutil
 import tempfile
 import time
+import uuid
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,15 +19,30 @@ from ferramentas.services.file_lock import (
     limpar_locks_estaleiros,
     lock_exclusivo,
 )
+from multi_tenant.models import Tenant
+
+
+@pytest.fixture(autouse=True)
+def _lock_dir_isolado(tmp_path, settings):
+    """Isola o diretório de locks em tmp_path (mesma razão de SANDBOX_BASE)."""
+    settings.LOCK_DIR = tmp_path / "locks"
+    yield
+    shutil.rmtree(tmp_path / "locks", ignore_errors=True)
 
 
 def _criar_raiz(tmp_path, tenant_id, modo="leitura_escrita", ativo=True):
+    Tenant.objects.get_or_create(
+        id=tenant_id,
+        defaults={"name": f"Tenant {str(tenant_id)[:8]}", "active_plan_status": "ACTIVE"},
+    )
     return RaizAutorizada.objects.create(
         tenant_id=tenant_id,
         caminho_absoluto=str(tmp_path),
         modo=modo,
         ativo=ativo,
-        criado_por=User.objects.create_user(username=f"user_lock_{tenant_id[:8]}", password="x"),
+        criado_por=User.objects.create_user(
+            username=f"user_lock_{str(tenant_id)[:8]}", password="x"
+        ),
     )
 
 
@@ -111,7 +128,7 @@ def test_limpar_locks_estaleiros(tmp_path):
 @pytest.mark.django_db
 def test_hash_antes_diferente_deteta_toctou(tmp_path):
     """Simulacao de TOCTOU: hash_antes diferente indica arquivo modificado."""
-    raiz = _criar_raiz(tmp_path, "tenant-toctou")
+    raiz = _criar_raiz(tmp_path, uuid.uuid4())
 
     from ferramentas.services.tools_escrita import escrever_arquivo
 
@@ -142,7 +159,7 @@ def test_hash_antes_diferente_deteta_toctou(tmp_path):
 @pytest.mark.django_db
 def test_rate_limit_bloqueia_apos_limite(tmp_path):
     """Rate limit bloqueia apos exceder o numero máximo de operações."""
-    raiz = _criar_raiz(tmp_path, "tenant-rate")
+    raiz = _criar_raiz(tmp_path, uuid.uuid4())
 
     from ferramentas.services.rate_limit import RateLimitExcedido, verificar_rate_limit
 
