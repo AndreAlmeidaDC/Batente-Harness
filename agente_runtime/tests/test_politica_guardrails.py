@@ -88,6 +88,27 @@ def test_sem_categorias_fail_closed():
     assert "fail-closed" in motivo
 
 
+def test_tool_sem_categoria_fail_closed():
+    estado = _estado({"categorias_tools_permitidas": ["leitura"]})
+    ok, motivo = verificar_tool(estado, "tool_sem_categoria", categoria=None)
+    assert ok is False
+    assert "sem categoria" in motivo
+
+
+def test_tool_nao_nativa_sem_categoria_com_apenas_nativas_permitidas_bloqueada():
+    estado = _estado({"tools_nativas_permitidas": ["calcular"]})
+    ok, motivo = verificar_tool(estado, "mcp_servidor__tool", categoria=None)
+    assert ok is False
+    assert "sem categoria" in motivo
+
+
+def test_tool_nativa_permitida_sem_categoria_passa():
+    estado = _estado({"tools_nativas_permitidas": ["calcular"]})
+    ok, motivo = verificar_tool(estado, "calcular", categoria=None)
+    assert ok is True
+    assert motivo == ""
+
+
 # ── A2A ──────────────────────────────────────────────────────────────────
 
 
@@ -194,6 +215,20 @@ def test_plugin_valido_passa():
     ok, motivo = verificar_plugin(estado, "baixo", ["sandbox:execute"], tem_checksum=True)
     assert ok is True
     assert motivo == ""
+
+
+def test_plugin_classificacao_desconhecida_fail_closed():
+    estado = _estado({"plugin_habilitado": True, "plugin_classificacao_maxima": "critico"})
+    ok, motivo = verificar_plugin(estado, "desconhecida", [], tem_checksum=True)
+    assert ok is False
+    assert "desconhecida" in motivo
+
+
+def test_plugin_maximo_invalido_cai_para_menor_privilegio():
+    estado = _estado({"plugin_habilitado": True, "plugin_classificacao_maxima": "invalida"})
+    ok, motivo = verificar_plugin(estado, "medio", [], tem_checksum=True)
+    assert ok is False
+    assert "acima do máximo" in motivo
 
 
 # ── Skills ───────────────────────────────────────────────────────────────

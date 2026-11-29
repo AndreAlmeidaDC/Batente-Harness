@@ -124,7 +124,7 @@ class CommSkillSchema(BaseModel):
         "de comunicação (e-mail/Slack/etc.)."
     ),
     esquema=CommSkillSchema,
-    categoria="builtin",
+    categoria="escrita",
     requer_aprovacao=True,
 )
 def comm_skill(destinatarios: list, assunto: str, corpo: str, ctx: dict | None = None):
@@ -170,7 +170,7 @@ class AnaliseSqlSchema(BaseModel):
     nome="analise_sql",
     descricao="Executa consultas SQL somente leitura sobre as bases de dados do tenant (DuckDB).",
     esquema=AnaliseSqlSchema,
-    categoria="dados",
+    categoria="leitura",
     requer_aprovacao=False,
 )
 def analise_sql(consulta: str, limite: int = 100, ctx: dict | None = None):

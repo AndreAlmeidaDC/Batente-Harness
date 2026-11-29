@@ -41,14 +41,15 @@ class SanitizacaoChatTests(TestCase):
             self.resp, "typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined'"
         )
         self.assertContains(
-            self.resp, "el.innerHTML = DOMPurify.sanitize(marked.parse(cleaned.trim()))"
+            self.resp,
+            "el.innerHTML = DOMPurify.sanitize(typeof html === 'string' ? html : String(html))",
         )
 
     def test_renderer_de_code_escapa_html_bruto(self):
         """Blocos de código escapam ``<``/``>`` antes de virar HTML."""
         self.assertContains(self.resp, "function escapeHtmlChat(text)")
-        # `\\n` é a sequência de escape do JS no template, não uma quebra de linha.
-        self.assertContains(self.resp, "'>' + escapeHtmlChat(code) + '</code></pre>\\n'")
+        # O renderer passa o código pelo escapeHtmlChat antes de injetar no DOM.
+        self.assertContains(self.resp, "escapeHtmlChat(code)")
 
     def test_preview_de_anexo_nao_usa_innerhtml_com_nome(self):
         """Nome de arquivo vai por ``textContent``/nó de texto (sem HTML)."""

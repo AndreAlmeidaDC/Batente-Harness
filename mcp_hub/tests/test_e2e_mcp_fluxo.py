@@ -86,11 +86,13 @@ class TestBibliotecaGlobal:
         assert preset_simples.nome.encode() in resp.content
 
     def test_versao_imagem_aparece_no_sidebar(self, preset_simples):
-        """A versao da imagem Docker (v0.2.1) aparece abaixo do logo Batente no sidebar."""
+        """A versao da imagem Docker aparece abaixo do logo Batente no sidebar."""
+        from django.conf import settings
+
         _tenant, _depto, _user, cliente = _empresa("Empresa Versao", "versao_user")
         resp = cliente.get(reverse("mcp_hub:mcp_lista"))
         assert resp.status_code == 200
-        assert b"v0.2.1" in resp.content
+        assert f"v{settings.HARNESS_VERSION}".encode() in resp.content
 
 
 @pytest.mark.django_db

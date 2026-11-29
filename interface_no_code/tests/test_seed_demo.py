@@ -62,4 +62,4 @@ def test_seed_e_idempotente_e_nao_cria_segredos():
     cfg = TenantByokConfig.objects.get(tenant=tenant)
     assert cfg.byok_api_key_vault_ref == ""
     assert cfg.platform_api_key_vault_ref == ""
-    assert cfg.plan.name == "Plano Pro"
+    assert cfg.plan.name == "open-source"

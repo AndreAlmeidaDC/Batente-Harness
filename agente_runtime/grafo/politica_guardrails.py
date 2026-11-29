@@ -73,7 +73,13 @@ def verificar_tool(estado: dict, nome_tool: str, categoria: str | None = None) -
     if nativas_permitidas and nome_tool in nativas_permitidas:
         return True, ""
 
-    if categoria and categoria not in categorias:
+    # Fail-closed: sem categoria declarada não há como provar que a tool está
+    # autorizada. Antes, `categoria is None` caía no `return True` final e uma
+    # tool sem categoria (ex.: wrapper sem o atributo) furava a política.
+    if not categoria:
+        return False, f"Tool '{nome_tool}' sem categoria declarada (fail-closed)."
+
+    if categoria not in categorias:
         return False, f"Categoria '{categoria}' não está autorizada pela política."
 
     return True, ""
@@ -118,8 +124,21 @@ def verificar_plugin(
         return False, "Plugins não estão habilitados pela política do tenant."
 
     ordem = ["baixo", "medio", "alto", "critico"]
-    maxima = politica.get("plugin_classificacao_maxima", "baixo")
-    if ordem.index(classificacao_seguranca) > ordem.index(maxima):
+    classificacao = str(classificacao_seguranca or "").lower()
+    maxima = str(politica.get("plugin_classificacao_maxima", "baixo") or "baixo").lower()
+
+    # Fail-closed: classificação desconhecida não entra no `index()` (que
+    # estourava ValueError e derrubava a view) e é bloqueada; política com
+    # máximo inválido cai para o menor privilégio.
+    if classificacao not in ordem:
+        return (
+            False,
+            f"Classificação de plugin desconhecida ('{classificacao_seguranca}'): bloqueada (fail-closed).",
+        )
+    if maxima not in ordem:
+        maxima = "baixo"
+
+    if ordem.index(classificacao) > ordem.index(maxima):
         return (
             False,
             f"Plugin com classificação '{classificacao_seguranca}' acima do máximo permitido '{maxima}'.",

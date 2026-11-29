@@ -212,6 +212,7 @@ class McpActivationLog(models.Model):
     METODOS = (
         ("wizard", "Wizard manual"),
         ("copilot", "Copilot LLM"),
+        ("desinstalar", "Desinstalacao"),
     )
 
     id = models.BigAutoField(primary_key=True)
@@ -232,7 +233,7 @@ class McpActivationLog(models.Model):
         verbose_name="Preset",
     )
     connector_id = models.UUIDField("Connector ID", null=True, blank=True)
-    metodo = models.CharField("Metodo", max_length=10, choices=METODOS)
+    metodo = models.CharField("Metodo", max_length=20, choices=METODOS)
     message_text = models.TextField(
         "Mensagem do usuario",
         blank=True,

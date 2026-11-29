@@ -53,9 +53,14 @@ class FerramentaNode(BaseNode):
             inicio_tool = time.monotonic()
 
             # Guardrail de Política de IA: verificar tool antes do broker.
+            # Só aplica quando a tool existe no catálogo do node; se a tool nao
+            # existe, o fluxo normal ja trata ("Ferramenta nao encontrada").
             politica = estado.get("politica_ia") or {}
-            categoria_tool = getattr(ferramenta, "categoria", None) if ferramenta else None
-            ok_politica, motivo_politica = verificar_tool(estado, nome, categoria_tool)
+            categoria_tool = None
+            ok_politica, motivo_politica = True, ""
+            if ferramenta is not None:
+                categoria_tool = (getattr(ferramenta, "metadata", None) or {}).get("tool_category")
+                ok_politica, motivo_politica = verificar_tool(estado, nome, categoria_tool)
             if not ok_politica:
                 conteudo = f"Execução bloqueada: {motivo_politica}"
                 logger.warning(

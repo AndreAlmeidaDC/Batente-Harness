@@ -58,7 +58,10 @@ class OnboardingForm(forms.Form):
         tenant = Tenant.objects.create(
             name=dados["nome_empresa"], active_plan_status=Tenant.PENDING
         )
-        departamento = Department.objects.create(tenant=tenant, name=dados["nome_departamento"])
+        departamento, _ = Department.objects.get_or_create(
+            tenant=tenant,
+            name=dados["nome_departamento"],
+        )
         user = User.objects.create_user(
             username=dados["username"],
             email=dados["email"],

@@ -66,7 +66,8 @@ class ErroRealNoTemplateTests(TestCase):
     def test_sem_causa_mostra_fallback(self):
         """Nada registrado → mensagem genérica com ponte para o relatório."""
         resp = self._pagina({})
-        self.assertContains(resp, "Detalhes nao disponiveis")
+        self.assertContains(resp, "Falha sem motivo detalhado registrado")
+        self.assertContains(resp, "Abra o relat\xf3rio")
 
     def test_causa_e_escapada(self):
         """Causa com HTML vira texto (autoescape) — não executa script."""

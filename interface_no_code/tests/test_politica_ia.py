@@ -95,7 +95,7 @@ def test_gerar_minuta_contem_secoes_obrigatorias():
     )
     minuta = gerar_minuta("Empresa Teste", politica)
 
-    assert "Política de IA — Tenant: Empresa Teste" in minuta
+    assert "POLÍTICA DE IA — Tenant: Empresa Teste" in minuta
     assert "LGPD" in minuta
     assert "PL 2338/2023" in minuta
     assert "ISO/IEC 42001" in minuta

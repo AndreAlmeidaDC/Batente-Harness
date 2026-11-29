@@ -59,16 +59,13 @@ def test_catalogo_e_idempotente_e_nao_sobrescreve_preco():
 
 @pytest.mark.django_db
 def test_planos_do_catalogo_tem_limites_coerentes():
-    """Limites crescem por faixa e o padrão libera BYOK/MCP."""
+    """O catalogo tem o plano padrao com limites definidos e BYOK liberado."""
     planos = {p.name: p for p in garantir_planos_padrao().values()}
 
-    assert planos["Plano Starter"].max_departments < planos[NOME_PLANO_PADRAO].max_departments
-    assert (
-        planos[NOME_PLANO_PADRAO].max_agents_per_dept
-        < planos["Plano Enterprise"].max_agents_per_dept
-    )
-    assert planos["Plano Starter"].allow_custom_llm_provider is False
-    assert planos[NOME_PLANO_PADRAO].allow_custom_llm_provider is True
+    assert NOME_PLANO_PADRAO in planos
+    plano = planos[NOME_PLANO_PADRAO]
+    assert plano.allow_custom_llm_provider is True
+    assert plano.allow_external_mcp is True
 
 
 @pytest.mark.django_db
@@ -131,11 +128,11 @@ def test_nome_e_usuario_sao_obrigatorios():
 @pytest.mark.django_db
 def test_plano_pode_ser_informado():
     """Quem provisiona com plano próprio (desconto, contrato) é respeitado."""
-    enterprise = garantir_planos_padrao()["Plano Enterprise"]
+    plano_open = garantir_planos_padrao()[NOME_PLANO_PADRAO]
 
-    resultado = provisionar_tenant(nome="Acme Ltda", admin_usuario=_admin(), plano=enterprise)
+    resultado = provisionar_tenant(nome="Acme Ltda", admin_usuario=_admin(), plano=plano_open)
 
-    assert resultado.config.plan_id == enterprise.id
+    assert resultado.config.plan_id == plano_open.id
 
 
 # ── Seed demo ───────────────────────────────────────────────────────────

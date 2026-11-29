@@ -90,8 +90,10 @@ def provisionar_tenant(
         cnpj=cnpj_limpo,
         active_plan_status=Tenant.ACTIVE,
     )
-    departamento = Department.objects.create(
-        tenant=tenant, name=nome_departamento, kind=Department.KIND_DEPARTAMENTO
+    departamento, _ = Department.objects.get_or_create(
+        tenant=tenant,
+        name=nome_departamento,
+        defaults={"kind": Department.KIND_DEPARTAMENTO},
     )
     admin = Employee.objects.create(
         user=admin_usuario,
