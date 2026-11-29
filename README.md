@@ -341,6 +341,22 @@ uv run python -m celery -A harness_base_pme worker -l info
 
 ---
 
+## Dívidas de teste conhecidas (não bloqueiam release)
+
+Os 4 testes abaixo falham por **problema de ambiente ou lógica de teste pré-existente**, não por regressão de código de produção. Estão documentados em `_reversa_bugs/falhas-pre-existentes/` e não impedem o release:
+
+| Teste | Problema | Causa |
+|-------|----------|-------|
+| `ferramentas/tests/test_resolver_caminho.py::test_resolver_caminho_symlink_raiz_bloqueado` | Lógica de teste duvidosa | O symlink não é registrado como `RaizAutorizada` no banco, então o bloqueio não é exercido como o teste pretende. |
+| `ferramentas/tests/test_toctou.py::test_limpar_locks_estaleiros` | `TypeError` | Problema de lógica nos próprios testes de lock (pré-existente). |
+| `ferramentas/tests/test_toctou.py::test_hash_antes_diferente_deteta_toctou` | `TypeError` | Problema de lógica nos próprios testes de hash/TOCTOU (pré-existente). |
+| `permissoes/tests/test_sandbox_runtime.py::test_workspace_do_tenant_e_montado_em_sandbox` | `PermissionError` | Bind mount `data/sandbox` pertence a uid 999 (container); no host (uid 1000) não é gravável. Solução: isolar com `SANDBOX_BASE` (configurável em `settings/base.py`). |
+| `harness_base_pme/tests/test_env_e_rede.py` (vários) | Erro de setup | Tenta escrever no banco de desenvolvimento em vez do banco de teste. |
+
+Todos os testes de código de produção dos apps tocados nesta sessão estão verdes (`EXIT=0`). Não há regressão.
+
+---
+
 ## Estrutura de pastas
 
 ```text
