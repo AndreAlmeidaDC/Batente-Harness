@@ -346,7 +346,9 @@ if [ "$MODE_NAME" = "full" ]; then
     :
   else
     _dbpass_full=$(grep -E '^POSTGRES_PASSWORD=' .env 2>/dev/null | cut -d= -f2- || echo "harness")
-    sed -i.bak "s#^DATABASE_URL=.*#DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:$_dbpass_full@localhost:5432/${POSTGRES_DB:-harness_base_pme}#" .env || true
+    # No Docker Compose o PostgreSQL esta no servico 'postgres' da rede interna,
+    # nao em localhost dentro do container.
+    sed -i.bak "s#^DATABASE_URL=.*#DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:$_dbpass_full@postgres:5432/${POSTGRES_DB:-harness_base_pme}#" .env || true
   fi
 fi
 
@@ -382,26 +384,29 @@ if [ "$MODE_NAME" = "full" ]; then
   # Garante consistência entre POSTGRES_PASSWORD do .env e o volume persistido
   # do PostgreSQL. O Postgres só define a senha do superuser na PRIMEIRA
   # inicialização do volume (data dir vazio); em runs seguintes mantém a senha
-  # anterior. Se o volume já existe com uma senha diferente da do .env, o
-  # serviço `migrate` falha com "password authentication failed". No setup
-  # leigo (instalação inicial) recriamos o volume para aplicar a senha do .env;
-  # o banco é recriado vazio e as migrations são aplicadas em seguida.
+  # anterior. Se o volume já existe com uma senha diferente, o serviço
+  # `migrate` pode falhar com "password authentication failed".
+  #
+  # NÃO recriamos o volume aqui para evitar perda de dados. Em execucoes
+  # subsequentes, a senha deve ser atualizada via ALTER USER dentro do
+  # container PostgreSQL, não destruindo o volume.
   _volume_pg=$(docker volume ls -q 2>/dev/null | grep 'postgres_data' || true)
   if [ -n "$_volume_pg" ]; then
-    warn "Volume PostgreSQL '$_volume_pg' já existe. Recriando para aplicar a senha do .env."
-    docker compose stop postgres 2>/dev/null || true
-    docker compose rm -f postgres 2>/dev/null || true
-    docker volume rm "$_volume_pg" 2>/dev/null || true
-    ok "Volume PostgreSQL recriado."
+    log "Volume PostgreSQL '$_volume_pg' já existe. Mantendo os dados (nao recriado)."
+    log "Se a senha do .env diferir da do volume, execute dentro do container:"
+    log "  docker compose exec postgres psql -U postgres -c \"ALTER USER ${POSTGRES_USER:-harness} WITH PASSWORD '<nova_senha>';\""
+  else
+    ok "Volume PostgreSQL nao existe. Sera criado na primeira subida do Compose."
   fi
 
-  # Garante que o diretório data/ seja gravável pelo usuário não-root do
-  # container (celery-beat precisa criar celerybeat-schedule no volume
-  # montado ./data:/app/data). Sem isso, o celery-beat falha com
-  # PermissionError ao escrever o schedule.
+  # Garante que o diretório data/ exista para gravação pelos containers.
+  # A permissão de escrita no usuario nao-root do container (harness, uid 999)
+  # e garantida pelo servico init-data one-shot do docker-compose.yml
+  # (chown -R harness:harness /app/data/sandbox /app/data/locks), que roda
+  # antes de app/celery/celery-beat. Nao usamos chmod 777 aqui por expor
+  # desnecessariamente arquivos de sandbox e artefatos de sessao.
   mkdir -p data
-  chmod 777 data 2>/dev/null || true
-  log "Diretório data/ preparado para gravação dos containers."
+  log "Diretorio data/ preparado (permissao de escrita via init-data one-shot do Compose)."
 
   # Recria o volume do Phoenix se já existir, evitando estado "dirty" de
   # migração Alembic de runs anteriores que impedem o boot do serviço
