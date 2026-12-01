@@ -1,0 +1,14 @@
+{"ts":"2026-12-01T00:00:00Z","action":"T032","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"adicionado suporte a namespace=* ou namespace=all com validação de contexto pleno via callback verificar_contexto_pleno"}
+{"ts":"2026-12-01T00:00:00Z","action":"T033","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"validação de allowlist por tenant mantida antes de qualquer consulta com wildcard"}
+{"ts":"2026-12-01T00:00:00Z","action":"T034","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"retorno 403 contexto_pleno_nao_autorizado para agentes sem permissão de contexto pleno"}
+{"ts":"2026-12-01T00:00:00Z","action":"T035","status":"done","files":["rag/services/cliente_epochdb.py"],"note":"adicionado parâmetro contexto_pleno que envia namespace=* nos filtros de query"}
+{"ts":"2026-12-01T00:00:00Z","action":"T036","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"construtor aceita verificar_contexto_pleno callback para autorização de agente"}
+{"ts":"2026-12-01T00:00:00Z","action":"T037","status":"done","files":["rag/tests/test_servidor_multitenant.py"],"note":"adicionados testes: wildcard retorna dados de todos os namespaces, wildcard não cruza fronteira do tenant, wildcard sem agente_id retorna 403"}
+{"ts":"2026-12-01T00:00:00Z","action":"T038","status":"done","files":["rag/tests/test_isolamento_tenant.py"],"note":"adicionado teste test_wildcard_nao_cruza_fronteira_do_tenant verificando isolamento físico por tenant com wildcard"}
+{"ts":"2026-12-01T00:00:00Z","action":"T039","status":"done","files":["rag/tests/test_cliente_epochdb.py"],"note":"adicionado teste test_contexto_pleno_envia_namespace_wildcard_para_o_servidor"}
+{"ts":"2026-12-01T00:00:00Z","action":"T040","status":"done","files":[".env.example", ".env.producao"],"note":"não há novas variáveis necessárias para wildcard; reusa as da feature 012"}
+{"ts":"2026-12-01T00:00:00Z","action":"T041","status":"done","files":[],"note":"makemigrations --check --dry-run passou: 'No changes detected'"}
+{"ts":"2026-12-01T00:00:00Z","action":"T042","status":"done","files":[],"note":"ruff check . passou; ruff format --check passou (844 files already formatted)"}
+{"ts":"2026-12-01T00:00:00Z","action":"T043","status":"pending","files":[],"note":"bloqueado: requer uv sync para instalar epochdb 1.14.2 no venv antes de rodar pytest completo"}
+{"ts":"2026-12-01T00:00:00Z","action":"T044","status":"pending","files":[],"note":"bloqueado: requer docker e build de imagem para smoke release"}
+{"ts":"2026-12-01T00:00:00Z","action":"T045","status":"done","files":[],"note":"Política de IA não alterada nesta feature; guardrails fail-closed mantidos sem mudança"}

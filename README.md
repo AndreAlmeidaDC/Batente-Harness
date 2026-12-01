@@ -5,8 +5,8 @@
 **Slogan oficial:** IA que pega no Batente  
 **Slogan informal:** Bora pro batente!
 
-**v0.2.17** | Python 3.13+ | Django 5.x | LangGraph | PostgreSQL + EpochDB (RAG) + Redis  
-**Status:** Feature 008 concluída (correções 2.0: 36/36) | Feature 009 concluída (EpochDB) | Governança de IA implementada
+**v0.2.17** | Python 3.13+ | Django 5.x | LangGraph | PostgreSQL + EpochDB 1.14.2 (RAG) + Redis  
+**Status:** Feature 008 concluída (correções 2.0: 36/36) | Feature 009 concluída (EpochDB) | Governança de IA implementada | Memória: wildcard `*`, namespaces aninhados, Adaptive Query (EpochDB 1.14.2)
 
 ---
 
@@ -226,7 +226,7 @@ Portal acessível em `/compresa/`:
 | Runtime | Python 3.13+ / Django 5.x |
 | Orquestração | LangGraph |
 | Banco relacional | PostgreSQL |
-| RAG (vetor + grafo) | EpochDB (serviço `epochdb`, mesma imagem do app) |
+| RAG (vetor + grafo) | EpochDB 1.14.2 (serviço `epochdb`, mesma imagem do app) — wildcard `*`, namespaces aninhados, Adaptive Query |
 | Fila | Redis + Celery |
 | LLM | 17 provedores BYOK + 3 de plataforma, com roteamento |
 | Ferramentas | MCP + REST + plugins + A2A |
@@ -235,8 +235,33 @@ Portal acessível em `/compresa/`:
 | Compliance | Rotinas LGPD/PL 2338 (anonimização, retenção por tenant, DPIA) |
 
 ---
+## Novidades da Memória (EpochDB 1.14.2)
 
-## Setup rápido
+A versão `epochdb==1.14.2` traz melhorias de precisão, performance e governança de memória para RAG e memória agêntica:
+
+| Recurso | Descrição | Impacto |
+|---------|-----------|---------|
+| **Wildcard `*` / `all`** | Consulta agregada em todos os namespaces de um tenant via `namespace="*"` ou `namespace="all"` | Agentes com permissão de "contexto pleno" veem todo o histórico do cliente, sem vazar entre tenants |
+| **Namespaces aninhados** | Estrutura hierárquica `tenant/departamento/setor` com scoped API keys | Isolamento RBAC granular dentro de uma mesma PME (ex: RH não vê dados do Financeiro) |
+| **Adaptive Query** | Roteamento automático da melhor estratégia de busca (vetorial, grafo, BM25, híbrido) via `AdaptiveRouter` | Maior precisão de recuperação sem decisão hardcoded no app |
+| **Precisão-first retrieval** | Pool amplo de candidatos + rerank de precisão; `MAX_QUERY_K=50` | Recall mais assertivo com menos tokens de contexto para o LLM |
+| **Decomposição de query** | Quebra automática de consultas complexas em sub-consultas | Melhor recuperação de perguntas multipartes |
+| **Cold-tier BM25** | Busca por palavras-chave no tier frio (Parquet) como camada adicional | Busca híbrida vetorial + lexical |
+| **Model pooling** | Cache compartilhado de embedder/extractor entre partições | Elimina carregamento duplicado (~600MB por tenant); evita OOM |
+
+### Isolamento mantido
+
+Todas as novas funcionalidades preservam o isolamento rígido por tenant:
+- **Wildcard `*`** só agrega dentro do mesmo tenant (nunca cruza fronteira entre PMEs)
+- **Namespaces aninhados** validam que o caminho pertence ao tenant antes de qualquer consulta
+- **Scoped API keys** restringem acesso a folhas ou sub-árvores específicas (HTTP 403 para partições não autorizadas)
+
+### Política de IA
+
+O EpochDB é infraestrutura de memória, não provedor LLM/tool/MCP/A2A. A Política de IA do tenant (fail-closed) **não foi alterada** — guardrails de provedores, tools, MCP, A2A, plugins e skills continuam intactos.
+
+---
+
 
 ### Pré-requisitos
 

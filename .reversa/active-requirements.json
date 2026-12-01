@@ -8,6 +8,46 @@
   "stages-completed": [],
   "paused-features": [
     {
+      "feature-dir": "_reversa_forward/015-adaptive-query",
+      "feature-id": "015",
+      "short-name": "adaptive-query",
+      "started-at": "2026-12-01T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/014-isolamento-departamento-namespaces",
+      "feature-id": "014",
+      "short-name": "isolamento-departamento-namespaces",
+      "started-at": "2026-12-01T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/013-contexto-pleno-wildcard",
+      "feature-id": "013",
+      "short-name": "contexto-pleno-wildcard",
+      "started-at": "2026-12-01T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/012-atualizacao-epochdb",
+      "feature-id": "012",
+      "short-name": "atualizacao-epochdb",
+      "started-at": "2026-11-30T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
       "feature-dir": "_reversa_forward/011-memoria-agentica",
       "feature-id": "011",
       "short-name": "memoria-agentica",

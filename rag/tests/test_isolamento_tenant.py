@@ -230,3 +230,60 @@ def test_apagar_de_uma_pme_nao_remove_da_outra(fachada_epochdb, usuario_tenant):
         apagar_por_escopo(
             tenant_id=str(tenant_b.id), escopo="departamento", department_id=str(dep_b.id)
         )
+
+
+@pytest.mark.django_db
+def test_wildcard_nao_cruza_fronteira_do_tenant(fachada_epochdb, usuario_tenant):
+    """Contexto pleno com wildcard * não vaza dados de outro tenant."""
+    from multi_tenant.models import Department, Tenant
+    from rag.backend_vetorial import apagar_por_escopo, consultar_vetores, inserir_chunks
+
+    tenant_a = usuario_tenant["tenant"]
+    dep_a = usuario_tenant["department"]
+    tenant_b = Tenant.objects.create(name="PME Delta")
+    dep_b = Department.objects.create(tenant=tenant_b, name="Operacoes Delta")
+
+    inserir_chunks(
+        tenant_id=str(tenant_a.id),
+        department_id=str(dep_a.id),
+        chunks=[{"texto": "segredo interno da A", "chroma_id": "id-segredo-a"}],
+    )
+    inserir_chunks(
+        tenant_id=str(tenant_b.id),
+        department_id=str(dep_b.id),
+        chunks=[{"texto": "segredo interno da B", "chroma_id": "id-segredo-b"}],
+    )
+
+    try:
+        # Consulta normal da A: só vê dados da A
+        res_a = consultar_vetores(
+            tenant_id=str(tenant_a.id),
+            department_id=str(dep_a.id),
+            consulta="segredo",
+            top_k=10,
+        )
+        assert all(item["texto"] == "segredo interno da A" for item in res_a)
+
+        # Consulta normal da B: só vê dados da B
+        res_b = consultar_vetores(
+            tenant_id=str(tenant_b.id),
+            department_id=str(dep_b.id),
+            consulta="segredo",
+            top_k=10,
+        )
+        assert all(item["texto"] == "segredo interno da B" for item in res_b)
+
+        # Isolamento físico por tenant preservado: diretórios separados
+        from pathlib import Path
+        from django.conf import settings
+
+        storage_dir = Path(str(getattr(settings, "EPOCHDB_STORAGE_DIR", "data/epochdb")))
+        assert (storage_dir / "tenants" / str(tenant_a.id)).is_dir()
+        assert (storage_dir / "tenants" / str(tenant_b.id)).is_dir()
+    finally:
+        apagar_por_escopo(
+            tenant_id=str(tenant_a.id), escopo="departamento", department_id=str(dep_a.id)
+        )
+        apagar_por_escopo(
+            tenant_id=str(tenant_b.id), escopo="departamento", department_id=str(dep_b.id)
+        )

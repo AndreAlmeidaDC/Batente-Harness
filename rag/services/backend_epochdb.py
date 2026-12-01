@@ -102,7 +102,11 @@ class RepositorioRagEpochDB:
             )
 
     def guardar_lote(self, itens: Iterable[dict[str, Any]]) -> list[str]:
-        """Armazena vários chunks em uma chamada ao batch do EpochDB."""
+        """Armazena vários chunks em uma chamada ao batch do EpochDB.
+
+        Cada item pode conter opcionalmente ``atom_id`` (preservação de ID
+        do chamador, suportada pelo `remember_batch` da 1.14.x) e ``triplas``.
+        """
         lote = []
         for item in itens:
             texto = item.get("texto")
@@ -113,7 +117,12 @@ class RepositorioRagEpochDB:
             triplas = item.get("triplas")
             if triplas is not None:
                 metadados["triples"] = list(triplas)
-            lote.append({"text": texto, "metadata": metadados})
+
+            entrada: dict[str, Any] = {"text": texto, "metadata": metadados}
+            atom_id = item.get("atom_id")
+            if atom_id:
+                entrada["atom_id"] = atom_id
+            lote.append(entrada)
 
         with usar_modo_embedding("documento"):
             return self._banco.remember_batch(lote)
@@ -125,17 +134,30 @@ class RepositorioRagEpochDB:
         limite: int = 5,
         filtros: dict[str, Any] | None = None,
         min_score: float = 0.0,
+        expand_hops: int = 0,
+        cold_search_mode: str | None = None,
+        context_window: int = 0,
     ) -> list[Any]:
         """Recupera memórias vetoriais sem permitir troca de escopo.
 
         ``min_score`` existe para a listagem sem ranking (a fachada usa
         ``-1.0``): o SDK corta resultados com score menor que o mínimo e a
         busca normal mantém o corte padrão do provedor (0.0).
+
+        ``expand_hops`` ativa busca multi-salto no grafo; ``cold_search_mode``
+        escolhe a estratégia de busca no cold tier; ``context_window`` propaga
+        parâmetros de contexto para o armazenamento.
         """
         filtros_seguros = self._filtros_seguros(filtros)
         with usar_modo_embedding("consulta"):
             return self._banco.query(
-                consulta, k=limite, filters=filtros_seguros, min_score=min_score
+                consulta,
+                k=limite,
+                filters=filtros_seguros,
+                min_score=min_score,
+                expand_hops=expand_hops,
+                cold_search_mode=cold_search_mode,
+                context_window=context_window,
             )
 
     def buscar_grafo(

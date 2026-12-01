@@ -1,0 +1,4 @@
+{"ts":"2026-12-01T00:00:00Z","action":"T046","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"RegistroEpochDB.obter() aceita namespace opcional; chave do registry é (tenant_id, namespace); _criar passa namespace para a fábrica; criar_instancia_epochdb aceita namespace e passa para EpochDB construtor"}
+{"ts":"2026-12-01T00:00:00Z","action":"T047","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"validação de allowlist por tenant existente (tenant_permitido) já valida o caminho contra o tenant"}
+{"ts":"2026-12-01T00:00:00Z","action":"T048","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"callback verificar_contexto_pleno (herdado da feature 013) serve como scoped API key para departamentos"}
+{"ts":"2026-12-01T00:00:00Z","action":"T049","status":"done","files":[],"note":"cliente_epochdb.py já aceita qualquer string de namespace no construtor; sem alteração necessária"}

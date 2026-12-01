@@ -1,7 +1,7 @@
 # RAG — Motor de Recuperação Híbrida (Vetor + Grafo)
 
 > Batente — RAG sobre EpochDB (banco único: vetor + triplas de grafo)  
-> Versão: 1.1 · Data: 12/11/2026  
+> Versão: 1.2 · Data: 01/12/2026  
 > Parte da documentação de governança — [Índice Geral →](../governanca/README.md)
 
 ---
@@ -96,8 +96,42 @@ RAG_PRECARREGAR_MODELO=true
 > pela política corporativa de processamento externo (fail-closed).
 
 ---
+## Novidades do EpochDB 1.14.2
 
-## 4. Chunking (divisão de documentos)
+A atualização de `epochdb==1.11.2` para `epochdb==1.14.2` traz melhorias de precisão, performance e governança de memória:
+
+| Recurso | Descrição | Impacto |
+|---------|-----------|---------|
+| **Wildcard `*` / `all`** | Consulta agregada em todos os namespaces de um tenant via `namespace="*"` ou `namespace="all"` | Agentes com permissão de "contexto pleno" veem todo o histórico do cliente, sem vazar entre tenants |
+| **Namespaces aninhados** | Estrutura hierárquica `tenant/departamento/setor` com scoped API keys | Isolamento RBAC granular dentro de uma mesma PME (ex: RH não vê dados do Financeiro) |
+| **Adaptive Query** | Roteamento automático da melhor estratégia de busca (vetorial, grafo, BM25, híbrido) via `AdaptiveRouter` | Maior precisão de recuperação sem decisão hardcoded no app |
+| **Precisão-first retrieval** | Pool amplo de candidatos + rerank de precisão; `MAX_QUERY_K=50` | Recall mais assertivo com menos tokens de contexto para o LLM |
+| **Decomposição de query** | Quebra automática de consultas complexas em sub-consultas | Melhor recuperação de perguntas multipartes |
+| **Cold-tier BM25** | Busca por palavras-chave no tier frio (Parquet) como camada adicional | Busca híbrida vetorial + lexical |
+| **Model pooling** | Cache compartilhado de embedder/extractor entre partições | Elimina carregamento duplicado (~600MB por tenant); evita OOM |
+
+### Novos parâmetros de query
+
+| Parâmetro | Default | Descrição |
+|-----------|---------|-----------|
+| `expand_hops` | 0 | Ativa busca multi-salto no grafo durante a consulta vetorial |
+| `cold_search_mode` | — | Estratégia de busca no cold tier (vetorial, BM25, híbrido) |
+| `context_window` | 0 | Propagação de parâmetros de contexto para o armazenamento |
+| `MAX_QUERY_K` | 50 | Limite máximo de resultados por busca (evita monopolizar CPU de shards) |
+
+### Isolamento mantido
+
+Todas as novas funcionalidades preservam o isolamento rígido por tenant:
+- **Wildcard `*`** só agrega dentro do mesmo tenant (nunca cruza fronteira entre PMEs)
+- **Namespaces aninhados** validam que o caminho pertence ao tenant antes de qualquer consulta
+- **Scoped API keys** restringem acesso a folhas ou sub-árvores específicas (HTTP 403 para partições não autorizadas)
+
+### Política de IA
+
+O EpochDB é infraestrutura de memória, não provedor LLM/tool/MCP/A2A. A Política de IA do tenant (fail-closed) **não foi alterada** — guardrails de provedores, tools, MCP, A2A, plugins e skills continuam intactos.
+
+---
+
 
 ### 4.1 Defaults otimizados
 

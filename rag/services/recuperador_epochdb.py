@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -12,6 +13,12 @@ from typing import Any, Protocol
 from rag.services.escopo_epochdb import FonteRecuperacao, resolver_fontes_recuperacao
 
 logger = logging.getLogger(__name__)
+
+#: Limite máximo de resultados totais (MAX_QUERY_K do EpochDB 1.14.x).
+MAX_TOTAL_RESULTS = 50
+
+#: Separa simples para decomposição de query: quebra em vírgula, " e " ou " ou ".
+_SEPARADORES_QUERY = re.compile(r"\s*(?:,|\s+e\s+|\s+ou\s+)\s*", re.IGNORECASE)
 
 
 class ProtocoloRepositorioEpochDB(Protocol):
@@ -62,14 +69,28 @@ class RecuperadorRagEpochDB:
         consulta: str,
         camadas: list[str] | None,
         limite: int = 5,
+        decompor_query: bool = False,
     ) -> list[MemoriaRecuperada]:
         """Recupera de memória privada e das camadas compartilhadas autorizadas.
 
         O EpochDB não retorna score público comparável entre namespaces. Por
         isso, preserva a ordem local de cada fonte e intercala por posição.
+
+        ``limite`` é limitado a ``MAX_TOTAL_RESULTS`` (50, alinhado ao
+        ``MAX_QUERY_K`` do EpochDB 1.14.x). Quando ``decompor_query`` está
+        verdadeiro, a consulta é dividida em sub-consultas e cada uma é
+        buscada separadamente (decomposição de query da 1.14.x).
         """
         if limite <= 0 or not consulta.strip():
             return []
+
+        limite_seguro = min(limite, MAX_TOTAL_RESULTS)
+
+        consultas = [consulta]
+        if decompor_query:
+            partes = [p.strip() for p in _SEPARADORES_QUERY.split(consulta) if p.strip()]
+            if len(partes) > 1:
+                consultas = partes
 
         inicio = time.perf_counter()
         fontes = self._resolver_fontes(
@@ -82,41 +103,47 @@ class RecuperadorRagEpochDB:
         resultados_por_fonte: list[list[MemoriaRecuperada]] = []
         ids_vistos: set[tuple[str, str]] = set()
 
-        for fonte in fontes:
-            repositorio = self._fabrica_repositorio(tenant_id, fonte.namespace)
-            memorias = repositorio.buscar(
-                consulta,
-                limite=limite,
-                filtros=fonte.filtros,
-            )
-            resultados_fonte = []
-            for memoria in memorias:
-                chave = (fonte.namespace, str(memoria.id))
-                if chave in ids_vistos:
-                    continue
-                ids_vistos.add(chave)
-                resultados_fonte.append(
-                    MemoriaRecuperada(
-                        id=str(memoria.id),
-                        texto=str(memoria.text),
-                        fonte=fonte.nome,
-                        namespace=fonte.namespace,
-                        metadados=dict(memoria.metadata or {}),
-                        triplas=tuple(tuple(tripla) for tripla in (memoria.triples or [])),
-                    )
+        for consulta_atual in consultas:
+            resultados_por_consulta: list[list[MemoriaRecuperada]] = []
+            for fonte in fontes:
+                repositorio = self._fabrica_repositorio(tenant_id, fonte.namespace)
+                memorias = repositorio.buscar(
+                    consulta_atual,
+                    limite=limite_seguro,
+                    filtros=fonte.filtros,
                 )
-            resultados_por_fonte.append(resultados_fonte)
+                resultados_fonte = []
+                for memoria in memorias:
+                    chave = (fonte.namespace, str(memoria.id))
+                    if chave in ids_vistos:
+                        continue
+                    ids_vistos.add(chave)
+                    resultados_fonte.append(
+                        MemoriaRecuperada(
+                            id=str(memoria.id),
+                            texto=str(memoria.text),
+                            fonte=fonte.nome,
+                            namespace=fonte.namespace,
+                            metadados=dict(memoria.metadata or {}),
+                            triplas=tuple(tuple(tripla) for tripla in (memoria.triples or [])),
+                        )
+                    )
+                resultados_por_consulta.append(resultados_fonte)
+            resultados_por_fonte.append(resultados_por_consulta)
 
         resultados = []
         posicao = 0
-        while len(resultados) < limite:
+        while len(resultados) < limite_seguro:
             adicionou = False
-            for resultados_fonte in resultados_por_fonte:
-                if posicao < len(resultados_fonte):
-                    resultados.append(resultados_fonte[posicao])
-                    adicionou = True
-                    if len(resultados) == limite:
-                        break
+            for resultados_consulta in resultados_por_fonte:
+                for resultados_fonte in resultados_consulta:
+                    if posicao < len(resultados_fonte):
+                        resultados.append(resultados_fonte[posicao])
+                        adicionou = True
+                        if len(resultados) == limite_seguro:
+                            break
+                if len(resultados) == limite_seguro:
+                    break
             if not adicionou:
                 break
             posicao += 1

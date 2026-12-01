@@ -46,6 +46,9 @@ TEXTO_LISTAGEM = " "
 #: Teto de memórias por chamada de listagem/apagação (o EpochDB não pagina).
 LIMITE_LISTAGEM = 10_000
 
+#: Limite máximo de resultados por busca (MAX_QUERY_K do EpochDB 1.14.x).
+MAX_QUERY_K = 50
+
 #: Escopos de ``RagChunk.ESCOPOS`` — os únicos com namespace derivável.
 ESCOPOS = frozenset({"empresa", "departamento", "agente"})
 
@@ -273,7 +276,7 @@ def consultar_vetores(
     repo = repositorio(tenant_id, namespace)
     memorias = repo.buscar(
         consulta,
-        limite=top_k,
+        limite=min(top_k, MAX_QUERY_K),
         filtros={"escopo": "departamento", "department_id": str(department_id)},
     )
     return [_normalizar(memoria) for memoria in memorias]
@@ -292,6 +295,7 @@ def consultar_vetores_escopos(
     ativas = list(camadas) if camadas else [{"tipo": "empresa"}]
     itens: list[dict] = []
     vistos: set[str] = set()
+    limite_por_camada = min(top_k, MAX_QUERY_K)
     for camada in ativas:
         namespace = _namespace_de_escopo(
             camada["tipo"],
@@ -299,7 +303,9 @@ def consultar_vetores_escopos(
             camada.get("agent_template_id"),
         )
         repo = repositorio(tenant_id, namespace)
-        memorias = repo.buscar(consulta, limite=top_k, filtros=_filtros_de_camada(camada))
+        memorias = repo.buscar(
+            consulta, limite=limite_por_camada, filtros=_filtros_de_camada(camada)
+        )
         for memoria in memorias:
             item = _normalizar(memoria)
             if item["chroma_id"] in vistos:

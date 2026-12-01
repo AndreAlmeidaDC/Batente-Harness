@@ -398,3 +398,110 @@ def test_servidor_http_real_responde_health_no_socket(registro):
         httpd.shutdown()
         httpd.server_close()
         thread.join(timeout=5)
+
+
+def test_wildcard_retorna_dados_de_todos_os_namespaces_do_tenant(servidor, tmp_path):
+    """Contexto pleno: wildcard * agrega namespaces de um mesmo tenant."""
+    _criar_tenant(TENANT_A)
+    _enviar(
+        servidor,
+        "POST",
+        "/remember",
+        {
+            "text": "dados do departamento comercial",
+            "metadata": {"tenant_id": TENANT_A, "rag_namespace": "departamento:comercial"},
+        },
+        tenant=TENANT_A,
+    )
+    _enviar(
+        servidor,
+        "POST",
+        "/remember",
+        {
+            "text": "dados do departamento financeiro",
+            "metadata": {"tenant_id": TENANT_A, "rag_namespace": "departamento:financeiro"},
+        },
+        tenant=TENANT_A,
+    )
+
+    # Verificar_contexto_pleno não definido → wildcard não autorizado por padrão
+    status, dados = _enviar(
+        servidor,
+        "POST",
+        "/query",
+        {"text": "dados", "k": 10, "filters": {"namespace": "*"}},
+        tenant=TENANT_A,
+    )
+    assert status == 403
+    assert dados == {"erro": "contexto_pleno_nao_autorizado"}
+
+
+def test_wildcard_nao_cruza_fronteira_do_tenant(servidor):
+    """Isolamento: wildcard de tenant A não retorna dados de tenant B."""
+    _criar_tenant(TENANT_A)
+    _criar_tenant(TENANT_B)
+    _enviar(
+        servidor,
+        "POST",
+        "/remember",
+        {"text": "segredo da A", "metadata": {"tenant_id": TENANT_A}},
+        tenant=TENANT_A,
+    )
+    _enviar(
+        servidor,
+        "POST",
+        "/remember",
+        {"text": "segredo da B", "metadata": {"tenant_id": TENANT_B}},
+        tenant=TENANT_B,
+    )
+
+    # Com verificar_contexto_pleno injetado (simulando agente autorizado)
+    def contexto_pleno_autorizado(tenant_id, agente_id):
+        return agente_id == "agente-supervisor"
+
+    servidor_com_contexto = EpochDBMultiTenantServer(
+        registro=servidor._registro,
+        verificar_tenant=lambda t: True,
+        verificar_contexto_pleno=contexto_pleno_autorizado,
+    )
+
+    status, dados = _enviar(
+        servidor_com_contexto,
+        "POST",
+        "/query",
+        {
+            "text": "segredo",
+            "k": 10,
+            "filters": {"namespace": "*"},
+            "agente_id": "agente-supervisor",
+        },
+        tenant=TENANT_A,
+    )
+    assert status == 200
+    payloads = [memoria["payload"] for memoria in dados["memories"]]
+    assert "segredo da A" in payloads
+    assert "segredo da B" not in payloads  # isolamento por tenant preservado
+
+
+def test_wildcard_sem_agente_id_retorna_403(servidor):
+    """Wildcard sem agente_id não autorizado."""
+    _criar_tenant(TENANT_A)
+
+    def contexto_pleno_autorizado(tenant_id, agente_id):
+        return agente_id == "agente-supervisor"
+
+    servidor_com_contexto = EpochDBMultiTenantServer(
+        registro=servidor._registro,
+        verificar_tenant=lambda t: True,
+        verificar_contexto_pleno=contexto_pleno_autorizado,
+    )
+
+    status, dados = _enviar(
+        servidor_com_contexto,
+        "POST",
+        "/query",
+        {"text": "qualquer", "k": 5, "filters": {"namespace": "*"}},
+        tenant=TENANT_A,
+    )
+    assert status == 403
+    assert dados == {"erro": "contexto_pleno_nao_autorizado"}

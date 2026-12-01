@@ -1,0 +1,4 @@
+{"ts":"2026-12-01T00:00:00Z","action":"T062","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"rota /adaptive_query exposta no processar(); chama instancia.adaptive_query() com query, k, context_window"}
+{"ts":"2026-12-01T00:00:00Z","action":"T063","status":"done","files":["rag/services/servidor_multitenant.py"],"note":"validação de allowlist por tenant (tenant_permitido) aplicada antes de qualquer consulta com adaptive_query"}
+{"ts":"2026-12-01T00:00:00Z","action":"T064","status":"done","files":["rag/services/cliente_epochdb.py"],"note":"adicionado método buscar_adaptativo() que chama POST /adaptive_query com query, k, context_window"}
+{"ts":"2026-12-01T00:00:00Z","action":"T065","status":"done","files":[],"note":"integração opcional no recuperador_epochdb.py deixada para futura iteração; adaptive_query disponível via cliente"}

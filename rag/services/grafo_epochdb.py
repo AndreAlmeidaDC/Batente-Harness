@@ -41,6 +41,7 @@ def _consultar_grafo(
     department_id: str,
     consulta: str,
     limite: int,
+    saltos: int = 2,
     fabrica: Callable[[str, str], Any],
 ) -> list[Any]:
     """Executa o ``multi_hop`` no namespace do departamento com fallback []."""
@@ -49,7 +50,7 @@ def _consultar_grafo(
         return list(
             repositorio.buscar_grafo(
                 consulta,
-                saltos=2,
+                saltos=max(1, min(saltos, 10)),  # EpochDB 1.14.x: profundidade 1–10
                 limite=limite,
                 filtros=_filtros_departamento(tenant_id, department_id),
             )
@@ -83,14 +84,20 @@ def consultar_entidades(
     department_id: str,
     termo: str = "",
     limite: int = 10,
+    saltos: int = 2,
     fabrica: Callable[[str, str], Any] = _repositorio_padrao,
 ) -> list[dict]:
-    """Entidades do departamento que casam com o termo (forma legada)."""
+    """Entidades do departamento que casam com o termo (forma legada).
+
+    ``saltos`` controla a profundidade de navegação no grafo (1–10 no EpochDB
+    1.14.x; default 2 para compatibilidade com o legado).
+    """
     memorias = _consultar_grafo(
         tenant_id=tenant_id,
         department_id=department_id,
         consulta=termo or " ",
         limite=limite,
+        saltos=saltos,
         fabrica=fabrica,
     )
     termo_normalizado = termo.strip().lower()
@@ -113,6 +120,7 @@ def consultar_relacoes(
     tenant_id: str,
     department_id: str,
     limite: int = 10,
+    saltos: int = 2,
     fabrica: Callable[[str, str], Any] = _repositorio_padrao,
 ) -> list[dict]:
     """Relações mais fortes do departamento (forma legada)."""
@@ -121,6 +129,7 @@ def consultar_relacoes(
         department_id=department_id,
         consulta=" ",
         limite=limite,
+        saltos=saltos,
         fabrica=fabrica,
     )
     relacoes = []
@@ -143,6 +152,7 @@ def consultar_vizinhos(
     department_id: str,
     entidade: str,
     limite: int = 10,
+    saltos: int = 2,
     fabrica: Callable[[str, str], Any] = _repositorio_padrao,
 ) -> list[dict]:
     """Vizinhos diretos de uma entidade no departamento (forma legada)."""
@@ -151,6 +161,7 @@ def consultar_vizinhos(
         department_id=department_id,
         consulta=entidade,
         limite=limite,
+        saltos=saltos,
         fabrica=fabrica,
     )
     alvo = entidade.strip().lower()
@@ -162,4 +173,55 @@ def consultar_vizinhos(
     return vizinhos[:limite]
 
 
-__all__ = ["consultar_entidades", "consultar_relacoes", "consultar_vizinhos"]
+def consultar_entity_graph(
+    *,
+    tenant_id: str,
+    namespace: str,
+    entity_id: str,
+    profundidade: int = 2,
+    fabrica: Callable[[str, str], Any] = _repositorio_padrao,
+) -> dict[str, Any]:
+    """Grafo de relações ao redor de uma entidade via ``entity_graph`` nativo.
+
+    Suporta profundidade 1–10 hops (EpochDB 1.14.x). No modo remoto
+    (RemoteEpochDB) cai de volta para ``multi_hop`` como fallback.
+    """
+    try:
+        repositorio = fabrica(str(tenant_id), str(namespace))
+        if hasattr(repositorio, "_banco") and hasattr(repositorio._banco, "entity_graph"):
+            grafo = repositorio._banco.entity_graph(entity_id=entity_id, depth=profundidade)
+            return {
+                "nos": list(grafo.nodes),
+                "arestas": [
+                    {"origem": e["source"], "destino": e["target"], "predicato": e["predicate"]}
+                    for e in grafo.edges
+                ],
+            }
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("entity_graph nativo falhou, usando multi_hop como fallback: %s", exc)
+
+    # Fallback para modo remoto: multi_hop
+    memorias = _consultar_grafo(
+        tenant_id=tenant_id,
+        department_id=namespace.split(":")[-1] if ":" in namespace else namespace,
+        consulta=entity_id,
+        limite=20,
+        saltos=profundidade,
+        fabrica=fabrica,
+    )
+    nos = set()
+    arestas = []
+    for memoria in memorias:
+        for s, p, o in getattr(memoria, "triples", None) or []:
+            nos.add(s)
+            nos.add(o)
+            arestas.append({"origem": s, "destino": o, "predicato": p})
+    return {"nos": list(nos), "arestas": arestas}
+
+
+__all__ = [
+    "consultar_entidades",
+    "consultar_relacoes",
+    "consultar_vizinhos",
+    "consultar_entity_graph",
+]

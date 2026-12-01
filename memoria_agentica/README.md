@@ -28,7 +28,7 @@ O `memoria_agentica` permite que agentes multi-sessão retenham conhecimento ent
 
 | Serviço | Responsabilidade |
 |---------|----------------|
-| `EpochAdapter` | Adaptador EpochDB 1.11.2. Mapeia `remember`, `search`, `propose` (two-phase commit com `SymbolicValidator` opt-in), `supersede` (por aplicação), `timeline`, `entity_graph`, `get_entity` (com fallback para `query`+`multi_hop` no remoto síncrono), `get_hot_summary_snapshot`, `remember_skill`, `get_skill`, `list_skills`. |
+| `EpochAdapter` | Adaptador EpochDB 1.14.2. Mapeia `remember`, `search`, `propose` (two-phase commit com `SymbolicValidator` opt-in), `supersede` (por aplicação), `timeline`, `entity_graph`, `get_entity` (com fallback para `query`+`multi_hop` no remoto síncrono), `get_hot_summary_snapshot`, `remember_skill`, `get_skill`, `list_skills`. Suporta novos parâmetros do EpochDB 1.14.x: `expand_hops`, `cold_search_mode`, `context_window`, `MAX_QUERY_K=50`. |
 | `WorkingMemory` | Memória volátil de turno. Reside no `state_data` da `AgentSession` + espelho no cache Django (`memoria_working:{sessao_id}`, TTL 24h). |
 | `MemoriaService` | Fachada principal. `resolver_escopo()`, `injetar_contexto()` (gate fail-closed de política de IA), `armazenar_episodio()`, `armazenar_nota()`, `armazenar_procedimento()`, `recuperar_memorias()`, `compactar_working()`, `dreaming_run()`. |
 | `EscopoService` | Resolve escopo de leitura/escrita por tenant/dept/agente/usuario (exatamente um escopo). |
@@ -150,7 +150,7 @@ Toda memória é escopada por `tenant_id`. As funções `metadados_escopo()` e `
 - **Gate fail-closed:** Sem política de IA ativa (`politica_ia.ativo == True`), toda operação de memória é bloqueada.
 - **Isolamento por tenant:** `tenant_id` é injetado em todos os metadados e filtros.
 - **Supersession por aplicação:** `supersede()` não é nativo no EpochDB; é implementado por aplicação (`update` com `_deleted` + `remember` com `superseded_by`).
-- **Sem paginação nativa:** O EpochDB tem teto de 10.000 itens por chamada; paginação é feita por aplicação com `created_at` como cursor.
+- **Sem paginação nativa:** O EpochDB tem teto de `MAX_QUERY_K=50` resultados por chamada (1.14.x); paginação é feita por aplicação com `created_at` como cursor.
 - **Score não público:** O EpochDB não expõe score de busca nos resultados síncronos; confia-se no campo `confianca` dos metadados.
 
 ## Configuração (settings)

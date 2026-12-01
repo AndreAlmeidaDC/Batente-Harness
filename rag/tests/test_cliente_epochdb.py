@@ -239,3 +239,17 @@ def test_sem_token_nao_ha_header_de_autorizacao():
     cliente.buscar("consulta")
 
     assert "authorization" not in requisicoes[0]["headers"]
+
+
+def test_contexto_pleno_envia_namespace_wildcard_para_o_servidor():
+    """Contexto pleno: cliente envia namespace=* nos filtros para consulta agregada."""
+    requisicoes, respostas = [], [(200, {"memories": [MEMORIA_JSON]})]
+    cliente = _criar(requisicoes, respostas)
+
+    memorias = cliente.buscar("consulta agregada", contexto_pleno=True)
+
+    assert requisicoes[0]["rota"] == "/query"
+    filtros = requisicoes[0]["corpo"]["filters"]
+    assert filtros["namespace"] == "*"
+    assert filtros["tenant_id"] == TENANT
+    assert memorias[0].id == "mem-1"

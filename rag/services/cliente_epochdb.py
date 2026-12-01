@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx
+from django.conf import settings
 
 from rag.contracts import (
     MemoriaEpochDB,
@@ -27,6 +28,10 @@ logger = logging.getLogger(__name__)
 
 #: Backoff do retry: 1s, 2s e 4s (contrato de timeouts da interface).
 ATRASOS_TENTATIVA = (1, 2, 4)
+
+#: Timeout padrão do cliente (10s), menor que o ``COORDINATOR_QUERY_TIMEOUT``
+#: do servidor EpochDB (12s) para evitar esperar além do limite do coordenador.
+TEMPO_LIMITE_PADRAO = 10.0
 
 
 class RemoteEpochDB:
@@ -43,7 +48,7 @@ class RemoteEpochDB:
         url: str,
         tenant_id: str,
         namespace: str,
-        timeout: float = 10.0,
+        timeout: float | None = None,
         token: str = "",
         cliente: httpx.Client | None = None,
         tentativas: int = 3,
@@ -61,11 +66,18 @@ class RemoteEpochDB:
         self._url = url.rstrip("/")
         self._tenant_id = tenant_id
         self._namespace = namespace
-        self._timeout = timeout
+        self._timeout = (
+            timeout
+            if timeout is not None
+            else float(
+                getattr(settings, "EPOCHDB_COORDINATOR_TIMEOUT", TEMPO_LIMITE_PADRAO)
+                or TEMPO_LIMITE_PADRAO
+            )
+        )
         self._token = token
         self._tentativas = tentativas
         self._espera = espera
-        self._cliente = cliente or httpx.Client(timeout=timeout)
+        self._cliente = cliente or httpx.Client(timeout=self._timeout)
         self._cliente_proprio = cliente is None
 
     def guardar(
@@ -111,19 +123,27 @@ class RemoteEpochDB:
         limite: int = 5,
         filtros: dict[str, Any] | None = None,
         min_score: float = 0.0,
+        contexto_pleno: bool = False,
     ) -> list[MemoriaEpochDB]:
         """Recupera memórias vetoriais sem permitir troca de escopo.
 
         ``min_score`` existe para a listagem sem ranking (a fachada usa
         ``-1.0``); a busca normal mantém o corte padrão do provedor (0.0).
+
+        Quando ``contexto_pleno`` é True, envia ``namespace="*"`` nos filtros
+        para consulta agregada via wildcard do EpochDB 1.14.x. Requer que o
+        agente tenha permissão de contexto pleno no servidor.
         """
+        filtros_para_envio = self._filtros(filtros)
+        if contexto_pleno:
+            filtros_para_envio["namespace"] = "*"
         return self._memorias(
             self._post(
                 "/query",
                 {
                     "text": consulta,
                     "k": limite,
-                    "filters": self._filtros(filtros),
+                    "filters": filtros_para_envio,
                     "min_score": min_score,
                 },
             )
@@ -227,6 +247,29 @@ class RemoteEpochDB:
     def _memorias(dados: dict[str, Any]) -> list[MemoriaEpochDB]:
         brutas = dados.get("memories") or []
         return [_normalizar_memoria(item) for item in brutas if isinstance(item, dict)]
+
+    def buscar_adaptativo(
+        self,
+        consulta: str,
+        *,
+        limite: int = 5,
+        contexto_janela: int = 0,
+    ) -> list[MemoriaEpochDB]:
+        """Consulta adaptativa via /adaptive_query do EpochDB 1.14.x.
+
+        O AdaptiveRouter escolhe automaticamente a melhor estratégia de
+        recuperação (vetorial, grafo, BM25, híbrido) com base na consulta.
+        """
+        return self._memorias(
+            self._post(
+                "/adaptive_query",
+                {
+                    "query": consulta,
+                    "k": limite,
+                    "context_window": contexto_janela,
+                },
+            )
+        )
 
 
 def _detalhe_erro(resposta: httpx.Response) -> str:

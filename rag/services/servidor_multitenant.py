@@ -62,15 +62,19 @@ def criar_instancia_epochdb(
     diretorio_base: str | Path,
     modelo_embedding: str,
     dimensao: int,
+    namespace: str | None = None,
 ) -> EpochDB:
     """Instancia ``EpochDB`` isolada para um tenant, com embedder injetado.
 
     ``modelo_embedding`` só precisa ser truthy (o embedder real é o injetado);
-    a dimensão deve ser a do índice (``DIMENSAO_VETORIAL``).
+    a dimensão deve ser a do índice (``DIMENSAO_VETORIAL``). Quando ``namespace``
+    é informado (caminho aninhado ``tenant/departamento/setor``), é passado ao
+    construtor do EpochDB para isolamento por sub-namespace.
     """
     instancia = EpochDB(
         storage_dir=str(diretorio_base),
         tenant=tenant_id,
+        namespace=namespace,
         embedding_model=modelo_embedding,
         dim=dimensao,
         auto_extract=False,
@@ -167,13 +171,24 @@ class RegistroEpochDB:
                 if slot.instancia is not None and slot.evento.is_set()
             )
 
-    def obter(self, tenant_id: str) -> Any:
-        """Instância viva do tenant, criando-a no primeiro uso."""
+    def obter(
+        self,
+        tenant_id: str,
+        namespace: str | None = None,
+    ) -> Any:
+        """Instância viva do tenant, criando-a no primeiro uso.
+
+        Quando ``namespace`` é informado (ex. caminho aninhado
+        ``tenant/departamento/setor``), a chave do registry é
+        ``(tenant_id, namespace)``, permitindo instâncias isoladas por
+        sub-namespace dentro de um mesmo tenant.
+        """
+        chave = (str(tenant_id), str(namespace or ""))
         with self._mutex:
-            slot = self._slots.get(tenant_id)
+            slot = self._slots.get(chave)
             if slot is None:
                 slot = _Slot()
-                self._slots[tenant_id] = slot
+                self._slots[chave] = slot
                 iniciar = True
             else:
                 iniciar = False
@@ -181,7 +196,7 @@ class RegistroEpochDB:
         if iniciar:
             thread = threading.Thread(
                 target=self._criar,
-                args=(tenant_id, slot),
+                args=(tenant_id, slot, namespace),
                 daemon=True,
                 name=f"epochdb-{str(tenant_id)[:8]}",
             )
@@ -191,7 +206,7 @@ class RegistroEpochDB:
             raise InstanciaIndisponivel(f"Criação excedeu {self._timeout_criacao}s")
         if slot.erro is not None:
             with self._mutex:
-                self._slots.pop(tenant_id, None)
+                self._slots.pop(chave, None)
             raise InstanciaIndisponivel(str(slot.erro)) from slot.erro
         return slot.instancia
 
@@ -235,11 +250,20 @@ class RegistroEpochDB:
             slot.evento.wait(self._timeout_criacao)
             self._fechar_slot(slot)
 
-    def _criar(self, tenant_id: str, slot: _Slot) -> None:
+    def _criar(
+        self,
+        tenant_id: str,
+        slot: _Slot,
+        namespace: str | None = None,
+    ) -> None:
         with self._trava_do(tenant_id):
             try:
                 embedder = self._fabrica_embedder(tenant_id)
-                slot.instancia = self._fabrica_instancia(tenant_id, embedder)
+                slot.instancia = self._fabrica_instancia(
+                    tenant_id,
+                    embedder,
+                    namespace=namespace,
+                )
             except Exception as exc:  # noqa: BLE001 - vira 503, nunca derruba o servidor
                 slot.erro = exc
                 logger.warning("Criação da instância EpochDB falhou: %s", type(exc).__name__)
@@ -289,9 +313,11 @@ class EpochDBMultiTenantServer:
         *,
         registro: RegistroEpochDB,
         verificar_tenant: Callable[[str], Any] = tenant_permitido,
+        verificar_contexto_pleno: Callable[[str, str], bool] | None = None,
     ) -> None:
         self._registro = registro
         self._verificar_tenant = verificar_tenant
+        self._verificar_contexto_pleno = verificar_contexto_pleno
 
     def processar(
         self,
@@ -320,11 +346,56 @@ class EpochDBMultiTenantServer:
         if not tenant_id or self._verificar_tenant(tenant_id) is None:
             return 403, {"erro": ERRO_TENANT}
 
+        # Suporte a adaptive query (EpochDB 1.14.x AdaptiveRouter).
+        if caminho == "/adaptive_query":
+            query = str(dados.get("query", "") or "").strip()
+            k = int(dados.get("k", 5) or 5)
+            context_window = int(dados.get("context_window", 0) or 0)
+            if not query:
+                return 400, {"erro": "query_invalida"}
+            try:
+                instancia = self._registro.obter(tenant_id)
+            except InstanciaIndisponivel as exc:
+                logger.warning("Instância do tenant indisponível: %s", exc)
+                return 503, {"erro": ERRO_INSTANCIA}
+            try:
+                if hasattr(instancia, "adaptive_query"):
+                    memorias = instancia.adaptive_query(query, k=k, context_window=context_window)
+                    return 200, {
+                        "memories": [
+                            {
+                                "id": str(m.id),
+                                "text": str(m.text),
+                                "metadata": dict(m.metadata or {}),
+                                "triples": [tuple(t) for t in (m.triples or [])],
+                            }
+                            for m in memorias
+                        ]
+                    }
+                return 400, {"erro": "adaptive_query_nao_suportado"}
+            except Exception:  # noqa: BLE001
+                logger.exception("Falha no adaptive_query do EpochDB %s", tenant_id)
+                return 500, {"erro": "falha_interna"}
+
+        # Suporte a wildcard de namespace para contexto pleno (EpochDB 1.14.x).
+        namespace = str(dados.get("namespace", "") or "").strip()
+        eh_wildcard = namespace in ("*", "all")
+        if eh_wildcard and self._verificar_contexto_pleno is not None:
+            agente_id = str(dados.get("agente_id", "") or "").strip()
+            if not agente_id or not self._verificar_contexto_pleno(tenant_id, agente_id):
+                return 403, {"erro": "contexto_pleno_nao_autorizado"}
+
         try:
             instancia = self._registro.obter(tenant_id)
         except InstanciaIndisponivel as exc:
             logger.warning("Instância do tenant indisponível: %s", exc)
             return 503, {"erro": ERRO_INSTANCIA}
+
+        # Repassa o namespace wildcard para o EpochDB via filtros.
+        if eh_wildcard:
+            filtros = dict(dados.get("filters") or {})
+            filtros["namespace"] = "*"
+            dados["filters"] = filtros
 
         try:
             resultado = _despachar(instancia, caminho, dados)
