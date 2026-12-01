@@ -15,7 +15,7 @@ from django.db.models import Count, Q, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
-from agente_runtime.models import AgentSession, AgentTemplate, SessionStep
+from agente_runtime.models import AgentSession, AgentTemplate, SessionStep, CustoRecurso
 from billing_byok.models import TenantModelConfig
 
 logger = logging.getLogger(__name__)
