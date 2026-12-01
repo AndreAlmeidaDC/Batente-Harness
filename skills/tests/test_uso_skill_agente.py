@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Validação de uso correto de skills pelos agentes. | sha256:325a95da
 # TRACE: 008-alta-coesao-baixo-acoplamento | Validação de uso correto de skills pelos agentes: leitura e execução. | sha256:pendente
 """Validação de uso correto de skills pelos agentes.
 

@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **706** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **704** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -880,9 +880,6 @@
 | `memoria_agentica/admin.py` | Admin do app memoria_agentica. | — | — | Não | — |
 | `memoria_agentica/apps.py` | Configuração do app memoria_agentica. | — | — | Não | — |
 | `memoria_agentica/benchmarks/__init__.py` | Benchmarks de memória agêntica (CS329Z). | — | — | Não | — |
-| `memoria_agentica/benchmarks/locomo.py` | Benchmark LoCoMo — multi-hop recall para memória agêntica. | — | — | Não | — |
-| `memoria_agentica/benchmarks/longmem.py` | Benchmark LongMemEval-v2 — recall de detalhes para memória agêntica. | — | — | Não | — |
-| `memoria_agentica/benchmarks/personamem.py` | Benchmark PersonaMem — preferências evolutivas para memória agêntica. | — | — | Não | — |
 | `memoria_agentica/camadas/__init__.py` | Camadas de memória CoALA (Working, Episodic, Semantic, Procedural). | — | — | Não | — |
 | `memoria_agentica/camadas/episodic.py` | Episodic Memory (Camada 2) — episódios de sessão no cold tier. | — | — | Não | — |
 | `memoria_agentica/camadas/procedural.py` | Procedural Memory (Camada 4) — procedimentos/SKILL atoms. | — | — | Não | — |
@@ -958,3 +955,7 @@
 ## Cobertura Completa (sync automático)
 
 | `memoria_agentica/tests/test_injecao_robustez.py` | Robustez da injeção de memória: um metadado ruim não derruba o contexto. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `skills/tests/test_uso_skill_agente.py` | Validação de uso correto de skills pelos agentes. | — | — | Não | — |

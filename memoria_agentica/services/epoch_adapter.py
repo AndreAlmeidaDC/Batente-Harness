@@ -65,7 +65,7 @@ class EpochAdapter:
         """Instancia EpochDB (embarcado) ou RemoteEpochDB (remoto)."""
         if EpochDB is None:
             raise ImportError(
-                "epochdb não está instalado. Adicione 'epochdb==1.11.2' ao pyproject.toml."
+                "epochdb não está instalado. Adicione 'epochdb==1.14.2' ao pyproject.toml."
             )
 
         storage_dir = getattr(settings, "EPOCHDB_STORAGE_DIR", "")
@@ -142,9 +142,10 @@ class EpochAdapter:
         if memory_type:
             filtros_seguros["memory_type"] = memory_type
 
+        limite_seguro = min(limite, 50)  # MAX_QUERY_K do EpochDB 1.14.x
         return self._db.query(
             text=query,
-            k=limite,
+            k=limite_seguro,
             filters=filtros_seguros,
             min_score=min_score,
         )
