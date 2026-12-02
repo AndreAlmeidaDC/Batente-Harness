@@ -1,3 +1,5 @@
+![Batente](logo/batente-banner-fundo-escuro.png)
+
 # Batente
 
 > Plataforma multi-tenant de agentes de IA no-code para PMEs brasileiras — com governança de IA, conformidade LGPD/PL 2338 e ISO/IEC 42001:2023.
