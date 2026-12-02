@@ -52,8 +52,8 @@ _reversa_sdd/
 # .mira — estado da instalação do Mira (regenerado por npx mira-animator update)
 .mira/
 
-# impecable/critique — saída datada da skill (timestamp no nome, nunca reutilizável)
-.impeccable/critique/
+# impecable/critique e surfaces — saída gerada pela skill (timestamp no nome, nunca reutilizável)
+.impeccable/
 
 # Log de execução do Mira Studio versionado por engano
 mira-templates/studio/mira-studio.log
