@@ -203,3 +203,59 @@ def test_system_prompt_no_turno_zero_tem_id_fixo(ambiente):
 
     assert estado["messages"][0].type == "system"
     assert estado["messages"][0].id == "system-prompt"
+
+
+def _card_a2a(tenant, depto, nome="Agente Credito", **extra):
+    from a2a_hub.models import A2aAgentCard
+
+    dados = {
+        "tenant": tenant,
+        "department": depto,
+        "nome": nome,
+        "descricao": "Consulta limite de credito",
+        "skills_json": [{"id": "credito", "name": "Analise de credito"}],
+    }
+    dados.update(extra)
+    return A2aAgentCard.objects.create(**dados)
+
+
+def test_system_prompt_lista_agentes_a2a_quando_tool_vinculada(ambiente):
+    """A2A: o LLM so sabe para quem delegar se o prompt lista os cards."""
+    tenant, depto, emp, agente = ambiente
+    _card_a2a(tenant, depto)
+    agente.tool_allowlist = ["a2a_delegar"]
+    agente.save(update_fields=["tool_allowlist"])
+
+    system_msg = _montar_system_msg(agente, employee=emp)
+
+    assert "Agentes A2A disponíveis" in system_msg
+    assert "Agente Credito" in system_msg
+    assert "Analise de credito" in system_msg
+    assert "a2a_delegar" in system_msg
+
+
+def test_system_prompt_omite_agentes_a2a_sem_tool(ambiente):
+    """Sem a tool vinculada, a secao A2A nao aparece (prompt = bind)."""
+    tenant, depto, emp, agente = ambiente
+    _card_a2a(tenant, depto)
+    agente.tool_allowlist = []
+    agente.save(update_fields=["tool_allowlist"])
+
+    system_msg = _montar_system_msg(agente, employee=emp)
+
+    assert "Agentes A2A disponíveis" not in system_msg
+    assert "Agente Credito" not in system_msg
+
+
+def test_system_prompt_nao_vaza_card_de_outro_tenant(ambiente):
+    """Isolamento: o prompt lista apenas cards do tenant do agente."""
+    tenant, depto, emp, agente = ambiente
+    outro = Tenant.objects.create(name="Outro Tenant Prompt", active_plan_status="ACTIVE")
+    outro_depto = Department.objects.create(tenant=outro, name="Financeiro")
+    _card_a2a(outro, outro_depto, nome="Agente Alheio")
+    agente.tool_allowlist = ["a2a_delegar"]
+    agente.save(update_fields=["tool_allowlist"])
+
+    system_msg = _montar_system_msg(agente, employee=emp)
+
+    assert "Agente Alheio" not in system_msg

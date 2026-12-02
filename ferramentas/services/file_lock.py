@@ -1,5 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência. | sha256:d3c6177f
-# TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo (anti-TOCTOU). | sha256:pendente
+# TRACE: 008-alta-coesao-baixo-acoplamento | Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência. | sha256:19fc1233
 """Lock exclusivo por caminho de arquivo para prevenir TOCTOU e concorrência.
 
 Usa ``fcntl.flock`` para adquirir um lock exclusivo no arquivo de destino
@@ -134,7 +133,7 @@ def limpar_locks_estaleiros() -> int:
     corte = agora - 3600  # 1 hora
     removidos = 0
 
-    for lock_file in lock_dir.iterdir("*.lock"):
+    for lock_file in lock_dir.glob("*.lock"):
         if not lock_file.is_file():
             continue
         try:

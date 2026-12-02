@@ -43,6 +43,7 @@ def json_da_requisicao(requisicao: httpx.Request) -> dict:
 def _criar(requisicoes, respostas, **kwargs):
     kwargs.setdefault("tentativas", 3)
     kwargs.setdefault("espera", lambda segundos: None)
+    kwargs.setdefault("cliente", _cliente(requisicoes, respostas))
     return RemoteEpochDB(
         host=HOST,
         port=PORT,

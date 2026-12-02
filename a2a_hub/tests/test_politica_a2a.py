@@ -60,6 +60,16 @@ class TestGuardrailPoliticaA2A:
         assert "bloqueado_por_politica" in resultado["erro"]
         assert resultado["duracao_ms"] == 0
 
+    def test_bloqueio_registra_log_failed(self, card):
+        """RN-03/RF-07: bloqueio da política também deixa rastro de auditoria."""
+        from a2a_hub.models import A2aDelegationLog
+
+        delegar_tarefa(card, "olá")
+
+        log = A2aDelegationLog.objects.get(agent_card=card)
+        assert log.status == "failed"
+        assert "bloqueado_por_politica" in log.result_summary
+
     def test_politica_sem_dominios_bloqueia(self, card, tenant):
         _politica(tenant, a2a_endpoints_permitidos="")
         resultado = delegar_tarefa(card, "olá")

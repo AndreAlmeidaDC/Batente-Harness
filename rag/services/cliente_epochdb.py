@@ -42,7 +42,8 @@ class RemoteEpochDB:
     aqui — embeddings e política continuam no app (B2/M04).
 
     Versão adaptada para a API do EpochDB 1.14.x:
-    - Construtor aceita apenas ``host`` e ``port``.
+    - Construtor aceita ``url`` completa ou ``host``/``port`` (e um
+      ``cliente`` HTTP injetável para teste).
     - Métodos renomeados: ``remember``, ``remember_batch``, ``query``,
       ``multi_hop``, ``delete``.
     - Sem parâmetro ``tenant_id`` no construtor; o isolamento é feito pelo
@@ -54,12 +55,14 @@ class RemoteEpochDB:
         *,
         host: str = "127.0.0.1",
         port: int = 8080,
+        url: str | None = None,
         tenant_id: str,
         namespace: str,
         timeout: float | None = None,
         token: str = "",
         tentativas: int = 3,
         espera: Callable[[float], None] = time.sleep,
+        cliente: httpx.Client | None = None,
     ) -> None:
         if not tenant_id.strip():
             raise ValueError("O identificador do tenant é obrigatório")
@@ -68,7 +71,8 @@ class RemoteEpochDB:
         if tentativas < 1:
             raise ValueError("O número de tentativas deve ser positivo")
 
-        self._url = f"http://{host}:{port}"
+        base = str(url or "").strip().rstrip("/")
+        self._url = base or f"http://{host}:{port}"
         self._tenant_id = tenant_id
         self._namespace = namespace
         self._timeout = (
@@ -82,8 +86,8 @@ class RemoteEpochDB:
         self._token = token
         self._tentativas = tentativas
         self._espera = espera
-        self._cliente = httpx.Client(timeout=self._timeout)
-        self._cliente_proprio = True
+        self._cliente = cliente or httpx.Client(timeout=self._timeout)
+        self._cliente_proprio = cliente is None
 
     def guardar(
         self,

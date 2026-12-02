@@ -71,6 +71,44 @@ def test_embedder_marca_consulta_e_enfileira_lote_em_uma_requisicao():
 
 
 @pytest.mark.parametrize(
+    ("is_query", "contexto_esperado"), [(True, "documento"), (False, "consulta")]
+)
+def test_embedder_respeita_is_query_explicito_do_epochdb(is_query, contexto_esperado):
+    """EpochDB 1.14 chama encode(text, is_query=...); o kwarg é obrigatório.
+
+    O valor explícito prevalece sobre o contexto de ``usar_modo_embedding``.
+    """
+    cliente, requisicoes = _cliente_http([[1.0, 0.0, 0.0]])
+    embedder = EmbedderRemoto(
+        url="http://app/internal/embed/",
+        tenant_id="tenant-a",
+        dimensao=3,
+        fingerprint="modelo-v1",
+        cliente=cliente,
+    )
+
+    with usar_modo_embedding(contexto_esperado):
+        embedder.encode("texto", is_query=is_query, normalize_embeddings=True)
+
+    assert json.loads(requisicoes[0].content)["consulta"] is is_query
+
+
+def test_embedder_encode_batch_aceita_is_query():
+    cliente, requisicoes = _cliente_http([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    embedder = EmbedderRemoto(
+        url="http://app/internal/embed/",
+        tenant_id="tenant-a",
+        dimensao=3,
+        fingerprint="modelo-v1",
+        cliente=cliente,
+    )
+
+    embedder.encode_batch(["a", "b"], is_query=True)
+
+    assert json.loads(requisicoes[0].content)["consulta"] is True
+
+
+@pytest.mark.parametrize(
     ("resposta", "dimensao", "fingerprint"),
     [
         ([[1.0, 0.0]], 2, "modelo-v1"),

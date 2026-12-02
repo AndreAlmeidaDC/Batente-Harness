@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **704** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **706** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -959,3 +959,8 @@
 ## Cobertura Completa (sync automático)
 
 | `skills/tests/test_uso_skill_agente.py` | Validação de uso correto de skills pelos agentes. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `a2a_hub/tests/test_tool_a2a.py` | Testes da tool ''a2a_delegar'' (integração A2A -> runtime). | — | — | Não | — |
+| `ferramentas/tools_a2a.py` | Tool ''a2a_delegar'' — ponte entre o runtime do agente e o bridge A2A. | — | — | Não | — |

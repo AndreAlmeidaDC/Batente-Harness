@@ -76,7 +76,7 @@ RISCO_BAIXO = "baixo"
 RISCO_MEDIO = "medio"
 RISCO_ALTO = "alto"
 
-_FONTES_EXTERNAS = frozenset({"rest", "mcp", "plugin"})
+_FONTES_EXTERNAS = frozenset({"rest", "mcp", "plugin", "a2a"})
 
 
 def classificar_risco(categoria: str = "", requer_aprovacao: bool = False) -> str:
@@ -343,6 +343,7 @@ def _registrar_builtins() -> None:
     """Garante que as ferramentas built-in estejam registradas na importação."""
     from ferramentas import (
         nativos,  # noqa: F401  (fonte única: 3 tiers + 4 utilitarios de texto)
+        tools_a2a,  # noqa: F401  (a2a_delegar — ponte A2A -> runtime)
         tools_builtin,  # noqa: F401
     )
 

@@ -166,8 +166,8 @@ class RegistroEpochDB:
         """Tenants com instância viva (útil para logs/ops)."""
         with self._mutex:
             return tuple(
-                tenant_id
-                for tenant_id, slot in self._slots.items()
+                chave[0]
+                for chave, slot in self._slots.items()
                 if slot.instancia is not None and slot.evento.is_set()
             )
 
@@ -212,8 +212,9 @@ class RegistroEpochDB:
 
     def esquecer(self, tenant_id: str) -> None:
         """Solta a referência após ``/close`` upstream (que já fechou o banco)."""
+        chave = (str(tenant_id), "")
         with self._mutex:
-            slot = self._slots.pop(tenant_id, None)
+            slot = self._slots.pop(chave, None)
         if slot is not None:
             embedder = getattr(slot.instancia, "_embedder", None)
             fechar = getattr(embedder, "close", None)
@@ -230,8 +231,9 @@ class RegistroEpochDB:
         disco permanecem). Idempotente: ausência de instância = sucesso.
         """
         with self._trava_do(tenant_id):
+            chave = (str(tenant_id), "")
             with self._mutex:
-                slot = self._slots.pop(tenant_id, None)
+                slot = self._slots.pop(chave, None)
             if slot is not None:
                 slot.evento.wait(self._timeout_criacao)
                 self._fechar_slot(slot)
@@ -378,9 +380,18 @@ class EpochDBMultiTenantServer:
                 return 500, {"erro": "falha_interna"}
 
         # Suporte a wildcard de namespace para contexto pleno (EpochDB 1.14.x).
-        namespace = str(dados.get("namespace", "") or "").strip()
-        eh_wildcard = namespace in ("*", "all")
-        if eh_wildcard and self._verificar_contexto_pleno is not None:
+        # O wildcard pode vir em ``namespace`` (raiz do body) ou em
+        # ``filters.namespace`` (repassado ao EpochDB). Ambos devem acionar a
+        # validação de contexto pleno e a agregação de namespaces.
+        namespace_raiz = str(dados.get("namespace", "") or "").strip()
+        filtros = dict(dados.get("filters") or {})
+        namespace_filtro = str(filtros.get("namespace", "") or "").strip()
+        eh_wildcard = namespace_raiz in ("*", "all") or namespace_filtro in ("*", "all")
+        if eh_wildcard:
+            # Sem uma função de autorização de contexto pleno configurada, o
+            # wildcard é recusado por padrão (fail-closed).
+            if self._verificar_contexto_pleno is None:
+                return 403, {"erro": "contexto_pleno_nao_autorizado"}
             agente_id = str(dados.get("agente_id", "") or "").strip()
             if not agente_id or not self._verificar_contexto_pleno(tenant_id, agente_id):
                 return 403, {"erro": "contexto_pleno_nao_autorizado"}
@@ -392,9 +403,11 @@ class EpochDBMultiTenantServer:
             return 503, {"erro": ERRO_INSTANCIA}
 
         # Repassa o namespace wildcard para o EpochDB via filtros.
+        # Quando o namespace é wildcard ("*" / "all"), não filtra por namespace:
+        # o EpochDB retorna todos os documentos do tenant (isolamento por tenant
+        # já é garantido pelo header X-Tenant).
         if eh_wildcard:
-            filtros = dict(dados.get("filters") or {})
-            filtros["namespace"] = "*"
+            filtros.pop("namespace", None)
             dados["filters"] = filtros
 
         try:

@@ -1,0 +1,37 @@
+--- a/ferramentas/tools_a2a.py
++++ b/ferramentas/tools_a2a.py
+@@ -69,11 +69,31 @@
+     if card is not None:
+         return card, ""
+ 
+-    candidatos = list(base.filter(nome__iexact=alvo).order_by("nome")[: _CANDIDATOS_MAX + 1])
+-    if not candidatos:
+-        candidatos = list(base.filter(nome__icontains=alvo).order_by("nome")[: _CANDIDATOS_MAX + 1])
++    # OPP-20261202: exato e parcial na MESMA consulta (antes eram 2 queries
++    # quando o nome exato não batia). Exato continua com prioridade.
++    from django.db.models import Case, IntegerField, Q, Value, When
++
++    candidatos = list(
++        base.filter(Q(nome__iexact=alvo) | Q(nome__icontains=alvo))
++        .annotate(
++            _prioridade=Case(
++                When(nome__iexact=alvo, then=Value(0)),
++                default=Value(1),
++                output_field=IntegerField(),
++            )
++        )
++        .order_by("_prioridade", "nome")[: _CANDIDATOS_MAX + 1]
++    )
+     if not candidatos:
+         return None, f"Agente A2A '{alvo}' não encontrado no tenant (ou está inativo)."
++
++    # Exato vence o parcial mesmo quando ambos vieram na mesma consulta.
++    exatos = [c for c in candidatos if c.nome.casefold() == alvo.casefold()]
++    if len(exatos) == 1:
++        return exatos[0], ""
++    if len(exatos) > 1:
++        candidatos = exatos
++
+     if len(candidatos) > 1:
+         nomes = ", ".join(card.nome for card in candidatos[:_CANDIDATOS_MAX])
+         return None, (

@@ -31,7 +31,7 @@
     "pendente_ci": "Validar que o GitHub Actions passa com HNSWLIB_NO_NATIVE",
     "pendente_producao": "Deploy em produção (servidor ainda não configurado)",
     "pendente_github_pages": "Configurar GitHub Pages em Settings > Pages",
-    "pendente_a2a": "Conectar bridge.delegar_tarefa ao ToolBus e injetar política_ia no EstadoReact",
+    "pendente_a2a": "CONCLUÍDO (2026-12-02): tool a2a_delegar no ToolBus + A2aDelegationLog + Agent Cards no system prompt; política_ia já estava no EstadoReact; BUG-20261202-A2A1 aguardando entrega/observação",
     "pendente_smoke_release": "Validar smoke_release.sh completo (etapa 6 corrigida, aguardando execução com Docker)"
   }
 }

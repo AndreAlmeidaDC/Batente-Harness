@@ -63,6 +63,53 @@ Consulta do usuário
 
 ## 3. Setup de Modelos (não bloqueante)
 
+> ### ⚠️ Primeira execução: o modelo de embeddings é baixado na hora
+>
+> Na **primeira** chamada ao RAG (indexação de documento ou consulta com
+> `intfloat/multilingual-e5-large`), o `fastembed` baixa o modelo de
+> **~2,2 GB** da internet e o deixa em cache local. A chamada **fica parada
+> esperando o download** — de alguns minutos (rede boa) a vários (rede
+> lenta) — e só então responde.
+>
+> O que isso significa para quem está operando:
+>
+> - **Não é travamento.** A primeira indexação/consulta demora muito mais
+>   que as seguintes; não mate o processo nem reinicie o serviço antes de
+>   o log `Carregando modelo local: ...` terminar.
+> - Precisa de **rede com acesso a `huggingface.co` /
+>   `storage.googleapis.com`** e de **espaço em disco** no host.
+> - Precisa de **paciência no primeiro boot útil** — se o `migrate`/`health`
+>   já subiu, o RAG continua funcional para o resto do sistema; só a
+>   primeira operação de RAG paga o custo.
+> - Se a máquina não tiver rede, o boot **não** quebra (o carregamento é
+>   lazy), mas a primeira indexação falha. Nesse caso, use um modelo de API
+>   (`api_openai`, `api_cohere`, etc.) no `TenantRagConfig`.
+>
+> **Cache:** o `fastembed` guarda o modelo em
+> `$FASTEMBED_CACHE_PATH` ou, por padrão, em `<tmp do sistema>/fastembed_cache`
+> (ex.: `/tmp/fastembed_cache`). Em `/tmp`, o modelo é **perdido no reboot**
+> e o download de 2,2 GB se repete. Para persistir, aponte o cache para um
+> diretório estável antes de subir o processo:
+>
+> ```bash
+> export FASTEMBED_CACHE_PATH=/var/lib/harness/fastembed
+> ```
+>
+> Em Docker, esse caminho precisa estar em um **volume** (ou o download se
+> repete a cada recriação do container). Para pré-baixar numa etapa de
+> build/deploy, rode a carga uma vez com o mesmo `FASTEMBED_CACHE_PATH`:
+>
+> ```bash
+> python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='intfloat/multilingual-e5-large')"
+> ```
+>
+> **Testes:** o E2E de embeddings
+> (`rag/tests/test_e2e_embed_local.py`) roda **só** quando o modelo já está
+> em cache; sem ele o teste é pulado com mensagem explicando o pré-download.
+> Para deixar o próprio teste baixar, defina `RAG_E2E_BAIXAR_MODELO=1`
+> (marcado como `slow`). O contrato do embedder é coberto sem modelo em
+> `rag/tests/test_embedder_remoto.py`.
+
 ### 3.1 Carregamento lazy
 
 O modelo de embeddings **não é pré-carregado** no boot do Django (`apps.py:ready()`).
@@ -306,6 +353,7 @@ Métricas acompanhadas:
 
 | Sintoma | Causa provável | Solução |
 |---------|---------------|---------|
+| Primeira indexação/consulta muito lenta | Download inicial do modelo e5-large (~2,2 GB) | Espere o download terminar uma vez; persista o cache com `FASTEMBED_CACHE_PATH` |
 | Boot falha sem disco/rede | Pré-carregamento do modelo e5-large | Use carregamento lazy (default) ou `RAG_PRECARREGAR_MODELO=true` com disco suficiente |
 | Sem chunks retornados | Threshold muito alto ou nenhum documento indexado | Reduza `similaridade_minima` ou indexe documentos |
 | Chunks redundantes | Sem MMR ou lambda muito alto | Verifique `RAG_MMR_HABILITADO=True` e `RAG_MMR_LAMBDA=0.5` |

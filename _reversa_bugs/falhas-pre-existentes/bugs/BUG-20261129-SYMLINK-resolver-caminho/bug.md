@@ -8,7 +8,7 @@ phase: delivering
 severity: baixa
 priority: P3
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-02
 
 origin:
   type: inspection
@@ -38,14 +38,16 @@ traceability:
     - ferramentas/tests/test_resolver_caminho.py
   root_cause:
     state: confirmed
-    hypothesis: O teste test_resolver_caminho_symlink_raiz_bloqueado cria um symlink que NAO é registrado como raiz autorizada no banco, então a lógica de bloqueio nao é exercida como o teste pretende. Problema de logica do teste, nao regressao de codigo de producao.
+    hypothesis: Duas falhas somadas. (1) A checagem de raiz-symlink em caminhos.py resolvia o caminho ANTES de comparar, então nunca detectava que a raiz configurada era um link; o bloco era inócuo. (2) O teste criava o symlink mas registrava tmp_path como raiz, então nem exercitava o cenário que descrevia.
     causal_path:
-      - Teste cria symlink fora do banco de raizes autorizadas
-      - resolver_caminho nao encontra o symlink como raiz autorizada
-      - Bloqueio acontece por motivo diferente do esperado pelo teste
+      - RaizAutorizada aponta para um symlink (ou o teste não aponta)
+      - resolver_caminho resolve o link e perde a informação de que era symlink
+      - bloqueio nunca ocorre pelo motivo esperado
     evidence:
+      - ref: ferramentas/caminhos.py
+        observation: checagem comparava cand.parent após resolve, sem is_symlink()
       - ref: ferramentas/tests/test_resolver_caminho.py
-        observation: Symlink nao registrado como RaizAutorizada
+        observation: symlink criado fora do banco de raízes
   reproduction_tests:
     - ferramentas/tests/test_resolver_caminho.py::test_resolver_caminho_symlink_raiz_bloqueado
   regression_tests:
@@ -53,7 +55,15 @@ traceability:
 
 spec_verdict: spec-correta
 
-change_set: []
+change_set:
+  - chg: CHG-001
+    type: code
+    artifact: ferramentas/caminhos.py
+    purpose: Recusar raiz autorizada configurada como symlink (fail closed) e exigir diretório
+  - chg: CHG-002
+    type: test
+    artifact: ferramentas/tests/test_resolver_caminho.py
+    purpose: Registrar o próprio symlink como RaizAutorizada no cenário do teste
 
 closure:
   policy: production-service
@@ -97,8 +107,20 @@ Testes: `ferramentas/tests/test_resolver_caminho.py`.
 
 ## Resolution
 
-Pendente: revisar a lógica do teste ou arquivar como dívida.
+Corrigido em 2026-12-02. `resolver_caminho` agora verifica
+`Path(caminho_absoluto).is_symlink()` antes de resolver: se a única raiz
+ativa do escopo for um link, levanta `CaminhoBloqueado` (fail closed, com
+`SecurityEvent`). Raízes reais continuam aceitas; a checagem morta anterior
+foi removida.
+
+O teste passou a registrar o próprio symlink como `RaizAutorizada`, que é o
+cenário que ele dizia cobrir.
+
+Prova: `ferramentas/tests/test_resolver_caminho.py` — 6 passed.
 
 ## Agent Notes
 
-Não é regressão de código de produção. O código `ferramentas/caminhos.py` não foi alterado nesta sessão (exceto a adicao de SANDBOX_BASE, que nao afeta esse teste).
+Mudança de comportamento deliberada: raiz configurada como symlink deixa de
+ser seguida. Se um deploy legítimo usar link para a raiz autorizada, a
+configuração deve apontar para o caminho real. A decisão segue o nome e o
+docstring do próprio teste ("deve ser ignorada/bloqueada").

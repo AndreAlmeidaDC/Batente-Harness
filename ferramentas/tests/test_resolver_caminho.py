@@ -1,5 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolver_caminho contra RaizAutorizada: caminho válido, traversal, symlink, isolamento. | sha256:e9501d3d
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolver_caminho contra RaizAutorizada. | sha256:pendente
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de resolver_caminho contra RaizAutorizada: caminho válido, traversal, symlink, isolamento. | sha256:dc26b418
 """Testes de resolver_caminho contra RaizAutorizada: caminho válido, traversal, symlink, isolamento."""
 
 import uuid
@@ -11,14 +10,14 @@ from ferramentas.models import RaizAutorizada
 from multi_tenant.models import Tenant
 
 
-def _criar_raiz(tmp_path, tenant_id, modo="leitura_escrita", ativo=True):
+def _criar_raiz(tmp_path, tenant_id, modo="leitura_escrita", ativo=True, caminho=None):
     Tenant.objects.get_or_create(
         id=tenant_id,
         defaults={"name": f"Tenant {str(tenant_id)[:8]}", "active_plan_status": "ACTIVE"},
     )
     return RaizAutorizada.objects.create(
         tenant_id=tenant_id,
-        caminho_absoluto=str(tmp_path),
+        caminho_absoluto=str(caminho or tmp_path),
         modo=modo,
         ativo=ativo,
         criado_por=User.objects.create_user(username=f"user_{str(tenant_id)[:8]}", password="x"),
@@ -88,16 +87,16 @@ def test_resolver_caminho_raiz_inativa_bloqueado(tmp_path):
 
 @pytest.mark.django_db
 def test_resolver_caminho_symlink_raiz_bloqueado(tmp_path):
-    """Se a própria raiz for symlink apontando fora, deve ser ignorada/bloqueada."""
-    raiz = _criar_raiz(tmp_path, uuid.uuid4())
-    # Cria um symlink fora da raiz apontando para dentro dela (simulando raiz como symlink)
+    """Raiz autorizada configurada como symlink é recusada (fail closed)."""
     alvo_fora = tmp_path / "fora"
     alvo_fora.mkdir(exist_ok=True)
     symlink_raiz = tmp_path / "link_raiz"
     symlink_raiz.symlink_to(alvo_fora)
 
+    # A raiz registrada no banco É o symlink; resolvê-lo esconderia o alvo.
+    raiz = _criar_raiz(tmp_path, uuid.uuid4(), caminho=symlink_raiz)
+
     from ferramentas.caminhos import CaminhoBloqueado, resolver_caminho
 
-    # O link_raiz não é uma raiz autorizada (não está no banco), então deve ser bloqueado
     with pytest.raises(CaminhoBloqueado):
         resolver_caminho("qualquer_coisa", {"tenant_id": str(raiz.tenant_id)})

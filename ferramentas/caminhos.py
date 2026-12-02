@@ -117,6 +117,7 @@ def resolver_caminho(
     # 1. Determinar a raiz: RaizAutorizada do banco (se existir) ou sandbox fixa.
     raiz = None
     raiz_autorizada_obj = None
+    raiz_symlink_recusada = None
     if tenant_id:
         try:
             from ferramentas.models import RaizAutorizada
@@ -127,16 +128,18 @@ def resolver_caminho(
             if department_id:
                 raizes = raizes.filter(department_id=department_id)
             for raiz_candidata in raizes:
+                configurada = Path(raiz_candidata.caminho_absoluto)
+                # A raiz configurada não pode ser um symlink: resolvê-lo
+                # esconderia o alvo original e permitiria trocá-lo depois
+                # (TOCTOU). Falha fechado quando ela é a única candidata.
+                if configurada.is_symlink():
+                    raiz_symlink_recusada = configurada
+                    continue
                 try:
-                    cand = Path(raiz_candidata.caminho_absoluto).resolve(strict=True)
+                    cand = configurada.resolve(strict=True)
                 except (FileNotFoundError, OSError):
                     continue
-                # A própria raiz não pode ser symlink escapante.
-                try:
-                    raiz_pai = cand.parent.resolve(strict=True)
-                except (FileNotFoundError, OSError):
-                    raiz_pai = cand.parent
-                if raiz_pai != cand.parent and not cand.is_relative_to(raiz_pai):
+                if not cand.is_dir():
                     continue
                 raiz = cand
                 raiz_autorizada_obj = raiz_candidata
@@ -144,6 +147,12 @@ def resolver_caminho(
         except Exception:
             # Se o banco não estiver disponível, cai para sandbox fixa.
             pass
+
+    if raiz is None and raiz_symlink_recusada is not None:
+        _auditar_bloqueio(str(raiz_symlink_recusada))
+        raise CaminhoBloqueado(
+            f"Raiz autorizada configurada como symlink foi recusada: {raiz_symlink_recusada}"
+        )
 
     if raiz is None:
         raiz = raiz_sandbox(tenant_id, department_id).resolve()

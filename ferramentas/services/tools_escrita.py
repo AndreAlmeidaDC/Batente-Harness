@@ -1,5 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de escrita da categoria os_arquivo (risco alto, requer aprovação). | sha256:6dd8685b
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de escrita da categoria os_arquivo (requer aprovação). | sha256:pendente
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de escrita da categoria os_arquivo (risco alto, requer aprovação). | sha256:906762c9
 """Tools de escrita da categoria os_arquivo (risco alto, requer aprovação)."""
 
 from __future__ import annotations
@@ -92,8 +91,8 @@ def criar_pasta(
     raiz_autorizada = _obter_raiz_autorizada(contexto)
     with transaction.atomic():
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -133,8 +132,8 @@ def escrever_arquivo(
     preview = conteudo[:500] + ("..." if len(conteudo) > 500 else "")
     with transaction.atomic():
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -214,8 +213,8 @@ def editar_arquivo(
     preview = f"Edição: {operacao} em {caminho}"
     with transaction.atomic():
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -281,8 +280,8 @@ def copiar_arquivo(
     preview = f"Copiar {origem} → {destino}"
     with transaction.atomic():
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -349,8 +348,8 @@ def mover_arquivo(
     preview = f"Mover {origem} → {destino}"
     with transaction.atomic():
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -416,8 +415,8 @@ def renomear_arquivo(
     preview = f"Renomear {caminho} → {novo_nome}"
     with transaction.atomic():
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",

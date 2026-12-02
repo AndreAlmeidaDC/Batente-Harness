@@ -32,6 +32,20 @@ docker compose up -d app celery celery-beat
 
 > **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
+## Primeira execução: download do modelo de embeddings
+
+Na primeira indexação ou consulta, o `fastembed` baixa o modelo
+`intfloat/multilingual-e5-large` (**~2,2 GB**) e a chamada só termina depois
+do download. Não é travamento: as execuções seguintes usam o cache.
+
+- Precisa de rede (HuggingFace / Google Storage) e espaço em disco.
+- O cache padrão é `<tmp>/fastembed_cache`, perdido no reboot; para
+  persistir, defina `FASTEMBED_CACHE_PATH` (e um volume, no Docker).
+- Sem rede, o boot não quebra (carregamento lazy), mas a primeira
+  indexação falha — use um modelo de API no `TenantRagConfig`.
+
+Detalhes operacionais em [`docs/rag/README.md`](../docs/rag/README.md) (§3).
+
 ## Visao Geral
 
 ```

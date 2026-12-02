@@ -1,5 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete). | sha256:efca828f
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (quarentena, soft-delete 30 dias). | sha256:pendente
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete). | sha256:7ca6f394
 """Tools de exclusão da categoria os_arquivo (risco alto, quarentena, soft-delete)."""
 
 from __future__ import annotations
@@ -81,8 +80,8 @@ def excluir_arquivo(
 
     with transaction.atomic():
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -103,7 +102,7 @@ def excluir_arquivo(
             status="pendente",
         )
         FileOperationLog.objects.create(
-            tenant=contexto["tenant_id"],
+            tenant_id=contexto["tenant_id"],
             operacao=operacao,
             path_origem=str(raiz),
             path_destino=None,
@@ -164,8 +163,8 @@ def excluir_pasta_vazia(
         from ferramentas.models import FileOperationLog, OperacaoArquivo
 
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -184,7 +183,7 @@ def excluir_pasta_vazia(
             status="pendente",
         )
         FileOperationLog.objects.create(
-            tenant=contexto["tenant_id"],
+            tenant_id=contexto["tenant_id"],
             operacao=operacao,
             path_origem=str(raiz),
             path_destino=None,
@@ -259,8 +258,8 @@ def restaurar_da_quarentena(
         from ferramentas.models import FileOperationLog, OperacaoArquivo
 
         pacote = PacoteMudancas.objects.create(
-            tenant=contexto["tenant_id"],
-            department=contexto.get("department_id"),
+            tenant_id=contexto["tenant_id"],
+            department_id=contexto.get("department_id"),
             agente_id=contexto.get("agente_id"),
             session_id=contexto.get("session_id"),
             status="pronto",
@@ -279,7 +278,7 @@ def restaurar_da_quarentena(
             status="pendente",
         )
         FileOperationLog.objects.create(
-            tenant=contexto["tenant_id"],
+            tenant_id=contexto["tenant_id"],
             operacao=operacao,
             path_origem=str(caminho_q),
             path_destino=str(raiz_destino),

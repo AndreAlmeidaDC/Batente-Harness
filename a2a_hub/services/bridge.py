@@ -124,14 +124,14 @@ def _eh_erro_transitorio(erro_str: str) -> bool:
     return any(tok in erro_str.lower() for tok in _ERROS_TRANSITORIOS)
 
 
-def delegar_tarefa(
+def _delegar_tarefa(
     card,
     mensagem_texto: str,
     employee=None,
     timeout_s: int | None = None,
     max_retries: int | None = None,
 ) -> dict:
-    """Delega uma tarefa para um agente A2A via SendMessage.
+    """Executa a delegação (corpo interno); ``delegar_tarefa`` audita o retorno.
 
     Args:
         card: A2aAgentCard instance
@@ -329,6 +329,82 @@ def delegar_tarefa(
         "erro": str(ultima_excecao) if ultima_excecao else "todas as tentativas falharam",
         "duracao_ms": int((time.monotonic() - inicio) * 1000),
     }
+
+
+def _registrar_log(card, employee, mensagem_texto: str, resultado: dict) -> None:
+    """Grava ``A2aDelegationLog`` para uma delegação (RN-03/RF-07).
+
+    Best-effort: auditoria nunca derruba a delegação. Cards não persistidos
+    (sem PK) são ignorados.
+
+    Args:
+        card: Agent Card de destino.
+        employee: Employee que delegou (opcional).
+        mensagem_texto: Mensagem enviada.
+        resultado: Retorno de :func:`_delegar_tarefa`.
+    """
+    if getattr(card, "pk", None) is None:
+        return
+
+    erro = str(resultado.get("erro") or "")
+    interno = resultado.get("resultado") or {}
+    if erro:
+        transitório = "timeout" in erro.lower() or "timed out" in erro.lower()
+        status = "timeout" if transitório else "failed"
+        resumo = erro
+    else:
+        status = "ok"
+        resumo = str(interno.get("content") or "")
+
+    try:
+        from a2a_hub.models import A2aDelegationLog
+
+        A2aDelegationLog.objects.create(
+            employee=employee if getattr(employee, "pk", None) else None,
+            agent_card=card,
+            operacao="SendMessage",
+            message_text=(mensagem_texto or "")[:2000],
+            result_summary=resumo[:500],
+            status=status,
+            duration_ms=int(resultado.get("duracao_ms") or 0),
+            task_id_a2a=str(interno.get("task_id") or "")[:100],
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning("[a2a] falha ao registrar A2aDelegationLog", exc_info=True)
+
+
+def delegar_tarefa(
+    card,
+    mensagem_texto: str,
+    employee=None,
+    timeout_s: int | None = None,
+    max_retries: int | None = None,
+) -> dict:
+    """Delega uma tarefa para um agente A2A via SendMessage e audita o resultado.
+
+    Ponto único de saída usado pelo runtime (tool ``a2a_delegar``): executa
+    :func:`_delegar_tarefa` e registra ``A2aDelegationLog`` em qualquer
+    desfecho (sucesso, falha, timeout ou bloqueio da Política de IA).
+
+    Args:
+        card: A2aAgentCard instance
+        mensagem_texto: Texto da mensagem a enviar
+        employee: Employee que está delegando (opcional, para audit log)
+        timeout_s: Timeout em segundos (usa o do card se não informado)
+        max_retries: Máximo de tentativas (usa o do card se não informado)
+
+    Returns:
+        dict com 'resultado' ou 'erro'
+    """
+    resultado = _delegar_tarefa(
+        card,
+        mensagem_texto,
+        employee=employee,
+        timeout_s=timeout_s,
+        max_retries=max_retries,
+    )
+    _registrar_log(card, employee, mensagem_texto, resultado)
+    return resultado
 
 
 def descobrir_e_importar_card(url_base: str) -> dict | None:

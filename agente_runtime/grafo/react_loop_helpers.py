@@ -769,6 +769,60 @@ def _aplicar_regras_finais(sessao, resultado: dict, status_resultado: str) -> st
     return status_resultado
 
 
+def _bloco_agentes_a2a(template) -> str:
+    """Seção do system prompt com os Agent Cards A2A ativos do tenant.
+
+    Sem esta lista o LLM não sabe para quem delegar. O bloco só é montado
+    quando ``a2a_delegar`` está na allowlist do agente (prompt = bind).
+    Cards de outros tenants nunca aparecem (isolamento RN-04).
+
+    Args:
+        template: ``AgentTemplate`` do agente em execução.
+
+    Returns:
+        Texto do bloco, ou string vazia quando não há cards/tenant.
+    """
+    department = getattr(template, "department", None)
+    tenant_id = getattr(department, "tenant_id", None)
+    if not tenant_id:
+        return ""
+
+    try:
+        from a2a_hub.models import A2aAgentCard
+
+        cards = (
+            A2aAgentCard.objects.filter(tenant_id=tenant_id, is_active=True)
+            .select_related("department")
+            .order_by("nome")[:20]
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("Falha ao listar agentes A2A no prompt: %s", exc)
+        return ""
+
+    if not cards:
+        return ""
+
+    linhas = []
+    for card in cards:
+        skills = ", ".join(
+            item.get("name") or item.get("id") or ""
+            for item in (card.skills_json or [])
+            if isinstance(item, dict)
+        )
+        detalhe = (card.descricao or "").strip()
+        if skills:
+            detalhe = f"{detalhe} - skills: {skills}".strip(" -")
+        nome_depto = getattr(card.department, "name", "")
+        sufixo = f" ({nome_depto})" if nome_depto else ""
+        linhas.append(f"- **{card.nome}**{sufixo}: {detalhe or 'sem descrição'}")
+
+    return (
+        "## Agentes A2A disponíveis\n"
+        + "\n".join(linhas)
+        + "\nDelegue com a ferramenta a2a_delegar informando o nome do agente."
+    )
+
+
 def _montar_system_message(sessao, consulta: str = "", live: dict | None = None) -> str:
     """Monta o system message do agente, incluindo memória agêntica quando habilitada."""
     template = sessao.agent_template
@@ -816,6 +870,12 @@ def _montar_system_message(sessao, consulta: str = "", live: dict | None = None)
             + "\n".join(linhas)
             + "\nUse essas ferramentas quando necessario. Elas ja estao vinculadas a voce."
         )
+
+    # 3b. Agentes A2A disponiveis — so quando a tool de delegacao esta vinculada
+    if any(nome == "a2a_delegar" for nome, _desc, _cat in tools_ativas):
+        bloco_a2a = _bloco_agentes_a2a(template)
+        if bloco_a2a:
+            partes.append(bloco_a2a)
 
     # 4. MCPs
     mcps = template.mcp_servers.filter(is_active=True) if template.mcp_servers.exists() else []

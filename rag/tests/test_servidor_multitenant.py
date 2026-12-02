@@ -44,14 +44,14 @@ class EmbedderFalso:
         self._dimensao = dimensao
         self.chamadas: list[Any] = []
 
-    def encode(self, textos, normalize_embeddings=True):
+    def encode(self, textos, is_query: bool | None = None, normalize_embeddings=True):
         self.chamadas.append(textos)
         if isinstance(textos, str):
             return self._vetor()
         return np.array([self._vetor() for _ in textos], dtype=np.float32)
 
-    def encode_batch(self, textos):
-        return self.encode(textos)
+    def encode_batch(self, textos, is_query: bool | None = None):
+        return self.encode(textos, is_query=is_query)
 
     def close(self) -> None:
         return None
@@ -261,7 +261,7 @@ def test_falha_na_criacao_da_instancia_retorna_503(tmp_path):
 
 
 def test_criacao_lenta_retorna_503_e_completa_em_background(tmp_path):
-    def fabrica_lenta(tenant_id, embedder):
+    def fabrica_lenta(tenant_id, embedder, namespace: str | None = None):
         time.sleep(0.3)
         return criar_instancia_epochdb(
             tenant_id,
@@ -269,6 +269,7 @@ def test_criacao_lenta_retorna_503_e_completa_em_background(tmp_path):
             diretorio_base=tmp_path,
             modelo_embedding="modelo-teste",
             dimensao=DIMENSAO,
+            namespace=namespace,
         )
 
     registro = RegistroEpochDB(

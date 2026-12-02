@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do purge por tenant (M07/LGPD): remove só o tenant alvo, idempotente. | sha256:99a0754e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do purge por tenant (M07/LGPD): remove só o tenant alvo, idempotente. | sha256:36b90784
 """Testes do purge por tenant (M07/LGPD): remove só o tenant alvo, idempotente."""
 
 from __future__ import annotations
@@ -29,13 +29,13 @@ class EmbedderFalso:
     def __init__(self, dimensao: int = DIMENSAO) -> None:
         self._dimensao = dimensao
 
-    def encode(self, textos, normalize_embeddings=True):
+    def encode(self, textos, is_query: bool | None = None, normalize_embeddings=True):
         if isinstance(textos, str):
             return self._vetor()
         return [self._vetor() for _ in textos]
 
-    def encode_batch(self, textos):
-        return self.encode(textos)
+    def encode_batch(self, textos, is_query: bool | None = None):
+        return self.encode(textos, is_query=is_query)
 
     def close(self) -> None:
         return None

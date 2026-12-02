@@ -1,13 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de detecção de TOCTOU e lock exclusivo por caminho. | sha256:e7cb37fb
-# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de TOCTOU e lock exclusivo (anti-TOCTOU). | sha256:pendente
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de detecção de TOCTOU e lock exclusivo por caminho. | sha256:1c63d98a
 """Testes de detecção de TOCTOU e lock exclusivo por caminho."""
 
 import os
 import shutil
-import tempfile
 import time
 import uuid
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -44,6 +41,23 @@ def _criar_raiz(tmp_path, tenant_id, modo="leitura_escrita", ativo=True):
             username=f"user_lock_{str(tenant_id)[:8]}", password="x"
         ),
     )
+
+
+def _contexto_sessao(raiz):
+    """Contexto de tool com Tenant/AgentTemplate/AgentSession persistidos."""
+    from agente_runtime.models import AgentSession, AgentTemplate
+    from multi_tenant.models import Department
+
+    depto = Department.objects.create(
+        tenant_id=raiz.tenant_id, name=f"Depto {str(raiz.tenant_id)[:8]}"
+    )
+    agente = AgentTemplate.objects.create(department=depto, name="Agente TOCTOU")
+    sessao = AgentSession.objects.create(agent_template=agente, status="RUNNING")
+    return {
+        "tenant_id": str(raiz.tenant_id),
+        "session_id": str(sessao.id),
+        "agente_id": str(agente.id),
+    }
 
 
 @pytest.mark.django_db
@@ -105,7 +119,8 @@ def test_lock_exclusivo_timeout(tmp_path):
 @pytest.mark.django_db
 def test_limpar_locks_estaleiros(tmp_path):
     """Limpeza remove locks mais antigos que 1 hora."""
-    lock_dir = Path(tempfile.mkdtemp())
+    lock_dir = tmp_path / "locks_estaleiros"
+    lock_dir.mkdir()
 
     # Cria um lock antigo (mtime > 1 hora atrás)
     lock_antigo = lock_dir / "lock_abc123_teste.lock"
@@ -129,15 +144,11 @@ def test_limpar_locks_estaleiros(tmp_path):
 def test_hash_antes_diferente_deteta_toctou(tmp_path):
     """Simulacao de TOCTOU: hash_antes diferente indica arquivo modificado."""
     raiz = _criar_raiz(tmp_path, uuid.uuid4())
+    contexto = _contexto_sessao(raiz)
 
     from ferramentas.services.tools_escrita import escrever_arquivo
 
     caminho = "arquivo_toctou.txt"
-    contexto = {
-        "tenant_id": str(raiz.tenant_id),
-        "session_id": "sessao-toctou",
-        "agente_id": 1,
-    }
 
     # Primeira escrita
     resultado1 = escrever_arquivo(caminho, "conteudo original", contexto=contexto, modo="criar")
@@ -154,6 +165,30 @@ def test_hash_antes_diferente_deteta_toctou(tmp_path):
     assert resultado2["status"] == "escrito"
     # Verifica que o arquivo realmente tem o novo conteúdo
     assert arquivo_path.read_text() == "conteudo novo"
+
+
+@pytest.mark.django_db
+def test_excluir_arquivo_registra_fk_por_id(tmp_path, settings):
+    """Regressão: PacoteMudancas/FileOperationLog recebem tenant_id (UUID), não instância."""
+    raiz = _criar_raiz(tmp_path, uuid.uuid4())
+    settings.FERRAMENTAS_OS_QUARENTENIA_DIR = tmp_path / "quarentena"
+    contexto = _contexto_sessao(raiz)
+
+    alvo = tmp_path / "apagar.txt"
+    alvo.write_text("conteudo")
+
+    from ferramentas.models import FileOperationLog, PacoteMudancas
+    from ferramentas.services.tools_exclusao import excluir_arquivo
+
+    resultado = excluir_arquivo("apagar.txt", contexto=contexto)
+
+    assert resultado["status"] == "excluido_quarentena"
+    assert not alvo.exists()
+    pacote = PacoteMudancas.objects.get(pk=resultado["pacote_id"])
+    assert pacote.tenant_id == raiz.tenant_id
+    assert FileOperationLog.objects.filter(
+        tenant_id=raiz.tenant_id, operacao__pacote=pacote
+    ).exists()
 
 
 @pytest.mark.django_db

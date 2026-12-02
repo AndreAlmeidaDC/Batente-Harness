@@ -37,13 +37,17 @@ def test_query_aceita_novos_parametros_1_14():
     assert "context_window" in parametros
 
 
-def test_multi_hop_aceita_expand_hops_e_context_window():
-    """`multi_hop` deve aceitar `expand_hops` e `context_window` na 1.14.x."""
+def test_multi_hop_aceita_context_window_e_cold_search_mode():
+    """`multi_hop` expõe os parâmetros de contexto da 1.14.x.
+
+    `expand_hops` é exclusivo de `query` (a 1.14.2 não o expõe em
+    `multi_hop`); aqui validamos o contrato real da versão instalada.
+    """
     from epochdb import EpochDB
 
     parametros = inspect.signature(EpochDB.multi_hop).parameters
-    assert "expand_hops" in parametros
     assert "context_window" in parametros
+    assert "cold_search_mode" in parametros
 
 
 def test_entity_graph_existe_e_aceita_depth():

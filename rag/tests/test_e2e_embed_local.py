@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | E2E de embeddings B2 com modelo local (T020). | sha256:38285094
+# TRACE: 008-alta-coesao-baixo-acoplamento | E2E de embeddings B2 com modelo local (T020). | sha256:2400d636
 # TRACE: 008-alta-coesao-baixo-acoplamento | sha256:00000000
 """E2E de embeddings B2 com modelo local (T020).
 
@@ -12,7 +12,10 @@ e fingerprint do índice precisam bater nos dois lados (contrato em
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from contextlib import contextmanager
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
@@ -32,7 +35,38 @@ MODELO_LOCAL = "intfloat/multilingual-e5-large"
 TOKEN = "token-e2e-local"
 TEXTO = "Acme Ltda fornece insumos para Beta SA."
 
-pytestmark = pytest.mark.django_db
+
+def _modelo_em_cache() -> bool:
+    """Detecta o modelo local no cache do fastembed (sem baixar nada).
+
+    O ``fastembed`` baixa ~2,2 GB na primeira carga; num runner de CI isso
+    estoura o timeout de 300s e transforma um teste de contrato em gate
+    vermelho. O contrato do ``is_query`` é coberto offline em
+    ``test_embedder_remoto.py``; este E2E roda quando o modelo já está em
+    cache (ou quando ``RAG_E2E_BAIXAR_MODELO=1`` autoriza o download).
+    """
+    base = os.environ.get("FASTEMBED_CACHE_PATH") or str(
+        Path(tempfile.gettempdir()) / "fastembed_cache"
+    )
+    raiz = Path(base)
+    return raiz.is_dir() and any(raiz.rglob("*.onnx"))
+
+
+_MOTIVO_SEM_MODELO = (
+    f"modelo {MODELO_LOCAL} (~2,2 GB) não está em cache. Pré-baixe com "
+    '`python -c "from fastembed import TextEmbedding; '
+    f"TextEmbedding(model_name='{MODELO_LOCAL}')\"` ou defina "
+    "RAG_E2E_BAIXAR_MODELO=1 para deixar o teste baixar (lento)."
+)
+
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        not _modelo_em_cache() and os.environ.get("RAG_E2E_BAIXAR_MODELO") != "1",
+        reason=_MOTIVO_SEM_MODELO,
+    ),
+]
 
 
 @contextmanager
