@@ -39,18 +39,25 @@ venv/
 
 # Reversa — estado/local config do instalador (não é fonte do projeto)
 .reversa/
+_reversa_bugs/
+_reversa_forward/
+_reversa_refactor/
 _reversa_sdd/
 
 # Agentes e skills do OpenCode / Mira (instalados localmente, não versionados)
-# .claude/, .agents/skills/ e .mira/ são recriados pelos instaladores
+# .claude/, .agents/skills/, skills/ e .mira/ são recriados pelos instaladores
 .claude/
 .agents/skills/
+skills/
 
-# hf_cache — cache puro de downloads do HuggingFace (xet logs)
-.hf_cache/
+# Decks gerados pelo Mira (saída do pipeline, não fonte do projeto)
+decks/
 
 # .mira — estado da instalação do Mira (regenerado por npx mira-animator update)
 .mira/
+
+# hf_cache — cache puro de downloads do HuggingFace (xet logs)
+.hf_cache/
 
 # impecable/critique e surfaces — saída gerada pela skill (timestamp no nome, nunca reutilizável)
 .impeccable/
