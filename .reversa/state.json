@@ -8,8 +8,30 @@
     "mode": "guiado",
     "stage": "done",
     "started_at": "2026-11-30T00:00:00Z",
-    "last_checkpoint_at": "2026-11-30T00:00:00Z",
+    "last_checkpoint_at": "2026-12-02T13:30:00Z",
     "completed_stages": ["ideator", "researcher", "drafter", "spec-sdd"],
     "brief": "Atualização do EpochDB da versão 1.11.2 para 1.14.2 (banco único do RAG, apps rag/ e memoria_agentica/)"
+  },
+  "continuity_checkpoint": {
+    "created_at": "2026-12-02T13:30:00Z",
+    "session_id": "continuacao-2026-12-02",
+    "branch": "main",
+    "last_commit": "fd452b9",
+    "remote": "origin https://github.com/nex2u-iagen/Batente-Harness.git",
+    "status": "pronto_para_continuar",
+    "ultimas_acoes": [
+      "feat(license): AGPL v3, CLA, CONTRIBUTING e atualização README (fd452b9)",
+      "fix(ci): HNSWLIB_NO_NATIVE via GITHUB_ENV antes da importação do hnswlib (98d4b90)",
+      "fix(smoke): garantir criação de usuário e tenant antes do login no chat (5a0975a)",
+      "feat(feat-017): correções cliente EpochDB 1.14.2 finais (0f80859)",
+      "chore(git): destrackear 834 arquivos de cache, skills locais, estado Mira e logs (d1ab06b)",
+      "chore(gitignore): ignorar caches, skills locais, estado Mira e logs (bbcb7a9)"
+    ],
+    "features_concluidas": ["012", "013", "014", "015", "016", "017"],
+    "pendente_ci": "Validar que o GitHub Actions passa com HNSWLIB_NO_NATIVE",
+    "pendente_producao": "Deploy em produção (servidor ainda não configurado)",
+    "pendente_github_pages": "Configurar GitHub Pages em Settings > Pages",
+    "pendente_a2a": "Conectar bridge.delegar_tarefa ao ToolBus e injetar política_ia no EstadoReact",
+    "pendente_smoke_release": "Validar smoke_release.sh completo (etapa 6 corrigida, aguardando execução com Docker)"
   }
 }
