@@ -142,3 +142,6 @@ jobs:
           POSTGRES_DB: harness_base_pme
           POSTGRES_USER: harness
           POSTGRES_PASSWORD: harness
+          # hnswlib (dependência do EpochDB) pode travar com Illegal instruction
+          # em runners sem suporte a AVX2/AVX-512 (T183). Força modo puro.
+          HNSWLIB_NO_NATIVE: "1"
