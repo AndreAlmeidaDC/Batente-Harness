@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Catálogo de Skills — Sovereign AI{% endblock %}
+{% block header_titulo %}Skills Reutilizáveis{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Catálogo de Skills</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Habilidades modulares para expandir o raciocínio dos agentes.</p>
+    </div>
+    <div class="flex gap-2">
+        <a class="px-5 py-2.5 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors flex items-center gap-1" href="{% url 'skills:skill_importar' %}">
+            <span class="material-symbols-outlined text-base">upload</span> Importar .md
+        </a>
+        <a class="px-5 py-2.5 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-1" href="{% url 'skills:skill_nova' %}">
+            <span class="material-symbols-outlined text-base">add</span> Nova Skill
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    {% for skill in skills %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)] flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.05)] transition-all">
+        <div>
+            <div class="flex justify-between items-start mb-3">
+                <div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center">
+                    <span class="material-symbols-outlined">school</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-surface-container-high text-on-surface">
+                    {{ skill.get_categoria_display }}
+                </span>
+            </div>
+            <h3 class="font-bold text-on-surface text-base mb-1 flex items-center gap-2">
+                <a href="{% url 'skills:skill_detalhe' skill_id=skill.id %}" class="hover:underline">{{ skill.nome }}</a>
+                {% if skill.is_system %}
+                <span class="text-[10px] bg-primary text-on-primary px-2 py-0.5 rounded font-bold">SISTEMA</span>
+                {% endif %}
+            </h3>
+            {% if skill.descricao %}
+            <p class="text-xs text-on-surface-variant line-clamp-2 mb-3">{{ skill.descricao }}</p>
+            {% endif %}
+        </div>
+
+        <div class="pt-4 border-t border-border-muted flex gap-2 justify-end">
+            <a class="px-3 py-1.5 bg-surface-container-high text-on-surface text-xs font-semibold rounded-lg hover:bg-surface-variant transition-colors" href="{% url 'skills:skill_detalhe' skill_id=skill.id %}">Ver</a>
+            {% if not skill.is_system %}
+            <a class="px-3 py-1.5 bg-surface-container-high text-on-surface text-xs font-semibold rounded-lg hover:bg-surface-variant transition-colors" href="{% url 'skills:skill_editar' skill_id=skill.id %}">Editar</a>
+            {% endif %}
+            <a class="px-3 py-1.5 bg-surface-container-high text-on-surface text-xs font-semibold rounded-lg hover:bg-surface-variant transition-colors" href="{% url 'skills:skill_exportar' skill_id=skill.id %}">Exportar</a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-span-full bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center text-on-surface-variant text-sm">
+        Nenhuma skill no catálogo. Crie uma nova ou importe um arquivo .md.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

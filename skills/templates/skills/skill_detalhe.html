@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block titulo %}{{ skill.nome }} - Skill{% endblock %}
+{% block header_titulo %}Skill: {{ skill.nome }}{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <a class="px-5 py-2.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1" href="{% url 'skills:skill_lista' %}">
+            <span class="material-symbols-outlined text-sm">arrow_back</span> Catalogo
+        </a>
+    </div>
+    <div class="flex gap-2">
+        {% if skill.is_system %}
+        <span class="px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-semibold flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">lock</span> Skill de Sistema
+        </span>
+        {% else %}
+        <a class="px-4 py-2 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors" href="{% url 'skills:skill_editar' skill_id=skill.id %}">Editar</a>
+        {% endif %}
+        <a class="px-4 py-2 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1" href="{% url 'skills:skill_exportar' skill_id=skill.id %}">
+            <span class="material-symbols-outlined text-sm">download</span> Exportar .md
+        </a>
+        {% if not skill.is_system %}
+        <form method="post" action="{% url 'skills:skill_excluir' skill_id=skill.id %}" onsubmit="return confirm('Excluir esta skill?')">
+            {% csrf_token %}
+            <button class="px-4 py-2 bg-danger-bold text-on-danger font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity" type="submit">Excluir</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4">Informacoes</h3>
+            <div class="space-y-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-on-surface-variant w-24">Categoria:</span>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-surface-container-high text-on-surface">{{ skill.get_categoria_display }}</span>
+                </div>
+                {% if skill.is_system %}
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-on-surface-variant w-24">Tipo:</span>
+                    <span class="text-xs text-on-surface">Skill de Sistema (protegida)</span>
+                </div>
+                {% endif %}
+                {% if skill.department %}
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-on-surface-variant w-24">Departamento:</span>
+                    <span class="text-xs text-on-surface">{{ skill.department.name }}</span>
+                </div>
+                {% else %}
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-on-surface-variant w-24">Escopo:</span>
+                    <span class="text-xs text-on-surface">Empresa</span>
+                </div>
+                {% endif %}
+                {% if skill.descricao %}
+                <div class="flex items-start gap-2">
+                    <span class="text-xs text-on-surface-variant w-24">Descricao:</span>
+                    <span class="text-xs text-on-surface">{{ skill.descricao }}</span>
+                </div>
+                {% endif %}
+                {% if skill.tags %}
+                <div class="flex items-start gap-2">
+                    <span class="text-xs text-on-surface-variant w-24">Tags:</span>
+                    <div class="flex flex-wrap gap-1">
+                        {% for tag in skill.tags %}
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-variant/10 text-on-surface-variant">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="mt-4 pt-4 border-t border-border-muted">
+                <p class="text-[11px] text-on-surface-variant">Criado por {{ skill.criado_por|default:"-" }} em {{ skill.created_at|date:"d/m/Y H:i" }}</p>
+                <p class="text-[11px] text-on-surface-variant">Atualizado em {{ skill.updated_at|date:"d/m/Y H:i" }}</p>
+            </div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4">SKILL.md</h3>
+            <pre class="bg-surface p-4 rounded-lg text-xs font-mono text-on-surface whitespace-pre-wrap max-h-[500px] overflow-auto">{{ skill.skill_markdown }}</pre>
+        </div>
+
+        {% if agentes_vinculados %}
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4">Agentes Vinculados</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="text-xs font-bold text-on-surface-variant uppercase tracking-wider border-b border-border-muted">
+                            <th class="pb-3 pr-4">Agente</th>
+                            <th class="pb-3 pr-4">Ativa</th>
+                            <th class="pb-3">Primaria</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border-muted">
+                        {% for link in agentes_vinculados %}
+                        <tr>
+                            <td class="py-3 pr-4 text-sm text-on-surface">{{ link.agent_template.name }}</td>
+                            <td class="py-3 pr-4">
+                                {% if link.ativa %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success-vibrant/10 text-success-vibrant">Ativa</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-variant text-on-surface-variant">Inativa</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3">
+                                {% if link.is_primary %}
+                                <span class="text-warning-amber">Primaria</span>
+                                {% else %}-{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="space-y-6">
+        {% if versoes %}
+        <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
+            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-4">Versoes</h3>
+            <div class="space-y-3">
+                {% for v in versoes %}
+                <div class="flex items-center justify-between p-3 rounded-lg bg-surface border border-border-muted">
+                    <div>
+                        <span class="text-sm font-semibold text-on-surface">v{{ v.version_number }}</span>
+                        <span class="text-[11px] text-on-surface-variant ml-2">{{ v.created_at|date:"d/m/Y H:i" }}</span>
+                    </div>
+                    {% if not skill.is_system %}
+                    <form method="post" action="{% url 'skills:skill_rollback' skill_id=skill.id version_number=v.version_number %}" onsubmit="return confirm('Restaurar esta versao?')">
+                        {% csrf_token %}
+                        <button class="px-3 py-1.5 border border-border-muted text-on-surface hover:bg-surface-variant/10 font-semibold text-[11px] rounded-lg transition-colors" type="submit">Restaurar</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
