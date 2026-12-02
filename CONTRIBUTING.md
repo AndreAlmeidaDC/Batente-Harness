@@ -1,64 +1,113 @@
-# Contribuindo com o Batente / Harness Base PME
+# Como Contribuir com o Batente
 
-Obrigado por contribuir. Este projeto está em **piloto público**; contribuições pequenas, bem testadas e com contexto claro são as mais fáceis de revisar.
+Obrigado por se interessar em contribuir com o **Batente**! Este documento explica como você pode ajudar a melhorar a plataforma, por que usamos a licença AGPL v3 + CLA, e quais são as regras para contribuições.
 
-## Antes de começar
+---
 
-- Leia o [`README.md`](README.md) e o [`docs/setup-leigo/README.md`](docs/setup-leigo/README.md).
-- Leia os padrões do projeto: [`docs/standards/python.md`](docs/standards/python.md) e [`docs/standards/cicd.md`](docs/standards/cicd.md).
-- Para vulnerabilidades, **não** abra issue pública: veja [`SECURITY.md`](SECURITY.md).
+## Sobre o Projeto
 
-## Ambiente de desenvolvimento
+O **Batente** é uma plataforma multi-tenant de agentes de IA no-code para PMEs brasileiras, com governança de IA, conformidade LGPD/PL 2338 e ISO/IEC 42001:2023.
+
+Nosso objetivo é manter o harness sempre aberto para PMEs, evitando que grandes empresas explorem o código sem retribuir, ao mesmo tempo em que permitimos que o projeto seja sustentado via hospedagem gerenciada e suporte comercial.
+
+---
+
+## Licenciamento: AGPL v3 + CLA
+
+Todo o código deste repositório é distribuído sob a **GNU Affero General Public License v3.0 (AGPL-3.0-only)**.
+
+### O que isso significa para você
+
+- ✅ Você pode estudar, usar, modificar e redistribuir o código livremente.
+- ✅ Empresas que desejam hospedar por conta própria podem usar o código dentro dos termos da AGPL v3.
+- ✅ Derivações devem manter a mesma licença AGPL v3 e disponibilizar o código-fonte para usuários que interagem com o software por rede.
+- ❌ Não é permitido distribuir versões modificadas do código sob licença proprietária fechada sem negociação comercial separada.
+
+### Por que o CLA?
+
+Todos os contribuidores devem assinar o **Contributor License Agreement (CLA)** antes que suas Pull Requests sejam aceitas. O CLA garante que:
+
+- Os mantenedores possam vender hospedagem, suporte ou licenças comerciais usando o código enviado pela comunidade.
+- Não haja ambiguidades legais sobre a titularidade das contribuições.
+- O projeto possa continuar sendo oferecido sob AGPL v3 para a comunidade e sob licença comercial para empresas que precisam de isenção das obrigações de copartilhamento.
+
+Leia o CLA completo em [`CLA.md`](CLA.md).
+
+---
+
+## Como Contribuir
+
+### 1. Leia os documentos
+
+Antes de começar, leia:
+- [`CLA.md`](CLA.md) — o acordo de licença de contribuidor
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — nosso código de conduta (se existir)
+- [`docs/standards/python.md`](docs/standards/python.md) — padrões de código Python
+- [`docs/standards/cicd.md`](docs/standards/cicd.md) — gates de CI/CD
+
+### 2. Crie um fork e uma branch
 
 ```bash
-git clone <url-do-repositorio>
-cd harness-pme
-bash scripts/setup_leigo.sh 1
-uv run python manage.py runserver 127.0.0.1:8000
+git clone https://github.com/nex2u-iagen/Batente-Harness.git
+cd Batente-Harness
+git checkout -b feat/minha-contribuicao
 ```
 
-Para stack completa, use `bash scripts/setup_leigo.sh 2` (Docker).
+### 3. Siga os padrões de código
 
-## Fluxo de contribuição
+Todos os arquivos Python devem seguir o padrão definido em [`docs/standards/python.md`](docs/standards/python.md):
 
-> Modelo de branches: [`docs/governanca/gestao-branches.md`](docs/governanca/gestao-branches.md). Resumo: `main` estável, `dev` integração, trabalho em `feat/*`/`fix/*`.
+- Type hints em toda função pública
+- Nomes de identificadores em português
+- Docstrings em estilo Google para funções públicas
+- `raise ... from exc`; nunca `except Exception: pass` sem log
+- Nenhum `MagicMock` em código de produção
 
-1. Atualize sua base: `git fetch origin` e crie a branch a partir de `dev` (ou `main` para hotfix/docs de piloto, conforme o caso).
-2. Nomeie a branch por escopo: `feat/<escopo>`, `fix/<escopo>`, `docs/<escopo>`, `chore/<escopo>`.
-3. Faça mudanças pequenas e focadas.
-4. Rode os gates locais do escopo alterado.
-5. Abra PR com contexto, risco, validação e evidência. PR para `dev` por padrão; PR para `main` só quando for release/hotfix/doc de piloto aprovada.
-
-## Gates locais
+### 4. Execute os gates locais antes de enviar
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run python -m pytest -q          # ou escopo do PR
-uv run python manage.py makemigrations --check
+uv run python scripts/validate_traceability.py
+uv run python scripts/lint_ratchet.py
+uv run python manage.py makemigrations --check --dry-run
+uv run python -m pytest -q
 ```
 
-Se alterar Docker/Compose/deploy, valide também:
+### 5. Abra uma Pull Request
 
-```bash
-docker compose config
-```
+- Descreva claramente o que foi alterado e por quê.
+- Referencie issues relacionadas.
+- Certifique-se de que todos os testes do escopo estão verdes.
+- Assine eletronicamente o CLA quando solicitado pelo bot de verificação.
 
-## Padrões importantes
+---
 
-- **Sem segredos no git:** `.env`, `.vault/`, chaves, dumps, dados de `data/`.
-- **Multi-tenant:** toda query/lista deve ser escopada por tenant.
-- **Python:** type hints em funções públicas, docstrings de módulo, `logging`, sem `except Exception: pass` silencioso.
-- **Testes:** prefira `pytest`; não use `unittest.mock` em código de produção.
-- **UI:** texto visível em pt-BR, com acentuação correta.
+## Regras de Branch Protection
 
-## Commits e PR
+A branch `main` está protegida. Para fazer merge:
 
-- Commits: Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
-- PR deve incluir: problema, mudança, risco, como validar, e evidência (logs/testes).
-- Não faça push direto na `main`.
+1. Todos os status checks do CI devem passar (`lint`, `deploy`, `test`).
+2. O bot de verificação do CLA deve aprovar sua contribuição.
+3. Pelo menos um mantenedor deve revisar e aprovar a Pull Request.
 
-## Relato de bugs e pedidos
+---
 
-- Bugs: use o template de bug e inclua passos de reprodução, logs sem segredos e versão/commit.
-- Features: descreva o problema de negócio, escopo, risco e critério de aceite.
+## Perguntas Frequentes
+
+**Preciso assinar o CLA para reportar um bug?**
+Não. Relatar bugs via issues não requer assinatura do CLA. O CLA é necessário apenas para submissões de código (Pull Requests).
+
+**Posso contribuir com documentação?**
+Sim! Melhorias na documentação são bem-vindas e também requerem aceitação do CLA.
+
+**E se eu quiser usar o código em um produto proprietário?**
+A AGPL v3 não permite isso. Entre em contato com os mantenedores para negociar uma licença comercial separada.
+
+**Quem detém os direitos autorais das minhas contribuições?**
+Você detém os direitos autorais, mas concede ao Projeto uma licença irrevogável para usar, modificar e distribuir sua contribuição sob os termos do CLA.
+
+---
+
+**Última atualização:** 02 de dezembro de 2026  
+**Contato:** nex2u-iagen

@@ -3,6 +3,7 @@ name = "harness-base-pme"
 version = "0.2.15"
 description = "Plataforma Agent Harness Multi-Tenant — PMEs criam agentes de IA no-code seguros com cobrança recorrente e BYOK."
 requires-python = ">=3.13"
+license = {text = "AGPL-3.0-only"}
 dependencies = [
     "django>=5.1,<6",
     "psycopg[binary]>=3.2",

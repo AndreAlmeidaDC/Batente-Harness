@@ -436,13 +436,23 @@ harness_base_pme/
 
 ## Licenciamento
 
-Este projeto é distribuído sob a GNU General Public License v3.0 (GPLv3).
+Este projeto é distribuído sob a **GNU Affero General Public License v3.0 (AGPL-3.0-only)**.
 
-- Código open source, comunidade pode estudar, usar e adaptar
-- Derivações devem manter a mesma licença GPL
+- Código open source: comunidade pode estudar, usar, modificar e redistribuir
+- Derivações devem manter a mesma licença AGPL v3 e disponibilizar o código-fonte para usuários que interagem com o software por rede
 - Não é distribuído como software proprietário fechado
+- Para hospedagem gerenciada, suporte com SLA ou isenção das obrigações da AGPL, consulte nossos planos comerciais
 
-Veja [LICENSE](LICENSE) e [docs/licenca.md](docs/licenca.md).
+Veja [`LICENSE`](LICENSE), [`CLA.md`](CLA.md) e [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+### Modelo Comercial
+
+O código deste repositório é livre sob AGPL v3.
+
+- Empresas que desejam hospedar por conta própria podem usar livremente dentro dos termos da AGPL v3.
+- Empresas que desejam hospedagem gerenciada, suporte com SLA ou isenção das obrigações da AGPL podem contratar planos comerciais separados.
+
+Todos os contribuidores devem assinar o [Contributor License Agreement (CLA)](CLA.md) antes que suas Pull Requests sejam aceitas.
 
 ---
 
