@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Cliente HTTP remoto do serviço EpochDB, isolado por ''X-Tenant''. | sha256:40257332
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cliente HTTP remoto do serviço EpochDB, isolado por ''X-Tenant''. | sha256:c9e51b36
 """Cliente HTTP remoto do serviço EpochDB, isolado por ``X-Tenant``.
 
 Fala o contrato de `interfaces/epochdb-http.md`: rotas ``/remember``,

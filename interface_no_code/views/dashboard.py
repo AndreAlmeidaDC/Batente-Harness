@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `home`, `painel_executivo` | sha256:163af8c5
+# TRACE: 008-alta-coesao-baixo-acoplamento | `home`, `painel_executivo` | sha256:b71dfb61
 """Views de dashboard: home e painel executivo.
 
 Este módulo contém as views do dashboard principal (home) e do painel executivo.
