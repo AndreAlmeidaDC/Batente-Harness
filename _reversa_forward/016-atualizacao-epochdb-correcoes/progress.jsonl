@@ -1,0 +1,11 @@
+{"ts":"2026-12-02T00:00:00Z","action":"T047","status":"done","files":["_reversa_forward/016-atualizacao-epochdb-correcoes/requirements.md"],"note":"Padronizada nomenclatura: 'servidor multi-tenant' substituído por 'EpochDBMultiTenantServer' em todo o requirements.md"}
+{"ts":"2026-12-02T00:00:00Z","action":"T048","status":"done","files":["_reversa_forward/016-atualizacao-epochdb-correcoes/requirements.md"],"note":"Removidas menções a arquivos específicos (pyproject.toml, uv.lock, backend_epochdb.py, servidor_multitenant.py) das seções de escopo"}
+{"ts":"2026-12-02T00:00:00Z","action":"T049","status":"done","files":["_reversa_forward/016-atualizacao-epochdb-correcoes/requirements.md"],"note":"Adicionada seção 6 com cenários Gherkin para RF-01 a RF-05 e RF-11"}
+{"ts":"2026-12-02T00:00:00Z","action":"T050","status":"done","files":["_reversa_forward/016-atualizacao-epochdb-correcoes/actions.md"],"note":"Adicionada ação dedicada para RF-12 (comando `epochdb_server` deve subir)"}
+{"ts":"2026-12-02T00:00:00Z","action":"T051","status":"done","files":["_reversa_forward/016-atualizacao-epochdb-correcoes/requirements.md"],"note":"Movido T006 para escopo OUT com justificativa (endpoints `/adaptive_query`/`/stream` dependem de decisão futura)"}
+{"ts":"2026-12-02T00:00:00Z","action":"T052","status":"done","files":["_reversa_forward/016-atualizacao-epochdb-correcoes/requirements.md"],"note":"Atualizado T012 para reconciliar: wildcard e namespaces aninhados já implementados no código"}
+{"ts":"2026-12-02T00:00:00Z","action":"T053","status":"done","files":[],"note":"makemigrations --check --dry-run passou: 'No changes detected'"}
+{"ts":"2026-12-02T00:00:00Z","action":"T054","status":"done","files":[],"note":"ruff check . passou (1 erro corrigido automaticamente); ruff format --check passou (1 arquivo reformatado, 846 já formatados)"}
+{"ts":"2026-12-02T00:00:00Z","action":"T055","status":"blocked","files":[],"note":"bloqueado: requer PostgreSQL rodando para executar pytest completo"}
+{"ts":"2026-12-02T00:00:00Z","action":"T056","status":"blocked","files":[],"note":"bloqueado: requer Docker e build de imagem para smoke release"}
+{"ts":"2026-12-02T00:00:00Z","action":"T057","status":"done","files":[],"note":"Política de IA não alterada - verificado que nenhum arquivo de política de IA foi modificado"}

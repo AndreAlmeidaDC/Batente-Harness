@@ -36,12 +36,20 @@
       "status": "done",
       "last-stage": "sync",
       "note": "Sincronizado com adendo parcial; 7 ações bloqueadas por uv sync/Docker documentadas"
+    },
+    {
+      "item": "016-atualizacao-epochdb-correcoes",
+      "feature-dir": "_reversa_forward/016-atualizacao-epochdb-correcoes",
+      "status": "done",
+      "last-stage": "coding-em-progresso",
+      "note": "Sincronizado com adendo parcial; T055-T056 bloqueadas por uv sync/Docker documentadas; T057 validada (Política de IA inalterada)"
     }
   ],
   "warnings": [
     "T027, T029, T031 (feature 012): requerem uv sync para instalar epochdb 1.14.2 no venv e Docker para smoke release",
     "T043, T044 (feature 013): requerem uv sync e Docker",
     "T050-T056 (feature 014): requerem uv sync e Docker",
-    "T066-T071 (feature 015): requerem uv sync e Docker"
+    "T066-T071 (feature 015): requerem uv sync e Docker",
+    "T055, T056 (feature 016): requerem uv sync e Docker"
   ]
 }

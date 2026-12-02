@@ -8,6 +8,16 @@
   "stages-completed": [],
   "paused-features": [
     {
+      "feature-dir": "_reversa_forward/016-atualizacao-epochdb-correcoes",
+      "feature-id": "016",
+      "short-name": "atualizacao-epochdb-correcoes",
+      "started-at": "2026-12-02T00:00:00Z",
+      "current-stage": "coding-em-progresso",
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "paused-at": "2026-12-02T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
       "feature-dir": "_reversa_forward/015-adaptive-query",
       "feature-id": "015",
       "short-name": "adaptive-query",
@@ -95,12 +105,7 @@
       "short-name": "mcp-hub-leigo",
       "started-at": "2026-08-22T15:30:00Z",
       "current-stage": "done",
-      "stages-completed": [
-        "requirements",
-        "plan",
-        "to-do",
-        "coding"
-      ],
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
       "paused-at": "2026-08-22T20:00:00Z",
       "paused-from-stage": "done"
     },
@@ -110,12 +115,7 @@
       "short-name": "mcp-hub",
       "started-at": "2026-08-22T00:00:00Z",
       "current-stage": "done",
-      "stages-completed": [
-        "requirements",
-        "plan",
-        "to-do",
-        "coding"
-      ],
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
       "paused-at": "2026-08-22T15:30:00Z",
       "paused-from-stage": "done"
     },
@@ -125,12 +125,7 @@
       "short-name": "app-rag-hybrido",
       "started-at": "2026-08-19T12:00:00Z",
       "current-stage": "done",
-      "stages-completed": [
-        "requirements",
-        "plan",
-        "to-do",
-        "coding"
-      ],
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
       "paused-at": "2026-08-22T15:30:00Z",
       "paused-from-stage": "done"
     }
