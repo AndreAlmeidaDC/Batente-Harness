@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para tratamento/preparador.py — resumo natural para LLM. | sha256:a894d154
 """Testes para tratamento/preparador.py — resumo natural para LLM."""
 
 import duckdb

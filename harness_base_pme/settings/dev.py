@@ -1,12 +1,23 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuracao do ambiente de desenvolvimento. | sha256:480e85cc
 """Configuracao do ambiente de desenvolvimento."""
 
 from .base import *  # noqa: F401,F403
 
 DEBUG = True
+LOG_CONTEUDO_CONVERSA = True  # item 32: conteudo em log so em dev
 
 # Sem Redis/Celery worker em desenvolvimento: tarefas rodam sincronas
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
+
+# Configuracao de e-mail para desenvolvimento/teste
+# Usa backend de memoria (locmem) para nao exigir servidor SMTP real
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+DEFAULT_FROM_EMAIL = "noreply@harness-base-pme.local"
+
+# WhiteNoise procura os arquivos pelos finders do Django em vez de exigir
+# collectstatic a cada mudanca (T172). O backend de STORAGES e o de producao.
+WHITENOISE_USE_FINDERS = True
 
 
 class ReadableFormatter(logging.Formatter):
@@ -33,14 +44,14 @@ class ReadableFormatter(logging.Formatter):
     }
 
     ICONS = {
-        "session": "\U0001f4ac",    # speech balloon
-        "llm": "\U0001f916",        # robot
-        "tool": "\U0001f527",       # wrench
-        "rag": "\U0001f4da",        # books
-        "http": "\U0001f310",       # globe
-        "celery": "\U0001f9ea",     # test tube
-        "error": "\u274c",          # cross
-        "ok": "\u2705",             # check
+        "session": "\U0001f4ac",  # speech balloon
+        "llm": "\U0001f916",  # robot
+        "tool": "\U0001f527",  # wrench
+        "rag": "\U0001f4da",  # books
+        "http": "\U0001f310",  # globe
+        "celery": "\U0001f9ea",  # test tube
+        "error": "\u274c",  # cross
+        "ok": "\u2705",  # check
     }
 
     def format(self, record: logging.LogRecord) -> str:
@@ -118,7 +129,7 @@ class ReadableFormatter(logging.Formatter):
         elif "WAITING" in msg:
             status_color = self.YELLOW
 
-        return f"{self.DIM}{ts}{self.RESET} {self.ICONS['session']} {self.CYAN}Sessao{self.RESET} {msg}"
+        return f"{self.DIM}{ts}{self.RESET} {self.ICONS['session']} {status_color}Sessao{self.RESET} {msg}"
 
     def _format_celery_task(self, ts, msg):
         """Formata task Celery de forma compacta."""

@@ -1,212 +1,224 @@
 {% extends "base.html" %}
-{% block titulo %}Contratar Colaborador Digital — Harness Base{% endblock %}
-{% block header_titulo %}Contratar Colaborador{% endblock %}
+{% block titulo %}Contratar Colaborador — {{ request.tenant.name|default:"Empresa" }}{% endblock %}
+{% block header_titulo %}Contratar colaborador{% endblock %}
 
 {% block conteudo %}
-<div class="max-w-2xl mx-auto">
-  <div class="flex items-center gap-3 mb-6">
-    <a href="{% url 'interface_no_code:equipe_organograma' %}" class="text-on-surface-variant hover:text-primary transition">
-      <span class="material-symbols-outlined">arrow_back</span>
+<div class="max-w-3xl mx-auto space-y-5">
+  <div class="flex items-start gap-3">
+    <a href="{% url 'interface_no_code:equipe_organograma' %}" class="mt-1 inline-flex items-center justify-center w-10 h-10 rounded-lg border border-line bg-surface text-muted hover:text-accent hover:bg-surface-muted transition" title="Voltar ao organograma" aria-label="Voltar ao organograma">
+      <span class="ms" aria-hidden="true">arrow_back</span>
     </a>
     <div>
-      <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Novo Colaborador Digital</h2>
-      <p class="text-sm text-on-surface-variant mt-0.5">Preencha as informações abaixo para adicionar um membro à sua equipe.</p>
+      <h2 class="font-head text-2xl font-bold text-ink m-0">Novo colaborador digital</h2>
+      <p class="text-sm text-muted mt-1">Monte o perfil/currículo do colaborador. As opções seguem a política e os catálogos disponíveis; o kit de governança é aplicado automaticamente.</p>
     </div>
   </div>
 
-  <form method="post" action="{% url 'interface_no_code:equipe_contratar' %}" id="form-contratacao">
+  <form method="post" action="{% url 'interface_no_code:equipe_contratar' %}" id="form-contratacao" class="space-y-4">
     {% csrf_token %}
     <input type="hidden" name="acao" value="criar">
 
-    <!-- Passo 1: Identificação -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-4 shadow-sm">
-      <h3 class="text-base font-bold text-on-surface mb-4 flex items-center gap-2">
-        <span class="w-6 h-6 bg-primary text-on-primary rounded-full flex items-center justify-center text-xs font-bold">1</span>
-        Quem é este colaborador?
+    <!-- Identidade -->
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+      <h3 class="text-base font-bold text-ink mb-1 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold">1</span>
+        Identidade e papel
       </h3>
+      <p class="text-xs text-muted mb-4">Como este colaborador será reconhecido e qual é o seu cargo.</p>
       <div class="space-y-4">
         <div>
-          <label for="nome" class="block text-sm font-semibold text-on-surface mb-1">Nome <span class="text-error">*</span></label>
-          <input type="text" id="nome" name="nome" required placeholder="Ex: Assistente de Vendas"
-                 class="w-full bg-surface border border-border-muted rounded-lg px-4 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition">
+          <label for="nome" class="block text-sm font-semibold text-ink mb-1">Nome <span class="text-danger">*</span></label>
+          <input type="text" id="nome" name="nome" required placeholder="Ex.: Assistente de Vendas"
+                 class="w-full bg-surface border border-line rounded-lg px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition">
         </div>
         <div>
-          <label for="cargo" class="block text-sm font-semibold text-on-surface mb-1">Cargo</label>
-          <input type="text" id="cargo" name="cargo" placeholder="Ex: Atendimento ao Cliente"
-                 class="w-full bg-surface border border-border-muted rounded-lg px-4 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition">
-        </div>
-        <div>
-          <label for="objetivos" class="block text-sm font-semibold text-on-surface mb-1">O que ele deve fazer?</label>
-          <textarea id="objetivos" name="objetivos" rows="3" placeholder="Descreva as responsabilidades e objetivos deste colaborador..."
-                    class="w-full bg-surface border border-border-muted rounded-lg px-4 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition resize-none"></textarea>
+          <label for="cargo" class="block text-sm font-semibold text-ink mb-1">Cargo</label>
+          <input type="text" id="cargo" name="cargo" placeholder="Ex.: Atendimento ao Cliente"
+                 class="w-full bg-surface border border-line rounded-lg px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition">
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Passo 2: Departamento -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-4 shadow-sm">
-      <h3 class="text-base font-bold text-on-surface mb-4 flex items-center gap-2">
-        <span class="w-6 h-6 bg-primary text-on-primary rounded-full flex items-center justify-center text-xs font-bold">2</span>
-        Em qual setor vai trabalhar?
+    <!-- Objetivos e conduta -->
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+      <h3 class="text-base font-bold text-ink mb-1 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold">2</span>
+        Objetivos e conduta
       </h3>
+      <p class="text-xs text-muted mb-4">O que ele deve fazer e como deve agir (responsabilidades, limites esperados).</p>
+      <div>
+        <label for="objetivos" class="block text-sm font-semibold text-ink mb-1">Objetivos e responsabilidades</label>
+        <textarea id="objetivos" name="objetivos" rows="4" placeholder="Descreva responsabilidades, objetivos e orientações de conduta..."
+                  class="w-full bg-surface border border-line rounded-lg px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition resize-y"></textarea>
+      </div>
+    </section>
+
+    <!-- Estrutura -->
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+      <h3 class="text-base font-bold text-ink mb-1 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold">3</span>
+        Área (estrutura)
+      </h3>
+      <p class="text-xs text-muted mb-4">Em qual área/equipe da Empresa este colaborador vai atuar.</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {% for dept in departamentos %}
-        <label class="flex items-center gap-3 bg-surface border border-border-muted rounded-lg px-4 py-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-          <input type="radio" name="department_id" value="{{ dept.id }}" class="accent-primary">
-          <div>
-            <p class="text-sm font-semibold text-on-surface">{{ dept.name }}</p>
+        <label class="flex items-center gap-3 bg-surface border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-accent/40 hover:bg-surface-muted/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30">
+          <input type="radio" name="department_id" value="{{ dept.id }}" class="accent-accent">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-ink">{{ dept.name }}</p>
             {% if dept.supervisor_agent %}
-            <p class="text-xs text-on-surface-variant">Gestor: {{ dept.supervisor_agent.name }}</p>
+            <p class="text-xs text-muted">Gestor: {{ dept.supervisor_agent.name }}</p>
             {% else %}
-            <p class="text-xs text-warning-amber">Sem Gestor definido</p>
+            <p class="text-xs text-warning">Sem gestor definido</p>
             {% endif %}
           </div>
         </label>
         {% empty %}
-        <p class="text-sm text-on-surface-variant col-span-2">
-          Nenhum departamento cadastrado. 
-          <a href="{% url 'interface_no_code:departamento_novo' %}" class="text-primary underline">Criar departamento</a>.
+        <p class="text-sm text-muted col-span-2">
+          Nenhum departamento cadastrado.
+          <a href="{% url 'interface_no_code:departamento_novo' %}" class="text-accent font-semibold underline">Criar departamento</a>.
         </p>
         {% endfor %}
       </div>
-    </div>
+    </section>
 
-    <!-- Passo 3: Ferramentas de Trabalho -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-4 shadow-sm">
-      <h3 class="text-base font-bold text-on-surface mb-4 flex items-center gap-2">
-        <span class="w-6 h-6 bg-primary text-on-primary rounded-full flex items-center justify-center text-xs font-bold">3</span>
-        Quais ferramentas de trabalho ele terá acesso?
+    <!-- Competências e ferramentas -->
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+      <h3 class="text-base font-bold text-ink mb-1 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold">4</span>
+        Ferramentas e competências
       </h3>
+      <p class="text-xs text-muted mb-4">Integrações, APIs e habilidades disponíveis (conforme política e catálogos da Empresa).</p>
 
       {% if ferramentas_mcp %}
-      <p class="text-xs text-on-surface-variant mb-3 font-medium uppercase tracking-wider">Integrações e Sistemas</p>
+      <p class="text-[11px] text-muted mb-2 font-semibold uppercase tracking-wider">Integrações e sistemas (MCP)</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
         {% for f in ferramentas_mcp %}
-        <label class="flex flex-col items-center gap-2 bg-surface border border-border-muted rounded-lg p-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5 text-center">
-          <input type="checkbox" name="ferramentas_trabalho_mcp" value="{{ f.id }}" class="accent-primary">
-          <span class="material-symbols-outlined text-2xl text-on-surface-variant">extension</span>
-          <p class="text-xs font-semibold text-on-surface leading-tight">{{ f.name }}</p>
+        <label class="flex flex-col items-center gap-2 bg-surface border border-line rounded-xl p-3 cursor-pointer hover:border-accent/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30 text-center">
+          <input type="checkbox" name="ferramentas_trabalho_mcp" value="{{ f.id }}" class="accent-accent">
+          <span class="ms text-muted" aria-hidden="true">extension</span>
+          <p class="text-xs font-semibold text-ink leading-tight">{{ f.name }}</p>
         </label>
         {% endfor %}
       </div>
       {% endif %}
 
       {% if ferramentas_rest %}
-      <p class="text-xs text-on-surface-variant mb-3 font-medium uppercase tracking-wider">APIs e Endpoints</p>
+      <p class="text-[11px] text-muted mb-2 font-semibold uppercase tracking-wider">APIs e endpoints</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
         {% for f in ferramentas_rest %}
-        <label class="flex flex-col items-center gap-2 bg-surface border border-border-muted rounded-lg p-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5 text-center">
-          <input type="checkbox" name="ferramentas_trabalho_rest" value="{{ f.id }}" class="accent-primary">
-          <span class="material-symbols-outlined text-2xl text-on-surface-variant">api</span>
-          <p class="text-xs font-semibold text-on-surface leading-tight">{{ f.nome }}</p>
-          <p class="text-[10px] text-on-surface-variant">{{ f.method }}</p>
+        <label class="flex flex-col items-center gap-2 bg-surface border border-line rounded-xl p-3 cursor-pointer hover:border-accent/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30 text-center">
+          <input type="checkbox" name="ferramentas_trabalho_rest" value="{{ f.id }}" class="accent-accent">
+          <span class="ms text-muted" aria-hidden="true">api</span>
+          <p class="text-xs font-semibold text-ink leading-tight">{{ f.nome }}</p>
+          <p class="text-[10px] text-muted">{{ f.method }}</p>
         </label>
         {% endfor %}
       </div>
       {% endif %}
 
       {% if skills_disponiveis %}
-      <p class="text-xs text-on-surface-variant mb-3 font-medium uppercase tracking-wider">Habilidades</p>
+      <p class="text-[11px] text-muted mb-2 font-semibold uppercase tracking-wider">Habilidades (skills)</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {% for skill in skills_disponiveis %}
-        <label class="flex flex-col items-center gap-2 bg-surface border border-border-muted rounded-lg p-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5 text-center">
-          <input type="checkbox" name="skills" value="{{ skill.id }}" class="accent-primary">
-          <span class="material-symbols-outlined text-2xl text-on-surface-variant">school</span>
-          <p class="text-xs font-semibold text-on-surface leading-tight">{{ skill.nome }}</p>
+        <label class="flex flex-col items-center gap-2 bg-surface border border-line rounded-xl p-3 cursor-pointer hover:border-accent/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30 text-center">
+          <input type="checkbox" name="skills" value="{{ skill.id }}" class="accent-accent">
+          <span class="ms text-muted" aria-hidden="true">school</span>
+          <p class="text-xs font-semibold text-ink leading-tight">{{ skill.nome }}</p>
         </label>
         {% endfor %}
       </div>
       {% endif %}
 
       {% if not ferramentas_mcp and not ferramentas_rest and not skills_disponiveis %}
-      <p class="text-sm text-on-surface-variant">Nenhuma ferramenta configurada ainda.
-        <a href="{% url 'mcp_hub:mcp_lista' %}" class="text-primary underline">Adicionar integração</a>.
+      <p class="text-sm text-muted">Nenhuma ferramenta ou habilidade configurada ainda.
+        <a href="{% url 'mcp_hub:mcp_lista' %}" class="text-accent font-semibold underline">Adicionar integração</a>.
       </p>
       {% endif %}
-    </div>
+    </section>
 
-    <!-- Passo 4: Memória -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-4 shadow-sm">
-      <h3 class="text-base font-bold text-on-surface mb-4 flex items-center gap-2">
-        <span class="w-6 h-6 bg-primary text-on-primary rounded-full flex items-center justify-center text-xs font-bold">4</span>
-        A quais bases de conhecimento ele terá acesso?
+    <!-- Conhecimento -->
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+      <h3 class="text-base font-bold text-ink mb-1 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold">5</span>
+        Conhecimento (memória)
       </h3>
+      <p class="text-xs text-muted mb-4">Bases de conhecimento às quais este colaborador terá acesso.</p>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <label class="flex items-center gap-3 bg-surface border border-border-muted rounded-lg px-4 py-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-          <input type="checkbox" name="camadas_memoria" value="empresa" class="accent-primary">
+        <label class="flex items-center gap-3 bg-surface border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-accent/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30">
+          <input type="checkbox" name="camadas_memoria" value="empresa" class="accent-accent">
           <div>
-            <p class="text-sm font-semibold text-on-surface">Base da Empresa</p>
-            <p class="text-xs text-on-surface-variant">Conhecimento geral da empresa</p>
+            <p class="text-sm font-semibold text-ink">Base da Empresa</p>
+            <p class="text-xs text-muted">Conhecimento geral</p>
           </div>
         </label>
-        <label class="flex items-center gap-3 bg-surface border border-border-muted rounded-lg px-4 py-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-          <input type="checkbox" name="camadas_memoria" value="departamento" class="accent-primary">
+        <label class="flex items-center gap-3 bg-surface border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-accent/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30">
+          <input type="checkbox" name="camadas_memoria" value="departamento" class="accent-accent">
           <div>
-            <p class="text-sm font-semibold text-on-surface">Base do Setor</p>
-            <p class="text-xs text-on-surface-variant">Docs do departamento</p>
+            <p class="text-sm font-semibold text-ink">Base do Setor</p>
+            <p class="text-xs text-muted">Documentos do departamento</p>
           </div>
         </label>
-        <label class="flex items-center gap-3 bg-surface border border-border-muted rounded-lg px-4 py-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-          <input type="checkbox" name="camadas_memoria" value="agente" class="accent-primary">
+        <label class="flex items-center gap-3 bg-surface border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-accent/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30">
+          <input type="checkbox" name="camadas_memoria" value="agente" class="accent-accent">
           <div>
-            <p class="text-sm font-semibold text-on-surface">Base Pessoal</p>
-            <p class="text-xs text-on-surface-variant">Documentos exclusivos</p>
+            <p class="text-sm font-semibold text-ink">Base Pessoal</p>
+            <p class="text-xs text-muted">Documentos exclusivos</p>
           </div>
         </label>
       </div>
-    </div>
+    </section>
 
-    <!-- Passo 5: Modelo de IA -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-4 shadow-sm">
-      <h3 class="text-base font-bold text-on-surface mb-4 flex items-center gap-2">
-        <span class="w-6 h-6 bg-primary text-on-primary rounded-full flex items-center justify-center text-xs font-bold">5</span>
-        Qual inteligência artificial ele usará?
+    <!-- Modelo -->
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+      <h3 class="text-base font-bold text-ink mb-1 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold">6</span>
+        Capacidade (modelo de IA)
       </h3>
-      <p class="text-xs text-on-surface-variant mb-4">Escolha o modelo que melhor se adequa à tarefa. Você pode alterar depois.</p>
+      <p class="text-xs text-muted mb-4">Escolha o modelo de inteligência que este colaborador usará (pode alterar depois).</p>
 
       {% if llm_configs %}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {% for config in llm_configs %}
-        <label class="flex items-center gap-3 bg-surface border border-border-muted rounded-lg px-4 py-3 cursor-pointer hover:border-primary/50 transition has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-          <input type="radio" name="model_config_id" value="{{ config.id }}" class="accent-primary"
-                 {% if forloop.first %}checked{% endif %}>
+        <label class="flex items-center gap-3 bg-surface border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-accent/40 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft/30">
+          <input type="radio" name="model_config_id" value="{{ config.id }}" class="accent-accent" {% if forloop.first %}checked{% endif %}>
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold text-on-surface truncate">{{ config.model_name }}</p>
-            <p class="text-xs text-on-surface-variant">{{ config.get_provider_display }}</p>
+            <p class="text-sm font-semibold text-ink truncate">{{ config.model_name }}</p>
+            <p class="text-xs text-muted">{{ config.get_provider_display }}</p>
           </div>
-          <span class="material-symbols-outlined text-on-surface-variant">smart_toy</span>
+          <span class="ms text-muted" aria-hidden="true">smart_toy</span>
         </label>
         {% endfor %}
       </div>
       {% else %}
-      <div class="bg-surface border border-dashed border-border-muted rounded-lg p-4 text-center">
-        <span class="material-symbols-outlined text-on-surface-variant text-3xl mb-2 block">cloud_off</span>
-        <p class="text-sm text-on-surface-variant">Nenhum modelo configurado ainda.</p>
-        <p class="text-xs text-on-surface-variant mt-1">O agente usará o padrão do sistema.</p>
+      <div class="bg-surface-muted/40 border border-dashed border-line rounded-xl p-4 text-center">
+        <span class="ms text-muted text-3xl mb-1 block" aria-hidden="true">cloud_off</span>
+        <p class="text-sm text-muted">Nenhum modelo configurado ainda.</p>
+        <p class="text-xs text-muted mt-1">O agente usará o padrão do sistema (se disponível).</p>
       </div>
       {% endif %}
-    </div>
+    </section>
 
-    <!-- Kit Harness (informativo) -->
-    <div class="bg-success-vibrant/5 border border-success-vibrant/20 rounded-xl p-4 mb-6 flex items-start gap-3">
-      <span class="material-symbols-outlined text-success-vibrant text-2xl mt-0.5">verified_user</span>
+    <!-- Kit + Política (obrigatório) -->
+    <section class="bg-success-soft/60 border border-success/20 rounded-2xl p-5 flex items-start gap-3" aria-label="Governança e política aplicadas">
+      <span class="ms fill text-success text-2xl mt-0.5" aria-hidden="true">verified_user</span>
       <div>
-        <p class="text-sm font-bold text-on-surface">Kit Harness aplicado automaticamente</p>
-        <p class="text-xs text-on-surface-variant mt-0.5">
-          Todos os colaboradores digitais herdam verificação de ações, auditoria LGPD, conformidade com PL 2338 e observabilidade de performance — sem configuração adicional.
+        <p class="text-sm font-bold text-ink">Kit de Governança + Política de IA inclusos automaticamente</p>
+        <p class="text-xs text-muted mt-1">
+          Ao criar este colaborador, aplicamos verificação de ações, auditoria, conformidade (LGPD/PL 2338 quando aplicável) e observabilidade, além das regras da <strong class="text-ink">Política de IA</strong> ativa da Empresa. Capacidades não autorizadas pela política são bloqueadas.
         </p>
       </div>
-    </div>
+    </section>
 
-    <div class="flex gap-3 justify-end">
+    <div class="flex flex-wrap gap-3 justify-end pt-1">
       <a href="{% url 'interface_no_code:equipe_organograma' %}"
-         class="px-6 py-3 bg-surface-container-high text-on-surface rounded-lg font-semibold text-sm hover:bg-surface-variant transition">
+         class="px-5 py-2.5 bg-surface border border-line text-ink rounded-xl font-semibold text-sm hover:bg-surface-muted transition">
         Cancelar
       </a>
       <button type="submit"
-              class="px-6 py-3 bg-primary text-on-primary rounded-lg font-semibold text-sm hover:opacity-90 transition flex items-center gap-2">
-        <span class="material-symbols-outlined text-base">person_add</span>
-        Contratar Colaborador
+              class="px-6 py-2.5 bg-accent text-white rounded-xl font-semibold text-sm hover:opacity-95 transition inline-flex items-center gap-2">
+        <span class="ms sm fill" aria-hidden="true">person_add</span>
+        Contratar colaborador
       </button>
     </div>
   </form>

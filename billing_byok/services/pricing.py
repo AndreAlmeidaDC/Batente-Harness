@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cálculo custo por ModelPricing | sha256:cd3fdd8f
 """Serviço de cálculo de custos de tokens LLM.
 
 Fornece a função `calcular_custo_llm()` que busca preços na tabela
@@ -6,9 +7,7 @@ Em caso de falha, usa fallback ($3 input, $15 output por 1M tokens).
 """
 
 import logging
-from typing import Any, Dict, Optional
-
-from decimal import Decimal
+from typing import Any
 
 logger = logging.getLogger("billing_byok.pricing")
 
@@ -16,7 +15,7 @@ logger = logging.getLogger("billing_byok.pricing")
 def calcular_custo_llm(
     provider: str,
     model_name: str,
-    usage: Dict[str, Any],
+    usage: dict[str, Any],
     fallback_input: float = 3.0,
     fallback_output: float = 15.0,
 ) -> float:

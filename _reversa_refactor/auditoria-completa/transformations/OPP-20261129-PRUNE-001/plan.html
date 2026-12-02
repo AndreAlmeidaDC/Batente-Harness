@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Plano de Prune — OPP-20261129-PRUNE-001</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#e2e8f0;padding:24px;line-height:1.6}
+  h1{font-size:20px;margin-bottom:8px}
+  h2{font-size:16px;margin-top:24px;border-bottom:1px solid #334155;padding-bottom:6px}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{border:1px solid #334155;padding:8px 10px;text-align:left;font-size:13px;vertical-align:top}
+  th{background:#1e293b;color:#94a3b8}
+  .morto{color:#34d399}
+  .orfao{color:#fbbf24}
+  .nao{color:#f87171}
+  .chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin-right:6px}
+  .chip.morto{background:#064e3b;color:#86efac;border:1px solid #10b981}
+  .chip.orfao{background:#78350f;color:#fcd34d;border:1px solid #f59e0b}
+  .chip.nao{background:#450a0a;color:#fca5a5;border:1px solid #ef4444}
+  pre{background:#0b1020;padding:10px;border-radius:6px;overflow:auto;border:1px solid #1e293b;font-size:12px}
+  .ok{color:#34d399}
+  .warn{color:#fbbf24}
+</style>
+</head>
+<body>
+<h1>Plano de Prune — OPP-20261129-PRUNE-001</h1>
+<p><strong>Contexto:</strong> <code>auditoria-completa</code> &nbsp;|&nbsp; <strong>Data:</strong> 2026-11-29 &nbsp;|&nbsp; <strong>Conferência contra soul.md:</strong> <span class="ok">conforme</span></p>
+
+<h2>1. Critério de morte aplicado</h2>
+<p>Um candidato é <strong>morto</strong> apenas se cumpre as duas condições: (1) sem referência estática (nenhum ponto do código o chama, importa ou referencia) e (2) sem entrada dinâmica conhecida (rota, evento, reflexão, meta-programação, carregamento por string, configuração, cron ou feature flag). Código que implementa regra da alma (<code>_reversa_sdd/soul.md</code>) nunca é morto.</p>
+
+<h2>2. Candidatos analisados</h2>
+<table>
+<thead><tr><th>Arquivo</th><th>Símbolo</th><th>Classificação</th><th>Prova</th><th>Ação</th></tr></thead>
+<tbody>
+<tr>
+<td><code>memoria_agentica/benchmarks/personamem.py</code></td>
+<td><code>run_personamem_benchmark</code></td>
+<td><span class="chip morto">morto</span></td>
+<td>Sem referência estática em qualquer produção/teste; não implementa regra da alma; benchmark offline CS329Z.</td>
+<td><span class="ok">Remover</span></td>
+</tr>
+<tr>
+<td><code>memoria_agentica/benchmarks/longmem.py</code></td>
+<td><code>run_longmem_eval_v2</code></td>
+<td><span class="chip morto">morto</span></td>
+<td>Sem referência estática; não implementa regra da alma; benchmark offline CS329Z.</td>
+<td><span class="ok">Remover</span></td>
+</tr>
+<tr>
+<td><code>memoria_agentica/benchmarks/locomo.py</code></td>
+<td><code>run_lo_como_benchmark</code></td>
+<td><span class="chip morto">morto</span></td>
+<td>Sem referência estática; não implementa regra da alma; benchmark offline CS329Z.</td>
+<td><span class="ok">Remover</span></td>
+</tr>
+<tr>
+<td><code>agente_runtime/grafo/politica_guardrails.py</code></td>
+<td><code>verificar_mcp</code></td>
+<td><span class="chip orfao">órfão suspeito</span></td>
+<td>Sem chamador estático em produção, mas pode ser chamado dinamicamente pelo guardrail de MCP no futuro (entrada dinâmica não descartável).</td>
+<td><span class="warn">Não remover</span></td>
+</tr>
+<tr>
+<td><code>agente_runtime/ferramentas.py</code></td>
+<td><code>montar_tools</code></td>
+<td><span class="chip nao">não é morto</span></td>
+<td>Chamado em produção por <code>runtime_react.py</code> (4 vezes).</td>
+<td><span class="nao">Manter</span></td>
+</tr>
+</tbody>
+</table>
+
+<h2>3. Conferência contra a alma (soul.md)</h2>
+<p>Nenhum dos candidatos a remoção implementa regras R001-R015 do <code>soul.md</code> (isolamento, gate de política de IA, sandbox, fail-closed, etc.). São benchmarks offline de avaliação de memória, fora do escopo de negócio.</p>
+
+<h2>4. Prova de morte (varredura de usos)</h2>
+<pre>grep -rn "personamem\|longmem\|locomo\|benchmarks" --include="*.py" . | grep -v ".venv" | grep -v "/benchmarks/"
+=&gt; (sem resultados fora dos próprios arquivos)
+
+grep -rn "verificar_mcp" --include="*.py" . | grep -v ".venv" | grep -v test
+=&gt; Apenas a definição em agente_runtime/grafo/politica_guardrails.py:239 (sem chamador)
+
+grep -rn "montar_tools" --include="*.py" . | grep -v "def montar_tools"
+=&gt; runtime_react.py:295,298,353,425 (chamada em produção)
+</pre>
+
+<h2>5. Change set proposto</h2>
+<table>
+<thead><tr><th>CHG</th><th>Tipo</th><th>Artefato</th><th>Propósito</th></tr></thead>
+<tbody>
+<tr><td>CHG-001</td><td>code-removal</td><td>memoria_agentica/benchmarks/personamem.py</td><td>Remove benchmark morto (prova de morte anexada)</td></tr>
+<tr><td>CHG-002</td><td>code-removal</td><td>memoria_agentica/benchmarks/longmem.py</td><td>Remove benchmark morto (prova de morte anexada)</td></tr>
+<tr><td>CHG-003</td><td>code-removal</td><td>memoria_agentica/benchmarks/locomo.py</td><td>Remove benchmark morto (prova de morte anexada)</td></tr>
+</tbody>
+</table>
+
+<h2>6. Riscos e o que fica de fora</h2>
+<ul>
+<li><strong>verificar_mcp</code> permanece como órfão suspeito</strong: pode ser religado dinamicamente pelo MCP; não remover sem investigação profunda.</li>
+<li>Os testes de memória (<code>memoria_agentica/tests</code>) continuam verdes sem os benchmarks.</li>
+<li>Nenhuma regra da alma é afetada.</li>
+</ul>
+
+<h2>7. Aprovação</h2>
+<p>Plano apresentado para aprovação do usuário. Após OK, aplicar CHG-001 a CHG-003 e salvar diffs em <code>fix/</code>.</p>
+</body>
+</html>

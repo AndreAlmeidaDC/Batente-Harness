@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para tratamento/profiler.py — perfil de qualidade dos dados. | sha256:8736bfa5
 """Testes para tratamento/profiler.py — perfil de qualidade dos dados."""
 
 import duckdb

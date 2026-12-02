@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | CRUD Tools REST | sha256:191e05fc
 """Views de gestão de Tools REST criadas via UI."""
 
 import json
@@ -8,7 +9,8 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from ferramentas.models import RestToolConfig
-from interface_no_code.permissoes_ui import tenant_do, requerir_supervisor
+from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
+from permissoes.filtro_saida import SaidaBloqueada, requisicao_egress
 
 
 @requerir_supervisor
@@ -103,19 +105,23 @@ def tool_rest_testar(request, tool_id):
             except json.JSONDecodeError:
                 body = tool.body_template
 
-        with httpx.Client(timeout=10) as client:
-            resp = client.request(
-                method=tool.method,
-                url=tool.url,
-                headers=headers,
-                json=body if body else None,
-            )
-            return JsonResponse({
+        resp = requisicao_egress(
+            tool.method,
+            tool.url,
+            headers=headers,
+            json=body if body else None,
+            timeout=10,
+        )
+        return JsonResponse(
+            {
                 "status": resp.status_code,
                 "headers": dict(resp.headers),
                 "body": resp.text[:2000],
                 "success": 200 <= resp.status_code < 400,
-            })
+            }
+        )
+    except SaidaBloqueada as e:
+        return JsonResponse({"error": f"Bloqueado pelo filtro de egress: {e}"}, status=403)
     except httpx.TimeoutException:
         return JsonResponse({"error": "Timeout ao conectar no endpoint."}, status=504)
     except httpx.ConnectError as e:

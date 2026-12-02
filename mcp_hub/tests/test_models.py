@@ -1,6 +1,8 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos modelos MCP Hub (McpPreset, McpServerConnector). | sha256:1b212cf0
 """Testes dos modelos MCP Hub (McpPreset, McpServerConnector)."""
 
 import pytest
+
 from mcp_hub.models import McpPreset, McpServerConnector
 from multi_tenant.models import Department, Tenant
 
@@ -44,7 +46,6 @@ def connector(tenant, department):
 
 
 class TestMcpPresetModel:
-
     def test_creation(self, preset):
         assert preset.nome == "GitHub"
         assert preset.categoria == "code"
@@ -55,13 +56,14 @@ class TestMcpPresetModel:
         assert str(preset) == "GitHub"
 
     def test_defaults(self, db):
-        p = McpPreset.objects.create(nome="Test", descricao="d", categoria="outros", transport_type="STDIO")
+        p = McpPreset.objects.create(
+            nome="Test", descricao="d", categoria="outros", transport_type="STDIO"
+        )
         assert p.requires_api_key is False
         assert p.is_active is True
 
 
 class TestMcpServerConnectorModel:
-
     def test_creation(self, connector):
         assert connector.name == "GitHub Corp"
         assert connector.is_active is True
@@ -96,8 +98,18 @@ class TestStreamableHttpTransport:
             requires_api_key=False,
             config_fields=[
                 {"name": "client_id", "label": "OAuth Client ID", "type": "text", "required": True},
-                {"name": "client_secret", "label": "OAuth Client Secret", "type": "password", "required": True},
-                {"name": "access_token", "label": "Access Token", "type": "password", "required": True},
+                {
+                    "name": "client_secret",
+                    "label": "OAuth Client Secret",
+                    "type": "password",
+                    "required": True,
+                },
+                {
+                    "name": "access_token",
+                    "label": "Access Token",
+                    "type": "password",
+                    "required": True,
+                },
             ],
         )
         assert preset.transport_type == "STREAMABLE_HTTP"

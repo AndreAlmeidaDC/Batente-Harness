@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app contexto. | sha256:66dfee6d
 """Admin do app contexto."""
 
 from django.contrib import admin

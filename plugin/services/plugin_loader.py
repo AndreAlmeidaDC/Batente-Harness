@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | PluginLoader — carrega tools de qualquer plugin via manifest/DB. | sha256:a04a6787
 """PluginLoader — carrega tools de qualquer plugin via manifest/DB.
 
 Responsabilidade:
@@ -55,7 +56,8 @@ class PluginToolLoader:
 
         logger.info(
             "Plugin tools carregadas: %d de %d plugins ativos",
-            len(tools), len(active_plugins),
+            len(tools),
+            len(active_plugins),
         )
         return tools
 
@@ -89,11 +91,13 @@ class PluginToolLoader:
         for comp in skill_components:
             content = self._read_skill_content(comp)
             if content:
-                skills.append({
-                    "name": f"{comp.plugin.name}:{comp.name}",
-                    "skill_markdown": content,
-                    "plugin_name": comp.plugin.name,
-                })
+                skills.append(
+                    {
+                        "name": f"{comp.plugin.name}:{comp.name}",
+                        "skill_markdown": content,
+                        "plugin_name": comp.plugin.name,
+                    }
+                )
 
         return skills
 
@@ -107,7 +111,8 @@ class PluginToolLoader:
         if not module_path or not function_name:
             logger.warning(
                 "Tool component %s sem module/function em config: %s",
-                comp.name, config,
+                comp.name,
+                config,
             )
             return None
 
@@ -116,7 +121,10 @@ class PluginToolLoader:
         except Exception as exc:
             logger.error(
                 "Erro ao importar %s.%s do plugin %s: %s",
-                module_path, function_name, comp.plugin.name, exc,
+                module_path,
+                function_name,
+                comp.plugin.name,
+                exc,
             )
             return None
 
@@ -134,11 +142,10 @@ class PluginToolLoader:
 
     def _read_skill_content(self, comp) -> str | None:
         """Lê o conteúdo SKILL.md de um componente skill."""
-        import os
 
         if comp.skill_path:
             # Caminho relativo ao diretório do plugin
-            from plugin.models import Plugin
+
             plugin = comp.plugin
             manifest = plugin.manifest_json or {}
             # Tenta encontrar o arquivo baseado no plugin dir

@@ -32,48 +32,48 @@
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T012 | Blueprint `react_loop` (default) com saída estruturada Pydantic | T004, T006, T008 | - | `agente_runtime/grafos/react_loop.py` | 🟢 | `[ ]` |
-| T013 | Registry de blueprints + resolução `AgentSpec.blueprint → grafo compilado` | T012 | `[//]` | `agente_runtime/grafos/registry.py` | 🟢 | `[ ]` |
-| T014 | Blueprints `vision_loop`, `spec_loop`, `geracao_loop` (kits distintos, mesma base) | T013 | - | `agente_runtime/grafos/` | 🟡 | `[ ]` |
-| T015 | ToolBus LangChain: converter ferramentas existentes para `@tool` + schema Pydantic | T001 | - | `ferramentas/chain_tools.py` | 🟢 | `[ ]` |
-| T016 | Bridge MCP via `langchain-mcp-adapters` (STDIO/SSE) | T015 | - | `ferramentas/bridge_mcp.py` | 🟢 | `[ ]` |
-| T017 | Allowlist de ferramentas por agente (imposta em código) | T015 | - | `agente_runtime/especificacao/spec.py` | 🟢 | `[ ]` |
-| T018 | Nós determinísticos de gate de aprovação e verificação (feedback + limite de correções) | T012, T017 | - | `agente_runtime/nos/` | 🟢 | `[ ]` |
-| T019 | Testes Fase 1: determinismo, kit espec_loop, allowlist, verificação em loop | T012–T018 | `[//]` | `agente_runtime/tests/`, `ferramentas/tests/` | 🟢 | `[ ]` |
+| T012 | Blueprint `react_loop` (default) com saída estruturada Pydantic | T004, T006, T008 | - | `agente_runtime/grafos/react_loop.py` | 🟢 | `[X]` |
+| T013 | Registry de blueprints + resolução `AgentSpec.blueprint → grafo compilado` | T012 | `[//]` | `agente_runtime/grafos/registry.py` | 🟢 | `[X]` |
+| T014 | Blueprints `vision_loop`, `spec_loop`, `geracao_loop` (kits distintos, mesma base) | T013 | - | `agente_runtime/grafos/` | 🟡 | `[X]` |
+| T015 | ToolBus LangChain: converter ferramentas existentes para `@tool` + schema Pydantic | T001 | - | `ferramentas/chain_tools.py` | 🟢 | `[X]` |
+| T016 | Bridge MCP via `langchain-mcp-adapters` (STDIO/SSE) | T015 | - | `ferramentas/bridge_mcp.py` | 🟢 | `[X]` |
+| T017 | Allowlist de ferramentas por agente (imposta em código) | T015 | - | `agente_runtime/especificacao/spec.py` | 🟢 | `[X]` |
+| T018 | Nós determinísticos de gate de aprovação e verificação (feedback + limite de correções) | T012, T017 | - | `agente_runtime/nos/` | 🟢 | `[X]` |
+| T019 | Testes Fase 1: determinismo, kit espec_loop, allowlist, verificação em loop | T012–T018 | `[//]` | `agente_runtime/tests/`, `ferramentas/tests/` | 🟢 | `[X]` |
 
 ## Fase 2, Analista de dados (DuckDB)
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T020 | App `analise`: engine DuckDB embedded + configuração de sandbox | T001 | - | `analise/duckdb_engine.py`, `analise/apps.py` | 🟢 | `[ ]` |
-| T021 | Ingestão de uploads (CSV/Parquet/Excel via FileSkill) no DuckDB | T020 | `[//]` | `analise/ingestao.py` | 🟢 | `[ ]` |
-| T022 | Snapshot read-only do Postgres → Parquet com período de sync do usuário | T020 | - | `analise/snapshots.py` | 🟢 | `[ ]` |
-| T023 | Tool `analise_sql` (read-only, sandbox, isolamento por tenant, auditada) | T020, T021, T022 | - | `analise/ferramentas.py` | 🟢 | `[ ]` |
-| T024 | Skill `analista-dados` no catálogo (PRONTA, dorme até ativação; blueprint `analista_dados`) | T023 | `[//]` | `harness_base_pme/skills/analista-dados/SKILL.md` | 🟢 | `[ ]` |
-| T025 | Ativação do analista no ciclo de vida (provisionamento com custo) | T024 | - | `agente_runtime/vida.py` | 🟢 | `[ ]` |
-| T026 | Teste barato: 1 CSV + 1 snapshot + 5 queries + medição (memória/tempo, 1M linhas) | T020–T025 | `[//]` | `analise/tests/` | 🟢 | `[ ]` |
+| T020 | App `analise`: engine DuckDB embedded + configuração de sandbox | T001 | - | `analise/duckdb_engine.py`, `analise/apps.py` | 🟢 | `[X]` |
+| T021 | Ingestão de uploads (CSV/Parquet/Excel via FileSkill) no DuckDB | T020 | `[//]` | `analise/ingestao.py` | 🟢 | `[X]` |
+| T022 | Snapshot read-only do Postgres → Parquet com período de sync do usuário | T020 | - | `analise/snapshots.py` | 🟢 | `[X]` |
+| T023 | Tool `analise_sql` (read-only, sandbox, isolamento por tenant, auditada) | T020, T021, T022 | - | `analise/ferramentas.py` | 🟢 | `[X]` |
+| T024 | Skill `analista-dados` no catálogo (PRONTA, dorme até ativação; blueprint `analista_dados`) | T023 | `[//]` | `harness_base_pme/skills/analista-dados/SKILL.md` | 🟢 | `[X]` |
+| T025 | Ativação do analista no ciclo de vida (provisionamento com custo) | T024 | - | `agente_runtime/vida.py` | 🟢 | `[X]` |
+| T026 | Teste barato: 1 CSV + 1 snapshot + 5 queries + medição (memória/tempo, 1M linhas) | T020–T025 | `[//]` | `analise/tests/` | 🟢 | `[X]` |
 
 ## Fase 3, Observabilidade self-hosted (padrão Red Hat AgentOps)
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T027 | App `observabilidade`: OTel SDK + instrumentações django/celery/httpx + exporter self-hosted (flag) | T001 | - | `observabilidade/` | 🟢 | `[ ]` |
-| T028 | Rastreio replayável por sessão (prompt, raciocínio, tools, resposta, duração, custo) | T008, T027 | - | `observabilidade/traco.py` | 🟢 | `[ ]` |
-| T029 | Guardrails de entrada/saída + identidade por agente + avaliação contínua (LLM-as-Judge) | T027 | - | `observabilidade/guardrails.py`, `observabilidade/avaliacao.py` | 🟢 | `[ ]` |
-| T030 | Painéis a partir do event store (custo, sessões, falhas, aprovações) | T028 | `[//]` | `observabilidade/paineis.py` | 🟡 | `[ ]` |
+| T027 | App `observabilidade`: OTel SDK + instrumentações django/celery/httpx + exporter self-hosted (flag) | T001 | - | `observabilidade/` | 🟢 | `[X]` |
+| T028 | Rastreio replayável por sessão (prompt, raciocínio, tools, resposta, duração, custo) | T008, T027 | - | `observabilidade/traco.py` | 🟢 | `[X]` |
+| T029 | Guardrails de entrada/saída + identidade por agente + avaliação contínua (LLM-as-Judge) | T027 | - | `observabilidade/guardrails.py`, `observabilidade/avaliacao.py` | 🟢 | `[X]` |
+| T030 | Painéis a partir do event store (custo, sessões, falhas, aprovações) | T028 | `[//]` | `observabilidade/paineis.py` | 🟡 | `[X]` |
 
 ## Fase 4, Protocolo A2A
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T031 | App `a2a/`: servidor (expor agentes), cliente, registro de AgentCards | T001, T007 | - | `a2a/` | 🟢 | `[ ]` |
-| T032 | Tasks/artifacts A2A mapeando sessões; OAuth2/PKCE; tenant scoping | T031 | - | `a2a/servico.py` | 🟢 | `[ ]` |
+| T031 | App `a2a/`: servidor (expor agentes), cliente, registro de AgentCards | T001, T007 | - | `a2a/` | 🟢 | `[X]` |
+| T032 | Tasks/artifacts A2A mapeando sessões; OAuth2/PKCE; tenant scoping | T031 | - | `a2a/servico.py` | 🟢 | `[X]` |
 
 ## Fase 5, Skill-criadora, designer e testes
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T033 | Skill `criador-de-skills` (padrão Anthropic) integrada ao designer; compila AgentSpec + SKILL.md | T003, T002 | - | `harness_base_pme/skills/criador-de-skills/`, `interface_no_code/` | 🟡 | `[ ]` |
+| T033 | Skill `criador-de-skills` (padrão Anthropic) integrada ao designer; compila AgentSpec + SKILL.md | T003, T002 | - | `harness_base_pme/skills/criador-de-skills/`, `interface_no_code/` | 🟡 | `[X]` |
 
 ## Fase 6, Organograma PME e biblioteca de ferramentas (decisões do usuário)
 
@@ -94,7 +94,7 @@
 | T042 | Auditoria por agente: popular `CustoRecurso.agent_template`; página `/designer/<id>/auditoria/` (trace, custos, segurança, tool calls); link no designer | T037 | - | `agente_runtime/auditoria/registro.py`, `interface_no_code/views_designer.py` | 🟢 | `[X]` |
 | T043 | Modos de execução: `AgentTemplate.modo` chat\|executor + registry de blueprints real + sessão de sistema (sem humano) | T037 | - | `agente_runtime/grafo/registry.py`, `agente_runtime/models.py`, `agente_runtime/tasks.py` | 🟢 | `[X]` |
 | T044 | Automação: model `Agendamento` (crontab) + Celery beat + rotinas/fluxos + tela de configuração + histórico de execuções | T043 | - | `agente_runtime/agendamento.py`, `interface_no_code/views_designer.py` | 🟡 | `[X]` |
-| T045 | Testes por fase + walkthrough autenticado + docs (ui-map, design-system) + legacy-impact/regression-watch | T034–T044 | - | `interface_no_code/test_*.py`, `_reversa_sdd/ui-map.md`, `_reversa_sdd/design-system/` | 🟢 | `[ ]` |
+| T045 | Testes por fase + walkthrough autenticado + docs (ui-map, design-system) + legacy-impact/regression-watch | T034–T044 | - | `interface_no_code/test_*.py`, `_reversa_sdd/ui-map.md`, `_reversa_sdd/design-system/` | 🟢 | `[X]` |
 
 ## Fase 7, Melhorias do Sistema (expansão)
 
@@ -138,7 +138,7 @@
 | T062 | Model `RestToolConfig` (nome, descricao, method, url, headers, body_template, auth_type, response_mapping, requer_aprovacao, is_active, tenant) | - | - | `ferramentas/models.py` | 🟢 | `[X]` |
 | T063 | View `tool_rest_form`: formulário CRUD para tools REST com "Testar" | T062 | - | `interface_no_code/views_tools.py` | 🟢 | `[X]` |
 | T064 | Template `tool_rest_form.html`: form com campos REST + botão testar + preview resposta | T063 | - | `interface_no_code/templates/interface_no_code/designer/tool_rest_form.html` | 🟢 | `[X]` |
-| T065 | Registrar tools REST no `ToolBus._REGISTRO` dinamicamente (categoria "rest") | T062 | - | `ferramentas/toolbus.py` | 🟡 | `[ ]` |
+| T065 | Registrar tools REST no `ToolBus._REGISTRO` dinamicamente (categoria "rest") | T062 | - | `ferramentas/toolbus.py` | 🟡 | `[X]` |
 | T066 | Endpoint `tool_rest_testar`: executa request real e retorna resposta (com timeout e error handling) | T062 | - | `interface_no_code/views_tools.py` | 🟢 | `[X]` |
 | T067 | Testes: CRUD REST tool, registro no ToolBus, teste de conexão, validação de URL | T062–T066 | `[//]` | `ferramentas/tests/test_rest_tools.py` | 🟢 | `[X]` |
 
@@ -171,7 +171,7 @@
 |----|-----------|--------------|-------------|--------------|-------------|--------|
 | T080 | View `configuracoes`: pagina com tabs | T051, T046 | - | `interface_no_code/views_config.py` | 🟢 | `[X]` |
 | T081 | Template `configuracoes.html`: layout com tabs | T080 | - | `interface_no_code/templates/interface_no_code/configuracoes.html` | 🟢 | `[X]` |
-| T082 | Adicionar "Configuracoes" na sidebar do `base.html` | T081 | - | `interface_no_code/templates/base.html` | 🟢 | `[ ]` |
+| T082 | Adicionar "Configuracoes" na sidebar do `base.html` | T081 | - | `interface_no_code/templates/base.html` | 🟢 | `[X]` |
 | T083 | URLs: `configuracoes/`, `configuracoes/<secao>/` | T080 | - | `interface_no_code/urls.py` | 🟢 | `[X]` |
 | T084 | Testes: configuracoes renderiza, tabs linkam views corretas | T080-T083 | `[//]` | `interface_no_code/tests/test_configuracoes.py` | 🟢 | `[X]` |
 
@@ -179,14 +179,14 @@
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T085 | Função `testar_conexao(connector)` em `bridge_mcp.py`: conecta, lista tools, retorna status + tools | T036 | - | `ferramentas/bridge_mcp.py` | 🟢 | `[ ]` |
-| T086 | View `mcp_testar`: endpoint AJAX que testa MCP server e retorna JSON | T085 | - | `interface_no_code/views_mcp.py` | 🟢 | `[ ]` |
-| T087 | Botão "Testar conexão" no form de MCP e no wizard de agente (Etapa 2) | T086 | - | templates MCP + designer | 🟢 | `[ ]` |
-| T088 | Testes: teste de conexão retorna tools, erro tratado, timeout funciona | T085–T087 | `[//]` | `ferramentas/tests/test_mcp_validation.py` | 🟢 | `[ ]` |
+| T085 | Função `testar_conexao(connector)` em `bridge_mcp.py`: conecta, lista tools, retorna status + tools | T036 | - | `ferramentas/bridge_mcp.py` | 🟢 | `[X]` |
+| T086 | View `mcp_testar`: endpoint AJAX que testa MCP server e retorna JSON | T085 | - | `interface_no_code/views_mcp.py` | 🟢 | `[X]` |
+| T087 | Botão "Testar conexão" no form de MCP e no wizard de agente (Etapa 2) | T086 | - | templates MCP + designer | 🟢 | `[X]` |
+| T088 | Testes: teste de conexão retorna tools, erro tratado, timeout funciona | T085–T087 | `[//]` | `ferramentas/tests/test_mcp_validation.py` | 🟢 | `[X]` |
 
 ### 7.9 — DeepSeek Harness Plugin Bridge (planejamento)
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T089 | Pesquisar e documentar: como DSH plugins se conectam ao nosso harness (Cordis kernel, manifest dsh.bundle) | - | - | `_reversa_sdd/dsh-bridge.md` | 🟡 | `[ ]` |
-| T090 | Protótipo: adapter que importa skill/plugin DSH como `Skill` + `AgentSkill` no nosso banco | T089 | - | `skills/dsh_adapter.py` | 🟡 | `[ ]` |
+| T089 | Pesquisar e documentar: como DSH plugins se conectam ao nosso harness (Cordis kernel, manifest dsh.bundle) | - | - | `_reversa_sdd/dsh-bridge.md` | 🟡 | `[X]` |
+| T090 | Protótipo: adapter que importa skill/plugin DSH como `Skill` + `AgentSkill` no nosso banco | T089 | - | `skills/dsh_adapter.py` | 🟡 | `[X]` |

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes da Ferramenta de Transferência (HandoffTool) — ferramentas/transferencia.py | sha256:6c256c67
 """Testes da Ferramenta de Transferência (HandoffTool) — ferramentas/transferencia.py
 
 Cobertura:
@@ -9,7 +10,6 @@ Cobertura:
 - Isolamento por tenant
 """
 
-import pytest
 from django.test import TestCase
 
 
@@ -18,8 +18,8 @@ class TesteFerramentaTransferencia(TestCase):
 
     def testa_ferramenta_registrada(self):
         """HandoffTool deve estar registrada no ToolBus."""
-        from ferramentas.transferencia import _registrar_no_toolbus
         from ferramentas.toolbus import nomes_disponiveis
+        from ferramentas.transferencia import _registrar_no_toolbus
 
         # Garantir que está registrada
         _registrar_no_toolbus()
@@ -50,16 +50,18 @@ class TesteFerramentaTransferencia(TestCase):
 
     def testa_esquema_requer_destino(self):
         """Destino é obrigatório."""
-        from ferramentas.transferencia import EsquemaTransferencia
         from pydantic import ValidationError
+
+        from ferramentas.transferencia import EsquemaTransferencia
 
         with self.assertRaises(ValidationError):
             EsquemaTransferencia(mensagem="Olá")
 
     def testa_esquema_requer_mensagem(self):
         """Mensagem é obrigatória."""
-        from ferramentas.transferencia import EsquemaTransferencia
         from pydantic import ValidationError
+
+        from ferramentas.transferencia import EsquemaTransferencia
 
         with self.assertRaises(ValidationError):
             EsquemaTransferencia(destino="agente-destino")
@@ -70,17 +72,14 @@ class TesteExecucaoTransferencia(TestCase):
 
     def setUp(self):
         """Cria fixtures para os testes."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.department = Department.objects.create(
-            tenant=self.tenant, name="Dept Teste"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user,
             department=self.department,
@@ -100,8 +99,9 @@ class TesteExecucaoTransferencia(TestCase):
 
     def testa_cria_sub_sessao(self):
         """Transferência deve criar sub-sessão com parent."""
-        from ferramentas.transferencia import executar_transferencia
         from unittest.mock import patch
+
+        from ferramentas.transferencia import executar_transferencia
 
         with patch("billing_byok.services.roteador.RoteadorLLM") as mock_roteador:
             mock_roteador.return_value.chamar.return_value = {
@@ -123,8 +123,9 @@ class TesteExecucaoTransferencia(TestCase):
 
     def testa_retorna_resultado(self):
         """Transferência deve retornar resultado do agente destino."""
-        from ferramentas.transferencia import executar_transferencia
         from unittest.mock import patch
+
+        from ferramentas.transferencia import executar_transferencia
 
         with patch("billing_byok.services.roteador.RoteadorLLM") as mock_roteador:
             mock_roteador.return_value.chamar.return_value = {
@@ -163,9 +164,10 @@ class TesteExecucaoTransferencia(TestCase):
 
     def testa_isolamento_tenant(self):
         """Não deve transferir para agente de outro tenant."""
-        from ferramentas.transferencia import executar_transferencia
-        from multi_tenant.models import Tenant as TenantModel, Department
         from agente_runtime.models import AgentTemplate
+        from ferramentas.transferencia import executar_transferencia
+        from multi_tenant.models import Department
+        from multi_tenant.models import Tenant as TenantModel
 
         tenant2 = TenantModel.objects.create(name="Tenant 2")
         dept2 = Department.objects.create(tenant=tenant2, name="Dept 2")

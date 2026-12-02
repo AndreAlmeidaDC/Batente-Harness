@@ -24,9 +24,9 @@ Para quem quer começar rápido com o projeto localmente.
 
 Para quem quer usar a stack completa do projeto.
 
-- PostgreSQL com extensão `pgvector`
+- PostgreSQL
 - Redis
-- Neo4j Community
+- EpochDB (banco único do RAG)
 - DuckDB
 - Docker
 
@@ -64,19 +64,23 @@ cd harness-pme
 ## Resumo em 3 passos
 
 ### Passo 1 — Preparar ambiente
-- verificar Python, Git e Docker
+- verificar Python 3.13+, Git e Docker
 - escolher o modo: dev ou full
 
 ### Passo 2 — Instalar dependências e preparar banco
 - rodar `uv sync`
-- criar o `.env`
-- aplicar migrações
-- criar super admin
+- criar o `.env` (a partir de `.env.example`)
+- aplicar migrações: `uv run python manage.py migrate`
+- criar super admin: `uv run python manage.py createsuperuser`
+- (opcional, somente dev) criar dados demo: `uv run python manage.py seed_demo`
+
+> **Versão 1 — Divulgação (tudo completo):** o super admin é o primeiro usuário com acesso total ao ambiente. Em produção (`DEBUG=False`) gere uma `DJANGO_SECRET_KEY` real, use PostgreSQL (não SQLite), `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O `seed_demo` recusa rodar em produção — não cria a credencial `demo` / `admin123` fora do desenvolvimento.
 
 ### Passo 3 — Iniciar a aplicação
-- iniciar Django
-- acessar a interface local
+- iniciar Django: `uv run python manage.py runserver 127.0.0.1:8000`
+- acessar a interface local: http://127.0.0.1:8000/
 - fazer login com o super admin guardado
+- acessar direitos do titular (LGPD): http://127.0.0.1:8000/compresa/
 
 ## Próximo passo
 

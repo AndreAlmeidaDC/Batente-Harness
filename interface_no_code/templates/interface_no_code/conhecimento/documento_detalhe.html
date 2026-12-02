@@ -1,113 +1,114 @@
 {% extends "base.html" %}
 {% block titulo %}{{ documento.document_name }} — Conhecimento{% endblock %}
-{% block header_titulo %}Conhecimento · {{ documento.document_name }}{% endblock %}
+{% block header_titulo %}Conhecimento · Detalhe{% endblock %}
 {% block conteudo %}
 
-<!-- Header Section -->
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-    <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">{{ documento.document_name }}</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
+    <div class="min-w-0">
+        <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0 break-words">{{ documento.document_name }}</h2>
+        <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
             {% if documento.status == 'INDEXED' %}
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-vibrant/10 text-success-vibrant font-label-sm text-label-sm font-semibold border border-success-vibrant/20">
-                <span class="w-1.5 h-1.5 rounded-full bg-success-vibrant"></span>
-                Indexado
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-soft text-success text-xs font-semibold border border-success/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-success"></span> Indexado
             </span>
             {% elif documento.status == 'FAILED' %}
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-danger-bold/10 text-danger-bold font-label-sm text-label-sm font-semibold border border-danger-bold/20">
-                <span class="w-1.5 h-1.5 rounded-full bg-danger-bold"></span>
-                Falhou
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-danger-soft text-danger text-xs font-semibold border border-danger/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-danger"></span> Falhou
             </span>
             {% else %}
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold border border-secondary-container">
-                <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                Pendente
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning-soft text-warning text-xs font-semibold border border-warning/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-warning animate-pulse"></span> Pendente
             </span>
             {% endif %}
-            &middot; {{ documento.chunk_total }} chunks &middot; {{ documento.created_at|date:"d/m/Y H:i" }}
-        </p>
+            <span class="text-muted">· {{ documento.chunk_total }} chunks · {{ documento.created_at|date:"d/m/Y H:i" }}</span>
+        </div>
     </div>
-    <a href="{% url 'interface_no_code:conhecimento' %}" class="bg-surface-container-high text-on-surface px-5 py-2.5 rounded-lg font-button-text text-sm hover:bg-surface-variant transition-colors flex items-center gap-2">
-        <span class="material-symbols-outlined text-sm">arrow_back</span>
-        Voltar
+    <a href="{% url 'interface_no_code:conhecimento' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-line bg-surface text-ink text-sm font-semibold hover:bg-surface-muted transition shrink-0">
+        <span class="ms sm" aria-hidden="true">arrow_back</span> Voltar
     </a>
 </div>
 
-<!-- Error Alert -->
 {% if documento.erro %}
-<div class="bg-danger-bold/10 border border-danger-bold/20 rounded-xl p-4 mb-6 flex items-start gap-3">
-    <span class="material-symbols-outlined text-danger-bold text-lg mt-0.5">error</span>
+<div class="bg-danger-soft border border-danger/20 rounded-2xl p-4 mb-6 flex items-start gap-3" role="alert">
+    <span class="ms text-danger mt-0.5" aria-hidden="true">error</span>
+    <div class="min-w-0">
+        <p class="font-semibold text-sm text-danger m-0">Erro na indexação</p>
+        <p class="text-sm text-ink/80 mt-1 mb-2 break-words">{{ documento.erro }}</p>
+        <p class="text-xs text-muted m-0">Ação sugerida: verifique o formato/conteúdo do arquivo e, se necessário, envie novamente pela tela de <a href="{% url 'interface_no_code:conhecimento_enviar' %}" class="text-accent font-semibold hover:underline">envio de documento</a>.</p>
+    </div>
+</div>
+{% elif documento.status == 'PENDING' or documento.status == 'PROCESSING' %}
+<div class="bg-warning-soft border border-warning/20 rounded-2xl p-4 mb-6 flex items-start gap-3" role="status">
+    <span class="ms text-warning mt-0.5" aria-hidden="true">hourglass_top</span>
     <div>
-        <p class="font-semibold text-sm text-danger-bold">Erro na indexacao</p>
-        <p class="text-sm text-on-surface-variant mt-1">{{ documento.erro }}</p>
+        <p class="font-semibold text-sm text-ink m-0">Indexação em andamento</p>
+        <p class="text-sm text-muted mt-1 m-0">O documento ainda está sendo processado. Atualize a página em instantes para ver os chunks e o status final.</p>
     </div>
 </div>
 {% endif %}
 
-<!-- Document Info Card -->
-<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] mb-6">
-    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
-            <span class="material-symbols-outlined">description</span>
+<section class="bg-surface border border-line rounded-2xl overflow-hidden mb-6">
+    <div class="p-4 md:p-5 border-b border-line bg-surface-muted/40 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
+            <span class="ms" aria-hidden="true">description</span>
         </div>
         <div>
-            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Informacoes do Documento</h3>
-            <p class="font-label-sm text-label-sm text-on-surface-variant">Metadados e estatisticas da indexacao.</p>
+            <h3 class="text-base font-bold text-ink m-0">Informações do documento</h3>
+            <p class="text-xs text-muted m-0">Metadados e resultado da indexação.</p>
         </div>
     </div>
-    <div class="p-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="p-5 grid grid-cols-2 md:grid-cols-4 gap-4">
         <div>
-            <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Camada</p>
-            <p class="text-sm font-semibold text-on-surface">{{ documento.get_escopo_display }}</p>
+            <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Camada</p>
+            <p class="text-sm font-semibold text-ink m-0">{{ documento.get_escopo_display }}</p>
         </div>
         <div>
-            <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Status</p>
-            <p class="text-sm font-semibold text-on-surface">{{ documento.get_status_display }}</p>
+            <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Status</p>
+            <p class="text-sm font-semibold text-ink m-0">{{ documento.get_status_display }}</p>
         </div>
         <div>
-            <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Total Chunks</p>
-            <p class="text-sm font-semibold text-on-surface">{{ documento.chunk_total }}</p>
+            <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Total de chunks</p>
+            <p class="text-sm font-semibold text-ink m-0">{{ documento.chunk_total }}</p>
         </div>
         <div>
-            <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Enviado em</p>
-            <p class="text-sm font-semibold text-on-surface">{{ documento.created_at|date:"d/m/Y H:i" }}</p>
+            <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Enviado em</p>
+            <p class="text-sm font-semibold text-ink m-0">{{ documento.created_at|date:"d/m/Y H:i" }}</p>
         </div>
     </div>
-</div>
+</section>
 
-<!-- Chunks Section -->
-<div class="bg-surface-container-lowest border border-border-muted rounded-xl overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-    <div class="p-4 border-b border-border-muted bg-surface/50 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center">
-            <span class="material-symbols-outlined">code_blocks</span>
+<section class="bg-surface border border-line rounded-2xl overflow-hidden">
+    <div class="p-4 md:p-5 border-b border-line bg-surface-muted/40 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
+            <span class="ms" aria-hidden="true">segment</span>
         </div>
         <div>
-            <h3 class="font-headline-md text-lg font-semibold text-on-surface">Chunks Indexados</h3>
-            <p class="font-label-sm text-label-sm text-on-surface-variant">Trechos do documento recuperados pela busca vetorial.</p>
+            <h3 class="text-base font-bold text-ink m-0">Chunks indexados</h3>
+            <p class="text-xs text-muted m-0">Trechos do documento disponíveis para recuperação (RAG).</p>
         </div>
     </div>
 
     {% if chunks %}
-    <div class="divide-y divide-border-muted">
+    <div class="divide-y divide-line">
         {% for chunk in chunks %}
-        <div class="p-4 hover:bg-surface-bright transition-colors">
-            <div class="flex items-center justify-between mb-2">
+        <div class="p-4 hover:bg-surface-muted/30 transition-colors">
+            <div class="flex items-center justify-between gap-3 mb-2">
                 <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded bg-primary/10 text-primary font-label-sm text-[10px] font-semibold">Chunk {{ chunk.chunk_index }}</span>
-                    <span class="font-label-sm text-[10px] text-on-surface-variant">{{ chunk.created_at|date:"d/m/Y" }}</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-accent-soft text-accent text-[10px] font-semibold border border-accent/20">Chunk {{ chunk.chunk_index }}</span>
+                    <span class="text-[11px] text-muted">{{ chunk.created_at|date:"d/m/Y" }}</span>
                 </div>
-                <span class="font-label-sm text-[10px] text-on-surface-variant font-mono">{{ chunk.chroma_id|truncatechars:16 }}</span>
+                <span class="text-[10px] text-muted font-mono" title="ID">{{ chunk.chroma_id|truncatechars:16 }}</span>
             </div>
-            <pre class="bg-surface-container-low border border-border-muted rounded-lg p-3 text-xs text-on-surface font-mono overflow-x-auto max-h-40 overflow-y-auto whitespace-pre-wrap">{{ chunk.content|truncatechars:600 }}</pre>
+            <pre class="bg-surface-muted/50 border border-line rounded-xl p-3 text-xs text-ink font-mono overflow-x-auto max-h-44 overflow-y-auto whitespace-pre-wrap m-0">{{ chunk.content|truncatechars:600 }}</pre>
         </div>
         {% endfor %}
     </div>
     {% else %}
-    <div class="p-12 flex flex-col items-center justify-center text-center text-on-surface-variant">
-        <span class="material-symbols-outlined text-4xl text-outline mb-3">hourglass_empty</span>
-        <p class="font-medium text-on-surface">Nenhum chunk gerado.</p>
-        <p class="text-sm mt-1 max-w-md">A indexacao pode ter falhado ou ainda estar pendente.</p>
+    <div class="p-12 flex flex-col items-center justify-center text-center text-muted">
+        <span class="ms text-4xl text-muted/40 mb-2 block" aria-hidden="true">hourglass_empty</span>
+        <p class="font-medium text-ink m-0">Nenhum chunk gerado</p>
+        <p class="text-sm mt-1 max-w-md">{% if documento.status == 'FAILED' %}A indexação falhou — veja o erro acima e tente reenviar o documento.{% elif documento.status == 'PENDING' or documento.status == 'PROCESSING' %}A indexação ainda está em processamento.{% else %}Não há trechos indexados para este documento.{% endif %}</p>
     </div>
     {% endif %}
-</div>
+</section>
 {% endblock %}

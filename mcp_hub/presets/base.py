@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Presets MCP: helpers base (OAuth/API key fields) | sha256:a1b2c3d4
+# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers OAuth/API key | sha256:393e0179
 """Helpers base para configuração de campos dos presets MCP."""
 
 from __future__ import annotations

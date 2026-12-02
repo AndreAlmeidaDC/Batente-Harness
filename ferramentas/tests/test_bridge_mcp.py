@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do bridge MCP: gate de plano, slug, conexão STDIO real e vínculo. | sha256:1f315c92
 """Testes do bridge MCP: gate de plano, slug, conexão STDIO real e vínculo."""
 
 import sys

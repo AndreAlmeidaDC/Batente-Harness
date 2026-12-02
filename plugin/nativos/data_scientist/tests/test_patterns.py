@@ -1,25 +1,23 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para tratamento/patterns.py — detecção de tipos, PII e formatos. | sha256:72acbc02
 """Testes para tratamento/patterns.py — detecção de tipos, PII e formatos."""
 
-import pytest
-
 from plugin.nativos.data_scientist.tratamento.patterns import (
-    detectar_pii,
-    eh_formato_br,
-    eh_formato_us,
-    eh_numero,
-    eh_data,
-    eh_moeda,
-    eh_porcentagem,
-    normalizar_coluna,
+    CEP,
+    CNPJ,
     CPF_QUALQUER,
+    DATA_BR,
+    DATA_ISO,
     EMAIL,
     TELEFONE_BR,
-    CNPJ,
-    CEP,
-    DATA_ISO,
-    DATA_BR,
+    detectar_pii,
+    eh_data,
+    eh_formato_br,
+    eh_formato_us,
+    eh_moeda,
+    eh_numero,
+    eh_porcentagem,
+    normalizar_coluna,
 )
-
 
 # ── PII Detection ────────────────────────────────────────────────────
 

@@ -1,11 +1,13 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: resumo extrativo por frequência | sha256:ec47524f
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: resumo extrativo | sha256:724686c4
 """Tool nativa: resumo_texto - Gera resumo extrativo de texto (frases mais relevantes)."""
 
 from __future__ import annotations
 
 import re
 from collections import Counter
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 
@@ -28,10 +30,47 @@ def resumo_texto(texto: str, max_frases: int = 5, ctx: dict | None = None) -> di
         return {"texto": texto[:200], "resumo": texto[:200], "frases": 1}
 
     stopwords = {
-        "o", "a", "os", "as", "um", "uma", "uns", "umas", "de", "do", "da",
-        "dos", "das", "em", "no", "na", "nos", "nas", "por", "para", "com",
-        "sem", "sob", "entre", "que", "se", "não", "mais", "ou", "e", "é",
-        "foi", "ser", "está", "tem", "sua", "seu", "ao", "aos", "à", "às",
+        "o",
+        "a",
+        "os",
+        "as",
+        "um",
+        "uma",
+        "uns",
+        "umas",
+        "de",
+        "do",
+        "da",
+        "dos",
+        "das",
+        "em",
+        "no",
+        "na",
+        "nos",
+        "nas",
+        "por",
+        "para",
+        "com",
+        "sem",
+        "sob",
+        "entre",
+        "que",
+        "se",
+        "não",
+        "mais",
+        "ou",
+        "e",
+        "é",
+        "foi",
+        "ser",
+        "está",
+        "tem",
+        "sua",
+        "seu",
+        "ao",
+        "aos",
+        "à",
+        "às",
     }
     palavras = re.findall(r"\w+", texto.lower())
     palavras = [p for p in palavras if p not in stopwords and len(p) > 3]

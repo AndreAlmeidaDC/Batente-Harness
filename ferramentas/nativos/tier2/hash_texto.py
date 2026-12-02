@@ -1,10 +1,12 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 2: hash MD5/SHA1/SHA256 de texto | sha256:589219d2
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: hash MD5/SHA1/SHA256 | sha256:a1ab6807
 """Tool nativa: hash_texto - Gera hash MD5, SHA1 ou SHA256 de um texto."""
 
 from __future__ import annotations
 
 import hashlib
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 

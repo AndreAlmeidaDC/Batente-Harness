@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block titulo %}LGPD — Direitos do Titular{% endblock %}
+{% block header_titulo %}LGPD & Privacidade{% endblock %}
+{% block conteudo %}
+<div class="max-w-3xl mx-auto space-y-5">
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0"><span class="ms" aria-hidden="true">shield_person</span></div>
+            <div>
+                <h2 class="font-head text-xl md:text-2xl font-bold text-ink m-0">Seus dados na {{ tenant.name }}</h2>
+                <p class="text-sm text-muted mt-1">Exerça seus direitos previstos na LGPD (Lei 13.709/2018): acesso, correção, portabilidade e eliminação, conforme aplicável.</p>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl border border-line bg-surface-muted/30">
+                <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Empresa (tenant)</p>
+                <p class="font-semibold text-ink m-0">{{ tenant.name }}</p>
+            </div>
+            <div class="p-4 rounded-xl border border-line bg-surface-muted/30">
+                <p class="text-[11px] text-muted uppercase tracking-wider font-semibold mb-1">Registros encontrados</p>
+                <p class="font-semibold text-ink m-0">{{ total_eventos }} evento(s)</p>
+            </div>
+        </div>
+    </section>
+
+    {% if tem_dados %}
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <h3 class="text-base font-bold text-ink mb-3">O que tratamos</h3>
+        <ul class="list-disc pl-5 text-sm text-muted space-y-1.5 m-0">
+            <li>Prompts e respostas de LLM (observabilidade de decisão de IA)</li>
+            <li>Tokens consumidos e custo associado</li>
+            <li>Latência e métricas de desempenho</li>
+            <li>Eventos de auditoria (gates, aprovações, erros)</li>
+        </ul>
+        <p class="text-xs text-muted mt-4 m-0">Retenção/anonimização conforme política da plataforma (ex.: anonimização e eliminação em prazos definidos por LGPD/PL 2338 e configuração vigente).</p>
+    </section>
+
+    <section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <h3 class="text-base font-bold text-ink mb-1">Suas opções</h3>
+        <p class="text-xs text-muted mb-4">Ações disponíveis para o titular neste contexto. Algumas operações podem exigir confirmação.</p>
+        {% csrf_token %}
+        <div class="space-y-2.5">
+            <a href="{% url 'interface_no_code:compresa_exportar' %}" class="w-full px-4 py-3 rounded-xl border border-line bg-surface-muted/20 hover:bg-surface-muted/50 text-sm font-medium text-ink flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm text-accent" aria-hidden="true">download</span> Exportar meus dados (JSON)</span>
+                <span class="ms sm text-muted" aria-hidden="true">chevron_right</span>
+            </a>
+            <a href="{% url 'interface_no_code:compresa_dpia' %}" class="w-full px-4 py-3 rounded-xl border border-line bg-surface-muted/20 hover:bg-surface-muted/50 text-sm font-medium text-ink flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm text-accent" aria-hidden="true">description</span> Baixar Relatório de Impacto (DPIA)</span>
+                <span class="ms sm text-muted" aria-hidden="true">chevron_right</span>
+            </a>
+            <a href="{% url 'interface_no_code:compresa_corrigir' %}" class="w-full px-4 py-3 rounded-xl border border-line bg-surface-muted/20 hover:bg-surface-muted/50 text-sm font-medium text-ink flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm text-accent" aria-hidden="true">edit</span> Solicitar correção de dados</span>
+                <span class="ms sm text-muted" aria-hidden="true">chevron_right</span>
+            </a>
+            <button type="button" onclick="confirmarEliminacao()" class="w-full px-4 py-3 rounded-xl border border-danger/20 bg-danger-soft/40 hover:bg-danger-soft text-sm font-semibold text-danger flex items-center justify-between transition">
+                <span class="inline-flex items-center gap-2"><span class="ms sm" aria-hidden="true">delete_forever</span> Eliminar todos os meus dados</span>
+                <span class="ms sm" aria-hidden="true">chevron_right</span>
+            </button>
+        </div>
+        <p class="text-xs text-muted mt-3 m-0">A eliminação é irreversível quando executada. Confirme apenas se tiver certeza.</p>
+    </section>
+    {% else %}
+    <section class="bg-success-soft border border-success/20 rounded-2xl p-5 md:p-6">
+        <p class="text-sm text-success font-medium m-0 inline-flex items-center gap-2">
+            <span class="ms" aria-hidden="true">check_circle</span>
+            Nenhum dado pessoal encontrado para este tenant no momento.
+        </p>
+    </section>
+    {% endif %}
+</div>
+
+<script>
+function confirmarEliminacao() {
+    if (confirm("ATENÇÃO: Esta ação é IRREVERSÍVEL. Todos os seus dados serão permanentemente eliminados. Deseja continuar?")) {
+        var tokenEl = document.querySelector('[name=csrfmiddlewaretoken]');
+        fetch("{% url 'interface_no_code:compresa_eliminar' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": tokenEl ? tokenEl.value : "",
+            },
+        }).then(r => r.json()).then(data => {
+            alert(data.mensagem || "Dados eliminados.");
+            location.reload();
+        }).catch(() => alert("Erro ao eliminar dados. Tente novamente."));
+    }
+}
+</script>
+{% endblock %}

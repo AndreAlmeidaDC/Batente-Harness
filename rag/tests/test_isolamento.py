@@ -1,73 +1,89 @@
-"""Testes de isolamento cross-department na recuperação (vetor e grafo).
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de isolamento cross-department na recuperação (vetor e grafo). | sha256:4bc0ae04
+"""Testes de isolamento cross-department/tenant na fachada EpochDB (T040).
 
-Não dependem do modelo de embeddings: usam dublê que retorna vetores
-fictícios. Verificam que o filtro por tenant/departamento é aplicado na
-camada de consulta vetorial.
+Invariante RN-03: nenhum índice/busca cruza tenant — vazamento aqui é
+falha de teste. Roda sobre o EpochDB embarcado (``tmp_path``) com embedder
+falso de similaridade léxica: sem rede, sem modelo, sem Postgres.
 """
 
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from typing import Any
+
+import httpx
 import pytest
+from django.test import override_settings
 
 from multi_tenant.models import Department, Tenant
-from rag.base_vetorial import inserir_chunks
+from rag import backend_vetorial, config, embeddings
 from rag.recuperador import recuperar_chunks
 
 
+def _vetor(texto: str, dim: int) -> list[float]:
+    """Vetor determinístico por palavra (textos com palavra em comum ficam próximos)."""
+    tokens = [token for token in texto.lower().split() if token] or [texto]
+    soma = [0.0] * dim
+    for token in tokens:
+        semente = int.from_bytes(hashlib.sha256(token.encode()).digest()[:8], "big")
+        for indice in range(dim):
+            semente = (semente * 6364136223846793005 + 1442695040888963407) % (2**64)
+            soma[indice] += (semente / 2**64) - 0.5
+    norma = math.sqrt(sum(valor * valor for valor in soma)) or 1.0
+    return [valor / norma for valor in soma]
+
+
 @pytest.fixture
-def vetor_ficticio(monkeypatch):
-    """Substitui a geração de embeddings por vetores determinísticos."""
-    import rag.embeddings as mod_embeddings
+def fachada_epochdb(tmp_path, monkeypatch) -> Any:
+    """Fachada ligada pela flag, com embedder falso e índice em ``tmp_path``."""
+    from rag.services import fachada_vetorial_epochdb as fachada
 
-    def fake_embedding(texto, consulta=False):
-        # Vetor estável por hash do texto — sem download de modelo.
-        import hashlib
+    dim = config.DIMENSAO_VETORIAL
+    modelo, _provedor = embeddings.resolver_modelo_embed(None)
+    fingerprint = config.fingerprint_indice(modelo, dim)
 
-        digest = hashlib.sha256(texto.encode("utf-8")).digest()
-        return [float(b) / 255.0 for b in digest[:8]]
-
-    def fake_embeddings(textos, consulta=False, batch_size=32):
-        return [fake_embedding(t, consulta=consulta) for t in textos]
-
-    monkeypatch.setattr(mod_embeddings, "gerar_embedding", fake_embedding)
-    monkeypatch.setattr(mod_embeddings, "gerar_embeddings", fake_embeddings)
-
-    import rag.base_vetorial as mod_bv
-
-    class EmbeddingPassthrough:
-        """Declara a dimensão sem calcular embeddings (dublê)."""
-
-        def name(self):
-            return "default"
-
-        is_legacy = True
-
-        def __call__(self, input):
-            if isinstance(input, str):
-                input = [input]
-            return [[0.0] * 8 for _ in input]
-
-    def ephemeral_cliente():
-        import chromadb
-
-        return chromadb.EphemeralClient()
-
-    def colecao_teste():
-        return ephemeral_cliente().get_or_create_collection(
-            name="rag_documentos_teste", embedding_function=EmbeddingPassthrough()
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        dados = json.loads(requisicao.content)
+        return httpx.Response(
+            200,
+            json={
+                "vetores": [_vetor(texto, dim) for texto in dados["textos"]],
+                "dim": dim,
+                "fingerprint": fingerprint,
+            },
+            request=requisicao,
         )
 
-    monkeypatch.setattr(mod_bv, "obter_cliente", ephemeral_cliente)
-    monkeypatch.setattr(mod_bv, "obter_colecao", colecao_teste)
-    monkeypatch.setattr(mod_bv, "_colecao", None)
+    cliente = httpx.Client(transport=httpx.MockTransport(responder))
+    criar_real = fachada.criar_backend_epochdb
+
+    def criar_com_falso(**kwargs: Any) -> Any:
+        kwargs["cliente_http"] = cliente
+        return criar_real(**kwargs)
+
+    monkeypatch.setattr(fachada, "criar_backend_epochdb", criar_com_falso)
+    with override_settings(
+        EPOCHDB_URL="",
+        EPOCHDB_STORAGE_DIR=str(tmp_path),
+        RAG_EMBED_URL="http://app",
+    ):
+        try:
+            yield fachada
+        finally:
+            fachada.limpar_cache()
+    cliente.close()
 
 
 @pytest.mark.django_db
-def test_isolamento_cross_department_vetor(vetor_ficticio, usuario_tenant):
+def test_isolamento_cross_department_vetor(fachada_epochdb, usuario_tenant):
     """Consulta no departamento B não retorna chunks do departamento A."""
     tenant = usuario_tenant["tenant"]
     dep_a = usuario_tenant["department"]
     dep_b = Department.objects.create(tenant=tenant, name="Financeiro")
 
-    inserir_chunks(
+    backend_vetorial.inserir_chunks(
         tenant_id=str(tenant.id),
         department_id=str(dep_a.id),
         chunks=[{"texto": "segredo do departamento A", "chroma_id": "id-a-1"}],
@@ -84,13 +100,13 @@ def test_isolamento_cross_department_vetor(vetor_ficticio, usuario_tenant):
 
 
 @pytest.mark.django_db
-def test_isolamento_entre_tenants(vetor_ficticio, usuario_tenant):
+def test_isolamento_entre_tenants(fachada_epochdb, usuario_tenant):
     """Consulta em outro tenant não retorna conhecimento de outro tenant."""
     dep_a = usuario_tenant["department"]
     outro_tenant = Tenant.objects.create(name="Empresa Concorrente")
     dep_outro = Department.objects.create(tenant=outro_tenant, name="Operações")
 
-    inserir_chunks(
+    backend_vetorial.inserir_chunks(
         tenant_id=str(dep_a.tenant_id),
         department_id=str(dep_a.id),
         chunks=[{"texto": "dado interno", "chroma_id": "id-tenant-a-1"}],

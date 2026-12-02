@@ -1,9 +1,11 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: extração texto Word (.docx) | sha256:275b18e0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: leitura DOCX | sha256:78f95396
 """Tool nativa: ler_docx - Extrai texto de documentos Word (.docx)."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -17,6 +19,7 @@ class LerDocx(BaseModel):
     esquema=LerDocx,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_docx(caminho: str, ctx: dict | None = None) -> dict:
     try:
         from docx import Document

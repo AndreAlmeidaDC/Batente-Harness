@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | RequirementAgent — validação de regras declarativas para agentes. | sha256:692e6632
 """RequirementAgent — validação de regras declarativas para agentes.
 
 Fornece validação de requisitos de comportamento (ex: "fale em português")
@@ -79,6 +80,8 @@ def extrair_requisitos(gates_config: dict) -> list[str]:
     """
     if not gates_config:
         return []
+    if not isinstance(gates_config, dict):
+        return []
 
     requirement = gates_config.get("requirement")
     if not requirement:
@@ -120,9 +123,7 @@ def validar_requisitos(mensagens: list[dict], regras: list[str]) -> dict:
             palavras_ingles = ["hello", "how can i help", "thank you", "please"]
             for palavra in palavras_ingles:
                 if palavra in conteudo_total:
-                    violacoes.append(
-                        f"Regra '{regra}': conteúdo contém texto em inglês"
-                    )
+                    violacoes.append(f"Regra '{regra}': conteúdo contém texto em inglês")
                     break
 
         if "não invente" in regra_lower or "nao invente" in regra_lower:
@@ -135,9 +136,7 @@ def validar_requisitos(mensagens: list[dict], regras: list[str]) -> dict:
             ]
             for marcador in marcadores:
                 if marcador in conteudo_total:
-                    violacoes.append(
-                        f"Regra '{regra}': possível invenção detectada"
-                    )
+                    violacoes.append(f"Regra '{regra}': possível invenção detectada")
                     break
 
     return {
@@ -154,9 +153,7 @@ def registrar_viacao(sessao, violacao: str) -> None:
         violacao: Descrição da violação
     """
     # Incrementar contador
-    sessao.requirement_violations = (
-        getattr(sessao, "requirement_violations", 0) + 1
-    )
+    sessao.requirement_violations = getattr(sessao, "requirement_violations", 0) + 1
     sessao.save(update_fields=["requirement_violations"])
 
     # Log de segurança

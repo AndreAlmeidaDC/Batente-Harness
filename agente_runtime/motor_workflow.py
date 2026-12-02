@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Motor de Workflow YAML — parser e executor de workflows declarativos. | sha256:953a8ddd
 """Motor de Workflow YAML — parser e executor de workflows declarativos.
 
 Converte YAML em grafos LangGraph StateGraph, suportando tipos:

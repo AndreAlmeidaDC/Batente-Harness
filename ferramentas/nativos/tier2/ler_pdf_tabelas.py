@@ -1,9 +1,11 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 2: extração tabelas PDF estruturadas | sha256:6565fe4d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: extração tabelas PDF | sha256:39321a6d
 """Tool nativa: ler_pdf_tabelas - Extrai tabelas de PDF como dados estruturados."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -34,6 +36,7 @@ class LerPDFTabelas(BaseModel):
     esquema=LerPDFTabelas,
     categoria="nativo",
 )
+@com_caminhos("caminho")
 def ler_pdf_tabelas(caminho: str, paginas: str = "todas", ctx: dict | None = None) -> dict:
     try:
         import pymupdf
@@ -54,11 +57,13 @@ def ler_pdf_tabelas(caminho: str, paginas: str = "todas", ctx: dict | None = Non
         pagina = doc[idx]
         for table in pagina.find_tables():
             df = table.to_pandas()
-            tabelas.append({
-                "pagina": idx + 1,
-                "colunas": df.columns.tolist(),
-                "dados": df.to_dict(orient="records"),
-            })
+            tabelas.append(
+                {
+                    "pagina": idx + 1,
+                    "colunas": df.columns.tolist(),
+                    "dados": df.to_dict(orient="records"),
+                }
+            )
 
     doc.close()
     return {"arquivo": caminho, "tabelas_encontradas": len(tabelas), "tabelas": tabelas}

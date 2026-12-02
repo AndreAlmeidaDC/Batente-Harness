@@ -1,10 +1,35 @@
 # permissoes
 
-> Seguranca zero-trust: sandbox, RBAC, eventos de seguranca e auditoria.
+> Segurança zero-trust: sandbox, RBAC, eventos de segurança e auditoria. Isolamento de rede: sandbox em rede `backend` interna sem egress.
 
 **Conecta com:** agente_runtime (sessions), multi_tenant (GovernanceLevel)
 
+**Segurança e governança:**
+- Sandbox destruída após sessão (limpeza de orfãos via Celery beat)
+- Egress permitido apenas para domínios na allowlist (EGRESS_ALLOWED_DOMAINS)
+- RBAC via GovernanceLevel (6 permissões booleanas)
+- Eventos de segurança imutáveis (SecurityEvent)
+- VAULT_MODE=mock bloqueado em produção
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e habilita sandbox, RBAC e eventos de segurança.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Modelos
 

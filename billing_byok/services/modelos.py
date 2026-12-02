@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de modelos: fábrica de chat models LangChain por tenant/agente. | sha256:e390e668
 """Serviço de modelos: fábrica de chat models LangChain por tenant/agente.
 
 Cada tenant pode ter vários modelos configurados (`TenantModelConfig`) e
@@ -12,7 +13,7 @@ import logging
 
 from agente_runtime.especificacao.spec import ModeloEspec
 from billing_byok.models import TenantByokConfig, TenantModelConfig
-from billing_byok.services.roteador import PROVEDORES_BYOK, RoteadorLLM
+from billing_byok.services.roteador import RoteadorLLM
 from billing_byok.services.vault import obter_adaptador_vault
 
 logger = logging.getLogger(__name__)
@@ -85,7 +86,7 @@ class ServicoDeModelos:
         vault_ref = self._vault_ref_por_provider(
             tenant_id, spec_modelo.provider, spec_modelo.api_base_url
         )
-        api_key = self.vault.get_secret(vault_ref) if vault_ref else ""
+        api_key = self._obter_api_key_ou_banco(vault_ref, spec_modelo.provider, tenant_id)
         return self.criar_modelo(
             spec_modelo.provider,
             spec_modelo.model_name,
@@ -96,11 +97,10 @@ class ServicoDeModelos:
     def modelo_do_agente(self, agent_template):
         """Retorna o chat model do agente (via `model_config`) ou o padrão do tenant."""
         if agent_template.model_config_id:
-            config = (
-                TenantModelConfig.objects.select_related("tenant")
-                .get(pk=agent_template.model_config_id)
+            config = TenantModelConfig.objects.select_related("tenant").get(
+                pk=agent_template.model_config_id
             )
-            api_key = self.vault.get_secret(config.api_key_vault_ref)
+            api_key = self._obter_chave_model_config(config)
             return self.criar_modelo(
                 config.provider,
                 config.model_name,
@@ -113,23 +113,59 @@ class ServicoDeModelos:
         """Fallback: modelo padrão do tenant resolvido pelo RoteadorLLM."""
         provider, config = self.roteador.resolver_provedor(tenant_id)
         if provider is None or config is None:
-            raise ModeloNaoConfigurado(
-                f"Tenant {tenant_id} sem plano/configuração de provedor."
-            )
+            raise ModeloNaoConfigurado(f"Tenant {tenant_id} sem plano/configuração de provedor.")
         vault_ref = RoteadorLLM._extract_vault_ref(provider, config)
-        model_name = RoteadorLLM._extract_model_name(config) or self.roteador.plan_model(provider, config)
+        model_name = RoteadorLLM._extract_model_name(config) or self.roteador.plan_model(
+            provider, config
+        )
         base_url = RoteadorLLM._extract_base_url(config)
-        if not vault_ref:
-            raise ModeloNaoConfigurado(f"Sem chave de API configurada para {provider}.")
-        api_key = self.vault.get_secret(vault_ref)
+        api_key = self._obter_chave_ou_banco(vault_ref, config, provider)
+        if not api_key:
+            raise ModeloNaoConfigurado(
+                f"Configure um provedor de IA: sem chave de API para {provider}."
+            )
         return self.criar_modelo(provider, model_name, api_key, base_url=base_url)
 
-    def _vault_ref_por_provider(self, tenant_id: str, provider: str, base_url: str) -> str:
-        """Resolve a referência de Vault do provedor na configuração do tenant."""
-        config = (
-            TenantByokConfig.objects.select_related("tenant")
-            .get(tenant_id=tenant_id)
+    def _obter_api_key_ou_banco(self, vault_ref: str | None, provider: str, tenant_id: str) -> str:
+        """Obtém a chave de API: Vault primeiro, banco cifrado como fallback."""
+        if vault_ref and self.vault is not None:
+            return self.vault.get_secret(vault_ref)
+        # Sem Vault ou sem vault_ref: ler do banco cifrado
+        config = TenantByokConfig.objects.select_related("tenant").get(tenant_id=tenant_id)
+        return self._chave_cifrada_banco_config(config, provider)
+
+    def _obter_chave_model_config(self, config: TenantModelConfig) -> str:
+        """Obtém a chave de um TenantModelConfig: Vault primeiro, banco como fallback."""
+        if config.api_key_vault_ref and self.vault is not None:
+            return self.vault.get_secret(config.api_key_vault_ref)
+        if config.api_key_cifrada:
+            from billing_byok.services.criptografia import decifrar
+
+            return decifrar(config.api_key_cifrada)
+        raise ModeloNaoConfigurado(
+            f"Configure um provedor de IA: sem chave de API para {config.provider}."
         )
-        if provider == "openai" and not config.byok_enabled:
-            return config.platform_api_key_vault_ref
-        return config.byok_api_key_vault_ref
+
+    def _obter_chave_ou_banco(self, vault_ref: str | None, config, provider: str) -> str:
+        """Obtém a chave: Vault primeiro, banco cifrado como fallback."""
+        if vault_ref and self.vault is not None:
+            return self.vault.get_secret(vault_ref)
+        return self._chave_cifrada_banco_config(config, provider)
+
+    def _chave_cifrada_banco_config(self, config, provider: str) -> str:
+        """Lê a chave cifrada do banco de um config (TenantModelConfig ou TenantByokConfig)."""
+        from billing_byok.services.criptografia import decifrar
+
+        if isinstance(config, TenantModelConfig):
+            if config.api_key_cifrada:
+                return decifrar(config.api_key_cifrada)
+        if isinstance(config, TenantByokConfig):
+            if (
+                config.byok_enabled
+                and config.byok_provider == provider
+                and config.byok_api_key_cifrada
+            ):
+                return decifrar(config.byok_api_key_cifrada)
+            if config.platform_api_key_cifrada:
+                return decifrar(config.platform_api_key_cifrada)
+        return None

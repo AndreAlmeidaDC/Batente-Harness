@@ -1,212 +1,197 @@
 {% extends "base.html" %}
-{% load onboarding_tags %}
-{% load humanize %}
-{% block titulo %}Dashboard — Sovereign AI{% endblock %}
-{% block header_titulo %}Dashboard{% endblock %}
+{% block titulo %}Início — {{ request.tenant.name|default:"Empresa" }}{% endblock %}
+{% block header_titulo %}Início{% endblock %}
 {% block conteudo %}
-<style>
-    .bar-chart-bar { transition: height 0.3s ease, opacity 0.2s ease; min-height: 2px; }
-    .bar-chart-bar:hover { opacity: 0.85; }
-    .kpi-card { transition: box-shadow 0.2s ease; }
-    .kpi-card:hover { box-shadow: 0 4px 20px rgba(15,23,42,0.06); }
-</style>
-
-<!-- Welcome Section -->
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-    <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Visao Geral da Operacao</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Acompanhe o desempenho dos seus agentes soberanos hoje.</p>
+<div class="space-y-6">
+    <!-- Cabeçalho -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Início</h2>
+            <p class="text-sm text-muted mt-1">O que importa agora na <strong class="text-ink">{{ request.tenant.name }}</strong>: prontidão, pendências e atalhos.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'interface_no_code:chat_agente' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold hover:opacity-95 transition-opacity shadow-sm">
+                <span class="ms sm fill" aria-hidden="true">chat</span> Novo chat
+            </a>
+        </div>
     </div>
-    <a href="{% url 'interface_no_code:criar_agente_wizard' %}" class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text text-button-text hover:bg-surface-deep transition-colors flex items-center gap-2 shadow-sm">
-        <span class="material-symbols-outlined">add</span>
-        Novo Agente
-    </a>
-</div>
 
-<!-- Onboarding Checklist -->
-{% onboarding_checklist user %}
-
-<!-- KPI Bento Grid -->
-<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-    <!-- KPI 1: Sessoes Ativas -->
-    <div class="kpi-card bg-surface-container-lowest border border-border-muted rounded-xl p-4">
-        <div class="flex items-center gap-2 mb-3">
-            <div class="w-8 h-8 bg-secondary-fixed rounded-lg flex items-center justify-center">
-                <span class="material-symbols-outlined text-on-secondary-fixed text-lg">forum</span>
+    <!-- Prontidão e ativação -->
+    <section aria-label="Prontidão da Empresa" class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl {% if shell_prontidao.politica_ativa %}bg-success-soft text-success{% else %}bg-warning-soft text-warning{% endif %} flex items-center justify-center">
+                    <span class="ms {% if shell_prontidao.politica_ativa %}fill{% endif %}" aria-hidden="true">{% if shell_prontidao.politica_ativa %}verified{% else %}gpp_maybe{% endif %}</span>
+                </div>
+                <div>
+                    <h3 class="font-head text-lg font-bold text-ink m-0">Prontidão da Empresa</h3>
+                    <p class="text-sm text-muted m-0">{% if shell_prontidao.politica_ativa %}Política ativa{% if shell_prontidao.politica_versao %} (v{{ shell_prontidao.politica_versao }}){% endif %}.{% else %}Política pendente — publique para operar.{% endif %} Ajuste o que falta para usar com segurança.</p>
+                </div>
             </div>
-            <span class="bg-surface-container-high text-on-surface-variant px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-success-vibrant"></span> Tempo real
-            </span>
-        </div>
-        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider mb-0.5">Sessoes Ativas</p>
-        <h3 class="text-xl font-bold text-on-surface m-0">{{ sessoes }}</h3>
-    </div>
-
-    <!-- KPI 2: Agentes -->
-    <div class="kpi-card bg-surface-container-lowest border border-border-muted rounded-xl p-4">
-        <div class="w-8 h-8 bg-primary-fixed rounded-lg flex items-center justify-center mb-3">
-            <span class="material-symbols-outlined text-on-primary-fixed text-lg">smart_toy</span>
-        </div>
-        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider mb-0.5">Agentes</p>
-        <h3 class="text-xl font-bold text-on-surface m-0">{{ agentes_ativos }} <span class="text-sm font-normal text-on-surface-variant">/ {{ agentes }}</span></h3>
-    </div>
-
-    <!-- KPI 3: Custo Mes -->
-    <div class="kpi-card bg-surface-container-lowest border border-border-muted rounded-xl p-4">
-        <div class="w-8 h-8 bg-tertiary-container rounded-lg flex items-center justify-center mb-3">
-            <span class="material-symbols-outlined text-on-tertiary-container text-lg">payments</span>
-        </div>
-        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider mb-0.5">Custo Mes</p>
-        <h3 class="text-xl font-bold text-on-surface m-0">R$ {{ custo_mes|floatformat:2 }}</h3>
-    </div>
-
-    <!-- KPI 4: Tokens -->
-    <div class="kpi-card bg-surface-container-lowest border border-border-muted rounded-xl p-4">
-        <div class="w-8 h-8 bg-surface-container-high rounded-lg flex items-center justify-center mb-3">
-            <span class="material-symbols-outlined text-on-surface-variant text-lg">token</span>
-        </div>
-        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider mb-0.5">Tokens Totais</p>
-        <h3 class="text-xl font-bold text-on-surface m-0">{{ total_tokens|intcomma }}</h3>
-    </div>
-
-    <!-- KPI 5: Taxa Conclusao -->
-    <div class="kpi-card bg-surface-container-lowest border border-border-muted rounded-xl p-4">
-        <div class="w-8 h-8 bg-success-vibrant/10 rounded-lg flex items-center justify-center mb-3">
-            <span class="material-symbols-outlined text-success-vibrant text-lg">trending_up</span>
-        </div>
-        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider mb-0.5">Taxa Conclusao</p>
-        <h3 class="text-xl font-bold text-success-vibrant m-0">{{ taxa_aprovacao|floatformat:0 }}%</h3>
-    </div>
-
-    <!-- KPI 6: Aprovacoes Pendentes -->
-    <div class="kpi-card bg-surface-container-lowest border border-warning-amber/30 rounded-xl p-4 relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-16 h-16 bg-warning-amber/5 rounded-bl-full -z-10"></div>
-        <div class="flex items-center gap-2 mb-3">
-            <div class="w-8 h-8 bg-warning-amber/10 rounded-lg flex items-center justify-center border border-warning-amber/20">
-                <span class="material-symbols-outlined text-warning-amber text-lg">rule</span>
-            </div>
-            {% if pendentes %}
-            <span class="bg-warning-amber/10 text-warning-amber px-1.5 py-0.5 rounded text-[10px] font-medium">Atencao</span>
+            {% if request.user.employee.is_tenant_admin or request.user.is_superuser %}
+            <a href="{% url 'interface_no_code:politica_ia_detalhe' %}#ativacao-trilha" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-line bg-surface text-ink text-sm font-semibold hover:bg-surface-muted">
+                <span class="ms sm" aria-hidden="true">route</span> Ver ativação
+            </a>
             {% endif %}
         </div>
-        <p class="text-[10px] text-on-surface-variant uppercase tracking-wider mb-0.5">Aprovacoes Pendentes</p>
-        <div class="flex items-baseline gap-1">
-            <h3 class="text-xl font-bold text-on-surface m-0">{{ pendentes }}</h3>
-            {% if pendentes %}
-            <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="text-warning-amber text-[10px] font-medium hover:underline">Analisar</a>
-            {% endif %}
-        </div>
-    </div>
-</div>
-
-<!-- Main Content Grid -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
-    <!-- Graph Section (2/3 width) -->
-    <div class="lg:col-span-2 bg-surface-container-lowest border border-border-muted rounded-xl p-6">
-        <div class="flex justify-between items-center mb-4">
-            <div>
-                <h3 class="font-headline-md text-headline-md text-on-surface m-0">Uso de Tokens</h3>
-                <p class="text-on-surface-variant text-sm mt-1">Consumo diario por modelo (Ultimos 7 dias)</p>
-            </div>
-            <div class="flex gap-3 flex-wrap justify-end">
-                {% for modelo in modelos_legenda %}
-                <span class="flex items-center gap-1.5 text-xs text-on-surface-variant">
-                    <span class="w-3 h-3 rounded-sm" style="background-color: {{ modelo.cor }};"></span> {{ modelo.nome }}
-                </span>
-                {% endfor %}
-            </div>
-        </div>
-
-        <!-- CSS Bar Chart -->
-        <div class="relative mt-6">
-            <!-- Y-axis labels -->
-            <div class="absolute left-0 top-0 bottom-6 w-10 flex flex-col justify-between text-[10px] text-on-surface-variant text-right pr-1">
-                <span>{{ max_tokens_label }}</span>
-                <span>{{ meio_tokens_label }}</span>
-                <span>0</span>
-            </div>
-            
-            <!-- Chart area -->
-            <div class="ml-12 h-56 flex items-end gap-1 sm:gap-2 border-b border-l border-border-muted pb-2">
-                {% for item in dias_dados %}
-                <div class="flex-1 flex flex-col justify-end items-center group relative" style="height: 100%;">
-                    {% if item.total > 0 %}
-                        {% for barra in item.barras %}
-                        <div class="bar-chart-bar w-full {% if forloop.last %}rounded-t-sm{% endif %}" 
-                             style="height: {{ barra.pct }}%; background-color: {{ barra.cor }};"
-                             title="{{ barra.nome }}: {{ barra.tokens|floatformat:0 }} tokens"></div>
-                        {% endfor %}
-                    {% else %}
-                    <div class="w-full bg-surface-container-high h-[2px] rounded-sm"></div>
-                    {% endif %}
-                    <!-- Tooltip -->
-                    <div class="absolute bottom-full mb-2 hidden group-hover:block z-10 bg-surface text-on-surface text-[10px] px-2 py-1 rounded shadow-lg whitespace-nowrap">
-                        {{ item.data }}: {{ item.total|floatformat:0 }} tokens
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            <!-- X-axis labels -->
-            <div class="ml-12 flex gap-1 sm:gap-2 mt-1">
-                {% for item in dias_dados %}
-                <div class="flex-1 text-center text-[10px] text-on-surface-variant">{{ item.dia }}</div>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Activity List (1/3 width) -->
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 flex flex-col">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="font-headline-md text-[18px] font-semibold text-on-surface m-0">Atividades Recentes</h3>
-            <a href="{% url 'interface_no_code:chat_agente' %}" class="text-primary text-xs font-medium hover:underline">Ver todas</a>
-        </div>
-        <div class="flex-1 overflow-y-auto space-y-2">
-            {% if atividades_recentes %}
-                {% for act in atividades_recentes %}
-                <div class="flex gap-2.5 p-2 rounded-lg hover:bg-surface-container-low transition-colors">
-                    {% if act.is_pending %}
-                    <div class="w-7 h-7 rounded-full bg-warning-amber/10 flex items-center justify-center shrink-0 mt-0.5">
-                        <span class="material-symbols-outlined text-warning-amber text-[14px]">hourglass_empty</span>
-                    </div>
-                    {% elif act.status == 'FAILED' %}
-                    <div class="w-7 h-7 rounded-full bg-red-100 flex items-center justify-center shrink-0 mt-0.5">
-                        <span class="material-symbols-outlined text-red-600 text-[14px]">error</span>
-                    </div>
-                    {% elif act.status == 'COMPLETED' or act.status == 'done' %}
-                    <div class="w-7 h-7 rounded-full bg-success-vibrant/10 flex items-center justify-center shrink-0 mt-0.5">
-                        <span class="material-symbols-outlined text-success-vibrant text-[14px]">check_circle</span>
-                    </div>
-                    {% else %}
-                    <div class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 mt-0.5">
-                        <span class="material-symbols-outlined text-on-surface-variant text-[14px]">play_circle</span>
-                    </div>
-                    {% endif %}
-                    <div class="flex-1 min-w-0">
-                        <p class="text-xs text-on-surface m-0 truncate"><span class="font-semibold">{{ act.agente }}</span> {{ act.descricao }}</p>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold 
-                                {% if act.status == 'COMPLETED' or act.status == 'done' %}bg-success-vibrant/10 text-success-vibrant
-                                {% elif act.status == 'FAILED' %}bg-red-100 text-red-700
-                                {% elif act.is_pending %}bg-warning-amber/10 text-warning-amber
-                                {% else %}bg-surface-variant text-on-surface-variant{% endif %}">
-                                {{ act.status }}
-                            </span>
-                            <p class="text-[10px] text-on-surface-variant">{{ act.criado_em|timesince }} atras</p>
-                        </div>
-                        {% if act.is_pending %}
-                        <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="inline-block mt-1 text-[10px] bg-tertiary-container text-on-tertiary-container px-2 py-0.5 rounded hover:bg-tertiary-container/80 transition-colors">Analisar</a>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endfor %}
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            {% if request.user.employee.is_tenant_admin or request.user.is_superuser %}
+            <a href="{% url 'interface_no_code:politica_ia_detalhe' %}" class="tip flex items-center gap-2 p-3 rounded-xl border {% if shell_prontidao.politica_ativa %}border-success/20 bg-success-soft/40{% else %}border-warning/30 bg-warning-soft/50{% endif %} hover:opacity-95">
+                <span class="ms sm {% if shell_prontidao.politica_ativa %}text-success fill{% else %}text-warning{% endif %}" aria-hidden="true">policy</span>
+                <span class="text-sm font-medium text-ink">Política {% if shell_prontidao.politica_ativa %}ok{% else %}pendente{% endif %}</span>
+                <span class="tiptext">Etapa obrigatória. {% if shell_prontidao.politica_ativa %}Publicada e ativa.{% else %}Publique para liberar a operação.{% endif %}</span>
+            </a>
             {% else %}
-                <div class="py-8 text-center text-on-surface-variant text-sm">
-                    <span class="material-symbols-outlined text-[32px] mb-2 block opacity-40">history</span>
-                    Nenhuma atividade registrada nos ultimos dias.
-                </div>
+            <div class="tip flex items-center gap-2 p-3 rounded-xl border {% if shell_prontidao.politica_ativa %}border-success/20 bg-success-soft/40{% else %}border-warning/30 bg-warning-soft/50{% endif %}">
+                <span class="ms sm {% if shell_prontidao.politica_ativa %}text-success fill{% else %}text-warning{% endif %}" aria-hidden="true">policy</span>
+                <span class="text-sm font-medium text-ink">Política {% if shell_prontidao.politica_ativa %}ok{% else %}pendente{% endif %}</span>
+                <span class="tiptext">Etapa obrigatória. {% if shell_prontidao.politica_ativa %}Publicada e ativa.{% else %}Aguardando publicação pelo administrador.{% endif %}</span>
+            </div>
+            {% endif %}
+            {% if request.user.employee.is_tenant_admin or request.user.is_superuser %}
+            <a href="{% url 'interface_no_code:llm_configs' %}" class="tip flex items-center gap-2 p-3 rounded-xl border {% if shell_prontidao.llm_conectado %}border-success/20 bg-success-soft/40{% else %}border-warning/30 bg-warning-soft/50{% endif %} hover:opacity-95">
+                <span class="ms sm {% if shell_prontidao.llm_conectado %}text-success{% else %}text-warning{% endif %}" aria-hidden="true">smart_toy</span>
+                <span class="text-sm font-medium text-ink">IA {% if shell_prontidao.llm_conectado %}conectada{% else %}a configurar{% endif %}</span>
+                <span class="tiptext">{% if shell_prontidao.llm_conectado %}Modelo/chave configurado.{% else %}Configure provedor e modelo para conversar.{% endif %}</span>
+            </a>
+            {% else %}
+            <div class="tip flex items-center gap-2 p-3 rounded-xl border {% if shell_prontidao.llm_conectado %}border-success/20 bg-success-soft/40{% else %}border-warning/30 bg-warning-soft/50{% endif %}">
+                <span class="ms sm {% if shell_prontidao.llm_conectado %}text-success{% else %}text-warning{% endif %}" aria-hidden="true">smart_toy</span>
+                <span class="text-sm font-medium text-ink">IA {% if shell_prontidao.llm_conectado %}conectada{% else %}a configurar{% endif %}</span>
+                <span class="tiptext">{% if shell_prontidao.llm_conectado %}Modelo/chave configurado.{% else %}Aguardando configuração pelo administrador.{% endif %}</span>
+            </div>
+            {% endif %}
+            {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin or request.user.is_superuser %}
+            <a href="{% url 'interface_no_code:equipe_organograma' %}" class="tip flex items-center gap-2 p-3 rounded-xl border {% if shell_prontidao.colaboradores_ativos %}border-success/20 bg-success-soft/40{% else %}border-line bg-surface-muted{% endif %} hover:opacity-95">
+                <span class="ms sm {% if shell_prontidao.colaboradores_ativos %}text-success{% else %}text-muted{% endif %}" aria-hidden="true">badge</span>
+                <span class="text-sm font-medium text-ink">{{ shell_prontidao.colaboradores_ativos }} colaborador{{ shell_prontidao.colaboradores_ativos|pluralize:"es" }}</span>
+                <span class="tiptext">Colaboradores digitais ativos.</span>
+            </a>
+            {% else %}
+            <div class="tip flex items-center gap-2 p-3 rounded-xl border {% if shell_prontidao.colaboradores_ativos %}border-success/20 bg-success-soft/40{% else %}border-line bg-surface-muted{% endif %}">
+                <span class="ms sm {% if shell_prontidao.colaboradores_ativos %}text-success{% else %}text-muted{% endif %}" aria-hidden="true">badge</span>
+                <span class="text-sm font-medium text-ink">{{ shell_prontidao.colaboradores_ativos }} colaborador{{ shell_prontidao.colaboradores_ativos|pluralize:"es" }}</span>
+                <span class="tiptext">Colaboradores digitais ativos.</span>
+            </div>
+            {% endif %}
+            <a href="{% url 'interface_no_code:conhecimento' %}" class="tip flex items-center gap-2 p-3 rounded-xl border {% if shell_prontidao.conhecimento_indexando %}border-warning/30 bg-warning-soft/50{% else %}border-line bg-surface-muted{% endif %} hover:opacity-95">
+                <span class="ms sm {% if shell_prontidao.conhecimento_indexando %}text-warning fill{% else %}text-muted{% endif %}" aria-hidden="true">database</span>
+                <span class="text-sm font-medium text-ink">Conhecimento{% if shell_prontidao.conhecimento_indexando %} ({{ shell_prontidao.conhecimento_indexando }}){% endif %}</span>
+                <span class="tiptext">{% if shell_prontidao.conhecimento_indexando %}Indexações em andamento.{% else %}Base de conhecimento.{% endif %}</span>
+            </a>
+            {% if request.user.employee.is_tenant_admin or request.user.employee.is_department_admin or request.user.is_superuser %}
+            <a href="{% url 'interface_no_code:configuracoes' %}" class="tip flex items-center gap-2 p-3 rounded-xl border border-line bg-surface-muted hover:opacity-95">
+                <span class="ms sm text-muted" aria-hidden="true">hub</span>
+                <span class="text-sm font-medium text-ink">{{ shell_prontidao.integracoes_ativas }} integração{{ shell_prontidao.integracoes_ativas|pluralize:"ões" }}</span>
+                <span class="tiptext">Integrações e capacidades ativas.</span>
+            </a>
+            {% else %}
+            <div class="tip flex items-center gap-2 p-3 rounded-xl border border-line bg-surface-muted">
+                <span class="ms sm text-muted" aria-hidden="true">hub</span>
+                <span class="text-sm font-medium text-ink">{{ shell_prontidao.integracoes_ativas }} integração{{ shell_prontidao.integracoes_ativas|pluralize:"ões" }}</span>
+                <span class="tiptext">Integrações e capacidades ativas.</span>
+            </div>
             {% endif %}
         </div>
+    </section>
+
+    <!-- Atalhos -->
+    <section aria-label="Atalhos principais">
+        <h3 class="font-head text-base font-bold text-ink mb-3">Atalhos</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <a href="{% url 'interface_no_code:chat_agente' %}" class="group bg-surface border border-line rounded-2xl p-4 hover:border-accent/30 hover:shadow-sm transition-all flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center"><span class="ms" aria-hidden="true">chat</span></div>
+                <div><div class="font-semibold text-ink">Conversar</div><div class="text-xs text-muted mt-0.5">Novo chat com um colaborador</div></div>
+            </a>
+            <a href="{% url 'interface_no_code:criar_agente_wizard' %}" class="group bg-surface border border-line rounded-2xl p-4 hover:border-accent/30 hover:shadow-sm transition-all flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center"><span class="ms" aria-hidden="true">person_add</span></div>
+                <div><div class="font-semibold text-ink">Contratar colaborador</div><div class="text-xs text-muted mt-0.5">Criar perfil no Designer com política aplicada</div></div>
+            </a>
+            <a href="{% url 'interface_no_code:inbox_aprovacao' %}" class="group bg-surface border border-line rounded-2xl p-4 hover:border-accent/30 hover:shadow-sm transition-all flex items-start gap-3 {% if pendentes %}ring-1 ring-warning/30{% endif %}">
+                <div class="w-10 h-10 rounded-xl {% if pendentes %}bg-warning-soft text-warning{% else %}bg-surface-muted text-muted{% endif %} flex items-center justify-center"><span class="ms" aria-hidden="true">inbox</span></div>
+                <div class="min-w-0">
+                    <div class="font-semibold text-ink flex items-center gap-2">Aprovações {% if pendentes %}<span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-warning text-white text-[11px] font-bold">{{ pendentes }}</span>{% endif %}</div>
+                    <div class="text-xs text-muted mt-0.5">{% if pendentes %}Pendências aguardando decisão{% else %}Nada pendente{% endif %}</div>
+                </div>
+            </a>
+            <a href="{% url 'interface_no_code:conhecimento' %}" class="group bg-surface border border-line rounded-2xl p-4 hover:border-accent/30 hover:shadow-sm transition-all flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center"><span class="ms" aria-hidden="true">upload_file</span></div>
+                <div><div class="font-semibold text-ink">Enviar conhecimento</div><div class="text-xs text-muted mt-0.5">Documentos e base RAG</div></div>
+            </a>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Precisa de você -->
+        <section aria-label="Precisa de você" class="lg:col-span-2 bg-surface border border-line rounded-2xl p-5 md:p-6">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="font-head text-lg font-bold text-ink m-0">Precisa de você</h3>
+                    <p class="text-sm text-muted m-0">Pendências e ocorrências priorizadas.</p>
+                </div>
+                {% if precisa_de_voce %}<span class="text-xs font-semibold text-warning">{{ precisa_de_voce|length }} item{{ precisa_de_voce|length|pluralize:"ns" }}</span>{% endif %}
+            </div>
+            {% if precisa_de_voce %}
+            <ul class="space-y-2">
+                {% for item in precisa_de_voce %}
+                <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border {% if item.prioridade == 'alta' %}border-warning/30 bg-warning-soft/30{% else %}border-line bg-surface-muted/40{% endif %}">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span class="ms sm mt-0.5 {% if item.tipo == 'aprovacao' %}text-warning{% elif item.tipo == 'chat_falha' %}text-danger{% else %}text-warning{% endif %}" aria-hidden="true">{% if item.tipo == 'aprovacao' %}rule{% elif item.tipo == 'chat_falha' %}error{% else %}event_busy{% endif %}</span>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-sm text-ink">{{ item.titulo }}</div>
+                            <div class="text-xs text-muted">{{ item.descricao }}</div>
+                        </div>
+                    </div>
+                    <a href="{{ item.url }}" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-line text-ink hover:bg-surface-muted">{{ item.cta }} <span class="ms sm" aria-hidden="true">arrow_forward</span></a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="py-8 text-center border border-dashed border-line rounded-xl">
+                <div class="w-12 h-12 rounded-xl bg-success-soft text-success flex items-center justify-center mx-auto mb-3"><span class="ms fill" aria-hidden="true">task_alt</span></div>
+                <div class="font-semibold text-ink">Tudo em dia</div>
+                <p class="text-sm text-muted mt-1 mb-4">Nenhuma pendência urgente no momento. Você pode iniciar um chat ou revisar a operação.</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <a href="{% url 'interface_no_code:chat_agente' %}" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-accent text-white text-xs font-semibold">Iniciar chat</a>
+                    <a href="{% url 'interface_no_code:dashboard_tarefas' %}" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-line bg-surface text-ink text-xs font-semibold">Ver operação</a>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Resumo -->
+        <aside aria-label="Resumo" class="space-y-4">
+            <div class="bg-surface border border-line rounded-2xl p-5">
+                <h3 class="font-head text-base font-bold text-ink mb-3">Resumo</h3>
+                <dl class="space-y-3 text-sm">
+                    <div class="flex items-center justify-between gap-3"><dt class="text-muted">Sessões (você)</dt><dd class="font-semibold text-ink m-0">{{ sessoes }}</dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-muted">Colaboradores</dt><dd class="font-semibold text-ink m-0">{{ agentes_ativos }} <span class="font-normal text-muted">/ {{ agentes }}</span></dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-muted">Aprovações pendentes</dt><dd class="font-semibold {% if pendentes %}text-warning{% else %}text-ink{% endif %} m-0">{{ pendentes }}</dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-muted">Custo no mês</dt><dd class="font-semibold text-ink m-0">R$ {{ custo_mes|floatformat:2 }}</dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-muted">Taxa de conclusão</dt><dd class="font-semibold text-success m-0">{{ taxa_aprovacao|floatformat:0 }}%</dd></div>
+                </dl>
+                <a href="{% url 'interface_no_code:painel_custos' %}" class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">Ver painéis <span class="ms sm" aria-hidden="true">open_in_new</span></a>
+            </div>
+            {% if atividades_recentes %}
+            <div class="bg-surface border border-line rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-head text-base font-bold text-ink m-0">Atividade recente</h3>
+                    <a href="{% url 'interface_no_code:chat_agente' %}" class="text-xs font-semibold text-accent hover:underline">Ver tudo</a>
+                </div>
+                <ul class="space-y-2">
+                    {% for act in atividades_recentes|slice:":5" %}
+                    <li class="flex items-start gap-2 text-xs">
+                        <span class="ms sm mt-0.5 {% if act.status == 'FAILED' %}text-danger{% elif act.is_pending %}text-warning{% elif act.status == 'COMPLETED' or act.status == 'done' %}text-success{% else %}text-muted{% endif %}" aria-hidden="true">{% if act.status == 'FAILED' %}error{% elif act.is_pending %}hourglass_empty{% elif act.status == 'COMPLETED' or act.status == 'done' %}check_circle{% else %}play_circle{% endif %}</span>
+                        <div class="min-w-0">
+                            <div class="text-ink truncate"><span class="font-semibold">{{ act.agente }}</span> {{ act.descricao }}</div>
+                            <div class="text-muted">{{ act.criado_em|timesince }} atrás</div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </aside>
     </div>
 </div>
 {% endblock %}

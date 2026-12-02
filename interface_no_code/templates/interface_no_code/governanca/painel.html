@@ -1,99 +1,55 @@
 {% extends "base.html" %}
 {% block titulo %}Governança — {{ tenant.name }}{% endblock %}
-{% block header_titulo %}Governança · {{ tenant.name }}{% endblock %}
+{% block header_titulo %}Governança{% endblock %}
 {% block conteudo %}
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Painel de Governança & Organograma</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie a estrutura organizacional, níveis de permissão e colaboradores.</p>
+        <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Governança & Acessos</h2>
+        <p class="text-sm text-muted mt-1">Estrutura organizacional, níveis de permissão e controle de acesso da Empresa.</p>
     </div>
 </div>
 
-<!-- Caixa Explicativa -->
-<div class="bg-primary/5 border border-primary/20 rounded-xl p-6 mb-6">
+<section class="bg-accent-soft/40 border border-accent/20 rounded-2xl p-5 mb-6">
     <div class="flex items-start gap-3">
-        <span class="material-symbols-outlined text-primary text-2xl">shield</span>
+        <span class="ms text-accent text-2xl" aria-hidden="true">shield</span>
         <div class="flex-1">
-            <h4 class="font-bold text-on-surface text-sm mb-2">Como funciona a Governança</h4>
-            <p class="text-xs text-on-surface-variant mb-3">
-                A governança define <strong>regras de seguranca</strong> e <strong>niveis de permissao</strong> para os agentes de IA.
-                Cada nivel controla quais acoes o agente pode executar sem aprovacao humana.
-            </p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                <div class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-success-vibrant text-lg">smart_toy</span>
-                    <div>
-                        <p class="text-xs font-bold text-on-surface m-0">Agentes</p>
-                        <p class="text-[11px] text-on-surface-variant m-0">Recebem o nivel de governanca do departamento e seguem suas regras.</p>
-                    </div>
-                </div>
-                <div class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-warning-amber text-lg">gpp_maybe</span>
-                    <div>
-                        <p class="text-xs font-bold text-on-surface m-0">Aprovacoes</p>
-                        <p class="text-[11px] text-on-surface-variant m-0">Acoes de alto risco requerem aprovacao do supervisor antes de executar.</p>
-                    </div>
-                </div>
-                <div class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-primary text-lg">policy</span>
-                    <div>
-                        <p class="text-xs font-bold text-on-surface m-0">Auditoria</p>
-                        <p class="text-[11px] text-on-surface-variant m-0">Todas as acoes sao registradas para compliance e rastreabilidade.</p>
-                    </div>
-                </div>
+            <h4 class="font-semibold text-ink text-sm mb-1">Como funciona a governança</h4>
+            <p class="text-xs text-muted mb-3">Define regras de segurança e níveis de permissão. Cada nível controla o que colaboradores/agentes podem executar automaticamente e o que exige aprovação humana, sempre respeitando a Política de IA da Empresa.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="bg-surface/70 border border-line rounded-xl p-3"><p class="text-xs font-semibold text-ink m-0">Agentes</p><p class="text-[11px] text-muted m-0 mt-0.5">Herdam permissões do nível/departamento e seguem as regras.</p></div>
+                <div class="bg-surface/70 border border-line rounded-xl p-3"><p class="text-xs font-semibold text-ink m-0">Aprovações</p><p class="text-[11px] text-muted m-0 mt-0.5">Ações sensíveis/alto risco podem exigir decisão humana.</p></div>
+                <div class="bg-surface/70 border border-line rounded-xl p-3"><p class="text-xs font-semibold text-ink m-0">Auditoria</p><p class="text-[11px] text-muted m-0 mt-0.5">Ações registradas para rastreabilidade e conformidade.</p></div>
             </div>
         </div>
     </div>
+</section>
+
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+    <div class="bg-surface border border-line rounded-xl p-4"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Departamentos</p><h3 class="text-xl font-bold text-ink m-0">{{ departamentos }}</h3></div>
+    <div class="bg-surface border border-line rounded-xl p-4"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Usuários</p><h3 class="text-xl font-bold text-ink m-0">{{ usuarios }}</h3></div>
+    <div class="bg-surface border border-line rounded-xl p-4"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Níveis</p><h3 class="text-xl font-bold text-ink m-0">{{ niveis }}</h3></div>
+    <div class="bg-surface border border-line rounded-xl p-4"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Agentes</p><h3 class="text-xl font-bold text-ink m-0">{{ agentes }}</h3></div>
+    <div class="bg-surface border border-line rounded-xl p-4"><p class="text-[10px] text-muted uppercase tracking-wider font-semibold mb-1">Sessões</p><h3 class="text-xl font-bold text-ink m-0">{{ sessoes }}</h3></div>
 </div>
 
-<!-- KPI Grid -->
-<div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Departamentos</p>
-        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ departamentos }}</h3>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Usuários</p>
-        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ usuarios }}</h3>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Governança</p>
-        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ niveis }}</h3>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Agentes</p>
-        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ agentes }}</h3>
-    </div>
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-        <p class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Sessões</p>
-        <h3 class="font-headline-lg text-xl font-bold text-on-surface m-0">{{ sessoes }}</h3>
-    </div>
-</div>
-
-<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-    <h3 class="font-headline-md text-lg font-bold text-on-surface mb-4">Gestão da Empresa</h3>
+<section class="bg-surface border border-line rounded-2xl p-5 md:p-6">
+    <h3 class="text-base font-bold text-ink mb-4">Gestão da Empresa</h3>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <a href="{% url 'interface_no_code:departamentos' %}" class="p-5 rounded-xl border border-border-muted bg-surface hover:border-primary transition-all flex flex-col justify-between group">
-            <div>
-                <span class="material-symbols-outlined text-primary text-3xl mb-2 group-hover:scale-110 transition-transform">corporate_fare</span>
-                <h4 class="font-bold text-on-surface text-base mb-1">🏛 Departamentos</h4>
-                <p class="text-xs text-on-surface-variant m-0">Criar e gerenciar departamentos do tenant.</p>
-            </div>
+        <a href="{% url 'interface_no_code:departamentos' %}" class="p-5 rounded-xl border border-line bg-surface-muted/20 hover:border-accent/40 hover:bg-surface-muted/40 transition flex flex-col group">
+            <span class="ms text-accent text-3xl mb-2" aria-hidden="true">corporate_fare</span>
+            <h4 class="font-semibold text-ink text-base mb-1">Departamentos</h4>
+            <p class="text-xs text-muted m-0">Criar e organizar áreas, vínculos e estrutura.</p>
         </a>
-        <a href="{% url 'interface_no_code:usuarios' %}" class="p-5 rounded-xl border border-border-muted bg-surface hover:border-primary transition-all flex flex-col justify-between group">
-            <div>
-                <span class="material-symbols-outlined text-primary text-3xl mb-2 group-hover:scale-110 transition-transform">groups</span>
-                <h4 class="font-bold text-on-surface text-base mb-1">👥 Usuários & Time</h4>
-                <p class="text-xs text-on-surface-variant m-0">Cadastrar colaboradores, supervisores e admins.</p>
-            </div>
+        <a href="{% url 'interface_no_code:usuarios' %}" class="p-5 rounded-xl border border-line bg-surface-muted/20 hover:border-accent/40 hover:bg-surface-muted/40 transition flex flex-col group">
+            <span class="ms text-accent text-3xl mb-2" aria-hidden="true">groups</span>
+            <h4 class="font-semibold text-ink text-base mb-1">Usuários & Time</h4>
+            <p class="text-xs text-muted m-0">Cadastrar colaboradores, papéis e acessos.</p>
         </a>
-        <a href="{% url 'interface_no_code:niveis' %}" class="p-5 rounded-xl border border-border-muted bg-surface hover:border-primary transition-all flex flex-col justify-between group">
-            <div>
-                <span class="material-symbols-outlined text-primary text-3xl mb-2 group-hover:scale-110 transition-transform">admin_panel_settings</span>
-                <h4 class="font-bold text-on-surface text-base mb-1">📐 Níveis de Governança</h4>
-                <p class="text-xs text-on-surface-variant m-0">Criar escopos de permissão e regras de segurança.</p>
-            </div>
+        <a href="{% url 'interface_no_code:niveis' %}" class="p-5 rounded-xl border border-line bg-surface-muted/20 hover:border-accent/40 hover:bg-surface-muted/40 transition flex flex-col group">
+            <span class="ms text-accent text-3xl mb-2" aria-hidden="true">admin_panel_settings</span>
+            <h4 class="font-semibold text-ink text-base mb-1">Níveis de Governança</h4>
+            <p class="text-xs text-muted m-0">Definir permissões e regras de segurança.</p>
         </a>
     </div>
-</div>
+</section>
 {% endblock %}

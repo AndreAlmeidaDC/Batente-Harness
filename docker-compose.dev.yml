@@ -1,0 +1,43 @@
+# Overlay de DESENVOLVIMENTO local (T177).
+#
+# O docker-compose.yml de produção não publica nenhuma porta dos serviços
+# internos (PostgreSQL, Redis, EpochDB, Phoenix): quem precisa falar com eles
+# é a própria rede do Compose. Em desenvolvimento o host precisa acessar
+# o PostgreSQL (testes de RAG) e, opcionalmente, Redis e a UI do Phoenix.
+# O EpochDB não tem porta nem aqui: dev/teste usa o modo embarcado
+# (EPOCHDB_URL vazia).
+#
+# Uso explícito (o Compose NÃO carrega este arquivo automaticamente):
+#
+#     docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres
+#
+# O binding em 127.0.0.1 mantém os serviços inacessíveis a partir da rede
+# local/LAN: quem sobe `docker compose up` sem `-f docker-compose.dev.yml`
+# não expõe nada.
+#
+# SEM o override de rede do final deste arquivo as portas acima não funcionam:
+# no compose de produção `backend` é `internal: true` (T177/T178) e o Docker
+# não instala a NAT para porta publicada de contêiner em rede interna
+# (connection refused no host). O CI e os testes renderizam só o
+# docker-compose.yml, então este relaxamento vale apenas no dev explícito.
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  phoenix:
+    ports:
+      - "127.0.0.1:6006:6006"
+
+networks:
+  # Rede dos serviços de dados: em produção fica `internal: true` (sem egress
+  # nem porta no host); aqui vira `internal: false` só para as portas do dev
+  # responderem em 127.0.0.1. Proteções de produção não são afetadas: o
+  # docker-compose.yml sozinho continua internal: true (CI + testes).
+  backend:
+    internal: false

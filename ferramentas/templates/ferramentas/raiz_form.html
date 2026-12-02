@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titulo %}{% if raiz %}Editar Raiz{% else %}Nova Raiz{% endif %}{% endblock %}
+{% block header_titulo %}{% if raiz %}Editar Raiz Autorizada{% else %}Nova Raiz Autorizada{% endif %}{% endblock %}
+{% block conteudo %}
+
+<div class="max-w-2xl mx-auto space-y-6">
+
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Caminho Absoluto</label>
+                    <input type="text" name="caminho_absoluto" value="{{ raiz.caminho_absoluto if raiz else '' }}"
+                           placeholder="/sandbox/tenant/departamento"
+                           class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all" required>
+                    <p class="text-[9px] text-on-surface-variant mt-1">Caminho absoluto no servidor onde os agentes podem operar.</p>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Modo</label>
+                    <select name="modo" class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all">
+                        {% for modo_val, modo_label in modos %}
+                        <option value="{{ modo_val }}" {% if raiz and raiz.modo == modo_val %}selected{% endif %}>
+                            {{ modo_label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <p class="text-[9px] text-on-surface-variant mt-1">Leitura apenas ou leitura + escrita.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Department</label>
+                    <select name="department" class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all">
+                        <option value="">(mesmo para todo o tenant)</option>
+                        {% for dept in departamentos %}
+                        <option value="{{ dept.id }}" {% if raiz and raiz.department_id == dept.id %}selected{% endif %}>
+                            {{ dept.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Tamanho Máx (MB)</label>
+                    <input type="number" name="tamanho_max_arquivo_mb" value="{{ raiz.tamanho_max_arquivo_mb if raiz else 50 }}"
+                           class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all" required>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Profundidade Máxima</label>
+                    <input type="number" name="profundidade_max" value="{{ raiz.profundidade_max if raiz else 5 }}"
+                           class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all" required>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Contagem Máx de Listagem</label>
+                    <input type="number" name="contagem_max_listagem" value="{{ raiz.contagem_max_listagem if raiz else 1000 }}"
+                           class="w-full pl-3 pr-4 py-3 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface focus:outline-none focus:border-primary transition-all" required>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <input type="checkbox" name="ativo" id="ativo" {% if not raiz or raiz.ativo %}checked{% endif %}
+                       class="w-5 h-5 rounded border-border-muted text-primary focus:ring-primary">
+                <label for="ativo" class="text-sm font-semibold text-on-surface">Raiz ativa</label>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-border-muted">
+                <a href="{% url 'ferramentas:raizes_lista' %}" class="px-5 py-2.5 rounded-lg text-on-surface-variant font-semibold hover:bg-surface-variant/10 transition-colors">
+                    Cancelar
+                </a>
+                <button type="submit" class="bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-base">save</span> {% if raiz %}Salvar Alterações{% else %}Criar Raiz{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

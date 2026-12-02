@@ -1,16 +1,20 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: file_skill_office - sandbox files | sha256:8679f1c9
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: file_skill_office - sandbox files | sha256:8595f5d7
 """Tool built-in: file_skill_office - Cria ou edita arquivos na sandbox do tenant."""
 
 from __future__ import annotations
 
 from pathlib import Path
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 
 class FileSkillOfficeSchema(BaseModel):
     acao: str = Field(description="'criar' ou 'editar' o arquivo")
-    caminho: str = Field(description="Caminho relativo dentro da sandbox (ex.: relatorios/vendas.txt)")
+    caminho: str = Field(
+        description="Caminho relativo dentro da sandbox (ex.: relatorios/vendas.txt)"
+    )
     conteudo: str = Field(default="", description="Conteúdo do arquivo")
 
 

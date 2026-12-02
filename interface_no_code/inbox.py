@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço do Inbox de aprovação humana. | sha256:46e20e9b
 """Serviço do Inbox de aprovação humana.
 
 Implementa Aprovar, Editar e Rejeitar. Toda decisão gera SecurityEvent

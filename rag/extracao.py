@@ -1,6 +1,6 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Extração de entidades e relações por chunk via LLM com schema estrito. | sha256:d5332fea
 """Extração de entidades e relações por chunk via LLM com schema estrito."""
 
-import json
 import logging
 
 from rag.llm import chamar_llm_json
@@ -15,7 +15,8 @@ PROMPT_EXTRAICAO = (
     "documentos, datas, locais). Relações conectam duas entidades com um "
     "tipo de relação válido. Retorne JSON com duas chaves: 'entidades' "
     "(lista de objetos com 'nome', 'tipo', 'descricao') e 'relacoes' "
-    "(lista de objetos com 'origem', 'destino', 'tipo', 'descricao')."
+    "(lista de objetos com 'origem', 'destino', 'tipo', 'descricao' e "
+    "'confianca', numero de 0 a 1 entre origem e destino)."
 )
 
 
@@ -33,7 +34,9 @@ def extrair_entidades_do_chunk(*, tenant_id, texto: str, schema: dict | None = N
     if schema is None:
         schema = obter_schema()
 
-    tipos_entidade = ", ".join(sorted((schema.get("tipos_entidade") or {}).keys())) or "DESCONHECIDO"
+    tipos_entidade = (
+        ", ".join(sorted((schema.get("tipos_entidade") or {}).keys())) or "DESCONHECIDO"
+    )
     tipos_relacao = (
         ", ".join(sorted((schema.get("tipos_relacionamento") or {}).keys())) or "RELACIONADO_A"
     )

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Models do app de auditoria. | sha256:59164518
 """Models do app de auditoria.
 
 SessionIO: registro de input/output por turno de sessao de agente.

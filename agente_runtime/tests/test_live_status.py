@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de T106+T111: live_status no grafo react. | sha256:30ae4858
 """Testes de T106+T111: live_status no grafo react.
 
 Verifica que o campo live_status e mantido no estado do grafo e que o
@@ -34,15 +35,14 @@ class ModeloFakeSemTool(BaseChatModel):
             "output_tokens": 50,
             "total_tokens": 150,
         }
-        return ChatResult(
-            generations=[ChatGeneration(message=msg)]
-        )
+        return ChatResult(generations=[ChatGeneration(message=msg)])
 
 
 @pytest.fixture
-def ambiente(db):
+def ambiente(db, politica_liberada):
     """Cria tenant, departamento, usuario e agente para testes."""
     tenant = Tenant.objects.create(name="LiveStatus Teste", active_plan_status="ACTIVE")
+    politica_liberada(tenant)  # runtime fail-closed: sem política, sem step llm
     dept = Department.objects.create(tenant=tenant, name="TI")
     from django.contrib.auth.models import User
 
@@ -69,7 +69,9 @@ def _sessao(ambiente):
 
 def _runtime():
     """Cria RuntimeReact com ModeloFakeSemTool."""
-    return RuntimeReact(model_builder=lambda t, tools=None: ModeloFakeSemTool())
+    return RuntimeReact(
+        model_builder=lambda t, tools=None, agent_template_id=None: ModeloFakeSemTool()
+    )
 
 
 # -- Testes do helper _adicionar_step ----------------------------------------
@@ -105,8 +107,13 @@ def test_adicionar_step_com_dados_extras():
     """T111: _adicionar_step aceita dados extras via kwargs."""
     live_status = {"phase": "idle", "steps": []}
     _adicionar_step(
-        live_status, "llm", "Chamada LLM",
-        model="gpt-4o", duration_ms=2100, input_tokens=1000, output_tokens=500,
+        live_status,
+        "llm",
+        "Chamada LLM",
+        model="gpt-4o",
+        duration_ms=2100,
+        input_tokens=1000,
+        output_tokens=500,
     )
 
     step = live_status["steps"][0]

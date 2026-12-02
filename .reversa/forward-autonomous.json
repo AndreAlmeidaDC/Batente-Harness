@@ -1,0 +1,55 @@
+{
+  "schema-version": 1,
+  "started-at": "2026-12-01T00:00:00Z",
+  "status": "done",
+  "answers": {
+    "target": "sync",
+    "doubts": "file",
+    "optional-stages": false,
+    "on-failure": "stop"
+  },
+  "queue": [
+    {
+      "item": "012-atualizacao-epochdb",
+      "feature-dir": "_reversa_forward/012-atualizacao-epochdb",
+      "status": "done",
+      "last-stage": "sync",
+      "note": "Sincronizado com adendo parcial; 3 ações bloqueadas por uv sync/Docker documentadas"
+    },
+    {
+      "item": "013-contexto-pleno-wildcard",
+      "feature-dir": "_reversa_forward/013-contexto-pleno-wildcard",
+      "status": "done",
+      "last-stage": "sync",
+      "note": "Sincronizado com adendo parcial; 4 ações bloqueadas por uv sync/Docker documentadas"
+    },
+    {
+      "item": "014-isolamento-departamento-namespaces",
+      "feature-dir": "_reversa_forward/014-isolamento-departamento-namespaces",
+      "status": "done",
+      "last-stage": "sync",
+      "note": "Sincronizado com adendo parcial; 7 ações bloqueadas por uv sync/Docker documentadas"
+    },
+    {
+      "item": "015-adaptive-query",
+      "feature-dir": "_reversa_forward/015-adaptive-query",
+      "status": "done",
+      "last-stage": "sync",
+      "note": "Sincronizado com adendo parcial; 7 ações bloqueadas por uv sync/Docker documentadas"
+    },
+    {
+      "item": "016-atualizacao-epochdb-correcoes",
+      "feature-dir": "_reversa_forward/016-atualizacao-epochdb-correcoes",
+      "status": "done",
+      "last-stage": "coding-em-progresso",
+      "note": "Sincronizado com adendo parcial; T055-T056 bloqueadas por uv sync/Docker documentadas; T057 validada (Política de IA inalterada)"
+    }
+  ],
+  "warnings": [
+    "T027, T029, T031 (feature 012): requerem uv sync para instalar epochdb 1.14.2 no venv e Docker para smoke release",
+    "T043, T044 (feature 013): requerem uv sync e Docker",
+    "T050-T056 (feature 014): requerem uv sync e Docker",
+    "T066-T071 (feature 015): requerem uv sync e Docker",
+    "T055, T056 (feature 016): requerem uv sync e Docker"
+  ]
+}

@@ -1,43 +1,47 @@
 {% extends "base.html" %}
-{% block titulo %}Auditoria & Sandbox de Segurança — Sovereign AI{% endblock %}
-{% block header_titulo %}Sandbox & Segurança{% endblock %}
+{% block titulo %}Segurança & Sandbox — {{ request.tenant.name|default:"Empresa" }}{% endblock %}
+{% block header_titulo %}Segurança{% endblock %}
 {% block conteudo %}
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Sandbox de Segurança & Eventos</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Monitore barramentos de segurança, sanetização PII e logs de auditoria.</p>
+        <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Sandbox & Segurança</h2>
+        <p class="text-sm text-muted mt-1">Eventos de segurança, controles de sandbox e auditoria operacional.</p>
     </div>
 </div>
 
-<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)]">
-    <h3 class="font-headline-md text-lg font-bold text-on-surface mb-4 pb-2 border-b border-border-muted">Eventos de Segurança Recentes</h3>
+<div class="bg-surface border border-line rounded-2xl overflow-hidden">
+    <div class="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
+        <h3 class="text-base font-bold text-ink m-0">Eventos de segurança recentes</h3>
+        <span class="text-xs text-muted">Monitoramento e rastreabilidade</span>
+    </div>
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
             <thead>
-                <tr class="border-b border-border-muted text-xs font-bold text-on-surface-variant uppercase tracking-wider bg-surface">
+                <tr class="border-b border-line text-[11px] font-semibold text-muted uppercase tracking-wider bg-surface-muted/40">
                     <th class="p-3">Data / Hora</th>
-                    <th class="p-3">Tipo de Evento</th>
+                    <th class="p-3">Tipo</th>
                     <th class="p-3">Agente / Sessão</th>
                     <th class="p-3">Severidade</th>
                     <th class="p-3 text-right">Detalhe</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-border-muted">
+            <tbody class="divide-y divide-line">
                 {% for evento in eventos %}
-                <tr class="hover:bg-surface transition-colors">
-                    <td class="p-3 text-xs font-mono text-on-surface-variant">{{ evento.timestamp|date:"d/m/Y H:i:s" }}</td>
-                    <td class="p-3 font-semibold text-on-surface">{{ evento.tipo }}</td>
-                    <td class="p-3 text-xs font-mono">{{ evento.sessao_id|default:"—" }}</td>
+                <tr class="hover:bg-surface-muted/30 transition-colors">
+                    <td class="p-3 text-xs font-mono text-muted">{{ evento.timestamp|date:"d/m/Y H:i:s" }}</td>
+                    <td class="p-3 font-medium text-ink">{{ evento.tipo }}</td>
+                    <td class="p-3 text-xs font-mono text-muted">{{ evento.sessao_id|default:"—" }}</td>
                     <td class="p-3">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if evento.severidade == 'ALTA' %}bg-danger-soft text-danger-bold{% elif evento.severidade == 'MEDIA' %}bg-warning-amber/10 text-warning-amber{% else %}bg-surface-container-high text-on-surface{% endif %}">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold border {% if evento.severidade == 'ALTA' %}bg-danger-soft text-danger border-danger/20{% elif evento.severidade == 'MEDIA' %}bg-warning-soft text-warning border-warning/20{% else %}bg-surface-muted text-muted border-line{% endif %}">
                             {{ evento.severidade }}
                         </span>
                     </td>
-                    <td class="p-3 text-right text-xs font-mono">{{ evento.detalhe|truncatechars:40 }}</td>
+                    <td class="p-3 text-right text-xs font-mono text-muted">{{ evento.detalhe|truncatechars:40 }}</td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="p-8 text-center text-on-surface-variant text-xs">
+                    <td colspan="5" class="p-10 text-center text-muted text-sm">
+                        <span class="ms text-3xl text-muted/40 block mb-2" aria-hidden="true">verified_user</span>
                         Nenhum alerta de segurança ou violação de sandbox registrado.
                     </td>
                 </tr>

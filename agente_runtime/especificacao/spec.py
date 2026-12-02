@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Especificação declarativa do agente (AgentSpec). | sha256:87a8447b
 """Especificação declarativa do agente (AgentSpec).
 
 Define o contrato entre o designer no-code e o runtime: persona (skill),
@@ -11,7 +12,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field, field_validator
 
 BLUEPRINTS = frozenset(
-    {"react_loop", "vision_loop", "spec_loop", "geracao_loop", "analista_dados"}
+    {"react_loop", "react_reflexivo", "vision_loop", "spec_loop", "geracao_loop", "analista_dados"}
 )
 
 GATES_TIPOS = frozenset({"aprovacao", "clarificacao", "checklist"})
@@ -25,14 +26,23 @@ class LimiteEspec(BaseModel):
     """Limites de execução da sessão."""
 
     max_turns: int = Field(default=15, ge=1, le=200, description="Máximo de turnos")
-    budget_limit: float = Field(
-        default=10.0, ge=0, description="Orçamento da sessão em USD"
-    )
+    budget_limit: float = Field(default=10.0, ge=0, description="Orçamento da sessão em USD")
     max_correcoes: int = Field(
         default=3, ge=0, description="Máximo de ciclos de correção por verificação"
     )
     timeout_llm_s: int = Field(
         default=60, ge=1, description="Timeout da chamada de LLM em segundos"
+    )
+    # ── ReAct + Reflexão ─────────────────────────────────────────────
+    modo_reflexivo: bool = Field(
+        default=False,
+        description="Ativa auto-avaliação da resposta final antes de encerrar",
+    )
+    max_ciclos_reflexao: int = Field(
+        default=2,
+        ge=0,
+        le=10,
+        description="Máximo de ciclos de auto-correção por sessão",
     )
 
     def dentro_do_limite(self, valor: float) -> bool:
@@ -137,4 +147,8 @@ class AgentSpec(BaseModel):
             "gates": [g.nome for g in self.gates],
             "verificadores": [v.tipo for v in self.verificadores],
             "modelo": self.modelo.model_name if self.modelo else None,
+            "reflexao": {
+                "modo_reflexivo": self.limites.modo_reflexivo,
+                "max_ciclos": self.limites.max_ciclos_reflexao,
+            },
         }

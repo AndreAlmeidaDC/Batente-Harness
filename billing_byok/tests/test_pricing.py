@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD do módulo de pricing de tokens LLM. | sha256:f43db992
 """Testes TDD do módulo de pricing de tokens LLM.
 
 Cenários testados:
@@ -9,9 +10,10 @@ Cenários testados:
 6. Integração com react_loop._custo()
 """
 
-import pytest
 from decimal import Decimal
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
+
+import pytest
 
 
 @pytest.mark.django_db

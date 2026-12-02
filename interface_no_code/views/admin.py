@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views admin: portal super admin | sha256:a7b8c9d0
+# TRACE: 008-alta-coesao-baixo-acoplamento | `super_admin_portal` | sha256:9999c57b
 """Views de administração: portal super admin.
 
 Este módulo contém a view do portal de super administração para gerenciar todos os tenants.
@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import render
 
-from multi_tenant.models import Tenant, Department, Employee
+from multi_tenant.models import Department, Employee, Tenant
 
 
 @login_required
@@ -29,16 +29,19 @@ def super_admin_portal(request):
     for t in tenants:
         dept_count = Department.objects.filter(tenant=t).count()
         user_count = Employee.objects.filter(department__tenant=t).count()
-        from agente_runtime.models import AgentTemplate, AgentSession
+        from agente_runtime.models import AgentSession, AgentTemplate
+
         agent_count = AgentTemplate.objects.filter(department__tenant=t).count()
         session_count = AgentSession.objects.filter(employee__department__tenant=t).count()
-        tenants_com_stats.append({
-            "tenant": t,
-            "dept_count": dept_count,
-            "user_count": user_count,
-            "agent_count": agent_count,
-            "session_count": session_count,
-        })
+        tenants_com_stats.append(
+            {
+                "tenant": t,
+                "dept_count": dept_count,
+                "user_count": user_count,
+                "agent_count": agent_count,
+                "session_count": session_count,
+            }
+        )
 
     return render(
         request,

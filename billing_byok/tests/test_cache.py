@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do cache de LLM — billing_byok/services/cache.py | sha256:401302b0
 """Testes do cache de LLM — billing_byok/services/cache.py
 
 Cobertura:
@@ -10,11 +11,9 @@ Cobertura:
 - Métricas em CustoRecurso
 """
 
-import hashlib
 import json
 from unittest.mock import MagicMock, patch
 
-import pytest
 from django.test import TestCase
 
 

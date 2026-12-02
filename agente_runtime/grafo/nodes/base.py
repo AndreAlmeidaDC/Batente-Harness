@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Node base: class-based com slots e weakref | sha256:a1b2c3d4
+# TRACE: 008-alta-coesao-baixo-acoplamento | `BaseNode` — `__slots__`, `weakref`, `__call__` abstrato | sha256:bea10e88
 """Base class para nodes do grafo ReAct.
 
 Elimina closures, permite cache de instâncias, testabilidade isolada.
@@ -10,8 +10,9 @@ import weakref
 from abc import ABC, abstractmethod
 from typing import Any
 
-from agente_runtime.grafo.react_loop_helpers import EstadoReact
 from langchain_core.tools import StructuredTool
+
+from agente_runtime.grafo.react_loop_helpers import EstadoReact
 
 
 class BaseNode(ABC):

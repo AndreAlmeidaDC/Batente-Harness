@@ -1,0 +1,29 @@
+# Prompt de Dreaming — Memória Agêntica
+
+## Objetivo
+Consolidar memórias de longo prazo a partir de transcripts de sessões recentes,
+corrigir notas incorretas, consolidar notas similares, promover notas de alta
+confiança e expirar notas antigas.
+
+## Entradas
+- Transcripts recentes (últimos 7 dias)
+- Notas existentes (fatos, preferências, regras, correções, procedimentos)
+
+## Regras de saída
+Responda APENAS com JSON válido contendo a chave "mudanças" com uma lista de objetos.
+Cada objeto deve conter o campo "tipo" e os campos relevantes:
+
+Tipos suportados:
+1. nova_nota: tipo_nota, conteudo, confianca (0.0-1.0), tags
+2. corrigir_nota: nota_id, conteudo, confianca
+3. consolidar_notas: ids_antigos, novo_conteudo, confianca, tags
+4. promover_nota: nota_id
+5. expirar_nota: nota_id
+
+## Critérios
+- Confiança >= 0.8 e verificado → candidata a promoção
+- Confiança < 0.3 e não verificado há 30 dias → candidata a expiração
+- Notas similares sobre o mesmo assunto → candidatas a consolidação
+- Correções devem ser baseadas em evidência dos transcripts
+
+Responda apenas com o JSON, sem texto adicional.

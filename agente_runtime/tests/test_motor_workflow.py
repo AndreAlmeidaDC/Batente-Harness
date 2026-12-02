@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Motor de Workflow YAML — agente_runtime/motor_workflow.py | sha256:c7929629
 """Testes do Motor de Workflow YAML — agente_runtime/motor_workflow.py
 
 Cobertura:
@@ -10,7 +11,6 @@ Cobertura:
 - Sub-workflow
 """
 
-import pytest
 from django.test import TestCase
 
 
@@ -196,9 +196,7 @@ class TesteInterpolacao(TestCase):
         from agente_runtime.motor_workflow import MotorWorkflow
 
         motor = MotorWorkflow()
-        resultado = motor.interpolar(
-            "Olá {{nome}}", {"nome": "João"}
-        )
+        resultado = motor.interpolar("Olá {{nome}}", {"nome": "João"})
         self.assertEqual(resultado, "Olá João")
 
     def testa_interpolacao_aninhada(self):
@@ -217,9 +215,7 @@ class TesteInterpolacao(TestCase):
         from agente_runtime.motor_workflow import MotorWorkflow
 
         motor = MotorWorkflow()
-        resultado = motor.interpolar(
-            "Olá {{nome}}", {}
-        )
+        resultado = motor.interpolar("Olá {{nome}}", {})
         # Pode manter {{nome}} ou retornar erro — depende da impl
         self.assertIsInstance(resultado, str)
 
@@ -228,9 +224,7 @@ class TesteInterpolacao(TestCase):
         from agente_runtime.motor_workflow import MotorWorkflow
 
         motor = MotorWorkflow()
-        resultado = motor.interpolar(
-            "{{literal}}", {}
-        )
+        resultado = motor.interpolar("{{literal}}", {})
         # Deve manter como está ou tratar como variável
         self.assertIsInstance(resultado, str)
 

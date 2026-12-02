@@ -1,8 +1,15 @@
 # multi_tenant
 
-> Fundacao do sistema multi-tenant: tenants, departamentos, funcionarios e niveis de governanca.
+> Fundacao do sistema multi-tenant: tenants, departamentos, funcionarios e niveis de governanca. Isolamento rígido de dados por tenant em todas as consultas.
 
 **Conecta com:** todos os outros apps (isolamento de dados por tenant)
+
+**Segurança e governança:**
+- TenantScopedManager: toda query de negócio deve usar `.tenant()`, `.department()` ou `filter(tenant=...)` explícito
+- Consulta sem escopo em regra de negócio é bug (INV-02)
+- `.unscoped()` só com comentário de justificativa (cross-tenant deliberado)
+- Níveis de governança com 6 permissões booleanas
+- Isolamento por tenant em todas as tabelas (RagDocumento, RagChunk, RagQueryLog, etc.)
 
 ---
 
@@ -20,13 +27,19 @@ Empresa ou organizacao que opera seus proprios agentes.
 
 ### Department
 
-Departamento dentro de um tenant.
+Departamento, filial ou matriz dentro de um tenant.
 
 | Campo | Tipo | Descricao |
 |-------|------|-----------|
 | `tenant` | FK -> Tenant | Tenant pai |
 | `name` | CharField | Nome do departamento |
+| `kind` | Choice | `matriz` / `filial` / `departamento` |
+| `matriz` | FK -> Department | Filial aponta para a matriz (mesmo tenant) |
 | `supervisor_agent` | FK -> AgentTemplate | Agente supervisor (opcional) |
+
+Constraint: filial exige `matriz`; matriz/departamento não podem ter `matriz`.
+
+Papéis executáveis: `multi_tenant/papeis.py` (`papel_do`, `pode`, `departments_no_escopo`).
 
 ### Employee
 
@@ -57,12 +70,23 @@ Nivel de governanca customizado com 6 permissoes booleanas.
 
 ## TenantScopedManager
 
-Manager que impoe isolamento de tenant em todas as queries.
+Manager com **helpers** de escopo multi-tenant. **Não** filtra automático:
+`Model.objects.all()` devolve todos os registros. Toda query de negócio
+deve usar `.tenant(id)`, `.department(tenant_id, department_id)` ou
+`filter(tenant=...)` explícito.
 
 ```python
-# Exemplo: sempre filtrado por tenant
-Tenant.objects.filter(name="Empresa X")
+# Correto (negócio)
+Department.objects.tenant(tenant.id)
+Department.objects.department(tenant.id, dept.id)
+Department.objects.filter(tenant=tenant)
+
+# Cross-tenant deliberado (super_admin, seeds) — justificar no ponto
+Tenant.objects.unscoped().all()
 ```
+
+Consulta sem escopo em regra de negócio é bug (INV-02). O escape
+legítimo é `.unscoped()` com comentário de justificativa.
 
 ---
 
@@ -70,6 +94,7 @@ Tenant.objects.filter(name="Empresa X")
 
 ```
 Tenant 1──N Department
+Department 1──N Department (filial -> matriz, self-FK)
 Department 1──N Employee
 Employee 1──1 User (Django auth)
 Employee N──1 GovernanceLevel (nullable)
@@ -77,6 +102,24 @@ Department N──1 AgentTemplate (supervisor_agent, nullable)
 ```
 
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e pode criar tenants, departamentos e funcionários.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/` para gerenciar tenants e super users.
 
 ## Conexao com o Harness
 

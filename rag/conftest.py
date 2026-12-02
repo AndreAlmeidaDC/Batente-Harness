@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Fixtures compartilhadas para os testes do app rag. | sha256:26c88f29
 """Fixtures compartilhadas para os testes do app rag."""
 
 import pytest

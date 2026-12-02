@@ -4,7 +4,33 @@
 
 **Conecta com:** agente_runtime (TraceEvent, CustoRecurso), billing_byok (providers), auditoria (dashboard)
 
+**Segurança e governança (LGPD/PL 2338):**
+- Anonimização automática após 90 dias (employee_id → hash, prompt removido)
+- Retenção: 90 dias (completa) / 180 dias (total) / eliminação após 180 dias
+- `LOG_CONTEUDO_CONVERSA=False` em produção (apenas metadados vão para log)
+- DPIA (Relatório de Impacto) gerado automaticamente
+- `limpar_retidos()` com `dry_run` — 8 tabelas incluindo SessionIO/session_io (7 originais + EpochDB purge via rota `/purge_tenant`, feature 009)
+- Compliance diário via Celery beat (`compliance_diario`)
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e habilita métricas, traces, compliance e dashboard de LLM.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 

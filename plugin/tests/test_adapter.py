@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes para ClaudeCodeAdapter. | sha256:cf2a76c3
 """Testes para ClaudeCodeAdapter."""
 
 import json
@@ -21,6 +22,7 @@ class ClaudeCodeAdapterTest(TestCase):
     def tearDown(self):
         """Limpa arquivos temporários."""
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def _create_manifest(self, manifest: dict):
@@ -59,11 +61,13 @@ class ClaudeCodeAdapterTest(TestCase):
 
     def test_validate_plugin_dir_valid(self):
         """Testa validação com plugin válido."""
-        self._create_manifest({
-            "name": "test-plugin",
-            "version": "1.0.0",
-            "description": "Test plugin",
-        })
+        self._create_manifest(
+            {
+                "name": "test-plugin",
+                "version": "1.0.0",
+                "description": "Test plugin",
+            }
+        )
 
         adapter = ClaudeCodeAdapter(str(self.plugin_dir))
         self.assertTrue(adapter.validate_plugin_dir())
@@ -73,10 +77,15 @@ class ClaudeCodeAdapterTest(TestCase):
         claude_dir = self.plugin_dir / ".claude-plugin"
         claude_dir.mkdir()
         plugin_json = claude_dir / "plugin.json"
-        plugin_json.write_text(json.dumps({
-            "name": "test-plugin",
-            "version": "1.0.0",
-        }), encoding="utf-8")
+        plugin_json.write_text(
+            json.dumps(
+                {
+                    "name": "test-plugin",
+                    "version": "1.0.0",
+                }
+            ),
+            encoding="utf-8",
+        )
 
         adapter = ClaudeCodeAdapter(str(self.plugin_dir))
         self.assertTrue(adapter.validate_plugin_dir())
@@ -113,17 +122,22 @@ class ClaudeCodeAdapterTest(TestCase):
         hooks_dir = self.plugin_dir / "hooks"
         hooks_dir.mkdir()
         hooks_file = hooks_dir / "hooks.json"
-        hooks_file.write_text(json.dumps({
-            "hooks": {
-                "PostToolUse": [
-                    {
-                        "matcher": "Write|Edit",
-                        "type": "command",
-                        "command": "echo 'tool used'",
+        hooks_file.write_text(
+            json.dumps(
+                {
+                    "hooks": {
+                        "PostToolUse": [
+                            {
+                                "matcher": "Write|Edit",
+                                "type": "command",
+                                "command": "echo 'tool used'",
+                            }
+                        ]
                     }
-                ]
-            }
-        }), encoding="utf-8")
+                }
+            ),
+            encoding="utf-8",
+        )
 
         adapter = ClaudeCodeAdapter(str(self.plugin_dir))
         adapter.validate_plugin_dir()
@@ -137,14 +151,19 @@ class ClaudeCodeAdapterTest(TestCase):
         self._create_manifest({"name": "test-plugin"})
 
         mcp_file = self.plugin_dir / ".mcp.json"
-        mcp_file.write_text(json.dumps({
-            "mcpServers": {
-                "my-server": {
-                    "command": "npx",
-                    "args": ["@company/mcp-server"],
+        mcp_file.write_text(
+            json.dumps(
+                {
+                    "mcpServers": {
+                        "my-server": {
+                            "command": "npx",
+                            "args": ["@company/mcp-server"],
+                        }
+                    }
                 }
-            }
-        }), encoding="utf-8")
+            ),
+            encoding="utf-8",
+        )
 
         adapter = ClaudeCodeAdapter(str(self.plugin_dir))
         adapter.validate_plugin_dir()
@@ -155,14 +174,16 @@ class ClaudeCodeAdapterTest(TestCase):
 
     def test_get_plugin_info(self):
         """Testa extração de informações do plugin."""
-        self._create_manifest({
-            "name": "test-plugin",
-            "displayName": "Test Plugin",
-            "version": "2.0.0",
-            "description": "A test plugin",
-            "author": {"name": "Test Author"},
-            "license": "MIT",
-        })
+        self._create_manifest(
+            {
+                "name": "test-plugin",
+                "displayName": "Test Plugin",
+                "version": "2.0.0",
+                "description": "A test plugin",
+                "author": {"name": "Test Author"},
+                "license": "MIT",
+            }
+        )
 
         adapter = ClaudeCodeAdapter(str(self.plugin_dir))
         adapter.validate_plugin_dir()
@@ -176,11 +197,13 @@ class ClaudeCodeAdapterTest(TestCase):
 
     def test_install_plugin(self):
         """Testa instalação completa do plugin."""
-        self._create_manifest({
-            "name": "test-plugin",
-            "version": "1.0.0",
-            "description": "Test plugin",
-        })
+        self._create_manifest(
+            {
+                "name": "test-plugin",
+                "version": "1.0.0",
+                "description": "Test plugin",
+            }
+        )
         self._create_skill("hello", "Greet the user")
 
         adapter = ClaudeCodeAdapter(str(self.plugin_dir))
@@ -192,12 +215,14 @@ class ClaudeCodeAdapterTest(TestCase):
 
         # Verificar se foi criado no banco
         from plugin.models import Plugin
+
         plugin = Plugin.objects.get(name="test-plugin")
         self.assertEqual(plugin.version, "1.0.0")
 
     def test_install_plugin_already_exists(self):
         """Testa instalação de plugin que já existe."""
         from plugin.models import Plugin
+
         Plugin.objects.create(name="test-plugin", version="1.0.0")
 
         self._create_manifest({"name": "test-plugin", "version": "2.0.0"})

@@ -1,11 +1,13 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: conversão data BR ↔ ISO | sha256:0d804e6d
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: conversão data BR/ISO | sha256:526bf341
 """Tool nativa: converter_data_br - Converte entre formato brasileiro (DD/MM/AAAA) e ISO (AAAA-MM-DD)."""
 
 from __future__ import annotations
 
 import re
 from datetime import datetime
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 

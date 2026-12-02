@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Skill, SkillVersion, AgentSkill, Catalog | sha256:11bb9b57
 """Modelos da app skills — catálogo de skills reutilizáveis.
 
 Skill: catálogo do tenant (empresa ou departamento).
@@ -31,19 +32,27 @@ class Skill(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
-        "multi_tenant.Tenant", on_delete=models.CASCADE,
-        related_name="skills", verbose_name="Tenant",
+        "multi_tenant.Tenant",
+        on_delete=models.CASCADE,
+        related_name="skills",
+        verbose_name="Tenant",
     )
     department = models.ForeignKey(
-        "multi_tenant.Department", on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="skills", verbose_name="Departamento",
+        "multi_tenant.Department",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="skills",
+        verbose_name="Departamento",
         help_text="Null = escopo empresa (visível para todos)",
     )
     nome = models.CharField("Nome da skill", max_length=200)
     descricao = models.TextField("Descrição", blank=True)
     categoria = models.CharField(
-        "Categoria", max_length=50, choices=CATEGORIAS, default="custom",
+        "Categoria",
+        max_length=50,
+        choices=CATEGORIAS,
+        default="custom",
     )
     skill_markdown = models.TextField(
         "SKILL.md",
@@ -51,16 +60,36 @@ class Skill(models.Model):
     )
     tags = models.JSONField("Tags", default=list, blank=True)
     is_system = models.BooleanField(
-        "Skill de sistema", default=False,
+        "Skill de sistema",
+        default=False,
         help_text="Skills de sistema não podem ser editadas, desativadas ou excluídas por usuários comuns",
     )
     criado_por = models.ForeignKey(
-        Employee, on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="skills_criadas", verbose_name="Criado por",
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="skills_criadas",
+        verbose_name="Criado por",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+    versao = models.CharField("Versão", max_length=20, default="1.0.0")
+    dependencias = models.JSONField(
+        "Dependências (requirements)",
+        default=list,
+        blank=True,
+        help_text="Lista de dependências Python (ex: ['pandas>=2.0', 'requests']).",
+    )
+    autor = models.CharField("Autor", max_length=200, blank=True, default="")
+    fonte_externa = models.URLField("Fonte externa (URL)", blank=True, default="")
+    checksum_sha256 = models.CharField(
+        "Checksum SHA-256",
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="Checksum do arquivo .zip original para verificação de integridade.",
+    )
 
     class Meta:
         verbose_name = "Skill"
@@ -81,16 +110,21 @@ class AgentSkill(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     agent_template = models.ForeignKey(
-        AgentTemplate, on_delete=models.CASCADE,
-        related_name="skill_links", verbose_name="Agente",
+        AgentTemplate,
+        on_delete=models.CASCADE,
+        related_name="skill_links",
+        verbose_name="Agente",
     )
     skill = models.ForeignKey(
-        Skill, on_delete=models.PROTECT,
-        related_name="agent_links", verbose_name="Skill",
+        Skill,
+        on_delete=models.PROTECT,
+        related_name="agent_links",
+        verbose_name="Skill",
     )
     ativa = models.BooleanField("Ativa", default=True)
     is_primary = models.BooleanField(
-        "Primária", default=False,
+        "Primária",
+        default=False,
         help_text="Define persona e blueprint do agente",
     )
     created_at = models.DateTimeField(
@@ -122,17 +156,22 @@ class SkillVersion(models.Model):
 
     id = models.BigAutoField(primary_key=True)
     skill = models.ForeignKey(
-        Skill, on_delete=models.CASCADE,
-        related_name="versions", verbose_name="Skill",
+        Skill,
+        on_delete=models.CASCADE,
+        related_name="versions",
+        verbose_name="Skill",
     )
     version_number = models.PositiveIntegerField("Número da versão")
     skill_markdown = models.TextField("SKILL.md snapshot")
     gates_snapshot = models.JSONField("Gates snapshot", default=list, blank=True)
     compiled_spec = models.JSONField("AgentSpec compilado", default=dict, blank=True)
     criado_por = models.ForeignKey(
-        Employee, on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="skill_versions", verbose_name="Criado por",
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="skill_versions",
+        verbose_name="Criado por",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
@@ -175,9 +214,12 @@ class SkillAuditEvent(models.Model):
     before_snapshot = models.JSONField("Snapshot antes", default=dict, blank=True)
     after_snapshot = models.JSONField("Snapshot depois", default=dict, blank=True)
     employee = models.ForeignKey(
-        Employee, on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="skill_audit_events", verbose_name="Funcionário",
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="skill_audit_events",
+        verbose_name="Funcionário",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
@@ -194,20 +236,35 @@ class SkillAuditEvent(models.Model):
 
 
 class SkillBundle(models.Model):
-    """Arquivo associado a uma skill (scripts, referencias, etc)."""
+    """Arquivo associado a uma skill (scripts, referencias, templates, configs, etc).
+
+    Suporta armazenamento de arquivos binários enviados via .zip ou upload
+    individual. O campo ``conteudo`` é mantido para leitura rápida de arquivos
+    de texto; arquivos binários devem ser lidos diretamente do ``arquivo``.
+    """
 
     FILE_TYPES = (
         ("script", "Script"),
         ("reference", "Referencia"),
         ("template", "Template"),
         ("config", "Configuracao"),
+        ("data", "Dados"),
+        ("binary", "Binario"),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     skill = models.ForeignKey(Skill, on_delete=models.CASCADE, related_name="bundles")
     caminho = models.CharField("Caminho relativo", max_length=500)
-    conteudo = models.TextField("Conteudo")
+    conteudo = models.TextField("Conteudo (texto)", blank=True, default="")
+    arquivo = models.FileField(
+        "Arquivo",
+        upload_to="skills/%Y/%m/%d/",
+        blank=True,
+        null=True,
+        help_text="Arquivo binário ou texto armazenado no storage.",
+    )
     file_type = models.CharField("Tipo", max_length=20, choices=FILE_TYPES, default="script")
+    tamanho_bytes = models.PositiveIntegerField("Tamanho (bytes)", default=0)
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     class Meta:
@@ -217,6 +274,19 @@ class SkillBundle(models.Model):
 
     def __str__(self):
         return f"{self.skill.nome}/{self.caminho}"
+
+    def ler_conteudo(self) -> str:
+        """Retorna o conteúdo do bundle como texto.
+
+        Prioriza o arquivo no storage; fallbacks para o campo ``conteudo``.
+        """
+        if self.arquivo:
+            try:
+                with self.arquivo.open("r", encoding="utf-8") as f:
+                    return f.read()
+            except Exception:  # noqa: BLE001
+                pass
+        return self.conteudo or ""
 
 
 class CatalogCategory(models.Model):

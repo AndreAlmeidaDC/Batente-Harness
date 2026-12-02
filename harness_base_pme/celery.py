@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do Celery para o projeto Harness Base PME. | sha256:0c4cd368
 """Configuração do Celery para o projeto Harness Base PME."""
 
 import os

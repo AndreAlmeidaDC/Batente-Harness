@@ -4,7 +4,31 @@
 
 **Conecta com:** multi_tenant (Tenant), agente_runtime (model_config), interface_no_code (billing hub)
 
+**Segurança e governança:**
+- VAULT_MODE=mock é bloqueado em produção (exige HashiCorp KV v2)
+- Chaves de API nunca são logadas, nunca vão ao contexto do agente
+- Adaptador HashiCorp para produção; modo mock apenas em desenvolvimento
+- Chave Fernet nunca é gravada ao lado do token em modo mock de produção
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e gerencia planos, faturas, BYOK e o Vault de chaves.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp` (o modo `mock` é recusado fora de `DEBUG`). O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 
@@ -140,6 +164,20 @@ resultado = roteador.chamar(tenant_id, messages, max_tokens=4096)
 5. Extrai resposta no formato padrao
 6. Registra metricas de custo
 
+**Hierarquia de `resolver_provedores` (failover):**
+
+1. `TenantByokConfig` com BYOK habilitado → `(byok_provider, config)`
+2. `TenantModelConfig` ativo → `(provider, config)`
+3. Provedores da plataforma com chave no `.env` → `(provider, None)`
+4. Provedor padrão do harness (`HARNESS_DEFAULT_PROVIDER`) →
+   `(default, config)` **quando existe `platform_api_key_vault_ref`**
+
+**Regra da chave (item 4 — nunca reaproveitar chave de outro provedor):**
+`extrair_vault_ref(provider, config)` é a fonte única; `RoteadorLLM._extract_vault_ref`
+é um alias estático que delega para ela. Com `TenantByokConfig`, a chave BYOK só vale
+quando o **próprio BYOK resolveu** o provedor (`byok_enabled` e mesmo `byok_provider`);
+no fallback usa-se só `platform_api_key_vault_ref`.
+
 ---
 
 ## Vault
@@ -150,6 +188,10 @@ Armazena chaves de API de forma segura.
 |------|-----|
 | `mock` | Desenvolvimento (chaves em texto plano) |
 | `hashicorp` | Producao (HashiCorp Vault) |
+| `""` (vazio) | Sem Vault: chaves lidas direto do `.env` — **escrita** de segredo falha alto (`VaultIndisponivel`) |
+
+`VAULT_MODE` desconhecido falha alto no boot (nunca cai no mock em silêncio);
+`mock` é recusado fora de `DEBUG` (`settings/_producao.py`).
 
 ---
 

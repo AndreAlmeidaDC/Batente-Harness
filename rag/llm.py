@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Acesso ao LLM exclusivamente via roteador de provedores do Harness. | sha256:80f051c2
 """Acesso ao LLM exclusivamente via roteador de provedores do Harness.
 
 Nenhuma chamada direta a OpenAI/Anthropic/gemini é permitida neste app;

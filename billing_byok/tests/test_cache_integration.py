@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes TDD de integração do LLMCache com RoteadorLLM. | sha256:3e230a5d
 """Testes TDD de integração do LLMCache com RoteadorLLM.
 
 Cenários testados:
@@ -8,9 +9,10 @@ Cenários testados:
 5. Cache flush remove chaves
 """
 
-import pytest
-from unittest.mock import MagicMock, patch, AsyncMock
 import json
+from unittest.mock import MagicMock
+
+import pytest
 
 
 @pytest.fixture
@@ -122,9 +124,8 @@ class TestCalcularChave:
 
         # SHA-256 de "gpt-4o|system prompt|mensagem"
         import hashlib
-        esperado = hashlib.sha256(
-            "gpt-4o|system prompt|mensagem".encode("utf-8")
-        ).hexdigest()
+
+        esperado = hashlib.sha256(b"gpt-4o|system prompt|mensagem").hexdigest()
         assert chave == esperado
 
     def test_chave_diferente_para_conteudo_diferente(self):

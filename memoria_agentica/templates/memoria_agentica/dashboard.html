@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard de Memória{% endblock %}
+{% block header_titulo %}Dashboard de Memória Agêntica{% endblock %}
+{% block conteudo %}
+<div class="space-y-6">
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="p-4 rounded-xl border border-border-muted bg-surface-container-lowest">
+      <p class="text-[10px] font-bold text-on-surface-variant uppercase">Notas totais</p>
+      <p class="text-2xl font-bold text-on-surface">{{ total_notas }}</p>
+    </div>
+    <div class="p-4 rounded-xl border border-border-muted bg-surface-container-lowest">
+      <p class="text-[10px] font-bold text-on-surface-variant uppercase">Quarentenadas</p>
+      <p class="text-2xl font-bold text-on-surface">{{ notas_quarentenadas }}</p>
+    </div>
+    <div class="p-4 rounded-xl border border-border-muted bg-surface-container-lowest">
+      <p class="text-[10px] font-bold text-on-surface-variant uppercase">Expiradas</p>
+      <p class="text-2xl font-bold text-on-surface">{{ notas_expiradas }}</p>
+    </div>
+    <div class="p-4 rounded-xl border border-border-muted bg-surface-container-lowest">
+      <p class="text-[10px] font-bold text-on-surface-variant uppercase">Bloqueios (contador)</p>
+      <p class="text-2xl font-bold text-on-surface">{{ contadores.bloqueios|default:0 }}</p>
+    </div>
+  </div>
+
+  <div class="p-4 rounded-xl border border-border-muted bg-surface-container-lowest">
+    <h2 class="text-sm font-bold text-on-surface mb-3">Contadores (processo)</h2>
+    <pre class="text-xs text-on-surface-variant overflow-auto">{{ contadores }}</pre>
+    <p class="text-[10px] text-on-surface-variant mt-2">Para JSON/SLO, use <code>/memoria-agentica/metricas/</code>.</p>
+  </div>
+
+  <div class="p-4 rounded-xl border border-border-muted bg-surface-container-lowest">
+    <h2 class="text-sm font-bold text-on-surface mb-3">Recibos recentes de governança</h2>
+    <div class="overflow-auto">
+      <table class="w-full text-xs">
+        <thead><tr class="text-left text-on-surface-variant"><th>Ação</th><th>Escopo</th><th>Alvo</th><th>Django</th><th>EpochDB</th><th>Quando</th></tr></thead>
+        <tbody>
+        {% for e in eventos_recentes %}
+          <tr class="border-t border-border-muted"><td>{{ e.acao }}</td><td>{{ e.escopo }}</td><td>{{ e.alvo_id }}</td><td>{{ e.django_removidos }}</td><td>{{ e.epochdb_removidos }}</td><td>{{ e.criado_em }}</td></tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-on-surface-variant py-2">Sem eventos.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

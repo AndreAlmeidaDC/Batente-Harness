@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: perfilar_dados — profile de qualidade de dados. | sha256:551ff945
 """Tool: perfilar_dados — profile de qualidade de dados."""
 
 from __future__ import annotations

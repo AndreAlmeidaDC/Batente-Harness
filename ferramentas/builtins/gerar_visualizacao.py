@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: gerar_visualizacao - gráficos SVG/HTML | sha256:14e3d48e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: gerar_visualizacao - gráficos SVG/HTML | sha256:59cc824f
 """Tool built-in: gerar_visualizacao - Gera gráfico HTML/SVG a partir de dados tabulares."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 
@@ -32,7 +33,11 @@ def gerar_visualizacao(
 ):
     from ferramentas.visualizacao import gerar_html, normalizar_dados
 
-    norm = dados if dados and "_rotulo" in dados[0] else normalizar_dados(dados, coluna_rotulo or None, coluna_valor)
+    norm = (
+        dados
+        if dados and "_rotulo" in dados[0]
+        else normalizar_dados(dados, coluna_rotulo or None, coluna_valor)
+    )
     if not norm:
         return {"erro": "Sem dados suficientes para gerar o gráfico."}
     return {

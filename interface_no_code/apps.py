@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app interface_no_code. | sha256:ee98c119
 """Configuração do app interface_no_code."""
 
 from django.apps import AppConfig

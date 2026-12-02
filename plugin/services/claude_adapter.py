@@ -1,8 +1,8 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Adapter para parsear plugins no formato Claude Code. | sha256:e1a51ee5
 """Adapter para parsear plugins no formato Claude Code."""
 
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any
 
@@ -50,7 +50,7 @@ class ClaudeCodeAdapter:
 
         # Tentar parsear o manifest
         try:
-            with open(manifest_path, "r", encoding="utf-8") as f:
+            with open(manifest_path, encoding="utf-8") as f:
                 self.manifest = json.load(f)
         except json.JSONDecodeError as e:
             self.errors.append(f"Manifest JSON inválido: {e}")
@@ -199,17 +199,19 @@ class ClaudeCodeAdapter:
         hooks_file = self.plugin_dir / "hooks" / "hooks.json"
         if hooks_file.exists():
             try:
-                with open(hooks_file, "r", encoding="utf-8") as f:
+                with open(hooks_file, encoding="utf-8") as f:
                     hooks_config = json.load(f)
 
                 for event, handlers in hooks_config.get("hooks", {}).items():
                     for handler in handlers:
-                        hooks.append({
-                            "event": event,
-                            "matcher": handler.get("matcher", ""),
-                            "type": handler.get("type", "command"),
-                            "command": handler.get("command", ""),
-                        })
+                        hooks.append(
+                            {
+                                "event": event,
+                                "matcher": handler.get("matcher", ""),
+                                "type": handler.get("type", "command"),
+                                "command": handler.get("command", ""),
+                            }
+                        )
             except Exception as e:
                 logger.error(f"Erro ao parsear hooks: {e}")
 
@@ -231,16 +233,18 @@ class ClaudeCodeAdapter:
         mcp_file = self.plugin_dir / ".mcp.json"
         if mcp_file.exists():
             try:
-                with open(mcp_file, "r", encoding="utf-8") as f:
+                with open(mcp_file, encoding="utf-8") as f:
                     mcp_config = json.load(f)
 
                 for server_name, server_config in mcp_config.get("mcpServers", {}).items():
-                    mcp_servers.append({
-                        "name": server_name,
-                        "command": server_config.get("command", ""),
-                        "args": server_config.get("args", []),
-                        "env": server_config.get("env", {}),
-                    })
+                    mcp_servers.append(
+                        {
+                            "name": server_name,
+                            "command": server_config.get("command", ""),
+                            "args": server_config.get("args", []),
+                            "env": server_config.get("env", {}),
+                        }
+                    )
             except Exception as e:
                 logger.error(f"Erro ao parsear .mcp.json: {e}")
 
@@ -354,7 +358,7 @@ class ClaudeCodeAdapter:
         Returns:
             Tupla (sucesso, mensagem)
         """
-        from plugin.models import Plugin, PluginComponent, PluginTenantConfig
+        from plugin.models import Plugin, PluginComponent
 
         # Validar plugin
         if not self.validate_plugin_dir():

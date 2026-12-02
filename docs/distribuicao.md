@@ -18,6 +18,68 @@ O Harness Base PME é distribuído por dois canais principais, cobrindo os três
 
 ---
 
+## 0. Deploy de produção (Docker) — referência canônica
+
+Os dois instaladores acima são o caminho de **entrada** do produto. O deploy
+com Docker é o caminho de **operação** e o que a equipe de TI precisa conhecer
+para manter a instalação no ar. É o mesmo Compose validado no CI
+(job `deploy`, T190) e exercitado pelo smoke de release (T194).
+
+```bash
+# 0) configuração de produção (o guard T175 recusa chave/senha de exemplo)
+cp .env.example .env
+#    edite: DJANGO_SECRET_KEY (50+ chars), POSTGRES_PASSWORD, ALLOWED_HOSTS,
+#           DEBUG=False, HARNESS_VERSION=<mesma de pyproject.toml>
+$EDITOR .env
+
+# 1) build da imagem com a tag do release
+HARNESS_VERSION=0.2.3 docker compose build app
+# A tag da imagem é sempre harness-base-pme:<HARNESS_VERSION> (ex.: 0.2.3).
+# O nome da imagem já carrega a versão: nunca usar :latest em produção.
+
+# 2) banco + janela de migrations (serviço one-shot, antes de qualquer tráfego)
+docker compose up -d postgres
+docker compose run --rm migrate
+
+# 3) app + worker + beat dos agendamentos
+docker compose up -d app celery celery-beat
+
+# 4) verificação
+curl -s http://127.0.0.1:8000/health/   # {"status":"ok","versao":"0.2.0",...}
+```
+
+Regras que evitam susto em produção:
+
+| Tema | Regra |
+|------|-------|
+| Versão | `HARNESS_VERSION` no `.env` = `version` do `pyproject.toml` = tag `vX.Y.Z` do git. `/health/` devolve a versão para identificar o deploy. |
+| Config insegura | `SECRET_KEY` curta/placeholder, `ALLOWED_HOSTS` curinga, SQLite ou senha trivial derrubam o startup com mensagem explícita (T175). |
+| Ordem de subida | `migrate` roda e **precisa sair com 0**; `app`/`celery` só sobem com `service_completed_successfully` (T173). |
+| Agendamentos | `celery-beat` é quem roda `CELERY_BEAT_SCHEDULE` (agendamentos de agentes, sweeper, RAG, orçamento, compliance diária) (T174). |
+| Portas | Só o `app` publica porta. Para acessar banco/Redis/Phoenix do host em desenvolvimento: `-f docker-compose.dev.yml` (T177). |
+| Segredos | `VAULT_MODE=mock` fora de `DEBUG` é recusado; BYOK só funciona com adaptador real (T176). |
+| Backupe | Ver `docs/operacao.md` (T197) — `pg_dump` por tenant e por volume. |
+| Upgrade | Ver `docs/operacao.md` (T198) — ordem migrate → app, com rollback por tag. |
+| Smoke de release | `scripts/smoke_release.sh` (T194) valida build, migrate, health, estáticos e chat autenticado. |
+
+---
+
+### Versionamento da imagem Docker (regra global)
+
+A imagem do Harness Base PME deve sempre ser publicada com uma tag de versão semântica, nunca com `:latest` em produção.
+
+| Item | Regra |
+|------|-------|
+| Nome da imagem | `harness-base-pme` |
+| Tag | `harness-base-pme:<MAJOR>.<MINOR>.<PATCH>` (ex.: `harness-base-pme:0.2.3`) |
+| Fonte da versão | `version` do `pyproject.toml` = `HARNESS_VERSION` no `.env` = tag `vX.Y.Z` do git |
+| Como construir | `HARNESS_VERSION=0.2.3 docker compose build app` |
+| Onde aparece | Sidebar da UI (`v{{ site_versao }}`), endpoint `GET /health/` (`"versao"`), e tag da imagem no Docker Compose |
+
+> Nunca use `:latest` em produção. O rollback por tag (T198) só é confiável se cada imagem tem uma tag única e imutável.
+
+---
+
 ## 1. Instalador GUI — Windows (harness-setup.exe)
 
 ### Tecnologia
@@ -149,7 +211,7 @@ O Harness Base PME é distribuído por dois canais principais, cobrindo os três
 │    ████████████████████████░░░  85%                 │
 │                                                     │
 │    O Docker gerencia os containers dos serviços:    │
-│    PostgreSQL, Redis, Neo4j e Phoenix.              │
+│    PostgreSQL, Redis, EpochDB e Phoenix.            │
 │                                                     │
 └─────────────────────────────────────────────────────┘
 ```
@@ -345,7 +407,7 @@ harness-setup.exe /VERYSILENT /NORESTART /SUPPRESSMSGBOXES
 # Linux / macOS — instalação rápida (modo dev)
 curl -sSL https://raw.githubusercontent.com/.../harness-pme/main/install.sh | bash
 
-# Modo completo (com Docker, PostgreSQL, Neo4j)
+# Modo completo (com Docker, PostgreSQL, EpochDB)
 curl -sSL https://raw.githubusercontent.com/.../harness-pme/main/install.sh | bash -s -- --mode full
 ```
 
@@ -360,7 +422,7 @@ $ curl -sSL https://raw.githubusercontent.com/.../install.sh | bash
 
 Escolha o tipo de instalação:
   1) dev     → rápido, SQLite local
-  2) full    → PostgreSQL, Redis, Neo4j, DuckDB
+  2) full    → PostgreSQL, Redis, EpochDB, DuckDB
 
 Digite 1 ou 2: 1
 
@@ -468,7 +530,7 @@ if [ "$MODE" = "full" ]; then
       install_docker_macos
     fi
   }
-  docker compose up -d postgres redis neo4j phoenix
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis phoenix
 fi
 
 # [4/6] Dependências

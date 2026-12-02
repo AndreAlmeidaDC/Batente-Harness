@@ -1,11 +1,11 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: web_skill - HTTP com allowlist | sha256:24f8197e
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool built-in: web_skill - HTTP com allowlist | sha256:a5df781e
 """Tool built-in: web_skill - Consulta HTTP respeitando allowlist de egress."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
-from ferramentas.toolbus import registrar_tool
 
+from ferramentas.toolbus import registrar_tool
 
 _PREVIEW_LIMITE = 3000
 
@@ -22,17 +22,22 @@ class WebSkillSchema(BaseModel):
     requer_aprovacao=False,
 )
 def web_skill(url: str, ctx: dict | None = None):
-    from permissoes.filtro_saida import FiltroDeSaida, SaidaBloqueada
+    from permissoes.filtro_saida import SaidaBloqueada, requisicao_egress
 
-    try:
-        FiltroDeSaida().validar(url, session_id=str(ctx.get("session_id", "")))
-    except SaidaBloqueada as exc:
-        return {"erro": str(exc)}
+    session_id = (ctx or {}).get("session_id") or None
     import httpx
 
     try:
-        resp = httpx.get(url, timeout=15, follow_redirects=True)
+        resp = requisicao_egress(
+            "GET",
+            url,
+            exigir_dominio=True,
+            session_id=str(session_id) if session_id else None,
+            timeout=15,
+        )
         resp.raise_for_status()
+    except SaidaBloqueada as exc:
+        return {"erro": str(exc)}
     except httpx.HTTPError as exc:
         return {"erro": f"Falha ao consultar {url}: {exc}"}
     texto = resp.text[:_PREVIEW_LIMITE]

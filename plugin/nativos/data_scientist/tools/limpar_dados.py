@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: limpar_dados — limpeza (dedup, tipos, nulos). | sha256:6d820f99
 """Tool: limpar_dados — limpeza (dedup, tipos, nulos)."""
 
 from __future__ import annotations

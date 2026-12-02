@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do score de conformidade LGPD + PL 2338/2023. | sha256:6d9754c3
 """Testes do score de conformidade LGPD + PL 2338/2023.
 
 Cobre os 6 criterios do _calcular_score_conformidade, provando que:
@@ -14,7 +15,6 @@ import pytest
 from django.utils import timezone
 
 from auditoria.views import _calcular_score_conformidade
-
 from interface_no_code.test_gestao import criar_empresa, criar_usuario
 
 
@@ -59,8 +59,11 @@ def test_anonimizacao_cai_com_dado_vencido_em_claro():
     sessao = _sessao(_agente(dept), emp_user.employee)
 
     evt = AgentTraceEvent.objects.create(
-        session=sessao, turn=1, tipo="llm",
-        detalhe={"employee_id": str(emp_user.employee.id), "prompt": "cpf 123"}, custo=0,
+        session=sessao,
+        turn=1,
+        tipo="llm",
+        detalhe={"employee_id": str(emp_user.employee.id), "prompt": "cpf 123"},
+        custo=0,
     )
     evt.created_at = timezone.now() - timedelta(days=100)
     evt.save(update_fields=["created_at"])
@@ -80,8 +83,11 @@ def test_anonimizacao_ok_apos_anonymizar_logs():
     sessao = _sessao(_agente(dept), emp_user.employee)
 
     evt = AgentTraceEvent.objects.create(
-        session=sessao, turn=1, tipo="llm",
-        detalhe={"employee_id": str(emp_user.employee.id), "prompt": "cpf 123"}, custo=0,
+        session=sessao,
+        turn=1,
+        tipo="llm",
+        detalhe={"employee_id": str(emp_user.employee.id), "prompt": "cpf 123"},
+        custo=0,
     )
     evt.created_at = timezone.now() - timedelta(days=100)
     evt.save(update_fields=["created_at"])
@@ -168,9 +174,7 @@ def test_supervisao_cai_com_tool_mutavel_sem_gate(monkeypatch):
     ToolCallLog.objects.create(session=sessao, tool_name="tool_mutavel_xyz")
 
     # Simula o ToolBus dizendo que a tool e mutavel
-    monkeypatch.setattr(
-        "auditoria.views._tool_requer_aprovacao", lambda nome: True
-    )
+    monkeypatch.setattr("auditoria.views._tool_requer_aprovacao", lambda nome: True)
 
     r = _calcular_score_conformidade(tenant)
     assert _criterio(r, "PL 2338 - Supervisao humana")["valor"] == 0.0
@@ -188,13 +192,13 @@ def test_supervisao_sobe_com_gate(monkeypatch):
 
     ToolCallLog.objects.create(session=sessao, tool_name="tool_mutavel_xyz")
     ApprovalRequest.objects.create(
-        session=sessao, employee=emp_user.employee,
-        action_description="Executar acao mutavel", status="APPROVED",
+        session=sessao,
+        employee=emp_user.employee,
+        action_description="Executar acao mutavel",
+        status="APPROVED",
     )
 
-    monkeypatch.setattr(
-        "auditoria.views._tool_requer_aprovacao", lambda nome: True
-    )
+    monkeypatch.setattr("auditoria.views._tool_requer_aprovacao", lambda nome: True)
 
     r = _calcular_score_conformidade(tenant)
     assert _criterio(r, "PL 2338 - Supervisao humana")["valor"] == 1.0
@@ -211,16 +215,17 @@ def test_verificacao_cai_sem_resultado_e_sobe_com_pass():
     agente = _agente(dept, gates_config={"verificacao": {"tipo": "lint_python"}})
     sessao = _sessao(agente, emp_user.employee, status="COMPLETED")
     # isola explicabilidade
-    SessionIO.objects.create(
-        session=sessao, turno=0, papel="intermediate", conteudo="x"
-    )
+    SessionIO.objects.create(session=sessao, turno=0, papel="intermediate", conteudo="x")
 
     r = _calcular_score_conformidade(tenant)
     assert _criterio(r, "Precisao - Verificacao")["valor"] == 0.0
 
     VerificationResult.objects.create(
-        session=sessao, turn=0, artifact_type="lint_python",
-        artifact_ref="lint_python", status="pass",
+        session=sessao,
+        turn=0,
+        artifact_type="lint_python",
+        artifact_ref="lint_python",
+        status="pass",
     )
 
     r = _calcular_score_conformidade(tenant)
@@ -230,8 +235,8 @@ def test_verificacao_cai_sem_resultado_e_sobe_com_pass():
 @pytest.mark.django_db
 def test_cenario_totalmente_conforme_atinge_100():
     """Tenant com todos os criterios atendidos pontua 100 (CONFORME)."""
-    from observabilidade.evals import classificar_risco_tenant
     from auditoria.models import SessionIO
+    from observabilidade.evals import classificar_risco_tenant
     from verificacao.models import VerificationResult
 
     tenant, dept = criar_empresa()
@@ -239,12 +244,13 @@ def test_cenario_totalmente_conforme_atinge_100():
     agente = _agente(dept, gates_config={"verificacao": {"tipo": "lint_python"}})
     sessao = _sessao(agente, emp_user.employee, status="COMPLETED")
 
-    SessionIO.objects.create(
-        session=sessao, turno=0, papel="intermediate", conteudo="raciocinio"
-    )
+    SessionIO.objects.create(session=sessao, turno=0, papel="intermediate", conteudo="raciocinio")
     VerificationResult.objects.create(
-        session=sessao, turn=0, artifact_type="lint_python",
-        artifact_ref="lint_python", status="pass",
+        session=sessao,
+        turn=0,
+        artifact_type="lint_python",
+        artifact_ref="lint_python",
+        status="pass",
     )
     classificar_risco_tenant(tenant)
 

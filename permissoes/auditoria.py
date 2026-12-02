@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Auditoria de sessões, decisões e eventos de segurança. | sha256:9ea6a06b
 """Auditoria de sessões, decisões e eventos de segurança.
 
 Gera um relatório final consolidado por sessão, agrupando passos,

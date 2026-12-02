@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Callback para instrumentacao do RoteadorLLM (httpx direto). | sha256:15ef8cda
 """Callback para instrumentacao do RoteadorLLM (httpx direto).
 
 O RoteadorLLM usa httpx.post() diretamente, sem LangChain.
@@ -54,12 +55,49 @@ def _extrair_raciocinio(resposta: dict) -> str:
     return ""
 
 
+# Conteúdo de prompt/resposta NÃO vai para o span: a política de conformidade
+# anonimiza prompts (LGPD/observabilidade.compliance) e exportar o texto
+# para um coletor externo criaria uma segunda cópia sem controle de retenção.
+_ATRIBUTOS_SPAN = (
+    ("harness.tenant_id", "tenant_id"),
+    ("llm.provider", "provider"),
+    ("llm.model", "modelo"),
+    ("llm.prompt_tokens", "prompt_tokens"),
+    ("llm.completion_tokens", "completion_tokens"),
+    ("llm.total_tokens", "total_tokens"),
+    ("llm.duration_ms", "duracao_ms"),
+    ("gen_ai.usage.total_tokens", "total_tokens"),
+)
+
+
+def _emitir_span(dados: dict[str, Any]) -> None:
+    """Publica a chamada LLM como span OTLP (Phoenix/Coletor).
+
+    No-op quando o OpenTelemetry está desligado ou indisponível: a
+    observabilidade nunca pode derrubar uma chamada de LLM.
+    """
+    from observabilidade.instrumentador import obter_tracer
+
+    tracer = obter_tracer()
+    if tracer is None:
+        return
+
+    try:
+        with tracer.start_as_current_span("harness.llm.call") as span:
+            for atributo, chave in _ATRIBUTOS_SPAN:
+                valor = dados.get(chave)
+                if valor is not None:
+                    span.set_attribute(atributo, valor)
+            if dados.get("raciocinio"):
+                span.add_event("llm.reasoning")
+    except Exception:  # pragma: no cover - degradação silenciosa por design
+        logger.debug("Falha ao emitir span de LLM", exc_info=True)
+
+
 class CallbackRoteador:
     """Callback para instrumentar chamadas do RoteadorLLM."""
 
-    def antes_da_chamada(
-        self, tenant_id: str, messages: list, max_tokens: int
-    ) -> dict[str, Any]:
+    def antes_da_chamada(self, tenant_id: str, messages: list, max_tokens: int) -> dict[str, Any]:
         """Registra inicio da chamada LLM.
 
         Args:
@@ -119,4 +157,5 @@ class CallbackRoteador:
             duracao_ms,
         )
 
+        _emitir_span(dados)
         return dados

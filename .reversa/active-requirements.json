@@ -1,12 +1,82 @@
 {
   "schema-version": 1,
-  "feature-dir": "_reversa_forward/008-alta-coesao-baixo-acoplamento",
-  "feature-id": "008",
-  "short-name": "alta-coesao-baixo-acoplamento",
-  "started-at": "2026-09-21T19:00:00Z",
-  "current-stage": "plan",
-  "stages-completed": ["requirements"],
+  "feature-dir": null,
+  "feature-id": null,
+  "short-name": null,
+  "started-at": null,
+  "current-stage": null,
+  "stages-completed": [],
   "paused-features": [
+    {
+      "feature-dir": "_reversa_forward/016-atualizacao-epochdb-correcoes",
+      "feature-id": "016",
+      "short-name": "atualizacao-epochdb-correcoes",
+      "started-at": "2026-12-02T00:00:00Z",
+      "current-stage": "coding-em-progresso",
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "paused-at": "2026-12-02T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/015-adaptive-query",
+      "feature-id": "015",
+      "short-name": "adaptive-query",
+      "started-at": "2026-12-01T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/014-isolamento-departamento-namespaces",
+      "feature-id": "014",
+      "short-name": "isolamento-departamento-namespaces",
+      "started-at": "2026-12-01T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/013-contexto-pleno-wildcard",
+      "feature-id": "013",
+      "short-name": "contexto-pleno-wildcard",
+      "started-at": "2026-12-01T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/012-atualizacao-epochdb",
+      "feature-id": "012",
+      "short-name": "atualizacao-epochdb",
+      "started-at": "2026-11-30T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding", "sync"],
+      "paused-at": "2026-12-01T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/011-memoria-agentica",
+      "feature-id": "011",
+      "short-name": "memoria-agentica",
+      "started-at": "2026-11-17T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "paused-at": "2026-11-17T00:00:00Z",
+      "paused-from-stage": "done"
+    },
+    {
+      "feature-dir": "_reversa_forward/010-ferramentas-os",
+      "feature-id": "010",
+      "short-name": "ferramentas-os",
+      "started-at": "2026-11-17T00:00:00Z",
+      "current-stage": "done",
+      "stages-completed": ["requirements", "plan", "to-do", "coding"],
+      "paused-at": "2026-11-17T00:00:00Z",
+      "paused-from-stage": "done"
+    },
     {
       "feature-dir": "_reversa_forward/007-plugin-system",
       "feature-id": "007",
@@ -48,17 +118,6 @@
       "stages-completed": ["requirements", "plan", "to-do", "coding"],
       "paused-at": "2026-08-22T15:30:00Z",
       "paused-from-stage": "done"
-    },
-    {
-      "feature-dir": "_reversa_forward/003-motor-de-agentes",
-      "feature-id": "003",
-      "short-name": "motor-de-agentes",
-      "started-at": "2026-08-19T12:00:00Z",
-      "current-stage": "paused",
-      "stages-completed": [],
-      "paused-at": "2026-08-22T15:30:00Z",
-      "paused-from-stage": "paused",
-      "reason": "em progresso (Fase 7 concluida, Fases 1-6 pendentes)"
     },
     {
       "feature-dir": "_reversa_forward/002-app-rag-hybrido",

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tools determinísticas: data/hora e cálculo (sempre ativas HARNESS_TOOLS) | sha256:d4e5f6a7
+# TRACE: 008-alta-coesao-baixo-acoplamento | 6 tools determinísticas | sha256:74a9a6ab
 """Ferramentas determinísticas do ToolBus — SEMPRE ativas (HARNESS_TOOLS).
 
 Tools de uso comum que não dependem de APIs externas: data/hora, cálculos.
@@ -8,12 +8,12 @@ Registradas via @registrar_tool. Categoria: builtin.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
 
+from ferramentas.avaliador_expressao import avaliar_expressao
 from ferramentas.toolbus import registrar_tool
-
 
 # ---------------------------------------------------------------------------
 # data_hora_atual — retorna data/hora atual formatada
@@ -49,7 +49,7 @@ def data_hora_atual(
         tz = ZoneInfo(fuso_horario)
         agora = datetime.now(tz)
     except Exception:
-        agora = datetime.now(timezone.utc)
+        agora = datetime.now(UTC)
 
     try:
         resultado = agora.strftime(formato)
@@ -87,7 +87,7 @@ def calcular(expressao: str, ctx: dict | None = None) -> dict:
         return {"erro": "Expressao contem caracteres nao permitidos."}
 
     try:
-        resultado = eval(expressao, {"__builtins__": {}}, {})
+        resultado = avaliar_expressao(expressao.strip())
         return {"expressao": expressao, "resultado": resultado}
     except Exception as e:
         return {"erro": f"Erro ao calcular: {e}"}

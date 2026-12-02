@@ -1,7 +1,9 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do bridge A2A. | sha256:f356890a
 """Testes do bridge A2A."""
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from a2a_hub.models import A2aAgentCard
 from a2a_hub.services.bridge import delegar_tarefa
@@ -22,7 +24,22 @@ def department(db, tenant):
 
 
 @pytest.fixture
-def agent_card(db, tenant, department):
+def politica_a2a_ativa(db, tenant):
+    """Política ativa liberando A2A para o endpoint local (guardrail do bridge)."""
+    from interface_no_code.models import PoliticaIA
+
+    return PoliticaIA.objects.create(
+        tenant=tenant,
+        versao=1,
+        ativo=True,
+        a2a_habilitado=True,
+        a2a_autenticacao_obrigatoria=False,
+        a2a_endpoints_permitidos="localhost",
+    )
+
+
+@pytest.fixture
+def agent_card(db, tenant, department, politica_a2a_ativa):
     return A2aAgentCard.objects.create(
         tenant=tenant,
         department=department,

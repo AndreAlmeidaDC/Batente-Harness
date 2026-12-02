@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app agente_runtime. | sha256:6b168540
 """Admin do app agente_runtime."""
 
 from django.contrib import admin

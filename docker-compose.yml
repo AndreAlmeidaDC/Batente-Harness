@@ -1,13 +1,17 @@
 # Docker Compose do Harness Base PME
-# Ambiente completo: aplicação, PostgreSQL, Redis, Neo4j e Phoenix.
-version: "3.9"
+# Ambiente completo: migrations one-shot, aplicação, PostgreSQL, Redis,
+# EpochDB (RAG), Phoenix, worker Celery e beat dos agendamentos.
 
 services:
   # ── Aplicação ──────────────────────────────────────────────────
   app:
+    networks:
+      - frontend
+      - backend
     build:
       context: .
       dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
     container_name: harness_app
     restart: unless-stopped
     env_file:
@@ -16,13 +20,21 @@ services:
       - "8000:8000"
     environment:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
-      - DATABASE_URL=postgresql://harness:harness@postgres:5432/harness_base_pme
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
-      - NEO4J_URI=bolt://neo4j:7687
+      - EPOCHDB_URL=http://epochdb:8001
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data
-      - static_files:/app/staticfiles
+      # `:z` (compartilhado), nunca `:Z` (privado): app/celery/beat/migrate
+      # montam o mesmo ./data. Com `:Z` cada container recebe um rótulo SELinux
+      # exclusivo e só o último a subir consegue ler/escrever — os demais
+      # recebem "Permission denied" mesmo como root.
+      - ./data:/app/data:z
+      # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
+      - ./.vault:/app/.vault:z
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
       interval: 30s
@@ -30,26 +42,85 @@ services:
       retries: 3
       start_period: 40s
     depends_on:
-      postgres:
-        condition: service_healthy
+      init-data:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
-      neo4j:
+
+  # ── Init dados (permissões do bind mount ./data) ───────────────
+  # one-shot: garante que dirs graváveis do sandbox existam e pertençam ao
+  # usuário harness (uid 999). Root só neste container efêmero; app/celery
+  # continuam non-root (opção A aprovada).
+  init-data:
+    networks:
+      # Só precisa da rede interna para o Compose resolver o serviço; não
+      # acessa nada externo (roda mkdir/chown no bind mount).
+      - backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_init_data
+    restart: "no"
+    user: "0:0"
+    command:
+      [
+        "sh",
+        "-c",
+        "mkdir -p /app/data/sandbox /app/data/locks && chown -R harness:harness /app/data/sandbox /app/data/locks",
+      ]
+    volumes:
+      - ./data:/app/data:z
+
+  # ── Migrations (janela única antes de qualquer tráfego) ────────
+  # one-shot: sobe, aplica as migrations e sai com código 0. `app` e
+  # `celery` só iniciam com `service_completed_successfully` (T173).
+  migrate:
+    networks:
+      - backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_migrate
+    restart: "no"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    env_file:
+      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
+      - REDIS_URL=redis://redis:6379/0
+      - EPOCHDB_URL=http://epochdb:8001
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
+      - TZ=America/Sao_Paulo
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+      postgres:
         condition: service_healthy
 
-  # ── PostgreSQL + pgvector ───────────────────────────────────────
+  # ── PostgreSQL ────────────────────────────────────────────────
   postgres:
-    image: pgvector/pgvector:pg16
+    networks:
+      - backend
+    image: postgres:16
     container_name: harness_postgres
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-harness_base_pme}
       POSTGRES_USER: ${POSTGRES_USER:-harness}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-harness}
       TZ: America/Sao_Paulo
       POSTGRES_INITDB_ARGS: "-E UTF8"
-    ports:
-      - "5432:5432"
+    # Sem `ports`: serviço interno, alcançável só pela rede do Compose (T177).
+    # Para desenvolvimento local use o overlay docker-compose.dev.yml.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -61,11 +132,12 @@ services:
 
   # ── Redis ──────────────────────────────────────────────────────
   redis:
+    networks:
+      - backend
     image: redis:7-alpine
     container_name: harness_redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # Sem `ports`: broker interno (T177).
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
@@ -75,51 +147,67 @@ services:
       timeout: 5s
       retries: 12
 
-  # ── Neo4j ──────────────────────────────────────────────────────
-  neo4j:
-    image: neo4j:5.26.9-community
-    container_name: harness_neo4j
+  # ── EpochDB (banco único do RAG, feature 009) ──────────────────
+  # Mesma imagem do app: o servidor multi-tenant sobe pelo management
+  # command `python manage.py epochdb_server` (wrapper X-Tenant → registry
+  # de instâncias físicas por tenant). Sem porta no host e sem egress:
+  # só a rede `backend` interna o alcança (RN-06). Clientes (app/celery)
+  # usam EPOCHDB_URL=http://epochdb:8001 com o embedder proxy B2 chamando
+  # o app de volta em /internal/embed/.
+  epochdb:
+    networks:
+      - backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_epochdb
     restart: unless-stopped
+    command: ["python", "manage.py", "epochdb_server", "--host", "0.0.0.0", "--port", "8001"]
     env_file:
       - .env
-    ports:
-      - "7474:7474"
-      - "7687:7687"
     environment:
-      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-harnesspme123}
-      NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
-      TZ: America/Sao_Paulo
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      # O EpochDB não embute modelo: pede embeddings ao app (B2). Dentro da
+      # rede do Compose o host é `app`, nunca 127.0.0.1 (que seria ele mesmo).
+      - RAG_EMBED_URL=http://app:8000
+      - TZ=America/Sao_Paulo
     volumes:
-      - neo4j_data:/data
-      - neo4j_logs:/logs
+      - epochdb_data:/app/data/epochdb
+    # Sem `ports`: índice interno (T177). Warm-up do índice exige largada
+    # generosa antes de marcar unhealthy (M09). `GET /health` não exige
+    # tenant na allowlist (ao contrário de `POST /stats`), então não mente
+    # em banco fresco.
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   # ── Phoenix (Observabilidade) ──────────────────────────────────
+  # Usa PostgreSQL (mesmo banco do app) em vez de SQLite para evitar
+  # falha de migração com arquivo SQLite bloqueado/corrompido.
   phoenix:
+    networks:
+      - backend
     image: arizephoenix/phoenix:latest
     container_name: harness_phoenix
     restart: unless-stopped
-    env_file:
-      - .env
-    ports:
-      - "6006:6006"
+    # Sem `env_file: .env`: o Phoenix é outro serviço (Go) e não lê settings
+    # do Django; recebe só o que é dele, no bloco environment abaixo.
+    # Sem `ports`: telemetria interna (T177).
     environment:
-      - PHOENIX_SQL_DATABASE_URL=sqlite:///phoenix/data/phoenix.db
+      - PHOENIX_SQL_DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
+      - PHOENIX_HOST=0.0.0.0
+      - PHOENIX_PORT=6006
       - TZ=America/Sao_Paulo
-    volumes:
-      - phoenix_data:/phoenix/data
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:6006')\" || exit 1"]
+      # A imagem do Phoenix não tem /bin/sh: healthcheck precisa ser exec form.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6006')"]
       interval: 15s
       timeout: 10s
       retries: 8
@@ -132,9 +220,13 @@ services:
 
   # ── Celery Worker ──────────────────────────────────────────────
   celery:
+    networks:
+      - frontend
+      - backend
     build:
       context: .
       dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
     container_name: harness_celery
     restart: unless-stopped
     command: celery -A harness_base_pme worker -l info -c 2
@@ -142,12 +234,17 @@ services:
       - .env
     environment:
       - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
-      - DATABASE_URL=postgresql://harness:harness@postgres:5432/harness_base_pme
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
       - REDIS_URL=redis://redis:6379/0
-      - NEO4J_URI=bolt://neo4j:7687
+      - EPOCHDB_URL=http://epochdb:8001
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
       - TZ=America/Sao_Paulo
     volumes:
-      - ./data:/app/data
+      - ./data:/app/data:z
+      # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
+      - ./.vault:/app/.vault:z
     healthcheck:
       test: ["CMD-SHELL", "celery -A harness_base_pme inspect ping --timeout 10"]
       interval: 60s
@@ -155,17 +252,74 @@ services:
       retries: 3
       start_period: 30s
     depends_on:
-      postgres:
-        condition: service_healthy
+      init-data:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
-      neo4j:
+      epochdb:
+        condition: service_started
+
+  # ── Celery Beat (agendamentos T044/T126/T136/T144/T147/T174) ───
+  # Sem este serviço nenhum agendamento do CELERY_BEAT_SCHEDULE roda em
+  # produção: os agendamentos dos agentes, o sweeper de sessões presas e a
+  # conformidade diária simplesmente nunca executavam (T174).
+  celery-beat:
+    networks:
+      - frontend
+      - backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: harness-base-pme:${HARNESS_VERSION:-latest}
+    container_name: harness_celery_beat
+    restart: unless-stopped
+    command: celery -A harness_base_pme beat -l info --schedule /app/data/celerybeat-schedule
+    env_file:
+      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-harness}:${POSTGRES_PASSWORD:-harness}@postgres:5432/${POSTGRES_DB:-harness_base_pme}
+      - REDIS_URL=redis://redis:6379/0
+      - EPOCHDB_URL=http://epochdb:8001
+      # Telemetria LLM: dentro da rede do Compose o destino e o servico phoenix (T182).
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://phoenix:6006/v1/traces
+      - PHOENIX_HOST=phoenix
+      - TZ=America/Sao_Paulo
+    volumes:
+      - ./data:/app/data:z
+      # ── Vault de desenvolvimento: persiste chaves entre recriações ──────
+      - ./.vault:/app/.vault:z
+    healthcheck:
+      # Beat não é worker (não responde a `inspect ping`) nem escuta HTTP.
+      # Sem este bloco ele herda o HEALTHCHECK do Dockerfile (gunicorn:8000)
+      # e fica eternamente "unhealthy". O schedule é criado no startup.
+      test: ["CMD-SHELL", "test -f /app/data/celerybeat-schedule"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+      redis:
         condition: service_healthy
+      celery:
+        condition: service_started
 
 volumes:
   postgres_data:
   redis_data:
-  neo4j_data:
-  neo4j_logs:
-  phoenix_data:
-  static_files:
+  epochdb_data:
+
+networks:
+  # Rede sem saída: PostgreSQL, Redis, EpochDB e Phoenix conversam entre si e
+  # com o app, mas não têm rota para a internet nem porta no host (T177/T178).
+  backend:
+    internal: true
+  # Rede com egress: só o app, o worker e o beat alcançam a internet
+  # (provedores de LLM, registries) — os serviços de dados não.
+  frontend:

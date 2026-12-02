@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Bridge MCP via langchain-mcp-adapters. | sha256:94f669c3
 """Bridge MCP via langchain-mcp-adapters.
 
 Conecta a servidores MCP (STDIO local, SSE remoto ou Streamable HTTP com OAuth),
@@ -17,6 +18,9 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.sse import sse_client
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
+
+from permissoes.filtro_saida import validar_egress
+from permissoes.mcp_stdio import env_mcp_isolado, validar_comando_stdio
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +68,13 @@ def slugificar(nome: str) -> str:
 
 
 def _parametros_stdio(connector) -> StdioServerParameters:
-    return StdioServerParameters(command=connector.command, args=connector.args or [])
+    """T133: valida o binário (allowlist) e isola o ambiente antes do spawn."""
+    validar_comando_stdio(connector.command, connector.args or [])
+    return StdioServerParameters(
+        command=connector.command,
+        args=connector.args or [],
+        env=env_mcp_isolado(),
+    )
 
 
 def _montar_auth_headers(connector) -> dict[str, str]:
@@ -94,6 +104,7 @@ def _montar_auth_headers(connector) -> dict[str, str]:
 async def _com_sessao(connector):
     """Abre uma sessao MCP inicializada (STDIO, SSE ou Streamable HTTP) como context manager."""
     if connector.transport_type == "SSE":
+        validar_egress(connector.endpoint_url)
         headers = _montar_auth_headers(connector)
         async with sse_client(connector.endpoint_url, headers=headers or None) as (read, write):
             async with ClientSession(read, write) as session:
@@ -103,6 +114,7 @@ async def _com_sessao(connector):
         from mcp_hub.services.credentials import credential_service
 
         url = credential_service.resolver_endpoint_url(connector)
+        validar_egress(url)
         headers = _montar_auth_headers(connector)
         async with streamablehttp_client(url, headers=headers) as (
             read,
@@ -146,7 +158,9 @@ def listar_ferramentas(connector, *, tenant_id: str) -> list[dict]:
     inicio = time.monotonic()
     logger.info(
         "[bridge] listar_ferramentas inicio | tenant=%s connector=%s tipo=%s",
-        tenant_id, connector.name, connector.transport_type,
+        tenant_id,
+        connector.name,
+        connector.transport_type,
     )
     try:
         ferramentas = asyncio.run(_listar_async(connector))
@@ -157,14 +171,20 @@ def listar_ferramentas(connector, *, tenant_id: str) -> list[dict]:
         real_exc = _unwrap_exc(exc)
         logger.warning(
             "[bridge] listar_ferramentas FALHA | tenant=%s connector=%s duracao=%sms erro=%s",
-            tenant_id, connector.name, duracao_ms, real_exc,
+            tenant_id,
+            connector.name,
+            duracao_ms,
+            real_exc,
         )
         raise real_exc from exc
     duracao_ms = int((time.monotonic() - inicio) * 1000)
     nomes = [f.nome if hasattr(f, "nome") else f.name for f in ferramentas]
     logger.info(
         "[bridge] listar_ferramentas OK | tenant=%s connector=%s duracao=%sms ferramentas=%s",
-        tenant_id, connector.name, duracao_ms, nomes,
+        tenant_id,
+        connector.name,
+        duracao_ms,
+        nomes,
     )
     return [
         {
@@ -197,7 +217,10 @@ def executar(connector, *, nome_ferramenta: str, argumentos: dict, tenant_id: st
     inicio = time.monotonic()
     logger.info(
         "[bridge] executar inicio | tenant=%s connector=%s ferramenta=%s args_keys=%s",
-        tenant_id, connector.name, nome_ferramenta, list(argumentos.keys()),
+        tenant_id,
+        connector.name,
+        nome_ferramenta,
+        list(argumentos.keys()),
     )
     try:
         resultado = asyncio.run(_executar_async(connector, nome_ferramenta, argumentos))
@@ -206,13 +229,20 @@ def executar(connector, *, nome_ferramenta: str, argumentos: dict, tenant_id: st
         real_exc = _unwrap_exc(exc)
         logger.warning(
             "[bridge] executar FALHA | tenant=%s connector=%s ferramenta=%s duracao=%sms erro=%s",
-            tenant_id, connector.name, nome_ferramenta, duracao_ms, real_exc,
+            tenant_id,
+            connector.name,
+            nome_ferramenta,
+            duracao_ms,
+            real_exc,
         )
         return {"erro": str(real_exc)}
     duracao_ms = int((time.monotonic() - inicio) * 1000)
     logger.info(
         "[bridge] executar OK | tenant=%s connector=%s ferramenta=%s duracao=%sms",
-        tenant_id, connector.name, nome_ferramenta, duracao_ms,
+        tenant_id,
+        connector.name,
+        nome_ferramenta,
+        duracao_ms,
     )
     return {"resultado": _normalizar_resultado(resultado)}
 
@@ -235,7 +265,9 @@ def tools_mcp_para_agente(agente, *, tenant_id: str) -> list[StructuredTool]:
             real_exc = _unwrap_exc(exc)
             logger.warning(
                 "[bridge] Servidor MCP %s indisponivel para agente %s: %s",
-                conector.name, agente.name, real_exc,
+                conector.name,
+                agente.name,
+                real_exc,
             )
             continue
         for ferramenta in ferramentas:
@@ -252,6 +284,9 @@ def tools_mcp_para_agente(agente, *, tenant_id: str) -> list[StructuredTool]:
             )
     logger.info(
         "[bridge] tools_mcp_para_agente | tenant=%s agente=%s conectores=%s tools=%s",
-        tenant_id, agente.name, conectores.count(), len(tools),
+        tenant_id,
+        agente.name,
+        conectores.count(),
+        len(tools),
     )
     return tools

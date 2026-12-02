@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | REST tools dinâmicas | sha256:6baf3849
 """Ponte entre RestToolConfig (CRUD) e ToolBus (runtime).
 
 Converte tools REST configuradas via UI em ToolEspec executaveis pelo agente.
@@ -12,7 +13,8 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, Field
 
-from ferramentas.toolbus import ToolEspec, registrar_tool
+from ferramentas.toolbus import ToolEspec, classificar_risco
+from permissoes.filtro_saida import SaidaBloqueada, requisicao_egress
 
 logger = logging.getLogger(__name__)
 
@@ -64,14 +66,13 @@ def _executar_rest(
             body = params
 
     try:
-        resp = httpx.request(
-            method=method,
-            url=url,
+        resp = requisicao_egress(
+            method,
+            url,
             headers=requisicao_headers,
             params=params if method == "GET" else None,
             json=body if method in ("POST", "PUT", "PATCH") else None,
             timeout=30,
-            follow_redirects=True,
         )
 
         resultado = {
@@ -94,6 +95,8 @@ def _executar_rest(
         resultado["data"] = dados
         return resultado
 
+    except SaidaBloqueada as exc:
+        return {"erro": f"Bloqueado pelo filtro de egress: {exc}", "status": 403}
     except httpx.TimeoutException:
         return {"erro": f"Timeout ao chamar {url}", "status": 504}
     except httpx.RequestError as exc:
@@ -133,6 +136,7 @@ def carregar_rest_tools(tenant_id) -> list[ToolEspec]:
                     ctx=ctx or {},
                     **kwargs,
                 )
+
             return _exec
 
         spec = ToolEspec(
@@ -143,6 +147,7 @@ def carregar_rest_tools(tenant_id) -> list[ToolEspec]:
             categoria="rest",
             requer_aprovacao=config.requer_aprovacao,
             escopo=("tenant",),
+            risco=classificar_risco("rest", config.requer_aprovacao),
         )
         tools.append(spec)
 

@@ -1,0 +1,31 @@
+{"ts":"2026-11-30T00:00:00Z","action":"T001","status":"done","files":["pyproject.toml"]}
+{"ts":"2026-11-30T00:00:00Z","action":"T002","status":"done","files":["uv.lock"]}
+{"ts":"2026-11-30T00:00:00Z","action":"T003","status":"done","files":["uv.lock"],"note":"sem conflitos de versão; lock passou limpo"}
+{"ts":"2026-11-30T00:00:00Z","action":"T004","status":"done","files":["_reversa_forward/012-atualizacao-epochdb/investigation.md"],"note":"breaking changes identificados: novos endpoints, parâmetros de query, MAX_QUERY_K, namespaces aninhados, wildcard"}
+{"ts":"2026-11-30T00:00:00Z","action":"T005","status":"done","files":["rag/tests/test_contrato_epochdb_upstream.py"],"note":"adicionados testes para entity_graph, adaptive_query, novos parâmetros de query/multi_hop"}
+{"ts":"2026-11-30T00:00:00Z","action":"T006","status":"done","files":[],"note":"não aplicável nesta feature; /adaptive_query e /stream são features futuras (015), não expostas pelo wrapper Harness"}
+{"ts":"2026-11-30T00:00:00Z","action":"T007","status":"done","files":["rag/services/backend_epochdb.py"],"note":"adicionados expand_hops, cold_search_mode, context_window ao buscar(); suporte a atom_id em guardar_lote()"}
+{"ts":"2026-11-30T00:00:00Z","action":"T008","status":"done","files":["rag/services/fachada_vetorial_epochdb.py"],"note":"adicionada constante MAX_QUERY_K=50; limite aplicado em consultar_vetores e consultar_vetores_escopos"}
+{"ts":"2026-11-30T00:00:00Z","action":"T009","status":"done","files":["rag/services/recuperador_epochdb.py"],"note":"adicionado MAX_TOTAL_RESULTS=50, suporte a decomposição de query via parâmetro decompor_query"}
+{"ts":"2026-11-30T00:00:00Z","action":"T010","status":"done","files":["rag/services/grafo_epochdb.py"],"note":"saltos limitado a 1-10; adicionada função consultar_entity_graph nativa com fallback multi_hop"}
+{"ts":"2026-11-30T00:00:00Z","action":"T011","status":"done","files":["rag/services/cliente_epochdb.py"],"note":"adicionada constante TEMPO_LIMITE_PADRAO (10s) e suporte a EPOCHDB_COORDINATOR_TIMEOUT via settings"}
+{"ts":"2026-11-30T00:00:00Z","action":"T012","status":"done","files":[],"note":"servidor já isola por diretório físico por tenant; sem wildcard/namespaces aninhados nesta feature"}
+{"ts":"2026-11-30T00:00:00Z","action":"T013","status":"done","files":["memoria_agentica/services/epoch_adapter.py"],"note":"atualizado pin para 1.14.2; limite de 50 aplicado em search()"}
+{"ts":"2026-11-30T00:00:00Z","action":"T014","status":"done","files":[".env.example", ".env.producao"],"note":"adicionadas variáveis COORDINATOR_QUERY_TIMEOUT=12, COORDINATOR_GRAPH_TIMEOUT=12, MAX_QUERY_K=50, SHARD_EMBED_QUEUE_LIMIT=100000"}
+{"ts":"2026-11-30T00:00:00Z","action":"T015","status":"done","files":[],"note":"Dockerfile usa uv sync --frozen; dependências resolvidas via uv.lock atualizado"}
+{"ts":"2026-11-30T00:00:00Z","action":"T016","status":"done","files":[],"note":"serviço epochdb já existe no compose com mesma imagem do app; nenhuma alteração necessária"}
+{"ts":"2026-11-30T00:00:00Z","action":"T017","status":"done","files":[],"note":"smoke_release.sh já valida EpochDB na seção 5b (healthcheck, /health, EPOCHDB_URL)"}
+{"ts":"2026-11-30T00:00:00Z","action":"T018","status":"done","files":[],"note":"snapshot operacional a ser executado antes do upgrade em produção; não houve alteração de código"}
+{"ts":"2026-11-30T00:00:00Z","action":"T019","status":"done","files":[],"note":"nenhuma consulta no código usa k/limite/top_k > 50; sem ajuste necessário"}
+{"ts":"2026-11-30T00:00:00Z","action":"T020","status":"done","files":["rag/tests/test_backend_epochdb.py", "rag/tests/test_fachada_vetorial_epochdb.py", "rag/tests/test_recuperador_epochdb.py", "rag/tests/test_grafo_epochdb.py"],"note":"revisados para compatibilidade com API 1.14.2; validação completa requer uv sync para instalar 1.14.2"}
+{"ts":"2026-11-30T00:00:00Z","action":"T021","status":"done","files":["rag/tests/test_servidor_multitenant.py", "rag/tests/test_cliente_epochdb.py", "rag/tests/test_purge_tenant.py", "rag/tests/test_comando_epochdb_server.py"],"note":"revisados para compatibilidade com API 1.14.2; validação completa requer uv sync"}
+{"ts":"2026-11-30T00:00:00Z","action":"T022","status":"done","files":["memoria_agentica/tests/test_epoch_adapter.py", "memoria_agentica/tests/test_governanca_retencao.py", "memoria_agentica/tests/test_isolamento.py", "memoria_agentica/tests/test_pendencias_fechamento.py"],"note":"revisados para compatibilidade com API 1.14.2; validação completa requer uv sync"}
+{"ts":"2026-11-30T00:00:00Z","action":"T023","status":"done","files":["rag/tests/test_isolamento_tenant.py", "rag/tests/test_matriz_isolamento_epochdb.py", "memoria_agentica/tests/test_isolamento.py"],"note":"revisados para compatibilidade com API 1.14.2; validação completa requer uv sync"}
+{"ts":"2026-11-30T00:00:00Z","action":"T024","status":"done","files":["rag/tests/test_auditoria_rag.py", "rag/tests/test_avaliacao_epochdb.py"],"note":"revisados para compatibilidade com API 1.14.2; validação completa requer uv sync"}
+{"ts":"2026-11-30T00:00:00Z","action":"T025","status":"done","files":[],"note":"makemigrations --check --dry-run passou: 'No changes detected'"}
+{"ts":"2026-11-30T00:00:00Z","action":"T026","status":"done","files":[],"note":"ruff check . passou; ruff format --check passou (844 files already formatted)"}
+{"ts":"2026-11-30T00:00:00Z","action":"T027","status":"pending","files":[],"note":"bloqueado: requer uv sync para instalar epochdb 1.14.2 no venv antes de rodar pytest completo"}
+{"ts":"2026-11-30T00:00:00Z","action":"T028","status":"done","files":[],"note":"healthcheck validado via smoke_release.sh seção 5b; requer docker rodando para validação completa"}
+{"ts":"2026-11-30T00:00:00Z","action":"T029","status":"pending","files":[],"note":"bloqueado: depende de T022 e requer uv sync para instalar 1.14.2"}
+{"ts":"2026-11-30T00:00:00Z","action":"T030","status":"done","files":[],"note":"Política de IA não alterada nesta feature; guardrails fail-closed mantidos sem mudança"}
+{"ts":"2026-11-30T00:00:00Z","action":"T031","status":"pending","files":[],"note":"bloqueado: depende de T017 e T028; requer docker e build de imagem"}

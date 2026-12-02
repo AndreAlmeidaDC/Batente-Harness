@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Views orquestracao: painel visual | sha256:b8c9d0e1
+# TRACE: 008-alta-coesao-baixo-acoplamento | `painel_orquestracao` | sha256:bc6183df
 """Views de orquestração visual.
 
 Este módulo contém a view do painel de orquestração visual com workflows e status.
@@ -10,7 +10,7 @@ from __future__ import annotations
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
-from agente_runtime.models import AgentWorkflow, WorkflowAgent, AgentSession
+from agente_runtime.models import AgentSession, AgentWorkflow
 
 
 @login_required
@@ -28,11 +28,13 @@ def painel_orquestracao(request):
         sessoes = AgentSession.objects.filter(
             agent_template__in=[a.template for a in agents]
         ).order_by("-created_at")[:5]
-        workflows_com_status.append({
-            "workflow": wf,
-            "agents": agents,
-            "sessoes_recentes": sessoes,
-        })
+        workflows_com_status.append(
+            {
+                "workflow": wf,
+                "agents": agents,
+                "sessoes_recentes": sessoes,
+            }
+        )
 
     return render(
         request,

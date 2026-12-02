@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | View de auditoria por agente do agent_designer. | sha256:a3f48969
 """View de auditoria por agente do agent_designer."""
 
 import logging
@@ -29,13 +30,17 @@ def auditoria_agente(request, template_id):
     custos = CustoRecurso.objects.filter(agent_template=template)
     custo_total = custos.aggregate(total=Sum("custo"))["total"] or 0
     custos_por_recurso = (
-        custos.values("recurso").annotate(total=Sum("custo"), quantidade=Sum("quantidade")).order_by("-total")
+        custos.values("recurso")
+        .annotate(total=Sum("custo"), quantidade=Sum("quantidade"))
+        .order_by("-total")
     )
 
     from ferramentas.models import ToolCallLog
 
     tool_calls = ToolCallLog.objects.filter(session__in=sessoes_ids)
-    seguranca = trace_base.filter(tipo__in=["gate", "aprovacao", "verificacao"]).order_by("-created_at")[:100]
+    seguranca = trace_base.filter(tipo__in=["gate", "aprovacao", "verificacao"]).order_by(
+        "-created_at"
+    )[:100]
     aprovacoes_pendentes = sessoes.filter(status="WAITING_FOR_APPROVAL").count()
 
     from observabilidade.metrics import metricas_agente, metricas_modelo

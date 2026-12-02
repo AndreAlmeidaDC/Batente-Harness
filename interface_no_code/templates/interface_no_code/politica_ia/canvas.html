@@ -1,0 +1,967 @@
+{% extends "base.html" %}
+{% block titulo %}Política de IA — {{ tenant.name }}{% endblock %}
+{% block header_titulo %}Política de IA · {{ tenant.name }}{% endblock %}
+{% block conteudo %}
+<style>
+    .policy-content {
+        white-space: pre-wrap;
+        line-height: 1.6;
+    }
+</style>
+<!-- Cabeçalho -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+    <div class="flex-1">
+        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0 flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary" style="font-size:32px">policy</span>
+            Política de IA
+        </h2>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-2">Regras de uso de LLM, agentes, ferramentas, plugins e skills deste tenant — tudo em uma página. O princípio é de menor privilégio: nada está liberado por padrão.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+        {% if politica_ativa %}
+        <span class="px-3 py-1.5 rounded-full bg-success-vibrant/10 text-success-ink border border-success-vibrant/30 text-xs font-semibold">Ativa · v{{ politica_ativa.versao }}</span>
+        {% else %}
+        <span class="px-3 py-1.5 rounded-full bg-warning-amber/10 text-warning-ink border border-warning-amber/30 text-xs font-semibold">Nenhuma política ativa</span>
+        {% endif %}
+        <span class="px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-semibold">Rascunho v{{ rascunho.versao }}</span>
+    </div>
+</div>
+
+{% if rascunho.pendente_publicacao %}
+<div class="bg-warning-amber/10 border border-warning-amber/30 rounded-xl p-4 mb-6" role="status" aria-live="polite">
+    <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-warning-ink text-xl" aria-hidden="true">pending_actions</span>
+        <div>
+            <h4 class="font-bold text-on-surface text-sm mb-1">Atribuições do painel aguardando publicação</h4>
+            <p class="text-xs text-on-surface-variant mb-0">MCPs, skills, plugins, agentes ou ferramentas atribuídos no painel foram incluídos neste rascunho. <strong>Revise as seções abaixo e publique a política</strong> para que essas alterações tenham validade. Até lá, a política ativa (ou o modo protegido) continua valendo.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Indicador de completude das seções -->
+{% if not politica_ativa %}
+<div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4 mb-6">
+    <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Progresso da política</span>
+        <span class="text-xs text-on-surface-variant">{{ secoes|length }} seções</span>
+    </div>
+    <div class="space-y-2">
+        {% for s in secoes %}
+        <div class="flex items-center gap-3">
+            <span class="text-[10px] text-on-surface-variant w-20 shrink-0">{{ s.titulo }}</span>
+            <div class="flex-1 h-1.5 bg-surface-container-low rounded-full overflow-hidden">
+                <div class="h-full bg-primary rounded-full" style="width: {% if s.slug == 'publicacao' %}0{% else %}90{% endif %}%"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="text-[11px] text-on-surface-variant mt-3">Configure cada seção e publique para ativar a política. Sem publicação, os agentes ficam em modo protegido (fail-closed).</p>
+</div>
+{% endif %}
+
+{% if not politica_ativa %}
+<div class="bg-primary/5 border border-primary/20 rounded-xl p-6 mb-6">
+    <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-primary text-2xl">shield</span>
+        <div class="flex-1">
+            <h4 class="font-bold text-on-surface text-sm mb-2">Agentes em modo protegido (fail-closed)</h4>
+            <p class="text-xs text-on-surface-variant mb-0">Enquanto não houver política publicada, nada sai para LLMs externos e nenhuma ferramenta sensível roda sem aprovação. Preencha as seções abaixo e publique para liberar recursos de forma controlada.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if ativacao_trilha %}
+<section id="ativacao-trilha" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6" aria-label="Ativação da Empresa">
+    <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
+        <div>
+            <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">route</span> Ativação da Empresa
+            </h3>
+            <p class="text-sm text-on-surface-variant mt-1 mb-0">Trilha de ativação guiada e retomável. Conclua a Política de IA (obrigatória) e avance pelas etapas; você pode pular as opcionais e retomar depois.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-success-vibrant/10 text-success-ink border border-success-vibrant/20 font-semibold">{{ ativacao_trilha.concluidas }}/{{ ativacao_trilha.total }} concluídas</span>
+            {% if ativacao_trilha.puladas %}<span class="px-2.5 py-1 rounded-full bg-warning-amber/10 text-warning-ink border border-warning-amber/20 font-semibold">{{ ativacao_trilha.puladas }} pendência{{ ativacao_trilha.puladas|pluralize:"s" }}</span>{% endif %}
+            {% if ativacao_trilha.proxima %}<span class="text-on-surface-variant">Próxima: <strong class="text-on-surface">{{ ativacao_trilha.proxima.titulo }}</strong></span>{% endif %}
+        </div>
+    </div>
+
+    <ol class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {% for etapa in ativacao_trilha.etapas %}
+        <li class="border rounded-xl p-4 flex flex-col gap-2 {% if etapa.status == 'concluida' %}border-success-vibrant/30 bg-success-vibrant/5{% elif etapa.status == 'pulada' %}border-warning-amber/30 bg-warning-amber/5{% elif etapa.status == 'em_andamento' %}border-primary/30 bg-primary/5{% elif etapa.status == 'bloqueada' %}border-border-muted bg-surface-container-low opacity-80{% else %}border-border-muted bg-surface{% endif %}">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0 {% if etapa.status == 'concluida' %}bg-success-vibrant/20 text-success-ink{% elif etapa.status == 'em_andamento' %}bg-primary/20 text-primary{% elif etapa.status == 'pulada' %}bg-warning-amber/20 text-warning-ink{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">{{ etapa.numero }}</span>
+                    <div class="min-w-0">
+                        <div class="font-semibold text-sm text-on-surface leading-tight">{{ etapa.titulo }}{% if etapa.obrigatoria %} <span class="text-[10px] uppercase tracking-wide text-primary font-semibold">obrigatória</span>{% endif %}</div>
+                    </div>
+                </div>
+                <span class="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full
+                    {% if etapa.status == 'concluida' %}bg-success-vibrant/15 text-success-ink
+                    {% elif etapa.status == 'em_andamento' %}bg-primary/15 text-primary
+                    {% elif etapa.status == 'pulada' %}bg-warning-amber/15 text-warning-ink
+                    {% elif etapa.status == 'bloqueada' %}bg-surface-container-high text-on-surface-variant
+                    {% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
+                    {% if etapa.status == 'concluida' %}Concluída{% elif etapa.status == 'em_andamento' %}Em andamento{% elif etapa.status == 'pulada' %}Pulada{% elif etapa.status == 'bloqueada' %}Bloqueada{% else %}Pendente{% endif %}
+                </span>
+            </div>
+            <p class="text-xs text-on-surface-variant mb-0">{{ etapa.descricao }}</p>
+            <div class="mt-auto pt-1 flex flex-wrap items-center gap-2">
+                {% if etapa.url and etapa.status != 'bloqueada' %}
+                    <a href="{% url etapa.url %}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                        <span class="material-symbols-outlined" style="font-size:16px">arrow_forward</span> {{ etapa.cta|default:"Abrir" }}
+                    </a>
+                {% elif etapa.url and etapa.status == 'bloqueada' %}
+                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-high text-on-surface-variant" title="Conclua a Política de IA para desbloquear.">
+                        <span class="material-symbols-outlined" style="font-size:16px">lock</span> Bloqueada
+                    </span>
+                {% endif %}
+                {% if etapa.pode_pular and etapa.status != 'concluida' and etapa.status != 'pulada' %}
+                <form method="post" action="{% url 'interface_no_code:ativacao_trilha_acao' etapa.numero 'pular' %}" class="inline m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-border-muted text-on-surface-variant hover:bg-surface-container-high transition-colors">Pular por agora</button>
+                </form>
+                {% endif %}
+                {% if etapa.pode_pular and etapa.status == 'pulada' %}
+                <form method="post" action="{% url 'interface_no_code:ativacao_trilha_acao' etapa.numero 'retomar' %}" class="inline m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-warning-amber/40 text-warning-ink hover:bg-warning-amber/10 transition-colors">Retomar</button>
+                </form>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ol>
+</section>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-8">
+
+    <!-- Navegação por seções -->
+    <nav aria-label="Seções da política" data-secoes class="lg:sticky lg:top-4 lg:self-start lg:min-w-[250px]">
+        <p class="hidden lg:block text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold mb-3">Seções</p>
+        <ol class="flex lg:flex-col gap-2 lg:gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+            {% for s in secoes %}
+            <li class="shrink-0 lg:shrink">
+                <a href="#secao-{{ s.slug }}" data-secao="{{ s.slug }}"
+                   class="block whitespace-nowrap lg:whitespace-normal lg:whitespace-normal px-3 py-2.5 rounded-lg text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors {% if s.slug == 'publicacao' %}bg-surface-container-high text-primary{% endif %}">
+                    <span class="block font-semibold">{{ s.titulo }}</span>
+                    <span class="hidden lg:block text-[11px] text-on-surface-variant mt-1 opacity-80">{{ s.resumo }}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ol>
+    </nav>
+
+    <!-- Formulário único -->
+    <form method="post" id="form-politica" class="min-w-0">
+        {% csrf_token %}
+        <input type="hidden" name="ancora" id="ancora" value="secao-conformidade">
+
+        <!-- 1. Conformidade -->
+        <section id="secao-conformidade" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">gavel</span> Conformidade e propósito
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.0.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Defina o nível de risco e as normas de conformidade que regem a IA deste tenant.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Princípio de menor privilégio</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Nada está liberado por padrão: cada provedor, ferramenta e ação deve ser autorizado aqui. Sem política publicada, os agentes operam em modo protegido (fail-closed).</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label for="id_nivel_risco_pl2338" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Nível de risco (PL 2338/2023)</label>
+                    <select id="id_nivel_risco_pl2338" name="nivel_risco_pl2338" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="baixo" {% if rascunho.nivel_risco_pl2338 == 'baixo' %}selected{% endif %}>Baixo</option>
+                        <option value="medio" {% if rascunho.nivel_risco_pl2338 == 'medio' %}selected{% endif %}>Médio</option>
+                        <option value="alto" {% if rascunho.nivel_risco_pl2338 == 'alto' %}selected{% endif %}>Alto</option>
+                        <option value="critico" {% if rascunho.nivel_risco_pl2338 == 'critico' %}selected{% endif %}>Crítico</option>
+                    </select>
+                    <p class="text-xs text-on-surface-variant mt-1">Classifica a gravidade dos riscos de IA do tenant e quais controles são obrigatórios.</p>
+                </div>
+                <div>
+                    <label for="id_revisao_periodica_dias" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Revisão periódica (dias)</label>
+                    <input type="number" id="id_revisao_periodica_dias" name="revisao_periodica_dias" value="{{ rascunho.revisao_periodica_dias }}" min="1" max="365"
+                        class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                    <p class="text-xs text-on-surface-variant mt-1">Com que frequência a política deve ser revisada (padrão: 90).</p>
+                </div>
+            </div>
+
+            <h4 class="font-bold text-on-surface text-sm mb-2">Normas de conformidade</h4>
+            <p class="text-xs text-on-surface-variant mb-3">Marque as normas às quais este tenant se compromete.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="iso_42001_alinhado" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.iso_42001_alinhado %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">ISO/IEC 42001</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Sistema de gestão de IA — governança, riscos e controles.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="auditoria_obrigatoria" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.auditoria_obrigatoria %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Auditoria obrigatória</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Registra todas as decisões de bloqueio e liberação.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Provedores -->
+        <section id="secao-provedores" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">smart_toy</span> Provedores de LLM
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.1.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Escolha quais provedores de linguagem os agentes deste tenant podem usar.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Provedores, não modelos</h4>
+                <p class="text-xs text-on-surface-variant mb-0">A política libera <strong>provedores inteiros</strong>. Vazio = nenhum provedor externo é usado (modo protegido).</p>
+            </div>
+
+            <p class="text-xs text-on-surface-variant mb-3">Marque os provedores permitidos. Desmarcado = bloqueado.</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {% for provedor in provedores_validos %}
+                <label class="flex items-center gap-3 p-2.5 border border-border-muted rounded-lg hover:bg-surface-container-high cursor-pointer transition-colors group">
+                    <input type="checkbox" name="provedores_permitidos" value="{{ provedor }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if provedor in rascunho.provedores_lista %}checked{% endif %}>
+                    <span class="text-sm text-on-surface font-medium group-hover:text-primary">{{ provedor }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- 3. Ferramentas -->
+        <section id="secao-tools" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">build</span> Ferramentas e capacidades
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.2.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Defina quais categorias de ferramentas os agentes podem usar e quais ficam proibidas.</p>
+            
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Proibição sempre vence</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Se uma ferramenta está na lista de proibidas, ela fica bloqueada mesmo que a categoria dela esteja permitida. Ferramentas nativas precisam ser listadas abaixo para serem liberadas (fail-closed).</p>
+            </div>
+            
+            <div class="space-y-8">
+                <!-- Nível 1: Categorias Permitidas -->
+                <div>
+                    <h4 class="font-bold text-on-surface text-sm mb-2 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary" style="font-size:18px">category</span>
+                        Categorias permitidas
+                    </h4>
+                    <p class="text-xs text-on-surface-variant mb-3">Escolha quais categorias de ferramentas os agentes deste tenant podem usar. Nenhuma categoria selecionada = todas bloqueadas (fail-closed).</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        {% for cat in categorias_tools_validas %}
+                        <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group">
+                            <input type="checkbox" name="categorias_tools_permitidas" value="{{ cat }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.categorias_tools_lista %}checked{% endif %}>
+                            <span class="text-sm text-on-surface font-medium truncate group-hover:text-primary">{{ cat }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Nível 2: Ferramentas Nativas ToolBus -->
+                <div class="mt-8 border-t border-border-muted pt-6">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="material-symbols-outlined text-primary text-xl" style="font-size:20px">settings_suggest</span>
+                        <h5 class="font-semibold text-on-surface text-base mb-0">Ferramentas nativas do ToolBus</h5>
+                    </div>
+                    <p class="text-sm text-on-surface-variant mb-4">Selecione as ferramentas específicas que os agentes podem usar. Sem seleção, nenhuma tool nativa é liberada.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {% for ferramenta in ferramentas_nativas %}
+                        <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group bg-surface/50">
+                            <input type="checkbox" name="tools_nativas_permitidas" value="{{ ferramenta.nome }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if ferramenta.nome in rascunho.tools_nativas_lista %}checked{% endif %}>
+                            <span class="text-sm text-on-surface font-medium truncate group-hover:text-primary" title="{{ ferramenta.nome }}">{{ ferramenta.nome }}</span>
+                        </label>
+                        {% empty %}
+                        <p class="text-sm text-on-surface-variant">Nenhuma ferramenta nativa registrada no ToolBus.</p>
+                        {% endfor %}
+                    </div>
+                    <p class="text-[11px] text-on-surface-variant mt-4 italic">Utilitários nativos (validação BR, PDF/Excel/DOCX, geração de arquivos, hash, tokens). O catálogo completo está em Ferramentas &gt; Biblioteca.</p>
+                </div>
+            </div>
+
+                <!-- Ferramentas Proibidas (Separado) -->
+                <div class="bg-surface-container-high p-4 rounded-xl border border-border-muted">
+                    <label for="id_tools_proibidas" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Ferramentas proibidas (nomes separados por vírgula)</label>
+                    <textarea id="id_tools_proibidas" name="tools_proibidas" rows="3" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">{{ rascunho.tools_proibidas }}</textarea>
+                    <p class="text-xs text-on-surface-variant mt-1">Ex.: exclusao_banco, envio_email_massa, shell_exec</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. MCPs (Conectores Externos) -->
+        <section id="secao-mcp" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">extension</span> Conectores MCP
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.3.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controle quais servidores MCP (Model Context Protocol) os agentes deste tenant podem usar. Os presets abaixo são a biblioteca global do Batente, pré-configurada e pronta para ativação.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Princípio de menor privilégio</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Nenhum MCP é liberado por padrão. O admin do tenant escolhe quais presets globais do Batente podem ser usados. Presets proibidos prevalecem sobre os permitidos.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <h4 class="font-bold text-on-surface text-sm mb-3">Habilitar MCPs</h4>
+                    <div class="space-y-3">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" name="mcp_habilitado" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.mcp_habilitado %}checked{% endif %}>
+                            <div>
+                                <div class="font-semibold text-on-surface">Ligar conexões MCP <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">expande superfície de ataque</span></div>
+                                <p class="text-xs text-on-surface-variant mt-1">Permite que agentes se conectem a servidores MCP externos (ex.: Google Drive, Slack, GitHub, bancos de dados).</p>
+                            </div>
+                        </label>
+                    </div>
+                    <label for="id_mcp_categorias_permitidas" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2 mt-6">Categorias de MCP permitidas</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-4">
+                        {% for cat in categorias_mcp_validas %}
+                        <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group">
+                            <input type="checkbox" name="mcp_categorias_permitidas" value="{{ cat }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if cat in rascunho.mcp_categorias_lista %}checked{% endif %}>
+                            <span class="text-sm text-on-surface font-medium truncate group-hover:text-primary">{{ cat }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="text-xs text-on-surface-variant mt-1">Vazio = nenhuma categoria de MCP é liberada.</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-on-surface text-sm mb-3">Biblioteca global do Batente — Presets MCP</h4>
+                    <p class="text-xs text-on-surface-variant mb-3">Presets pré-configurados a nível global. Selecione os que este tenant pode usar.</p>
+                    <div class="space-y-2 max-h-[460px] overflow-y-auto border border-border-muted rounded-lg p-3 bg-surface">
+                        {% for preset in presets_mcp_globais %}
+                        <label class="flex items-start gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer group">
+                            <input type="checkbox" name="mcp_presets_permitidos" value="{{ preset.id }}" class="mt-0.5 shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if preset.id in mcp_presets_permitidos_uuids %}checked{% endif %}>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="text-sm font-semibold text-on-surface group-hover:text-primary">{{ preset.nome }}</div>
+                                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant {% if preset.is_system_base %}text-primary border border-primary/30{% endif %}">{{ preset.categoria }}{% if preset.is_system_base %} · base{% endif %}</span>
+                                </div>
+                                <p class="text-sm text-on-surface-variant mt-1 line-clamp-2">{{ preset.descricao }}</p>
+                                {% if preset.requires_api_key %}
+                                <span class="text-[10px] text-warning-ink mt-1 font-semibold inline-block">Requer API key</span>
+                                {% endif %}
+                            </div>
+                        </label>
+                        {% empty %}
+                        <p class="text-xs text-on-surface-variant">Nenhum preset MCP global disponível.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <label for="id_mcp_presets_proibidos" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2 mt-6">Presets MCP proibidos (IDs separados por vírgula)</label>
+            <textarea id="id_mcp_presets_proibidos" name="mcp_presets_proibidos" rows="2" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">{{ rascunho.mcp_presets_proibidos }}</textarea>
+            <p class="text-xs text-on-surface-variant mt-1">IDs dos presets que este tenant NUNCA pode usar. Prevale sobre a lista de permitidos.</p>
+        </section>
+
+        <!-- 5. Isolamento -->
+        <section id="secao-isolamento" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">lock</span> Isolamento e execução
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.4.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controle onde os agentes executam e se podem acessar a internet.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Superfície de ataque mínima</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Por padrão, os agentes não chamam APIs externas nem executam em ambiente isolado. Habilite apenas se o tenant precisar.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="micro_vm_obrigatorio" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.micro_vm_obrigatorio %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Micro VM obrigatória</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Executa ferramentas sensíveis em ambiente isolado.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="execucao_isolada" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.execucao_isolada %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Execução isolada</div>
+                            <p class="text-xs text-on-surface-variant mt-1">O agente roda separado do restante do sistema.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-warning-amber/40 rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="rede_externa_permitida" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.rede_externa_permitida %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Rede externa permitida <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">reduz uma proteção</span></div>
+                            <p class="text-xs text-on-surface-variant mt-1">As ferramentas podem chamar serviços na internet.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. A2A -->
+        <section id="secao-a2a" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">hub</span> Conexões entre agentes (A2A)
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.5.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controla a comunicação deste tenant com outros agentes (protocolo A2A).</p>
+
+            <div class="bg-warning-amber/5 border border-warning-amber/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">A2A abre portas entre agentes</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Permite delegar tarefas para agentes de outros sistemas. Habilite apenas se o tenant realmente precisar.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="border border-warning-amber/40 rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="a2a_habilitado" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.a2a_habilitado %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Ligar A2A <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">reduz uma proteção</span></div>
+                            <p class="text-xs text-on-surface-variant mt-1">Permite que agentes externos conversem com os deste tenant.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="a2a_autenticacao_obrigatoria" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.a2a_autenticacao_obrigatoria %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Autenticação obrigatória</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Bloqueia conexões que não apresentam credenciais.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="a2a_circuit_breaker_obrigatorio" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.a2a_circuit_breaker_obrigatorio %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Bloqueio automático em falhas</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Para de tentar conexões após falhas repetidas.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <label class="flex items-start gap-3 cursor-pointer mb-3">
+                    <input type="checkbox" name="a2a_delegacao_dados_sensiveis_permitida" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.a2a_delegacao_dados_sensiveis_permitida %}checked{% endif %}>
+                    <div>
+                        <div class="font-semibold text-on-surface">Delegar dados sensíveis via A2A <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">reduz uma proteção</span></div>
+                        <p class="text-xs text-on-surface-variant mt-1">Permite mensagens com dados pessoais entre agentes externos.</p>
+                    </div>
+                </label>
+                <label for="id_a2a_endpoints_permitidos" class="block text-xs text-on-surface-variant uppercase font-semibold mb-1">Domínios permitidos (separados por vírgula)</label>
+                <textarea id="id_a2a_endpoints_permitidos" name="a2a_endpoints_permitidos" rows="2" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">{{ rascunho.a2a_endpoints_permitidos }}</textarea>
+                <p class="text-xs text-on-surface-variant mt-1">Ex.: agente-parceiro.example.com — vazio = nenhum domínio é aceito.</p>
+            </div>
+        </section>
+
+        <!-- 6. Plugins -->
+        <section id="secao-plugins" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">extension</span> Plugins
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.6.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controla a instalação e ativação de plugins neste tenant.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Plugins podem executar código e acessar a internet</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Permissões avançadas — rodar código, sair para a internet e escrever arquivos — ampliam o que um plugin pode fazer.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div class="border border-warning-amber/40 rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="plugin_habilitado" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.plugin_habilitado %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Ligar plugins <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">reduz uma proteção</span></div>
+                            <p class="text-xs text-on-surface-variant mt-1">Permite instalar e ativar plugins no tenant.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="plugin_checksum_obrigatorio" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.plugin_checksum_obrigatorio %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Verificação de integridade</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Exige conferência de integridade no pacote instalado.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label for="id_plugin_classificacao_maxima" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Classificação máxima</label>
+                    <select id="id_plugin_classificacao_maxima" name="plugin_classificacao_maxima" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="baixo" {% if rascunho.plugin_classificacao_maxima == 'baixo' %}selected{% endif %}>Baixo</option>
+                        <option value="medio" {% if rascunho.plugin_classificacao_maxima == 'medio' %}selected{% endif %}>Médio</option>
+                        <option value="alto" {% if rascunho.plugin_classificacao_maxima == 'alto' %}selected{% endif %}>Alto</option>
+                        <option value="critico" {% if rascunho.plugin_classificacao_maxima == 'critico' %}selected{% endif %}>Crítico</option>
+                    </select>
+                    <p class="text-xs text-on-surface-variant mt-1">Plugins acima desta classificação não podem ser ativados.</p>
+                </div>
+            </div>
+
+            <h4 class="font-bold text-on-surface text-sm mb-2">Permissões permitidas</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {% for valor, rotulo in permissoes_plugin_opcoes %}
+                <label class="flex items-center gap-3 p-3 border border-border-muted rounded-xl hover:bg-surface-container-high cursor-pointer transition-colors group">
+                    <input type="checkbox" name="plugin_permissoes_permitidas" value="{{ valor }}" class="shrink-0 text-primary focus:ring-2 focus:ring-primary" {% if valor in rascunho.plugin_permissoes_lista %}checked{% endif %}>
+                    <span class="text-sm text-on-surface font-medium group-hover:text-primary">{{ rotulo }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% if plugins_sincronizados %}
+            <div class="mt-4 border border-border-muted rounded-xl p-4 bg-surface-container-low">
+                <h4 class="font-bold text-on-surface text-sm mb-1 flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">sync</span> Plugins atribuídos no painel</h4>
+                <p class="text-xs text-on-surface-variant mb-2">Incluídos neste rascunho ao atribuir/ativar no painel. Valem após publicação da política.</p>
+                <ul class="text-xs text-on-surface space-y-1">
+                    {% for pl in plugins_sincronizados %}
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">extension</span>{{ pl.name }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- 7. Skills -->
+        <section id="secao-skills" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">school</span> Skills
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.7.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controla a criação e o uso de skills (instruções reutilizáveis) no tenant.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Verificação antes de salvar</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Skills podem conter código perigoso. A verificação do arquivo e a lista de dependências aprovadas reduzem o risco.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div class="border border-warning-amber/40 rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="skill_habilitada" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.skill_habilitada %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Ligar skills do tenant <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">reduz uma proteção</span></div>
+                            <p class="text-xs text-on-surface-variant mt-1">Permite criar e usar skills próprias.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="skill_scan_estatico_obrigatorio" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.skill_scan_estatico_obrigatorio %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Verificação de código</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Procura padrões perigosos antes de salvar.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="skill_apenas_sistema_sensivel" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.skill_apenas_sistema_sensivel %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Recursos sensíveis só com skills do sistema</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Apenas skills criadas pela plataforma acessam arquivos, rede e código.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <label for="id_skill_dependencias_aprovadas" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Dependências aprovadas (pacotes separados por vírgula)</label>
+            <textarea id="id_skill_dependencias_aprovadas" name="skill_dependencias_aprovadas" rows="2" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">{{ rascunho.skill_dependencias_aprovadas }}</textarea>
+            <p class="text-xs text-on-surface-variant mt-1">Ex.: pandas, requests, numpy — vazio = nenhuma dependência externa é aceita.</p>
+            {% if skills_sincronizadas %}
+            <div class="mt-4 border border-border-muted rounded-xl p-4 bg-surface-container-low">
+                <h4 class="font-bold text-on-surface text-sm mb-1 flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">sync</span> Skills atribuídas no painel</h4>
+                <p class="text-xs text-on-surface-variant mb-2">Incluídas neste rascunho ao atribuir/criar no painel. Valem após publicação da política.</p>
+                <ul class="text-xs text-on-surface space-y-1">
+                    {% for sk in skills_sincronizadas %}
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">school</span>{{ sk.nome }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- 8. Autonomia -->
+        <section id="secao-autonomia" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">person</span> Autonomia e aprovação
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.8.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Defina o quanto os agentes agem sozinhos e quando precisam de aprovação humana.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Aprovação humana por padrão</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Aprovação para ações que alteram dados vem ligada. Desligue apenas se o tenant confiar plenamente na autonomia do agente.</p>
+            </div>
+
+            <h4 class="font-bold text-on-surface text-sm mb-2">Nível de autonomia</h4>
+            <div class="space-y-3 mb-6">
+                {% for valor, label in rascunho.AUTONOMIA_CHOICES %}
+                <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="radio" name="autonomia_nivel" value="{{ valor }}" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.autonomia_nivel == valor %}checked{% endif %}>
+                    <div>
+                        <div class="font-semibold text-on-surface">{{ label }}</div>
+                        {% if valor == 'leitura_apenas' %}<p class="text-xs text-on-surface-variant mt-1">O mais seguro: o agente só lê, nunca altera nada.</p>
+                        {% elif valor == 'aprovacao_humana' %}<p class="text-xs text-on-surface-variant mt-1">Equilíbrio recomendado: o agente propõe, uma pessoa confirma.</p>
+                        {% else %}<p class="text-xs text-on-surface-variant mt-1">O agente age sozinho dentro dos limites desta política.</p>{% endif %}
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="border border-border-muted rounded-xl p-4">
+                <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="requer_aprovacao_mutacao" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.requer_aprovacao_mutacao %}checked{% endif %}>
+                    <div>
+                        <div class="font-semibold text-on-surface">Exigir aprovação humana para alterações</div>
+                        <p class="text-xs text-on-surface-variant mt-1">Ferramentas que escrevem ou excluem dados precisam de aprovação antes de rodar.</p>
+                    </div>
+                </label>
+            </div>
+        </section>
+
+        <!-- 9. Memória Agêntica -->
+        <section id="secao-memoria" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">memory</span> Memória e aprendizado
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.9.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controle se o agente pode reter conhecimento entre sessões, aprender com correções e usar dreaming offline para consolidar memórias.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Memória de longo prazo</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Permite que o agente retenha fatos, preferências e procedimentos entre sessões, melhorando a qualidade das respostas ao longo do tempo.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="memoria_habilitada" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.memoria_habilitada %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Memória de longo prazo</div>
+                            <p class="text-xs text-on-surface-variant mt-1">O agente pode armazenar e recuperar memórias entre sessões.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="aprendizado_habilitado" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.aprendizado_habilitado %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Aprendizado com correções</div>
+                            <p class="text-xs text-on-surface-variant mt-1">O agente aprende com correções do usuário (👍/👎) e armazena como notas semânticas.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-warning-amber/40 rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="dreaming_habilitado" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.dreaming_habilitado %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Dreaming offline <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">custo de tokens</span></div>
+                            <p class="text-xs text-on-surface-variant mt-1">Consolida memórias offline, corrige imprecisões e promove conhecimento de alta confiança.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Orçamento de dreaming (tokens)</label>
+                    <input type="number" name="dreaming_budget_tokens" value="{{ rascunho.dreaming_budget_tokens }}" min="0" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                    <p class="text-xs text-on-surface-variant mt-1">Limite de tokens por job de dreaming. 0 = ilimitado.</p>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Retenção de episódios (dias)</label>
+                    <input type="number" name="retencao_episodios_dias" value="90" min="1" max="3650" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                    <p class="text-xs text-on-surface-variant mt-1">Após esse período, episódios de sessão são elegíveis para limpeza automática.</p>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-on-surface-variant uppercase mb-1">Retenção de notas (dias)</label>
+                    <input type="number" name="retencao_notas_dias" value="365" min="1" max="3650" class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+                    <p class="text-xs text-on-surface-variant mt-1">Após esse período, notas semânticas são elegíveis para limpeza automática.</p>
+                </div>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-4">
+                <h4 class="font-bold text-on-surface text-sm mb-2">Compartilhamento de memória</h4>
+                <div class="space-y-3">
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" name="compartilhar_com_superiores" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.compartilhar_com_superiores %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Compartilhar com superiores</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Memórias podem ser vistas por níveis hierárquicos superiores.</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" name="compartilhar_com_inferiores" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.compartilhar_com_inferiores %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Compartilhar com inferiores</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Memórias podem ser vistas por níveis hierárquicos inferiores.</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" name="permitir_memoria_entre_usuarios" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.permitir_memoria_entre_usuarios %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Memória entre usuários</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Permite que memórias sejam compartilhadas entre usuários do mesmo tenant.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. LGPD -->
+        <section id="secao-lgpd" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">shield</span> Dados e privacidade (LGPD)
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.9.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Controle o envio de dados sensíveis para fora e por quanto tempo os registros ficam guardados.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">LGPD — proteção de dados pessoais</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Por padrão, dados sensíveis não saem para provedores externos e a anonimização vem ligada.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="border border-warning-amber/40 rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="dados_sensiveis_externo_permitido" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.dados_sensiveis_externo_permitido %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Enviar dados sensíveis para fora <span class="ml-1 align-middle px-1.5 py-0.5 rounded bg-warning-amber/10 text-warning-ink text-[10px] font-semibold">reduz uma proteção</span></div>
+                            <p class="text-xs text-on-surface-variant mt-1">Permite envio de dados pessoais para LLMs externos.</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="border border-border-muted rounded-xl p-4">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="anonimizacao_obrigatoria" value="1" class="mt-1 text-primary focus:ring-2 focus:ring-primary" {% if rascunho.anonimizacao_obrigatoria %}checked{% endif %}>
+                        <div>
+                            <div class="font-semibold text-on-surface">Anonimização obrigatória</div>
+                            <p class="text-xs text-on-surface-variant mt-1">Remove dados pessoais antes de qualquer envio externo.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <label for="id_retencao_dias" class="block text-xs text-on-surface-variant uppercase font-semibold mb-2">Retenção de logs e sessões (dias)</label>
+            <input type="number" id="id_retencao_dias" name="retencao_dias" value="{{ rascunho.retencao_dias }}" min="1" max="3650"
+                class="w-full px-3 py-2 bg-surface border border-border-muted rounded-lg text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+            <p class="text-xs text-on-surface-variant mt-1">Após esse período, os registros ficam elegíveis para limpeza automática.</p>
+        </section>
+
+        <!-- 10. Revisão e publicação -->
+        <section id="secao-publicacao" class="scroll-mt-24 bg-surface-container-lowest border border-border-muted rounded-xl p-6 mb-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">description</span> Revisão e publicação
+                </h3>
+                <span class="text-[11px] text-on-surface-variant">{{ secoes.10.resumo }}</span>
+            </div>
+            <p class="text-sm text-on-surface-variant mb-4">Revise as seções acima e publique para ativar a política. Após publicar, um responsável da empresa deve validar a política.</p>
+
+            <div class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-4">
+                <h4 class="font-bold text-on-surface text-sm mb-1">Antes de publicar</h4>
+                <p class="text-xs text-on-surface-variant mb-0">Sem revisão por IA: o texto é montado a partir das opções marcadas acima, o que garante rastreabilidade total.</p>
+            </div>
+
+            <div class="bg-surface border border-border-muted rounded-xl p-4 mb-4">
+                <p class="text-sm text-on-surface mb-0">Ao publicar, a política fica ativa para todos os agentes deste tenant e as travas de segurança passam a valer imediatamente.</p>
+            </div>
+
+            <!-- Status de validação -->
+            {% if politica_ativa and politica_ativa.validada_em %}
+            <div class="bg-success-vibrant/10 border border-success-vibrant/20 rounded-xl p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-success-vibrant text-2xl">verified</span>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-on-surface text-sm mb-1">Política validada</h4>
+                        <p class="text-xs text-on-surface-variant mb-1">
+                            Validado por <strong>{{ politica_ativa.validada_por.get_full_name|default:politica_ativa.validada_por.username }}</strong>
+                            em <strong>{{ politica_ativa.validada_em|date:"d/m/Y H:i" }}</strong>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% elif politica_ativa %}
+            <div class="bg-warning-amber/10 border border-warning-amber/20 rounded-xl p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-warning-amber text-2xl">pending</span>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-on-surface text-sm mb-1">Aguardando validação</h4>
+                        <p class="text-xs text-on-surface-variant mb-1">A política está publicada, mas ainda não foi validada por um responsável da empresa.</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Barra de ações fixa -->
+            <div class="sticky bottom-0 bg-background border-t border-border-muted mt-8 pt-6 pb-8 flex flex-wrap items-center justify-between gap-4 shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.08)]">
+                <div class="flex items-center gap-4">
+                    <button type="submit" name="acao" value="salvar" class="px-6 py-3 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors shadow-sm">Salvar alterações</button>
+                    <button type="submit" name="acao" value="publicar" class="px-6 py-3 bg-success-vibrant text-on-surface text-sm font-semibold rounded-lg hover:bg-[#0c9c72] transition-colors shadow-sm" onclick="return confirm('Publicar esta política agora? Ela passa a valer imediatamente para todos os agentes do tenant.');">Publicar política</button>
+                    {% if politica_ativa %}
+                    <button type="button" class="px-6 py-3 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors shadow-sm" onclick="abrirModalValidar()">
+                        Validar Política de Batente de IA da empresa {{ tenant.name }}
+                    </button>
+                    {% endif %}
+                </div>
+                <span class="text-xs text-on-surface-variant hidden sm:block flex items-center gap-1">As alterações só valem depois de <strong>Salvar</strong>. <strong>Publicar</strong> ativa a política para os agentes.</span>
+            </div>
+        </section>
+    </form>
+
+</div>
+
+<!-- Modal de validação da política -->
+<dialog id="modal-validar-politica" class="modal modal-open max-w-4xl w-full p-0 border border-border-muted rounded-xl shadow-2xl bg-background">
+    <div class="p-6">
+        <div class="flex items-start justify-between mb-4">
+            <div>
+                <h3 class="font-headline-md text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">description</span> Política de IA — {{ tenant.name }}
+                </h3>
+                <p class="text-xs text-on-surface-variant mt-1">Leia atentamente antes de aprovar. Marcando a opção abaixo, você confirma ter lido e concorda com os termos.</p>
+            </div>
+            <form method="dialog" class="m-0">
+                <button class="text-on-surface-variant hover:text-primary" aria-label="Fechar">✕</button>
+            </form>
+        </div>
+
+        <div id="conteudo-politica-modal" class="policy-content max-h-[60vh] overflow-y-auto pr-6 border-b border-border-muted pb-6 mb-4 text-sm leading-relaxed text-on-surface-variant">
+            {{ documento_gerado|safe }}
+        </div>
+
+        <div class="flex items-center gap-3 mb-6">
+            <input type="checkbox" id="concordo-politica" class="mt-1 text-primary focus:ring-2 focus:ring-primary">
+            <label for="concordo-politica" class="text-sm text-on-surface font-medium cursor-pointer">
+                Li e concordo com a Política de IA da empresa {{ tenant.name }} acima.
+            </label>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <form method="dialog" class="m-0">
+                <button class="px-6 py-2.5 border border-border-muted text-on-surface font-semibold rounded-lg hover:bg-surface-container-high transition-colors">Cancelar</button>
+            </form>
+            <form method="post" action="{% url 'interface_no_code:politica_ia_validar' %}" class="m-0" onsubmit="return validarPolitica()">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="aprovar">
+                <button type="submit" class="px-6 py-2.5 bg-success-vibrant text-on-surface font-semibold rounded-lg hover:bg-[#0c9c72] transition-colors" id="btn-aprovar-politica" disabled>
+                    Aprovar política
+                </button>
+            </form>
+        </div>
+    </div>
+</dialog>
+
+<script>
+(function () {
+    var btnAprovar = document.getElementById('btn-aprovar-politica');
+    var checkbox = document.getElementById('concordo-politica');
+    var conteudo = document.getElementById('conteudo-politica-modal');
+
+    // Renderiza o texto puro da minuta (já formatado, sem Markdown).
+    // As quebras de linha são preservadas pelo CSS white-space: pre-wrap.
+    if (conteudo) {
+        conteudo.innerHTML = conteudo.textContent || '';
+    }
+
+    // Habilita o botão de aprovar apenas quando o checkbox for marcado
+    if (checkbox && btnAprovar) {
+        checkbox.addEventListener('change', function () {
+            btnAprovar.disabled = !this.checked;
+        });
+    }
+
+    // Fecha o modal quando clica fora
+    var modal = document.getElementById('modal-validar-politica');
+    if (modal) {
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) modal.close();
+        });
+    }
+})();
+
+function abrirModalValidar() {
+    var modal = document.getElementById('modal-validar-politica');
+    var checkbox = document.getElementById('concordo-politica');
+    var btnAprovar = document.getElementById('btn-aprovar-politica');
+    if (modal) {
+        checkbox.checked = false;
+        btnAprovar.disabled = true;
+        modal.showModal();
+    }
+}
+
+function validarPolitica() {
+    var checkbox = document.getElementById('concordo-politica');
+    if (!checkbox || !checkbox.checked) {
+        return false;
+    }
+    return true;
+}
+
+    // Navegação por seções — destaque do link ativo conforme scroll
+    (function () {
+        var nav = document.querySelector('nav[data-secoes]');
+        if (!nav) return;
+        var links = Array.prototype.slice.call(nav.querySelectorAll('a[data-secao]'));
+        var ancora = document.getElementById('ancora');
+        var secoes = links.map(function (a) {
+            return { link: a, el: document.getElementById('secao-' + a.dataset.secao) };
+        }).filter(function (s) { return s.el; });
+
+        function atualizar() {
+            var atual = null;
+            for (var i = 0; i < secoes.length; i++) {
+                if (secoes[i].el.getBoundingClientRect().top <= 140) atual = secoes[i];
+            }
+            links.forEach(function (a) {
+                a.classList.remove('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+            });
+            if (atual) {
+                atual.link.classList.add('bg-secondary-container', 'text-on-secondary-container', 'font-semibold');
+                if (ancora) ancora.value = 'secao-' + atual.link.dataset.secao;
+            }
+        }
+
+        var scroller = document.querySelector('main') || window;
+        scroller.addEventListener('scroll', atualizar, { passive: true });
+        atualizar();
+    })();
+</script>
+{% endblock %}

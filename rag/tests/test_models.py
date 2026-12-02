@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos models do app RAG (escopo por departamento). | sha256:70505349
 """Testes dos models do app RAG (escopo por departamento)."""
 
 import uuid

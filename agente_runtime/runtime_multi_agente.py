@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime Multi-Agente — executor sequencial de workflows. | sha256:99a93aec
 """Runtime Multi-Agente — executor sequencial de workflows.
 
 Executa uma sequência de agentes (WorkflowAgent) em ordem definida,
@@ -14,7 +15,6 @@ Uso:
 """
 
 import logging
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +60,13 @@ class RuntimeMultiAgente:
             }
 
         # Buscar agentes em ordem
-        agentes = WorkflowAgent.objects.filter(
-            workflow=workflow,
-        ).select_related("template").order_by("ordem")
+        agentes = (
+            WorkflowAgent.objects.filter(
+                workflow=workflow,
+            )
+            .select_related("template")
+            .order_by("ordem")
+        )
 
         if not agentes.exists():
             return {
@@ -88,12 +92,14 @@ class RuntimeMultiAgente:
                 employee_id=employee_id,
             )
 
-            resultados.append({
-                "agente": wa.template.name,
-                "papel": wa.papel,
-                "ordem": wa.ordem,
-                "resultado": resultado,
-            })
+            resultados.append(
+                {
+                    "agente": wa.template.name,
+                    "papel": wa.papel,
+                    "ordem": wa.ordem,
+                    "resultado": resultado,
+                }
+            )
 
             if resultado.get("status") == "erro":
                 return {
@@ -154,6 +160,7 @@ class RuntimeMultiAgente:
                 tenant_id=tenant_id,
                 messages=[{"role": "user", "content": mensagem}],
                 max_tokens=template.max_tokens or 4096,
+                hyperparameters=template.hiperparametros,
             )
 
             return {

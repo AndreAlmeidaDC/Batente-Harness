@@ -1,0 +1,48 @@
+{"ts":"2026-11-17T00:00:00Z","action":"T001","status":"done","files":["memoria_agentica/__init__.py", "memoria_agentica/apps.py", "memoria_agentica/models.py", "memoria_agentica/admin.py", "memoria_agentica/urls.py", "memoria_agentica/views.py", "memoria_agentica/services/__init__.py", "memoria_agentica/services/working_memory.py", "memoria_agentica/camadas/__init__.py", "memoria_agentica/camadas/working.py", "memoria_agentica/camadas/episodic.py", "memoria_agentica/camadas/semantic.py", "memoria_agentica/camadas/procedural.py", "memoria_agentica/tests/__init__.py", "memoria_agentica/migrations/__init__.py", "memoria_agentica/README.md", "harness_base_pme/settings/base.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T002","status":"done","files":["memoria_agentica/models.py", "memoria_agentica/migrations/0001_initial.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T003","status":"done","files":["memoria_agentica/models.py", "memoria_agentica/migrations/0001_initial.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T004","status":"done","files":["memoria_agentica/models.py", "memoria_agentica/migrations/0001_initial.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T005","status":"done","files":["memoria_agentica/models.py", "memoria_agentica/migrations/0001_initial.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T006","status":"done","files":["memoria_agentica/services/escopo.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T007","status":"done","files":["memoria_agentica/services/epoch_adapter.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T008","status":"done","files":["memoria_agentica/services/epoch_adapter.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T009","status":"done","files":["memoria_agentica/services/epoch_adapter.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T010","status":"done","files":["memoria_agentica/services/fachada.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T011","status":"done","files":["memoria_agentica/services/working_memory.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T012","status":"done","files":["memoria_agentica/services/fachada.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T013","status":"done","files":["memoria_agentica/tests/test_isolamento.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T014","status":"done","files":["memoria_agentica/tests/test_escopo.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T015","status":"done","files":["memoria_agentica/tests/test_epoch_adapter.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T016","status":"done","files":["memoria_agentica/tests/test_gate_politica_ia.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T017","status":"done","files":["memoria_agentica/camadas/working.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T018","status":"done","files":["memoria_agentica/camadas/working.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T019","status":"done","files":["memoria_agentica/camadas/episodic.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T020","status":"done","files":["memoria_agentica/camadas/episodic.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T021","status":"done","files":["memoria_agentica/camadas/semantic.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T022","status":"done","files":["memoria_agentica/camadas/semantic.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T023","status":"done","files":["memoria_agentica/camadas/semantic.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T024","status":"done","files":["memoria_agentica/camadas/semantic.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T025","status":"done","files":["memoria_agentica/camadas/semantic.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T026","status":"done","files":["memoria_agentica/camadas/procedural.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T027","status":"done","files":["memoria_agentica/camadas/procedural.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T028","status":"done","files":["memoria_agentica/camadas/procedural.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T029","status":"done","files":["memoria_agentica/camadas/procedural.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T030","status":"done","files":["agente_runtime/grafo/react_loop_helpers.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T031","status":"done","files":["interface_no_code/views/chat.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T032","status":"done","files":["memoria_agentica/tasks.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T033","status":"done","files":["memoria_agentica/templates/dreaming_prompt.txt"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T034","status":"done","files":["memoria_agentica/services/validadores_lcag.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T035","status":"done","files":["memoria_agentica/tasks.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T036","status":"done","files":["harness_base_pme/settings/base.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T037","status":"done","files":["observabilidade/compliance.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T038","status":"done","files":["memoria_agentica/tasks.py", "harness_base_pme/settings/base.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T039","status":"done","files":["memoria_agentica/benchmarks/locomo.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T040","status":"done","files":["memoria_agentica/benchmarks/personamem.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T041","status":"done","files":["memoria_agentica/benchmarks/longmem.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T042","status":"done","files":["observabilidade/evals_memoria.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T043","status":"done","files":["memoria_agentica/views.py", "memoria_agentica/urls.py", "memoria_agentica/templates/memoria_agentica/configuracao.html"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T044","status":"done","files":["memoria_agentica/views.py", "memoria_agentica/templates/memoria_agentica/listar_memorias.html"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T045","status":"done","files":["memoria_agentica/views.py", "memoria_agentica/templates/memoria_agentica/revisar_dreaming.html"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T046","status":"done","files":["interface_no_code/templates/interface_no_code/politica_ia/canvas.html"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T047","status":"done","files":["observabilidade/compliance.py"]}
+{"ts":"2026-11-17T00:00:00Z","action":"T048","status":"done","files":["memoria_agentica/README.md"]}

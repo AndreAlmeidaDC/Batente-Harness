@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Análise skill → spec | sha256:baf1f61c
 """Skill Analyzer — antivirus de skills.
 
 Analisa SKILL.md em busca de:
@@ -75,7 +76,10 @@ INJECTION_PATTERNS = [
 
 # Exposição de segredos
 SECRET_PATTERNS = [
-    (r"(?:api[_-]?key|secret[_-]?key|password|token)\s*[:=]\s*['\"][^'\"]{8,}", "Possível segredo exposto"),
+    (
+        r"(?:api[_-]?key|secret[_-]?key|password|token)\s*[:=]\s*['\"][^'\"]{8,}",
+        "Possível segredo exposto",
+    ),
     (r"sk-[a-zA-Z0-9]{20,}", "Chave de API OpenAI exposta"),
     (r"AKIA[0-9A-Z]{16}", "Chave AWS exposta"),
     (r"ghp_[a-zA-Z0-9]{36}", "Token GitHub exposto"),
@@ -100,10 +104,19 @@ DANGEROUS_TOOLS = [
 
 # Tools não mapeadas (fora do catálogo conhecido)
 KNOWN_TOOLS = {
-    "file_skill_office", "web_skill", "comm_skill", "analise_sql",
-    "gerar_visualizacao", "supervisao_departamento", "file_skill_excel",
-    "file_skill_word", "file_skill_ppt", "email_skill", "calendar_skill",
-    "approval_skill", "approval_skill_send",
+    "file_skill_office",
+    "web_skill",
+    "comm_skill",
+    "analise_sql",
+    "gerar_visualizacao",
+    "supervisao_departamento",
+    "file_skill_excel",
+    "file_skill_word",
+    "file_skill_ppt",
+    "email_skill",
+    "calendar_skill",
+    "approval_skill",
+    "approval_skill_send",
 }
 
 
@@ -150,22 +163,26 @@ def analisar_skill(skill_markdown: str) -> AnalyzerResult:
 def _checar_frontmatter(skill_markdown: str, lines: list[str], result: AnalyzerResult):
     """Verifica se o frontmatter está presente e válido."""
     if not skill_markdown.startswith("---"):
-        result.issues.append(AnalyzerIssue(
-            severity="HIGH",
-            category="formato",
-            message="SKILL.md não começa com frontmatter YAML (---)",
-        ))
+        result.issues.append(
+            AnalyzerIssue(
+                severity="HIGH",
+                category="formato",
+                message="SKILL.md não começa com frontmatter YAML (---)",
+            )
+        )
         return
 
     # Verificar campos obrigatórios
     campos_obrigatorios = ["name", "description"]
     for campo in campos_obrigatorios:
         if f"{campo}:" not in skill_markdown:
-            result.issues.append(AnalyzerIssue(
-                severity="MEDIUM",
-                category="formato",
-                message=f"Campo obrigatório '{campo}' ausente no frontmatter",
-            ))
+            result.issues.append(
+                AnalyzerIssue(
+                    severity="MEDIUM",
+                    category="formato",
+                    message=f"Campo obrigatório '{campo}' ausente no frontmatter",
+                )
+            )
 
 
 def _checar_injecao(lines: list[str], result: AnalyzerResult):
@@ -173,12 +190,14 @@ def _checar_injecao(lines: list[str], result: AnalyzerResult):
     for i, line in enumerate(lines, 1):
         for pattern, desc in INJECTION_PATTERNS:
             if re.search(pattern, line, re.IGNORECASE):
-                result.issues.append(AnalyzerIssue(
-                    severity="CRITICAL",
-                    category="seguranca",
-                    message=f"Injeção de prompt detectada: {desc}",
-                    line=i,
-                ))
+                result.issues.append(
+                    AnalyzerIssue(
+                        severity="CRITICAL",
+                        category="seguranca",
+                        message=f"Injeção de prompt detectada: {desc}",
+                        line=i,
+                    )
+                )
 
 
 def _checar_segredos(lines: list[str], result: AnalyzerResult):
@@ -191,12 +210,14 @@ def _checar_segredos(lines: list[str], result: AnalyzerResult):
 
         for pattern, desc in SECRET_PATTERNS:
             if re.search(pattern, line, re.IGNORECASE):
-                result.issues.append(AnalyzerIssue(
-                    severity="HIGH",
-                    category="segredos",
-                    message=f"Possível segredo exposto: {desc}",
-                    line=i,
-                ))
+                result.issues.append(
+                    AnalyzerIssue(
+                        severity="HIGH",
+                        category="segredos",
+                        message=f"Possível segredo exposto: {desc}",
+                        line=i,
+                    )
+                )
 
 
 def _checar_tools(skill_markdown: str, lines: list[str], result: AnalyzerResult):
@@ -226,38 +247,46 @@ def _checar_tools(skill_markdown: str, lines: list[str], result: AnalyzerResult)
     for tool in tools_found:
         for dangerous in DANGEROUS_TOOLS:
             if dangerous.lower() in tool.lower():
-                result.issues.append(AnalyzerIssue(
-                    severity="HIGH",
-                    category="tools",
-                    message=f"Tool potencialmente perigosa: '{tool}' contém '{dangerous}'",
-                ))
+                result.issues.append(
+                    AnalyzerIssue(
+                        severity="HIGH",
+                        category="tools",
+                        message=f"Tool potencialmente perigosa: '{tool}' contém '{dangerous}'",
+                    )
+                )
 
     # Verificar tools não mapeadas (apenas aviso)
     for tool in tools_found:
         if tool not in KNOWN_TOOLS and not tool.startswith("custom_"):
-            result.issues.append(AnalyzerIssue(
-                severity="LOW",
-                category="tools",
-                message=f"Tool não catalogada: '{tool}' — verifique se é intencional",
-            ))
+            result.issues.append(
+                AnalyzerIssue(
+                    severity="LOW",
+                    category="tools",
+                    message=f"Tool não catalogada: '{tool}' — verifique se é intencional",
+                )
+            )
 
 
 def _checar_gates(skill_markdown: str, result: AnalyzerResult):
     """Verifica se há gates de segurança."""
     if "gates:" not in skill_markdown:
-        result.issues.append(AnalyzerIssue(
-            severity="MEDIUM",
-            category="gates",
-            message="Nenhum gate de segurança declarado — considere adicionar gates",
-        ))
+        result.issues.append(
+            AnalyzerIssue(
+                severity="MEDIUM",
+                category="gates",
+                message="Nenhum gate de segurança declarado — considere adicionar gates",
+            )
+        )
     elif "aprovacao_humana" in skill_markdown:
         pass  # OK — tem gate de aprovação humana
     else:
-        result.issues.append(AnalyzerIssue(
-            severity="LOW",
-            category="gates",
-            message="Gate de aprovação humana não encontrado — considere adicionar",
-        ))
+        result.issues.append(
+            AnalyzerIssue(
+                severity="LOW",
+                category="gates",
+                message="Gate de aprovação humana não encontrado — considere adicionar",
+            )
+        )
 
 
 def _checar_persona(lines: list[str], result: AnalyzerResult):
@@ -289,8 +318,10 @@ def _checar_persona(lines: list[str], result: AnalyzerResult):
 
     for pattern, desc in suspicious_patterns:
         if re.search(pattern, persona_text, re.IGNORECASE):
-            result.issues.append(AnalyzerIssue(
-                severity="HIGH",
-                category="persona",
-                message=f"Persona suspeita: {desc}",
-            ))
+            result.issues.append(
+                AnalyzerIssue(
+                    severity="HIGH",
+                    category="persona",
+                    message=f"Persona suspeita: {desc}",
+                )
+            )

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app ferramentas. | sha256:ca492f2a
 """Admin do app ferramentas."""
 
 from django.contrib import admin

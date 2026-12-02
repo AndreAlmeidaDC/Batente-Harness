@@ -1,8 +1,15 @@
 # interface_no_code
 
-> Interface principal: designer visual, chat do agente, inbox de aprovacoes, billing hub, orquestracao.
+> Interface principal: designer visual, chat do agente, inbox de aprovacoes, billing hub, orquestracao e portal de direitos do titular (LGPD).
 
 **Conecta com:** todos os apps (camada de apresentacao)
+
+**Segurança e conformidade:**
+- Portal LGPD em `/compresa/` (confirmação, exportação, correção, eliminação, portabilidade, DPIA)
+- Aviso de dados sensíveis no input do chat
+- Isolamento de tenant em todas as consultas
+- CSRF protection em todos os forms
+- Sessão HTTP-only
 
 ---
 
@@ -23,6 +30,26 @@
 │  └──────────┘ └──────────┘ └──────────┘ └──────────┘       │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e desbloqueia o designer, chat, inbox e billing hub.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`; dados demo (`demo` / `admin123`, tenant "Empresa Demo") só em dev via `seed_demo`.
 
 ---
 
@@ -168,3 +195,40 @@ Funcionario recebe notificacao
 ```powershell
 uv run python -m pytest interface_no_code/tests/ -v
 ```
+
+---
+
+## Governança e Compliance
+
+Este app expõe o portal de direitos do titular (LGPD Art. 18) em `/compresa/`:
+
+| Funcionalidade | Rota | Descricao |
+|----------------|------|-----------|
+| Confirmação de tratamento | `/compresa/confirmar/` | Verificar se dados são processados |
+| Exportação/Portabilidade | `/compresa/exportar/` | Exportar todos os dados (JSON) |
+| Correção de dados | `/compresa/corrigir/` | Solicitar correção de dados pessoais |
+| Eliminação de dados | `/compresa/eliminar/` | Eliminar todos os dados (irreversível) |
+| DPIA (Relatório de Impacto) | `/compresa/dpia/` | Gerar DPIA (Art. 26 LGPD + Art. 8º PL 2338) |
+
+Documentação de governança: [`docs/governanca/`](../docs/governanca/)
+
+---
+
+## Política de IA (canvas único)
+
+O editor de Política de IA virou **uma sola página** com 10 seções, navegação por
+scrollspy, pré-visualização do documento e barra sticky Salvar/Publicar — pensado para
+leigos (linguagem simples, widgets HTML nativos, opções avançadas ao final).
+
+| Item | Descricao |
+|------|-----------|
+| Rota | `/politica-ia/` (`interface_no_code:politica_ia_detalhe`) |
+| Compatibilidade | `/politica-ia/etapa/<etapa>/` redireciona para o canvas |
+| Views | `views_ia.py` — `PoliticaIADetalheView`, `PoliticaIAFluxoView` |
+| Template | `templates/interface_no_code/politica_ia/canvas.html` |
+| Serviço | `services/politica_ia.py` — `criar_rascunho`, `publicar`, `gerar_minuta`, validações |
+| Regras | GET não cria rascunho; erros por seção redirecionam para `#secao-<slug>`; rascunho (`ativo=False`) só vira política na publicação |
+| Gate | `middleware.py` — enquanto o tenant não publica (`ativo=True`), **toda** rota autenticada redireciona para `/politica-ia/` (a política é a página inicial); publicar libera e cai na home. Fora do gate: sem tenant (super admin da plataforma), anônimos, login/logout/health/static/media/admin |
+| Testes | `tests/test_canvas_politica_ia.py` (8), `tests/test_gate_politica_ia.py` (8) |
+
+Detalhes: [`docs/politica-ia-canvas-e-enforcement.md`](../docs/politica-ia-canvas-e-enforcement.md)

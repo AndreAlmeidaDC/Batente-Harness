@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das telas de gestão: onboarding, governança, billing/motor LLM, | sha256:e527764c
 """Testes das telas de gestão: onboarding, governança, billing/motor LLM,
 MCP, base de conhecimento e painel.
 """
@@ -293,14 +294,12 @@ def test_byok_testar_conexao_sucesso_e_falha(monkeypatch):
     config.byok_api_key_vault_ref = f"{tenant.id}:openai:fake"
     config.save()
 
-    from billing_byok.services import roteador
-
     class RoteadorFake:
         def __init__(self, resposta=None, erro=None):
             self.resposta = resposta
             self.erro = erro
 
-        def chamar(self, tenant_id, messages, max_tokens=4096):
+        def chamar(self, tenant_id, messages, max_tokens=4096, hyperparameters=None):
             if self.erro:
                 raise self.erro
             return self.resposta
@@ -476,9 +475,7 @@ def test_designer_editar_e_ativar_agente():
     assert template.name == "Assistente v2"
     assert template.tool_allowlist == ["file_skill_office", "web_skill"]
 
-    resp = client.post(
-        reverse("interface_no_code:status_agente", args=[template.id, "ativar"])
-    )
+    resp = client.post(reverse("interface_no_code:status_agente", args=[template.id, "ativar"]))
     assert resp.status_code == 302
     template.refresh_from_db()
     assert template.life_status == "ATIVO"

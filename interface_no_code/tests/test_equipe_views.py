@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views do Gêmeo Digital (Equipe Organograma) e HTMX. | sha256:7d8a44db
 """Testes das views do Gêmeo Digital (Equipe Organograma) e HTMX."""
 
 import pytest
@@ -61,11 +62,15 @@ class TestEquipeViews:
         assert response.status_code == 200
         assert "[]" in response.content.decode()
 
-    def test_mover_agente_transfere_rag_do_departamento_e_limpa_rag_do_agente(self, client, employee_admin):
+    def test_mover_agente_transfere_rag_do_departamento_e_limpa_rag_do_agente(
+        self, client, employee_admin
+    ):
         """Ao mover, o documento do departamento acompanha o alvo e os documentos do agente são removidos."""
         client.force_login(employee_admin.user)
         dept_origem = employee_admin.department
-        dept_destino = Department.objects.create(tenant=employee_admin.department.tenant, name="Vendas")
+        dept_destino = Department.objects.create(
+            tenant=employee_admin.department.tenant, name="Vendas"
+        )
         agente = AgentTemplate.objects.create(
             department=dept_origem,
             name="Analista de suporte",

@@ -1,10 +1,12 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: validação email + verificação MX | sha256:a92b91c7
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação email + MX | sha256:ae9700af
 """Tool nativa: validar_email - Valida formato de email e verifica existência de registro MX."""
 
 from __future__ import annotations
 
 import re
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 
@@ -28,6 +30,7 @@ def validar_email(email: str, ctx: dict | None = None) -> dict:
     dominio = email.split("@")[1]
     try:
         import dns.resolver
+
         registros = dns.resolver.resolve(dominio, "MX")
         mx_existe = len(registros) > 0
     except Exception:

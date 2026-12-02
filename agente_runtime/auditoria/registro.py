@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | `registrar_uso_llm`, `registrar_evento`, `registrar_custo` | sha256:6dc020be
 """Registro de eventos de rastreio e medição de custo.
 
 Toda ação do grafo (nó, LLM, ferramenta, MCP, gate, aprovação, verificação)
@@ -75,9 +76,14 @@ def registrar_custo(
         custo=custo,
         evento=evento,
     )
-    logger.debug(
-        "Custo %s/%s de %.6f registrado para %s", momento, recurso, custo, tenant_id
-    )
+    logger.debug("Custo %s/%s de %.6f registrado para %s", momento, recurso, custo, tenant_id)
+    try:
+        # T147: espelho do gasto mensal p/ admin; o gate relê a soma real.
+        from billing_byok.services.orcamento import sincronizar_gasto_mensal
+
+        sincronizar_gasto_mensal(tenant_id)
+    except Exception:  # noqa: BLE001
+        logger.exception("Falha ao sincronizar gasto mensal do tenant %s", tenant_id)
     return registro
 
 
@@ -141,7 +147,9 @@ def registrar_criacao_agente(*, tenant_id, department_id, agent_template, custo=
     )
 
 
-def registrar_ativacao_agente(*, tenant_id, department_id, agent_template, recurso="sandbox", custo=0):
+def registrar_ativacao_agente(
+    *, tenant_id, department_id, agent_template, recurso="sandbox", custo=0
+):
     """Registra o custo de ativação/provisionamento do agente."""
     return registrar_custo(
         tenant_id=tenant_id,

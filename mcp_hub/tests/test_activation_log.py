@@ -1,7 +1,9 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do model McpActivationLog. | sha256:bf4484b8
 """Testes do model McpActivationLog."""
 
 import pytest
 from django.contrib.auth.models import User
+
 from mcp_hub.models import McpActivationLog, McpPreset
 from multi_tenant.models import Department, Employee, Tenant
 
@@ -41,7 +43,6 @@ def preset(db):
 
 
 class TestMcpActivationLog:
-
     def test_creation_wizard(self, preset, employee):
         log = McpActivationLog.objects.create(
             employee=employee,

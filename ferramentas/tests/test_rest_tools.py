@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das Tools REST criadas via UI. | sha256:0974dd3a
 """Testes das Tools REST criadas via UI.
 
 Verifica que:
@@ -8,8 +9,8 @@ Verifica que:
 """
 
 import pytest
-from django.test import Client
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from ferramentas.models import RestToolConfig
@@ -43,6 +44,7 @@ def admin_client(department):
     client = Client()
     user = User.objects.create_user(username="admin_tools", password="admin123", is_staff=True)
     from multi_tenant.models import Employee
+
     Employee.objects.create(user=user, department=department, is_tenant_admin=True)
     client.force_login(user)
     return client
@@ -121,9 +123,7 @@ class TestToolRestTestar:
 
     @pytest.mark.httpx
     def test_testar_tool(self, admin_client, tool):
-        response = admin_client.post(
-            reverse("interface_no_code:tool_rest_testar", args=[tool.id])
-        )
+        response = admin_client.post(reverse("interface_no_code:tool_rest_testar", args=[tool.id]))
         assert response.status_code == 200
         data = response.json()
         assert "status" in data or "error" in data

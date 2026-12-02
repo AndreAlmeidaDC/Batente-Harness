@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views do A2A Hub. | sha256:66deb5d9
 """Testes das views do A2A Hub."""
 
 import pytest
@@ -23,8 +24,9 @@ def department(db, tenant):
 
 @pytest.fixture
 def employee(db, department):
-    from multi_tenant.models import Employee
     from django.contrib.auth.models import User
+
+    from multi_tenant.models import Employee
 
     user = User.objects.create_user(username="supervisor", password="test123")
     return Employee.objects.create(
@@ -90,18 +92,14 @@ class TestA2aForm:
         assert A2aAgentCard.objects.filter(nome="Novo Agente").exists()
 
     def test_editar(self, auth_client, agent_card):
-        resp = auth_client.get(
-            reverse("a2a_hub:a2a_editar", args=[agent_card.id])
-        )
+        resp = auth_client.get(reverse("a2a_hub:a2a_editar", args=[agent_card.id]))
         assert resp.status_code == 200
 
 
 @pytest.mark.django_db
 class TestA2aDetalhe:
     def test_detalhe(self, auth_client, agent_card):
-        resp = auth_client.get(
-            reverse("a2a_hub:a2a_detalhe", args=[agent_card.id])
-        )
+        resp = auth_client.get(reverse("a2a_hub:a2a_detalhe", args=[agent_card.id]))
         assert resp.status_code == 200
         assert "Agente Teste" in resp.content.decode()
 
@@ -110,9 +108,7 @@ class TestA2aDetalhe:
 class TestA2aToggle:
     def test_toggle(self, auth_client, agent_card):
         assert agent_card.is_active is True
-        resp = auth_client.post(
-            reverse("a2a_hub:a2a_toggle", args=[agent_card.id])
-        )
+        resp = auth_client.post(reverse("a2a_hub:a2a_toggle", args=[agent_card.id]))
         assert resp.status_code == 302
         agent_card.refresh_from_db()
         assert agent_card.is_active is False

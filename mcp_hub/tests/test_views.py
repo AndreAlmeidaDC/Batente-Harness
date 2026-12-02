@@ -1,9 +1,11 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes das views MCP Hub. | sha256:9378f255
 """Testes das views MCP Hub."""
 
-import pytest
 from unittest.mock import patch
-from django.test import Client
+
+import pytest
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from mcp_hub.models import McpPreset, McpServerConnector
@@ -49,6 +51,19 @@ def preset(db):
 
 
 @pytest.fixture
+def preset_stdio(db):
+    return McpPreset.objects.create(
+        nome="Preset STDIO Teste",
+        descricao="Preset aprovado STDIO para testes",
+        categoria="code",
+        icon="\U0001f4e6",
+        transport_type="STDIO",
+        command="npx",
+        args=["-y", "servidor-teste"],
+    )
+
+
+@pytest.fixture
 def connector(tenant, department):
     return McpServerConnector.objects.create(
         tenant=tenant,
@@ -61,7 +76,6 @@ def connector(tenant, department):
 
 
 class TestMcpLista:
-
     def test_ok(self, client_logado):
         resp = client_logado.get(reverse("mcp_hub:mcp_lista"))
         assert resp.status_code == 200
@@ -76,7 +90,6 @@ class TestMcpLista:
 
 
 class TestMcpForm:
-
     def test_novo(self, client_logado):
         resp = client_logado.get(reverse("mcp_hub:mcp_novo"))
         assert resp.status_code == 200
@@ -85,49 +98,78 @@ class TestMcpForm:
         resp = client_logado.get(reverse("mcp_hub:mcp_editar", args=[connector.id]))
         assert resp.status_code == 200
 
-    def test_post_cria(self, client_logado, department):
-        resp = client_logado.post(reverse("mcp_hub:mcp_novo"), {
-            "name": "Novo MCP",
-            "transport_type": "STDIO",
-            "command": "npx",
-            "args": "[]",
-            "is_active": True,
-        })
+    def test_post_cria(self, client_logado, department, preset_stdio):
+        resp = client_logado.post(
+            reverse("mcp_hub:mcp_novo"),
+            {
+                "name": "Novo MCP",
+                "transport_type": "STDIO",
+                "preset_stdio": str(preset_stdio.id),
+                "is_active": True,
+            },
+        )
         assert resp.status_code == 302
-        assert McpServerConnector.objects.filter(name="Novo MCP").exists()
+        criado = McpServerConnector.objects.get(name="Novo MCP")
+        assert criado.command == "npx"
+        assert criado.args == ["-y", "servidor-teste"]
+        assert criado.preset_origin == preset_stdio
 
-    def test_post_edita(self, client_logado, connector):
-        resp = client_logado.post(reverse("mcp_hub:mcp_editar", args=[connector.id]), {
-            "name": "Slack Atualizado",
-            "transport_type": "STDIO",
-            "command": "npx",
-            "args": "[]",
-            "is_active": True,
-        })
+    def test_post_cria_comando_livre_e_recusado(self, client_logado, department):
+        """STDIO preset-only: POST com comando livre não cria conector (item 18)."""
+        resp = client_logado.post(
+            reverse("mcp_hub:mcp_novo"),
+            {
+                "name": "MCP Malicioso",
+                "transport_type": "STDIO",
+                "command": "curl",
+                "args": "[]",
+                "is_active": True,
+            },
+        )
+        assert resp.status_code == 200  # re-renderiza com erro
+        assert not McpServerConnector.objects.filter(name="MCP Malicioso").exists()
+
+    def test_post_edita(self, client_logado, connector, preset_stdio):
+        resp = client_logado.post(
+            reverse("mcp_hub:mcp_editar", args=[connector.id]),
+            {
+                "name": "Slack Atualizado",
+                "transport_type": "STDIO",
+                "preset_stdio": str(preset_stdio.id),
+                "is_active": True,
+            },
+        )
         assert resp.status_code == 302
         connector.refresh_from_db()
         assert connector.name == "Slack Atualizado"
+        assert connector.preset_origin == preset_stdio
 
 
 class TestMcpInstalarPreset:
-
     def test_instalar(self, client_logado, preset, department):
         resp = client_logado.post(reverse("mcp_hub:mcp_instalar_preset", args=[preset.id]))
         assert resp.status_code == 302
-        assert McpServerConnector.objects.filter(department=department, name="Brave Search").exists()
+        assert McpServerConnector.objects.filter(
+            department=department, name="Brave Search"
+        ).exists()
 
     def test_duplicado(self, client_logado, preset, department, tenant):
         McpServerConnector.objects.create(
-            tenant=tenant, department=department, name="Brave Search",
-            transport_type="SSE", endpoint_url="https://mcp.brave.com/sse",
+            tenant=tenant,
+            department=department,
+            name="Brave Search",
+            transport_type="SSE",
+            endpoint_url="https://mcp.brave.com/sse",
         )
         resp = client_logado.post(reverse("mcp_hub:mcp_instalar_preset", args=[preset.id]))
         assert resp.status_code == 302
-        assert McpServerConnector.objects.filter(department=department, name="Brave Search").count() == 1
+        assert (
+            McpServerConnector.objects.filter(department=department, name="Brave Search").count()
+            == 1
+        )
 
 
 class TestMcpDetalhe:
-
     def test_ok(self, client_logado, connector):
         resp = client_logado.get(reverse("mcp_hub:mcp_detalhe", args=[connector.id]))
         assert resp.status_code == 200
@@ -135,7 +177,6 @@ class TestMcpDetalhe:
 
 
 class TestMcpToggle:
-
     def test_toggle(self, client_logado, connector):
         assert connector.is_active is True
         resp = client_logado.post(reverse("mcp_hub:mcp_toggle", args=[connector.id]))
@@ -145,7 +186,6 @@ class TestMcpToggle:
 
 
 class TestMcpTestarConexao:
-
     @patch("mcp_hub.services.bridge.listar_ferramentas")
     def test_ajax_ok(self, mock_listar, client_logado, connector):
         mock_listar.return_value = ["tool1", "tool2"]
@@ -171,7 +211,6 @@ class TestMcpTestarConexao:
 
 
 class TestMcpRotacionar:
-
     def test_page(self, client_logado, connector):
         connector.api_key_vault_ref = "enc:old_key"
         connector.save(update_fields=["api_key_vault_ref"])
@@ -182,9 +221,12 @@ class TestMcpRotacionar:
     def test_post(self, mock_cred, client_logado, connector):
         connector.api_key_vault_ref = "enc:old_key"
         connector.save(update_fields=["api_key_vault_ref"])
-        resp = client_logado.post(reverse("mcp_hub:mcp_rotacionar", args=[connector.id]), {
-            "nova_key": "brave_new_key_123",
-        })
+        resp = client_logado.post(
+            reverse("mcp_hub:mcp_rotacionar", args=[connector.id]),
+            {
+                "nova_key": "brave_new_key_123",
+            },
+        )
         assert resp.status_code == 302
         mock_cred.rotacionar_credencial.assert_called_once()
 

@@ -1,14 +1,24 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | `montar_tools()` — junta ToolBus + REST + MCP + Plugins | sha256:31a96099
 """Montagem das ferramentas de um agente para o runtime.
 
 Junta as ferramentas do ToolBus (allowlist imposta em codigo) com as
 ferramentas MCP vinculadas ao agente (biblioteca da empresa), as
 tools REST configuradas no tenant e as tools de plugins ativos.
 Retorna a lista de tools LangChain usada no ``bind_tools`` e no ToolNode.
+
+T131: builtin, REST e plugins usam a MESMA regra
+``ferramenta_permitida(nome, allowlist)`` no bind; MCP fica no escopo do
+servidor vinculado (M2M). O contexto recebido ``tool_allowlist`` para que
+``ToolBus.executar`` re-check na execucao (defesa em profundidade).
 """
 
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ferramentas.toolbus import ToolBus
 
 logger = logging.getLogger(__name__)
 
@@ -25,73 +35,56 @@ def montar_tools(agente, contexto: dict) -> list:
     """
     from ferramentas.bridge_mcp import tools_mcp_para_agente
     from ferramentas.rest_bridge import carregar_rest_tools
-    from ferramentas.toolbus import ToolBus, ToolEspec
-    from langchain_core.tools import StructuredTool
+    from ferramentas.toolbus import ToolBus, ferramenta_permitida
+
+    allowlist = agente.tool_allowlist or []
+    # T131: allowlist no contexto => ToolBus.executar re-checa na execucao
+    contexto = {**contexto, "tool_allowlist": allowlist}
 
     bus = ToolBus(contexto)
-    tools = bus.tools_langchain(agente.tool_allowlist)
+    tools = bus.tools_langchain(allowlist)
 
-    # Tools REST do tenant
+    # Tools REST do tenant — mesma regra da allowlist (T131)
     tenant_id = contexto.get("tenant_id")
     if tenant_id:
         try:
             rest_specs = carregar_rest_tools(tenant_id)
             for spec in rest_specs:
+                if not ferramenta_permitida(spec.nome, allowlist):
+                    continue
                 tools.append(bus._como_tool(spec))
         except Exception as exc:
             logger.warning("Erro ao carregar REST tools: %s", exc)
 
-    # Tools de plugins ativos
-    tools += _tools_de_plugins(agente, contexto)
+    # Tools de plugins ativos — mesma regra da allowlist (T131)
+    tools += _tools_de_plugins(agente, contexto, bus)
 
-    # Tools MCP vinculadas ao agente
+    # Tools MCP vinculadas ao agente (escopo por servidor M2M, nao por allowlist)
     tools += tools_mcp_para_agente(agente, tenant_id=tenant_id or "")
 
     logger.info("[tools] Agente '%s' | %d ferramentas carregadas", agente.name, len(tools))
     return tools
 
 
-def _tools_de_plugins(agente, contexto: dict) -> list:
-    """Carrega tools dos plugins ativos vinculados ao agente."""
-    from ferramentas.toolbus import ToolBus
+def _tools_de_plugins(agente, contexto: dict, bus: ToolBus) -> list:
+    """Carrega tools dos plugins ativos vinculados ao agente.
 
-    tenant_id = contexto.get("tenant_id")
-    department_id = contexto.get("department_id")
+    As specs vêm do catálogo único (``ferramentas.catalogo.specs_plugins``, T130);
+    a allowlist usa a mesma regra unica das demais fontes (T131).
+    """
+    from ferramentas.catalogo import specs_plugins
+    from ferramentas.toolbus import ferramenta_permitida
 
-    try:
-        from plugin.services.plugin_loader import plugin_tool_loader
-        plugin_tool_specs = plugin_tool_loader.get_plugin_tools(tenant_id, department_id)
-    except Exception as exc:
-        logger.warning("Erro ao carregar plugin tools: %s", exc)
+    specs = specs_plugins(agente, contexto)
+    if not specs:
         return []
 
-    if not plugin_tool_specs:
-        return []
-
-    bus = ToolBus(contexto)
+    allowlist = contexto.get("tool_allowlist")
     tools = []
-
-    for spec_dict in plugin_tool_specs:
-        try:
-            spec = ToolEspec(
-                nome=spec_dict["nome"],
-                descricao=spec_dict["descricao"],
-                esquema=spec_dict["esquema"],
-                funcao=spec_dict["funcao"],
-                categoria=spec_dict.get("categoria", "plugin"),
-                requer_aprovacao=spec_dict.get("requer_aprovacao", False),
-            )
-
-            # Verifica allowlist — plugins tools seguem mesma regra
-            allowlist = agente.tool_allowlist or []
-            if allowlist and spec.nome not in allowlist:
-                continue
-
-            tools.append(bus._como_tool(spec))
-            logger.debug("Plugin tool carregada: %s (plugin=%s)", spec.nome, spec_dict.get("plugin_name"))
-
-        except Exception as exc:
-            logger.warning("Erro ao montar plugin tool %s: %s", spec_dict.get("nome"), exc)
+    for spec in specs:
+        if not ferramenta_permitida(spec.nome, allowlist):
+            continue
+        tools.append(bus._como_tool(spec))
 
     logger.info("Plugin tools carregadas: %d", len(tools))
     return tools

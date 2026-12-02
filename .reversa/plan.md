@@ -24,25 +24,27 @@
 
 ## Fase 3: Interpretação 🧠
 
-- [ ] **Detetive** — Arqueologia Git e ADRs retroativos
-- [ ] **Detetive** — Regras de negócio implícitas e máquinas de estado
-- [ ] **Detetive** — Matriz de permissões (RBAC/ACL)
-- [ ] **Arquiteto** — Diagramas C4 (Contexto, Containers, Componentes)
-- [ ] **Arquiteto** — ERD completo e integrações externas
-- [ ] **Arquiteto** — Spec Impact Matrix
+- [x] **Detetive** — Arqueologia Git e ADRs retroativos ✅ (ADR-001, ADR-002, ADR-003 em `_reversa_sdd/adrs/`)
+- [x] **Detetive** — Regras de negócio implícitas e máquinas de estado ✅ (`_reversa_sdd/state-machines.md`)
+- [x] **Detetive** — Matriz de permissões (RBAC/ACL) ✅ (`_reversa_sdd/permissions.md`)
+- [x] **Arquiteto** — Diagramas C4 (Contexto, Containers, Componentes) ✅ (`c4-context.md`, `c4-containers.md`, `c4-components.md`)
+- [x] **Arquiteto** — ERD completo e integrações externas ✅ (`erd-complete.md`)
+- [x] **Arquiteto** — Spec Impact Matrix ✅ (`traceability/spec-impact-matrix.md`)
 
 ## Fase 4: Geração 📝
 
-- [ ] **Redator** — Specs SDD por componente
-- [ ] **Redator** — OpenAPI (se aplicável)
-- [ ] **Redator** — User Stories (se aplicável)
-- [ ] **Redator** — Code/Spec Matrix
+- [x] **Redator** — Specs SDD por componente ✅ (19 units, 57 arquivos canônicos: requirements.md, design.md, tasks.md)
+- [x] **Redator** — OpenAPI (se aplicável) ✅ (`openapi/harness-base-pme.yaml`)
+- [x] **Redator** — User Stories (se aplicável) ✅ (`user-stories/fluxos-principais.md`)
+- [x] **Redator** — Code/Spec Matrix ✅ (`traceability/code-spec-matrix.md`)
 
 ## Fase 5: Revisão ✅
 
-- [ ] **Revisor** — Revisão cruzada de specs
-- [ ] **Revisor** — Resolução de lacunas com o usuário
-- [ ] **Revisor** — Relatório de confiança final
+- [x] **Revisor** — Revisão cruzada de specs ✅ (10 inconsistências encontradas e resolvidas)
+- [x] **Revisor** — Resolução de lacunas com o usuário ✅ (10 perguntas respondidas)
+- [x] **Revisor** — Relatório de confiança final ✅ (`confidence-report.md`, 87% confiança geral)
+- [x] **Correções de código (TDD)** ✅ — `AgentTemplate.editar()`, `AgentSession.aprovacao_expira_em`, TTL aprovação 72h, migration 0018
+- [x] **Sandbox VM (provedor "vm")** ✅ — `permissoes/sandbox_vm.py` (SandboxVM via SSH), integração em `obter_sandbox()`, 5 settings de VM, 14 testes TDD verdes
 
 ---
 

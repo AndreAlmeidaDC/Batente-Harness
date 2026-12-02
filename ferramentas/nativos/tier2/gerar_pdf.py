@@ -1,9 +1,11 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 2: geração PDF a partir de texto | sha256:81794385
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: geração PDF texto | sha256:38f6f331
 """Tool nativa: gerar_pdf - Gera PDF a partir de texto simples."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -19,6 +21,7 @@ class GerarPDF(BaseModel):
     esquema=GerarPDF,
     categoria="nativo",
 )
+@com_caminhos("caminho", escrita=True)
 def gerar_pdf(caminho: str, titulo: str = "", conteudo: str = "", ctx: dict | None = None) -> dict:
     try:
         import pymupdf

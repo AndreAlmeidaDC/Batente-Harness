@@ -1,16 +1,19 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configurações consolidadas | sha256:92b1a355
 """View de configuracoes consolidadas do tenant."""
 
 from django.conf import settings
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
+from agente_runtime.models import AgentTemplate
 from billing_byok.models import TenantByokConfig, TenantModelConfig
-from mcp_hub.models import McpServerConnector
 from ferramentas.models import RestToolConfig
 from interface_no_code.permissoes_ui import requerir_supervisor, tenant_do
+from mcp_hub.models import McpServerConnector
 from multi_tenant.models import Department, Tenant
-from rag.models import EMBEDDING_MODEL_CHOICES, TenantRagConfig
-from rag.embeddings import invalidar_cache
+from rag.embeddings import erro_dimensao_modelo, invalidar_cache
+from rag.models import EMBEDDING_MODEL_CHOICES, EMBEDDING_PROVIDER_MAP, TenantRagConfig
+from rag.services.politica_modelos import decidir_envio, politica_vigente
 
 
 @requerir_supervisor
@@ -19,7 +22,9 @@ def configuracoes(request):
     tenant = tenant_do(request)
 
     byok = TenantByokConfig.objects.filter(tenant=tenant).first()
-    llm_configs = TenantModelConfig.objects.filter(tenant=tenant).order_by("-is_active", "-created_at")
+    llm_configs = TenantModelConfig.objects.filter(tenant=tenant).order_by(
+        "-is_active", "-created_at"
+    )
     departamentos = Department.objects.filter(tenant=tenant)
     ferramentas = McpServerConnector.objects.filter(tenant=tenant)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant)
@@ -39,43 +44,30 @@ def configuracoes(request):
 
     rag_config = TenantRagConfig.objects.filter(tenant=tenant).first()
 
-    return render(request, "interface_no_code/configuracoes.html", {
-        "tenant": tenant,
-        "byok": byok,
-        "llm_configs": llm_configs,
-        "departamentos": departamentos,
-        "ferramentas": ferramentas,
-        "rest_tools": rest_tools,
-        "provider": provider,
-        "modelo": modelo,
-        "tenant_default_model": tenant_default_model,
-        "rag_config": rag_config,
-        "embedding_model_choices": EMBEDDING_MODEL_CHOICES,
-    })
-
-
-@requerir_supervisor
-def configuracoes_byok(request):
-    """Edicao da configuracao BYOK."""
-    tenant = tenant_do(request)
-    config = TenantByokConfig.objects.filter(tenant=tenant).first()
-
-    if request.method == "POST" and config:
-        config.byok_api_key_vault_ref = request.POST.get("byok_api_key", config.byok_api_key_vault_ref)
-        config.platform_api_key_vault_ref = request.POST.get("platform_api_key", config.platform_api_key_vault_ref)
-        config.byok_model_name = request.POST.get("byok_model_name", config.byok_model_name)
-        config.save()
-        messages.success(request, "Configuracao LLM atualizada.")
-        return redirect("interface_no_code:configuracoes")
-
-    return render(request, "interface_no_code/config_byok.html", {"config": config})
+    return render(
+        request,
+        "interface_no_code/configuracoes.html",
+        {
+            "tenant": tenant,
+            "byok": byok,
+            "llm_configs": llm_configs,
+            "departamentos": departamentos,
+            "ferramentas": ferramentas,
+            "rest_tools": rest_tools,
+            "provider": provider,
+            "modelo": modelo,
+            "tenant_default_model": tenant_default_model,
+            "rag_config": rag_config,
+            "embedding_model_choices": EMBEDDING_MODEL_CHOICES,
+        },
+    )
 
 
 @requerir_supervisor
 def configuracoes_departamento(request, dept_id=None):
     """Edicao de departamento."""
     tenant = tenant_do(request)
-    dept = Department.objects.filter(tenant=tenant, pk=dept_id).first() if dept_id else None
+    dept = get_object_or_404(Department, tenant=tenant, pk=dept_id) if dept_id else None
 
     if request.method == "POST":
         nome = request.POST.get("nome", "").strip()
@@ -91,9 +83,66 @@ def configuracoes_departamento(request, dept_id=None):
     return render(request, "interface_no_code/config_departamento.html", {"dept": dept})
 
 
+def _erro_politica_modelo(tenant: Tenant, modelo: str) -> str | None:
+    """Mensagem quando a política corporativa nega o modelo, ou ``None``.
+
+    Args:
+        tenant: dono da configuração (informativo para a decisão).
+        modelo: valor do campo ``modelo_embeddings``.
+
+    Returns:
+        Mensagem de erro pt-BR, ou ``None`` se o modelo for de modelo
+        local ou tiver autorização externa vigente.
+    """
+    provedor_externo = EMBEDDING_PROVIDER_MAP.get(modelo)
+    if provedor_externo is None:
+        return None
+    decisao = decidir_envio(tenant, modelo=modelo, provedor_externo=provedor_externo)
+    if decisao.permitido:
+        return None
+    return (
+        f"Modelo '{modelo}' nao autorizado pela politica corporativa de "
+        "processamento externo (motivo: " + decisao.motivo + ")."
+    )
+
+
+def _modelos_bloqueados(tenant: Tenant) -> set[str]:
+    """Modelos de API cujo provedor a política corporativa não autoriza."""
+    bloqueados: set[str] = set()
+    for valor, _rotulo in EMBEDDING_MODEL_CHOICES:
+        provedor_externo = EMBEDDING_PROVIDER_MAP.get(valor)
+        if provedor_externo is None:
+            continue
+        decisao = decidir_envio(tenant, modelo=valor, provedor_externo=provedor_externo)
+        if not decisao.permitido:
+            bloqueados.add(valor)
+    return bloqueados
+
+
+def _camadas_por_agente(tenant: Tenant) -> list[dict]:
+    """Flags de camada de RAG por agente (empresa desabilitada por padrão)."""
+    return [
+        {
+            "nome": nome,
+            "camadas": list(camadas or []),
+            "empresa_ativa": "empresa" in (camadas or []),
+        }
+        for nome, camadas in AgentTemplate.objects.filter(department__tenant=tenant)
+        .order_by("name")
+        .values_list("name", "rag_camadas")
+    ]
+
+
 @requerir_supervisor
 def configuracoes_rag(request):
-    """Edicao da configuracao RAG (embeddings + chunking + Neo4j) do tenant."""
+    """Edicao da configuracao RAG (embeddings + chunking) do tenant.
+
+    A política corporativa de processamento externo é superior à
+    configuração do tenant (RN-02): modelos de API cujo provedor ela não
+    autoriza são recusados no POST e aparecem bloqueados no GET, junto
+    com a política efetiva e as flags de camada de cada agente (empresa
+    desabilitada por padrão).
+    """
     tenant = tenant_do(request)
     rag_config = TenantRagConfig.objects.filter(tenant=tenant).first()
 
@@ -106,17 +155,26 @@ def configuracoes_rag(request):
         chunk_overlap_tipo = request.POST.get("chunk_overlap_tipo", "percentual").strip()
         similaridade_minima = request.POST.get("similaridade_minima", "0.500")
         top_k_padrao = request.POST.get("top_k_padrao", "20")
-        neo4j_habilitado = request.POST.get("neo4j_habilitado") == "1"
-        neo4j_uri = request.POST.get("neo4j_uri", "neo4j://localhost:7687").strip()
-        neo4j_username = request.POST.get("neo4j_username", "neo4j").strip()
-        neo4j_password = request.POST.get("neo4j_password", "").strip()
 
         if not modelo:
             messages.error(request, "Selecione um modelo de embeddings.")
             return redirect("interface_no_code:configuracoes_rag")
 
+        erro_politica = _erro_politica_modelo(tenant, modelo)
+        if erro_politica:
+            messages.error(request, erro_politica)
+            return redirect("interface_no_code:configuracoes_rag")
+
+        erro_modelo = erro_dimensao_modelo(modelo)
+        if erro_modelo:
+            messages.error(request, erro_modelo)
+            return redirect("interface_no_code:configuracoes_rag")
+
         if modelo.startswith("api_") and not embedding_api_key:
-            messages.warning(request, "Modelo de API selecionado. Se nao informar a chave, o modelo nao funcionara.")
+            messages.warning(
+                request,
+                "Modelo de API selecionado. Se nao informar a chave, o modelo nao funcionara.",
+            )
 
         if chunk_modo not in ("caracteres", "paragrafos"):
             messages.error(request, "Modo de chunking invalido.")
@@ -137,7 +195,9 @@ def configuracoes_rag(request):
 
         if chunk_modo == "caracteres":
             if chunk_tamanho < 100 or chunk_tamanho > 10000:
-                messages.error(request, "Tamanho do chunk (caracteres) deve ser entre 100 e 10.000.")
+                messages.error(
+                    request, "Tamanho do chunk (caracteres) deve ser entre 100 e 10.000."
+                )
                 return redirect("interface_no_code:configuracoes_rag")
         else:
             if chunk_tamanho < 1 or chunk_tamanho > 50:
@@ -150,7 +210,9 @@ def configuracoes_rag(request):
                 return redirect("interface_no_code:configuracoes_rag")
         else:
             if chunk_overlap < 0 or chunk_overlap >= chunk_tamanho:
-                messages.error(request, "Overlap quantitativo deve ser menor que o tamanho do chunk.")
+                messages.error(
+                    request, "Overlap quantitativo deve ser menor que o tamanho do chunk."
+                )
                 return redirect("interface_no_code:configuracoes_rag")
 
         if not (0 <= similaridade_minima <= 1):
@@ -170,11 +232,6 @@ def configuracoes_rag(request):
             rag_config.chunk_overlap_tipo = chunk_overlap_tipo
             rag_config.similaridade_minima = similaridade_minima
             rag_config.top_k_padrao = top_k_padrao
-            rag_config.neo4j_habilitado = neo4j_habilitado
-            rag_config.neo4j_uri = neo4j_uri
-            rag_config.neo4j_username = neo4j_username
-            if neo4j_password:
-                rag_config.neo4j_password = neo4j_password
             rag_config.save()
         else:
             rag_config = TenantRagConfig.objects.create(
@@ -187,17 +244,20 @@ def configuracoes_rag(request):
                 chunk_overlap_tipo=chunk_overlap_tipo,
                 similaridade_minima=similaridade_minima,
                 top_k_padrao=top_k_padrao,
-                neo4j_habilitado=neo4j_habilitado,
-                neo4j_uri=neo4j_uri,
-                neo4j_username=neo4j_username,
-                neo4j_password=neo4j_password,
             )
 
         messages.success(request, "Configuracao RAG atualizada com sucesso.")
         invalidar_cache()
         return redirect("interface_no_code:configuracoes")
 
-    return render(request, "interface_no_code/config_rag.html", {
-        "rag_config": rag_config,
-        "embedding_model_choices": EMBEDDING_MODEL_CHOICES,
-    })
+    return render(
+        request,
+        "interface_no_code/config_rag.html",
+        {
+            "rag_config": rag_config,
+            "embedding_model_choices": EMBEDDING_MODEL_CHOICES,
+            "politica": politica_vigente(),
+            "modelos_bloqueados": _modelos_bloqueados(tenant),
+            "camadas_por_agente": _camadas_por_agente(tenant),
+        },
+    )

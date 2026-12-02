@@ -51,7 +51,7 @@
 
 | ID | Descrição | Dependências | Paralelismo | Arquivo alvo | Confidência | Status |
 |----|-----------|--------------|-------------|--------------|-------------|--------|
-| T014 | Criar testes de integração (instalar plugin, ativar, usar skill) | T010 | `[//]` | `plugin/tests/test_integration.py` | 🟡 | `[ ]` |
+| T014 | Criar testes de integração (instalar plugin, ativar, usar skill) | T010 | `[//]` | `plugin/tests/test_integration.py` | 🟡 | `[X]` |
 | T015 | Documentar uso em README.md | T012 | `[//]` | `plugin/README.md` | 🟢 | `[X]` |
 
 ## Notas de execução

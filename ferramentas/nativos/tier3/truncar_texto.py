@@ -1,9 +1,10 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 3: truncamento inteligente (movida de deterministicas) | sha256:b688f1f8
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: truncamento inteligente (movida de deterministicas) | sha256:2bf27fab
 """Tool nativa: truncar_texto - Trunca texto em número máximo de caracteres, preservando palavras inteiras."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 

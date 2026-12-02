@@ -1,62 +1,32 @@
-# Legacy Impact: MCP Hub
+# Impacto no Legado — 004-mcp-hub
 
-> Identificador: `004-mcp-hub`
-> Data: `2026-08-22`
+> Feature: `004-mcp-hub`
+> Data: `2026-11-14`
+> Estado da política de edição do legado: `allowLegacyEdits: true`, `allowedPaths: []`
 
-## Arquivos Afetados
+## Resumo
 
-### App `ferramentas/` (remocao de models)
+Entrega o MCP Hub: marketplace e runtime de conexões MCP plug-and-play, com presets, instalação de conectores, toggle ativar/desativar, auditoria e templates. Segue o padrão de app separada (models, views, bridge, Vault, audit).
 
-| Arquivo | Impacto | Acao |
-|---------|---------|------|
-| `ferramentas/models.py` | Remove `McpPreset` e `McpServerConnector` | Alterar |
-| `ferramentas/admin.py` | Remove `McpServerConnectorAdmin` | Alterar |
-| `ferramentas/bridge_mcp.py` | Import muda de `ferramentas.models` para `mcp_hub.models` | Alterar |
-| `ferramentas/tests/test_bridge_mcp.py` | Import muda | Alterar |
-| `ferramentas/tests/test_mcp_presets.py` | Move para `mcp_hub/tests/` | Mover |
-| `ferramentas/management/commands/seed_mcp_presets.py` | Move para `mcp_hub/` | Mover |
+Ações concluídas: **45 de 45** (todas as ações de `actions.md` marcadas `[X]`).
 
-### App `agente_runtime/` (atualizacao de M2M)
+## Arquivos afetados principais
 
-| Arquivo | Impacto | Acao |
-|---------|---------|------|
-| `agente_runtime/models.py` | `mcp_servers` M2M aponta para `mcp_hub.McpServerConnector` | Alterar |
-| `agente_runtime/ferramentas.py` | Import muda | Alterar |
+| Arquivo | Componente | Tipo |
+|---------|------------|------|
+| `mcp_hub/models.py` | `McpPreset`, `McpServerConnector`, `McpActivationLog` | componente-novo |
+| `mcp_hub/services/bridge.py` | Bridge MCP | componente-novo |
+| `mcp_hub/views.py` | Views CRUD MCP | componente-novo |
+| `mcp_hub/presets/` | 60 presets (incl. verticais BR) | componente-novo |
+| `mcp_hub/migrations/` | Migrações do app mcp_hub | delta-de-dados |
+| `mcp_hub/admin.py`, `urls.py`, `templates/`, `forms.py` | Admin, URLs, templates, forms | delta-de-contrato-externo |
+| `harness_base_pme/settings/base.py` | `mcp_hub` no INSTALLED_APPS | delta-de-contrato-externo |
 
-### App `interface_no_code/` (remocao de views MCP)
+## Preservadas
 
-| Arquivo | Impacto | Acao |
-|---------|---------|------|
-| `interface_no_code/views_mcp.py` | Deletado (views migram para `mcp_hub/`) | Deletar |
-| `interface_no_code/urls.py` | Remove rotas MCP, inclui `mcp_hub.urls` | Alterar |
-| `interface_no_code/forms.py` | Remove `McpForm` | Alterar |
-| `interface_no_code/views_designer.py` | Import muda | Alterar |
-| `interface_no_code/views_config.py` | Import muda | Alterar |
-| `interface_no_code/views.py` | Import muda (wizard) | Alterar |
-| `interface_no_code/test_gestao.py` | Import muda | Alterar |
-| `interface_no_code/templates/interface_no_code/mcp/` | Deletado (templates migram) | Deletar |
+Nenhuma regra existente alterada — componente novo independente.
 
-### App `harness_base_pme/` (configuracao)
+## Modificadas
 
-| Arquivo | Impacto | Acao |
-|---------|---------|------|
-| `harness_base_pme/settings/base.py` | Adiciona `mcp_hub` ao `INSTALLED_APPS` | Alterar |
-| `harness_base_pme/urls.py` | Adiciona `path("mcp/", include("mcp_hub.urls"))` | Alterar |
-
-## Riscos
-
-| Risco | Severidade | Mitigacao |
-|-------|-----------|-----------|
-| Migracao perde dados | Alta | `SeparateDatabaseAndState` preserva tabelas |
-| M2M quebra agentes existentes | Alta | Migration de dados atualiza FK sem delete |
-| Views MCP param de funcionar | Media | Testes de integracao + rollback rapido |
-| Templates MCP quebram | Media | Templates sao copiados, nao reescritos |
-
-## Rollback
-
-Se a migracao falhar:
-1. Reverter migration `mcp_hub/0001_initial`
-2. Reverter migration `ferramentas/0006_remove_mcp_models`
-3. Reverter migration `agente_runtime/0011_update_m2m_mcp`
-4. Restaurar `ferramentas/models.py` de backup
-5. Restaurar `interface_no_code/views_mcp.py` de backup
+- `harness_base_pme/settings/base.py`: `mcp_hub` adicionado ao `INSTALLED_APPS`.
+- `interface_no_code/templates/base.html`: link do MCP Hub na sidebar.

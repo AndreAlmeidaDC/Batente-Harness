@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Seed de presets MCP — delega para o comando canonico do mcp_hub. | sha256:2c7b2a38
 """Seed de presets MCP — delega para o comando canonico do mcp_hub.
 
 Mantido apenas por compatibilidade de nome (``manage.py seed_mcp_presets``

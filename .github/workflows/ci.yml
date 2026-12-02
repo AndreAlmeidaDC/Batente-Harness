@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DJANGO_SECRET_KEY: ci-not-a-secret
+  DEBUG: "True"
+  ALLOWED_HOSTS: localhost,127.0.0.1
+
+jobs:
+  lint:
+    name: Ruff lint + format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Lock em sincronia com pyproject
+        run: uv lock --check
+
+      - name: Sync dependências
+        run: uv sync --frozen --group dev
+
+      - name: Ruff check (gate crítico)
+        run: uv run ruff check .
+
+      - name: Dívida de lint não pode aumentar (ratchet T191)
+        run: uv run python scripts/lint_ratchet.py
+
+      - name: Ruff format check (apps, scripts e raiz, sem migrations)
+        run: >
+          uv run ruff format --check
+          agente_runtime a2a_hub agent_designer auditoria billing_byok contexto
+          ferramentas harness_base_pme interface_no_code mcp_hub memoria
+          multi_tenant observabilidade permissoes plugin rag skills super_admin
+          verificacao scripts conftest.py manage.py
+
+      - name: Matriz de rastreabilidade cobre todo .py novo (T-dívida 5)
+        run: uv run python scripts/validate_traceability.py
+
+  deploy:
+    name: Deploy (compose e imagem)
+    runs-on: ubuntu-latest
+    needs: lint
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # `docker compose config` exige o env_file; em CI o .env real não existe.
+      - name: Preparar .env de validação
+        run: cp .env.example .env
+
+      - name: Compose renderiza
+        run: docker compose config -q
+
+      - name: Serviços esperados e exposição de porta
+        run: |
+          servicos=$(docker compose config --services | sort | tr '\n' ' ')
+          echo "serviços: ${servicos}"
+          for esperado in app migrate celery celery-beat postgres redis epochdb phoenix; do
+            echo "${servicos}" | grep -qw "${esperado}" || { echo "serviço ausente: ${esperado}"; exit 1; }
+          done
+          publicadas=$(docker compose config | grep -c 'published:')
+          echo "portas publicadas: ${publicadas}"
+          if [ "${publicadas}" -ne 1 ]; then
+            echo "serviço interno publicando porta no host (T177)"
+            exit 1
+          fi
+
+      - name: Redes com e sem egress
+        run: |
+          render=$(docker compose config)
+          echo "${render}" | grep -q "internal: true" || { echo "rede backend sem internal: true (T178)"; exit 1; }
+
+      - name: Dockerfile coerente com as settings
+        run: |
+          grep -q '"gunicorn"' Dockerfile || { echo "CMD sem gunicorn (T170)"; exit 1; }
+          grep -q "collectstatic --noinput" Dockerfile || { echo "collectstatic ausente (T172)"; exit 1; }
+          if grep -q "collectstatic --noinput 2>/dev/null || true" Dockerfile; then
+            echo "collectstatic com falha mascarada (T172)"
+            exit 1
+          fi
+
+  test:
+    name: Testes pytest
+    runs-on: ubuntu-latest
+    needs: lint
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: harness_base_pme
+          POSTGRES_USER: harness
+          POSTGRES_PASSWORD: harness
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U harness -d harness_base_pme"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync dependências
+        run: uv sync --frozen --group dev
+
+      - name: Django check
+        run: uv run python manage.py check
+
+      - name: Django check deploy
+        run: uv run python manage.py check --deploy
+
+      - name: Migrations consistentes
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Pytest
+        run: uv run python -m pytest -q
+        env:
+          CELERY_TASK_ALWAYS_EAGER: "True"
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: harness_base_pme
+          POSTGRES_USER: harness
+          POSTGRES_PASSWORD: harness

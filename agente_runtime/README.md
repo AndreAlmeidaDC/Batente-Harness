@@ -1,10 +1,34 @@
 # agente_runtime
 
-> Coracao da plataforma: templates de agente, sessoes de execucao, ReAct loop, workflows e agendamento.
+> Coracao da plataforma: templates de agente, sessoes de execucao, ReAct loop, workflows e agendamento. Inclui live_status para rastreamento de cada etapa do ciclo ReAct.
 
 **Conecta com:** todos os apps de execucao (skills, ferramentas, contexto, rag, permissoes, verificacao)
 
+**Segurança e governança:**
+- Isolamento de tenant em todas as sessões (testes de vazamento probados como falha)
+- Live status com steps de cada etapa do ciclo ReAct (input, guardrails, RAG, LLM, tool, gate, output)
+- Trilha de auditoria imutável (AgentTraceEvent)
+- Classificação de risco de agentes (BAIXO/MÉDIO/ALTO)
+
 ---
+
+## Primeiro usuário / super admin
+
+O super admin é o primeiro usuário com acesso total ao ambiente e é necessário para operar agentes, sessões e agendamentos.
+
+```bash
+# dev / local
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+
+# modo full / produção (Docker)
+docker compose up -d postgres
+docker compose run --rm migrate
+docker compose run --rm app python manage.py createsuperuser
+docker compose up -d app celery celery-beat
+```
+
+> **Versão 1 — Divulgação (tudo completo):** em produção (`DEBUG=False`) use `DJANGO_SECRET_KEY` real, PostgreSQL, `ALLOWED_HOSTS` sem curingas e `VAULT_MODE=hashicorp`. O super admin acessa `/admin/` e `/super-admin/`.
 
 ## Visao Geral
 
@@ -66,7 +90,8 @@ Sessao de execucao de um agente com um funcionario.
 | `employee` | FK -> Employee | Funcionario |
 | `status` | Choice | RUNNING / WAITING_FOR_APPROVAL / COMPLETED / FAILED |
 | `current_turn` | PositiveInt | Turno atual |
-| `max_turns` | PositiveInt | Maximo de turnos |
+| `max_turns` | PositiveInt | Teto absoluto de turnos (segurança contra loop infinito; default 600). Não é mais o orçamento por input. |
+| `limite_aviso_turnos` | PositiveInt (null) | Aviso não-bloqueante de turnos por input. Quantos turnos um único input do usuário pode consumir antes de avisar o humano ("continuar ou reformular?"). Null = sem trava, começa sem limite por input. Configurado pelo admin no template (`spec_json.limites.limite_aviso_turnos`) ou na sessão. |
 | `budget_limit` | Decimal | Limite de orcamento |
 | `accumulated_cost` | Decimal | Custo acumulado |
 | `state_data` | JSONField | Estado do ReAct loop |
@@ -173,7 +198,24 @@ O loop de execucao segue o padrao ReAct (Reasoning + Acting):
 2. **Gate** verifica se a acao e permitida
 3. **Tool** executa a ferramenta (MCP, REST, deterministica)
 4. **Verificacao** valida o artefato gerado
-5. Repete ate atingir o objetivo ou limite de turnos
+5. **Controle de turnos:** repete até atingir o objetivo, ou (a) emite **aviso não-bloqueante por input** quando `limite_aviso_turnos` é atingido ("continuar ou reformular?", pausável), ou (b) atinge o **teto absoluto** `max_turns` (rede de segurança contra loop infinito).
+
+### Guardrails de Política de IA (fail-closed)
+
+Antes do LLM e de cada tool, o ciclo aplica os guardrails de
+`grafo/politica_guardrails.py` com a política do tenant injetada no
+`state_data` (`runtime_react.py` → campo `politica_ia`, declarado no schema
+`EstadoReact` — o LangGraph descarta chaves não declaradas):
+
+- `AgenteNode` → `verificar_provedor_llm`: sem política ativa ou provedor fora
+  da whitelist ⇒ sessão `FAILED` antes de construir o modelo.
+- `FerramentaNode` → `verificar_tool`: tool bloqueada com
+  `Execução bloqueada: <motivo>` e auditoria.
+- Guardrails de domínio: `verificar_a2a` (bridge), `verificar_plugin`
+  (`plugin/views.py`), `verificar_skill` (`skills/views.py`).
+
+Sem política ativa para o tenant, **tudo é bloqueado** (fail-closed).
+Detalhes: [`docs/politica-ia-canvas-e-enforcement.md`](../docs/politica-ia-canvas-e-enforcement.md)
 
 ---
 

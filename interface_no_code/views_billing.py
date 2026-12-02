@@ -1,9 +1,11 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views de billing, motor LLM e BYOK (Super Admin do tenant). | sha256:dca8979f
 """Views de billing, motor LLM e BYOK (Super Admin do tenant)."""
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
 from billing_byok.models import BillingPlan, Invoice, TenantByokConfig, TenantModelConfig
+from billing_byok.services.vault import VaultIndisponivel
 from interface_no_code.forms import ByokForm, ModeloLLMForm
 from interface_no_code.permissoes_ui import requerir_tenant_admin, tenant_do
 
@@ -30,7 +32,19 @@ def llm_config_form(request, config_id=None):
 
     form = ModeloLLMForm(request.POST or None, instance=config, tenant=tenant)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        try:
+            form.save()
+        except VaultIndisponivel as exc:
+            messages.error(
+                request,
+                f"Não foi possível salvar a chave no Vault: {exc}. "
+                "Verifique VAULT_MODE, VAULT_ADDR e VAULT_TOKEN no .env.",
+            )
+            return render(
+                request,
+                "interface_no_code/billing/llm_config_form.html",
+                {"form": form, "config": config, "tenant": tenant},
+            )
         acao = "atualizado" if config else "criado"
         messages.success(request, f"Modelo LLM {acao} com sucesso.")
         return redirect("interface_no_code:llm_configs")
@@ -44,17 +58,27 @@ def llm_config_form(request, config_id=None):
 
 @requerir_tenant_admin
 def byok(request):
-    """Painel BYOK editável (chaves, provedor, orçamento).
+    """Painel BYOK editável (chave, provedor, modelo).
 
-    Suporta três ações via `request.POST["acao"]`:
-    - `salvar`  — grava a configuração (e a chave, se informada).
-    - `testar`  — chama o provedor com uma mensagem mínima e reporta.
-    - `remover` — revoga a chave no Vault e limpa a referência.
+    O plano é sempre o único plano open-source (ilimitado). Ao criar a
+    configuração pela primeira vez, já associa o plano open-source e
+    orçamento ilimitado (max_monthly_budget = None).
     """
     tenant = tenant_do(request)
-    config, _criado = TenantByokConfig.objects.get_or_create(tenant=tenant, defaults={
-        "plan": BillingPlan.objects.first(),
-    })
+    from billing_byok.services.planos import plano_gratuito
+
+    config, _criado = TenantByokConfig.objects.get_or_create(
+        tenant=tenant,
+        defaults={
+            "plan": plano_gratuito(),
+            "max_monthly_budget": None,
+        },
+    )
+    # Garante plano e orçamento ilimitado mesmo em registros existentes.
+    if config.plan_id is None or config.plan.name != "open-source":
+        config.plan = plano_gratuito()
+        config.max_monthly_budget = None
+        config.save(update_fields=["plan", "max_monthly_budget"])
 
     if request.method == "POST":
         acao = request.POST.get("acao")
@@ -67,7 +91,19 @@ def byok(request):
 
         form = ByokForm(request.POST or None, instance=config)
         if form.is_valid():
-            form.save()
+            try:
+                form.save()
+            except VaultIndisponivel as exc:
+                messages.error(
+                    request,
+                    f"Não foi possível salvar a chave no Vault: {exc}. "
+                    "Verifique VAULT_MODE, VAULT_ADDR e VAULT_TOKEN no .env.",
+                )
+                return render(
+                    request,
+                    "interface_no_code/billing/byok.html",
+                    {"form": form, "config": config, "tenant": tenant},
+                )
             messages.success(request, "Configuração BYOK atualizada.")
             return redirect("interface_no_code:byok")
         return render(
@@ -78,7 +114,9 @@ def byok(request):
 
     form = ByokForm(instance=config)
     return render(
-        request, "interface_no_code/billing/byok.html", {"form": form, "config": config, "tenant": tenant}
+        request,
+        "interface_no_code/billing/byok.html",
+        {"form": form, "config": config, "tenant": tenant},
     )
 
 
@@ -144,9 +182,12 @@ def _remover_chave(request, config):
 def planos(request):
     """Catálogo de planos (leitura) e plano assinado pelo tenant."""
     tenant = tenant_do(request)
-    config, _ = TenantByokConfig.objects.get_or_create(tenant=tenant, defaults={
-        "plan": BillingPlan.objects.first(),
-    })
+    config, _ = TenantByokConfig.objects.get_or_create(
+        tenant=tenant,
+        defaults={
+            "plan": BillingPlan.objects.first(),
+        },
+    )
     return render(
         request,
         "interface_no_code/billing/planos.html",
@@ -163,7 +204,9 @@ def faturas(request):
     """Lista de faturas do tenant."""
     tenant = tenant_do(request)
     lista = Invoice.objects.filter(tenant=tenant).order_by("-billing_period_start")
-    return render(request, "interface_no_code/billing/faturas.html", {"faturas": lista, "tenant": tenant})
+    return render(
+        request, "interface_no_code/billing/faturas.html", {"faturas": lista, "tenant": tenant}
+    )
 
 
 @requerir_tenant_admin

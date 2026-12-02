@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app verificacao. | sha256:3ed4a9a8
 """Admin do app verificacao."""
 
 from django.contrib import admin

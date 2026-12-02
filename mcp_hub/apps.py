@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app mcp_hub (Django AppConfig) | sha256:0df8fe33
 from django.apps import AppConfig
 
 

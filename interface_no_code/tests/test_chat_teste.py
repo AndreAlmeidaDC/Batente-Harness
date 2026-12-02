@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos endpoints de chat teste e A2A. | sha256:8b244898
 """Testes dos endpoints de chat teste e A2A.
 
 Verifica que:
@@ -6,8 +7,8 @@ Verifica que:
 """
 
 import pytest
-from django.test import Client
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from agente_runtime.models import AgentTemplate
@@ -55,9 +56,7 @@ class TestChatTeste:
     """T071: Chat teste deve retornar resposta."""
 
     def test_chat_teste_requires_post(self, admin_client, template):
-        response = admin_client.get(
-            reverse("interface_no_code:chat_teste", args=[template.id])
-        )
+        response = admin_client.get(reverse("interface_no_code:chat_teste", args=[template.id]))
         assert response.status_code in (302, 405)
 
     def test_chat_teste_mensagem_vazia(self, admin_client, template):

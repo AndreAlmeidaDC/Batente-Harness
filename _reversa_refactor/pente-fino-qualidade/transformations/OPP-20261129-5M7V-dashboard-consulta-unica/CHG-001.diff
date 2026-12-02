@@ -1,0 +1,285 @@
+diff --git a/interface_no_code/views/dashboard.py b/interface_no_code/views/dashboard.py
+index 8193018..1e9438d 100644
+--- a/interface_no_code/views/dashboard.py
++++ b/interface_no_code/views/dashboard.py
+@@ -20,76 +20,68 @@ from billing_byok.models import TenantModelConfig
+ 
+ logger = logging.getLogger(__name__)
+ 
++CORES_PROVEDOR = {
++    "openai": "#10b981",
++    "anthropic": "#6366f1",
++    "google": "#f59e0b",
++    "mistral": "#ec4899",
++    "deepseek": "#06b6d4",
++    "outro": "#94a3b8",
++}
+ 
+-@login_required
+-def home(request):
+-    """Dashboard do funcionário: resumo do tenant e dados reais de uso e atividades."""
+-    tenant = getattr(request, "tenant", None)
+-    if tenant is None:
+-        return render(request, "interface_no_code/erro_tenant.html", status=403)
+-
+-    hoje = timezone.now().date()
+-    dias_semana_nomes = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+ 
+-    # Cores por provedor
+-    CORES_PROVEDOR = {
+-        "openai": "#10b981",
+-        "anthropic": "#6366f1",
+-        "google": "#f59e0b",
+-        "mistral": "#ec4899",
+-        "deepseek": "#06b6d4",
+-        "outro": "#94a3b8",
+-    }
++def _coletar_tokens_por_dia(tenant, provedores_ativos: set[str], hoje, dias_semana_nomes):
++    """Soma tokens de LLM por dia e provedor em uma única consulta.
+ 
+-    # Buscar modelos configurados do tenant para legendas dinâmicas
+-    modelos_config = TenantModelConfig.objects.filter(tenant=tenant, is_active=True)
+-    provedores_ativos = set()
+-    for mc in modelos_config:
+-        provedores_ativos.add(mc.provider.lower())
++    Antes, o dashboard rodava um ``aggregate`` por provedor e por dia
++    (7 × N consultas). A agregação única devolve o mesmo resultado — inclusive
++    o ``icontains`` que pode casar mais de um provedor — com uma varredura.
++    """
++    from django.db.models.functions import TruncDate
+ 
+-    # Se não houver modelos configurados, buscar dos dados
+-    if not provedores_ativos:
+-        from agente_runtime.models import CustoRecurso
++    from agente_runtime.models import CustoRecurso
+ 
+-        ultimos_provedores = (
+-            CustoRecurso.objects.filter(tenant=tenant, recurso="llm")
+-            .values_list("provedor", flat=True)
+-            .distinct()[:10]
++    inicio = hoje - timedelta(days=6)
++    linhas = (
++        CustoRecurso.objects.filter(
++            tenant=tenant,
++            recurso="llm",
++            created_at__date__gte=inicio,
++            created_at__date__lte=hoje,
+         )
+-        for p in ultimos_provedores:
+-            if p:
+-                provedores_ativos.add(p.split("/")[0].lower() if "/" in p else p.lower())
++        .annotate(dia=TruncDate("created_at"))
++        .values("dia", "provedor")
++        .annotate(total=Sum("quantidade"))
++    )
+ 
+-    # Coletar dados dos últimos 7 dias
+-    from agente_runtime.models import CustoRecurso
++    por_dia: dict = {}
++    for linha in linhas:
++        dia = linha["dia"]
++        # SQLite devolve datetime; Postgres devolve date. Normaliza a chave.
++        if hasattr(dia, "date"):
++            dia = dia.date()
++        por_dia.setdefault(dia, []).append(
++            ((linha["provedor"] or "").lower(), float(linha["total"] or 0))
++        )
+ 
+     dias_dados = []
+     max_tokens_dia = 1
+-
+     for i in range(6, -1, -1):
+         dia_dt = hoje - timedelta(days=i)
+-        nome_dia = dias_semana_nomes[dia_dt.weekday()]
+-
+-        custos_dia = CustoRecurso.objects.filter(
+-            tenant=tenant, recurso="llm", created_at__date=dia_dt
+-        )
++        linhas_dia = por_dia.get(dia_dt, [])
+ 
+-        # Agrupar por provedor
+         por_provedor = {}
+         for p in provedores_ativos:
+-            tokens = (
+-                custos_dia.filter(provedor__icontains=p).aggregate(s=Sum("quantidade"))["s"] or 0
+-            )
++            tokens = sum(qtd for prov, qtd in linhas_dia if p in prov)
+             if tokens > 0:
+-                por_provedor[p] = float(tokens)
++                por_provedor[p] = tokens
+ 
+         # "outros" = tudo que não se encaixa nos provedores conhecidos
+-        filtro_outros = custos_dia
+-        for p in provedores_ativos:
+-            filtro_outros = filtro_outros.exclude(provedor__icontains=p)
+-        tokens_outros = filtro_outros.aggregate(s=Sum("quantidade"))["s"] or 0
++        tokens_outros = sum(
++            qtd for prov, qtd in linhas_dia if not any(p in prov for p in provedores_ativos)
++        )
+         if tokens_outros > 0:
+-            por_provedor["outro"] = float(tokens_outros)
++            por_provedor["outro"] = tokens_outros
+ 
+         total_dia = sum(por_provedor.values())
+         if total_dia > max_tokens_dia:
+@@ -97,13 +89,53 @@ def home(request):
+ 
+         dias_dados.append(
+             {
+-                "dia": nome_dia,
++                "dia": dias_semana_nomes[dia_dt.weekday()],
+                 "data": dia_dt.strftime("%d/%m"),
+                 "por_provedor": por_provedor,
+                 "total": total_dia,
+             }
+         )
+ 
++    return dias_dados, max_tokens_dia
++
++
++@login_required
++def home(request):
++    """Dashboard do funcionário: resumo do tenant e dados reais de uso e atividades."""
++    tenant = getattr(request, "tenant", None)
++    if tenant is None:
++        return render(request, "interface_no_code/erro_tenant.html", status=403)
++
++    hoje = timezone.now().date()
++    dias_semana_nomes = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
++
++    # Buscar modelos configurados do tenant para legendas dinâmicas
++    provedores_ativos = {
++        p.lower()
++        for p in TenantModelConfig.objects.filter(tenant=tenant, is_active=True).values_list(
++            "provider", flat=True
++        )
++        if p
++    }
++
++    # Se não houver modelos configurados, buscar dos dados
++    if not provedores_ativos:
++        from agente_runtime.models import CustoRecurso
++
++        ultimos_provedores = (
++            CustoRecurso.objects.filter(tenant=tenant, recurso="llm")
++            .values_list("provedor", flat=True)
++            .distinct()[:10]
++        )
++        for p in ultimos_provedores:
++            if p:
++                provedores_ativos.add(p.split("/")[0].lower() if "/" in p else p.lower())
++
++    # Coletar dados dos últimos 7 dias (uma única consulta de agregação)
++    dias_dados, max_tokens_dia = _coletar_tokens_por_dia(
++        tenant, provedores_ativos, hoje, dias_semana_nomes
++    )
++
+     # Calcular porcentagens relativas de altura para as barras do gráfico
+     for item in dias_dados:
+         if max_tokens_dia > 0 and item["total"] > 0:
+@@ -111,14 +143,7 @@ def home(request):
+             item["barras"] = []
+             for provedor, tokens in item["por_provedor"].items():
+                 pct = round(altura_total_pct * (tokens / item["total"]), 1)
+-                cor = {
+-                    "openai": "#10b981",
+-                    "anthropic": "#6366f1",
+-                    "google": "#f59e0b",
+-                    "mistral": "#ec4899",
+-                    "deepseek": "#06b6d4",
+-                    "outro": "#94a3b8",
+-                }.get(provedor, "#94a3b8")
++                cor = CORES_PROVEDOR.get(provedor, "#94a3b8")
+                 nome = provedor.capitalize()
+                 item["barras"].append(
+                     {"provedor": provedor, "nome": nome, "cor": cor, "pct": pct, "tokens": tokens}
+@@ -132,14 +157,7 @@ def home(request):
+         modelos_legenda.append(
+             {
+                 "nome": p.capitalize(),
+-                "cor": {
+-                    "openai": "#10b981",
+-                    "anthropic": "#6366f1",
+-                    "google": "#f59e0b",
+-                    "mistral": "#ec4899",
+-                    "deepseek": "#06b6d4",
+-                    "outro": "#94a3b8",
+-                }.get(p, "#94a3b8"),
++                "cor": CORES_PROVEDOR.get(p, "#94a3b8"),
+             }
+         )
+ 
+diff --git a/interface_no_code/tests/test_dashboard_agregacao.py b/interface_no_code/tests/test_dashboard_agregacao.py
+new file mode 100644
+index 0000000..49d4933
+--- /dev/null
++++ b/interface_no_code/tests/test_dashboard_agregacao.py
+@@ -0,0 +1,68 @@
++# TRACE: 008-alta-coesao-baixo-acoplamento | Agregação de tokens do dashboard em consulta única. | sha256:pendente
++"""Testes da agregação de tokens por dia/provedor do dashboard."""
++
++from __future__ import annotations
++
++from datetime import timedelta
++
++import pytest
++from django.db import connection
++from django.test.utils import CaptureQueriesContext
++from django.utils import timezone
++
++from agente_runtime.models import CustoRecurso
++from interface_no_code.views.dashboard import _coletar_tokens_por_dia
++from multi_tenant.models import Tenant
++
++DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
++
++
++def _custo(tenant, provedor: str, quantidade: int, quando) -> None:
++    registro = CustoRecurso.objects.create(
++        tenant=tenant,
++        momento="execucao",
++        recurso="llm",
++        provedor=provedor,
++        quantidade=quantidade,
++    )
++    # auto_now_add ignora o valor no create; o update fixa a data do cenário.
++    CustoRecurso.objects.filter(pk=registro.pk).update(created_at=quando)
++
++
++@pytest.mark.django_db
++def test_agrega_por_dia_e_provedor_em_uma_consulta():
++    tenant = Tenant.objects.create(name="Dash Único", active_plan_status="ACTIVE")
++    hoje = timezone.now().date()
++    agora = timezone.now()
++
++    _custo(tenant, "openai/gpt-4", 100, agora)
++    _custo(tenant, "openai/gpt-4o", 50, agora)
++    _custo(tenant, "desconhecido/x", 30, agora)
++    _custo(tenant, "openai/gpt-4", 999, agora - timedelta(days=10))
++
++    with CaptureQueriesContext(connection) as consultas:
++        dias, maximo = _coletar_tokens_por_dia(tenant, {"openai"}, hoje, DIAS)
++
++    assert len(consultas.captured_queries) == 1
++    assert maximo == 180
++
++    ultimo = dias[-1]
++    assert ultimo["total"] == 180
++    assert ultimo["por_provedor"]["openai"] == 150
++    assert ultimo["por_provedor"]["outro"] == 30
++
++    # O registro de 10 dias atrás fica fora da janela de 7 dias.
++    assert all(dia["total"] == 0 for dia in dias[:-1])
++
++
++@pytest.mark.django_db
++def test_sem_provedores_conhecidos_tudo_vira_outro():
++    tenant = Tenant.objects.create(name="Dash Outro", active_plan_status="ACTIVE")
++    hoje = timezone.now().date()
++
++    _custo(tenant, "desconhecido/x", 42, timezone.now())
++
++    dias, maximo = _coletar_tokens_por_dia(tenant, set(), hoje, DIAS)
++
++    assert maximo == 42
++    assert dias[-1]["por_provedor"] == {"outro": 42}

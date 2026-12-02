@@ -1,18 +1,18 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do sistema de skills reutilizáveis. | sha256:07c5a609
 """Testes do sistema de skills reutilizáveis."""
 
 import pytest
 from django.contrib.auth.models import User
 
 from agente_runtime.models import AgentTemplate
-from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
+from multi_tenant.models import Department, Employee, Tenant
 from skills.business import (
     _get_primary,
     compilar_skills,
     persistir_compilacao,
     skills_do_agente,
 )
-from multi_tenant.models import Department, Employee, Tenant
-
+from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
 
 SKILL_MARKDOWN_VALIDA = """---
 name: skill-teste
@@ -111,19 +111,25 @@ def skill_depto(tenant, depto):
 @pytest.mark.django_db
 def test_skill_criacao_e_unique(tenant):
     s1 = Skill.objects.create(
-        tenant=tenant, nome="minha-skill", skill_markdown="---\nname: x\ndescription: y\n---\n",
+        tenant=tenant,
+        nome="minha-skill",
+        skill_markdown="---\nname: x\ndescription: y\n---\n",
     )
     assert s1.pk
     with pytest.raises(Exception):
         Skill.objects.create(
-            tenant=tenant, nome="minha-skill", skill_markdown="outra",
+            tenant=tenant,
+            nome="minha-skill",
+            skill_markdown="outra",
         )
 
 
 @pytest.mark.django_db
 def test_skill_department_null_empresa(tenant):
     s = Skill.objects.create(
-        tenant=tenant, nome="empresa-skill", skill_markdown="---\nname: x\ndescription: y\n---\n",
+        tenant=tenant,
+        nome="empresa-skill",
+        skill_markdown="---\nname: x\ndescription: y\n---\n",
     )
     assert s.department is None
 
@@ -131,7 +137,10 @@ def test_skill_department_null_empresa(tenant):
 @pytest.mark.django_db
 def test_skill_deletao_protege(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     with pytest.raises(Exception):
         skill_empresa.delete()
@@ -149,10 +158,14 @@ def test_skill_deleta_empresa_sobrevive(tenant, skill_empresa):
 @pytest.mark.django_db
 def test_skill_hierarquia_empresa_depto(agente, skill_empresa, skill_depto):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
     )
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_depto, ativa=True,
+        agent_template=agente,
+        skill=skill_depto,
+        ativa=True,
     )
     escopos = skills_do_agente(agente)
     nomes = {s.nome for _, s in escopos}
@@ -163,7 +176,9 @@ def test_skill_hierarquia_empresa_depto(agente, skill_empresa, skill_depto):
 @pytest.mark.django_db
 def test_skill_hierarquia_sem_depto(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
     )
     escopos = skills_do_agente(agente)
     assert len(escopos) == 1
@@ -173,7 +188,10 @@ def test_skill_hierarquia_sem_depto(agente, skill_empresa):
 @pytest.mark.django_db
 def test_get_primary(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     primary = _get_primary([("agente", skill_empresa)])
     assert primary is not None
@@ -183,7 +201,10 @@ def test_get_primary(agente, skill_empresa):
 @pytest.mark.django_db
 def test_get_primary_none(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=False,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=False,
     )
     primary = _get_primary([("agente", skill_empresa)])
     assert primary is None
@@ -195,7 +216,10 @@ def test_get_primary_none(agente, skill_empresa):
 @pytest.mark.django_db
 def test_compilar_skills_com_primaria(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     spec = compilar_skills(agente)
     assert spec is not None
@@ -207,7 +231,10 @@ def test_compilar_skills_com_primaria(agente, skill_empresa):
 @pytest.mark.django_db
 def test_compilar_skills_sem_primaria(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=False,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=False,
     )
     spec = compilar_skills(agente)
     assert spec is not None
@@ -223,10 +250,16 @@ def test_compilar_skills_vazio(agente):
 @pytest.mark.django_db
 def test_compilar_skills_merge_tools(agente, skill_empresa, skill_depto):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_depto, ativa=True, is_primary=False,
+        agent_template=agente,
+        skill=skill_depto,
+        ativa=True,
+        is_primary=False,
     )
     spec = compilar_skills(agente)
     tool_names = {t.nome for t in spec.tools}
@@ -237,7 +270,10 @@ def test_compilar_skills_merge_tools(agente, skill_empresa, skill_depto):
 @pytest.mark.django_db
 def test_compilar_skills_merge_gates_dedup(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     spec = compilar_skills(agente)
     gate_names = [g.nome for g in spec.gates]
@@ -247,11 +283,16 @@ def test_compilar_skills_merge_gates_dedup(agente, skill_empresa):
 @pytest.mark.django_db
 def test_compilar_skills_inativa_nao_participa(tenant, depto, agente):
     skill = Skill.objects.create(
-        tenant=tenant, department=depto, nome="skill-inativa",
+        tenant=tenant,
+        department=depto,
+        nome="skill-inativa",
         skill_markdown=SKILL_MARKDOWN_VALIDA,
     )
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill, ativa=False, is_primary=True,
+        agent_template=agente,
+        skill=skill,
+        ativa=False,
+        is_primary=True,
     )
     # skill is in depto scope, so it still appears from there
     # but the inactive agent link shouldn't set it as primary
@@ -266,7 +307,10 @@ def test_compilar_skills_inativa_nao_participa(tenant, depto, agente):
 @pytest.mark.django_db
 def test_persistir_compilacao_salva_spec(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     spec = compilar_skills(agente)
     persistir_compilacao(agente, spec)
@@ -277,10 +321,30 @@ def test_persistir_compilacao_salva_spec(agente, skill_empresa):
     assert agente.life_status == "PRONTO"
 
 
+# TRACE: 008-alta-coesao-baixo-acoplamento | 10 | sha256:9c75b9a1
+@pytest.mark.django_db
+def test_persistir_compilacao_grava_gates_config_dict(agente, skill_empresa):
+    """Formato único: gates_config é dict com chave `gates` (lista)."""
+    AgentSkill.objects.create(
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
+    )
+    spec = compilar_skills(agente)
+    persistir_compilacao(agente, spec)
+    agente.refresh_from_db()
+    assert isinstance(agente.gates_config, dict)
+    assert isinstance(agente.gates_config.get("gates"), list)
+
+
 @pytest.mark.django_db
 def test_persistir_compilacao_cria_versao(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     spec = compilar_skills(agente)
     persistir_compilacao(agente, spec)
@@ -292,7 +356,10 @@ def test_persistir_compilacao_cria_versao(agente, skill_empresa):
 @pytest.mark.django_db
 def test_persistir_compilacao_cria_audit(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     spec = compilar_skills(agente)
     persistir_compilacao(agente, spec)
@@ -307,11 +374,15 @@ def test_persistir_compilacao_cria_audit(agente, skill_empresa):
 @pytest.mark.django_db
 def test_auditoria_criacao(tenant, employee):
     skill = Skill.objects.create(
-        tenant=tenant, nome="skill-audit", skill_markdown="---\nname: x\ndescription: y\n---\n",
+        tenant=tenant,
+        nome="skill-audit",
+        skill_markdown="---\nname: x\ndescription: y\n---\n",
         criado_por=employee,
     )
     SkillAuditEvent.objects.create(
-        skill_id=skill.id, action="skill_criada", employee=employee,
+        skill_id=skill.id,
+        action="skill_criada",
+        employee=employee,
     )
     assert SkillAuditEvent.objects.filter(skill_id=skill.id).count() == 1
 
@@ -319,7 +390,9 @@ def test_auditoria_criacao(tenant, employee):
 @pytest.mark.django_db
 def test_auditoria_toggle(agente, skill_empresa, employee):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
     )
     SkillAuditEvent.objects.create(
         skill_id=skill_empresa.id,
@@ -340,7 +413,10 @@ def test_auditoria_toggle(agente, skill_empresa, employee):
 @pytest.mark.django_db
 def test_diagnostico_stale_detecta(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     spec = compilar_skills(agente)
     persistir_compilacao(agente, spec)
@@ -364,9 +440,15 @@ def test_diagnostico_stale_detecta(agente, skill_empresa):
 @pytest.mark.django_db
 def test_skill_constraint_unique_primary(agente, skill_empresa):
     AgentSkill.objects.create(
-        agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+        agent_template=agente,
+        skill=skill_empresa,
+        ativa=True,
+        is_primary=True,
     )
     with pytest.raises(Exception):
         AgentSkill.objects.create(
-            agent_template=agente, skill=skill_empresa, ativa=True, is_primary=True,
+            agent_template=agente,
+            skill=skill_empresa,
+            ativa=True,
+            is_primary=True,
         )

@@ -1,15 +1,15 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do organograma: presets de departamento, cargo/dono no designer, | sha256:21e5bcb3
 """Testes do organograma: presets de departamento, cargo/dono no designer,
 supervisor de departamento e árvore Empresa→Deptos→Agentes.
 """
 
 import pytest
-from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import reverse
 
 from agente_runtime.models import AgentTemplate
 from interface_no_code.presets import PRESETS
-from multi_tenant.models import Department, Employee, Tenant
+from multi_tenant.models import Department
 
 from .test_gestao import criar_empresa, criar_usuario
 

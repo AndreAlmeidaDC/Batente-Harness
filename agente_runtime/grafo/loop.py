@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Grafo linear legado (polling-based) | sha256:b0131d99
 """Construção de grafos LangGraph do agente.
 
 O `react_loop` (default) implementa o loop Perceber → Planejar → Agir →

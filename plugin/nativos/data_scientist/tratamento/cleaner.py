@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cleaner — limpeza e normalização de dados no DuckDB. | sha256:fe28aace
 """Cleaner — limpeza e normalização de dados no DuckDB.
 
 Remove duplicatas, converte tipos, trata nulos e cria tabela limpa.
@@ -10,10 +11,10 @@ from typing import Any
 
 import duckdb
 
+from ferramentas.sql_seguro import citar, validar_identificador
 from plugin.nativos.data_scientist.tratamento.patterns import (
     eh_formato_br,
     eh_formato_us,
-    normalizar_coluna,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,26 +43,31 @@ class DataCleaner:
         Returns:
             Dict com resultado da limpeza.
         """
+        nome_tabela = validar_identificador(nome_tabela)
         if operacoes is None:
             operacoes = ["auto"]
 
         tabela_destino = f"{nome_tabela}_limpa"
+        destino = citar(tabela_destino)
+        origem = citar(nome_tabela)
         operacoes_aplicadas = []
 
         # Copia tabela original
-        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
-        conn.execute(f"CREATE TABLE {tabela_destino} AS SELECT * FROM {nome_tabela}")
+        conn.execute(f"DROP TABLE IF EXISTS {destino}")
+        conn.execute(f"CREATE TABLE {destino} AS SELECT * FROM {origem}")
 
-        total_origem = conn.execute(f"SELECT COUNT(*) FROM {nome_tabela}").fetchone()[0]
+        total_origem = conn.execute(f"SELECT COUNT(*) FROM {origem}").fetchone()[0]
 
         # 1. Remover duplicatas
         if "auto" in operacoes or "dedup" in operacoes:
             dup = self._remover_duplicatas(tabela_destino, conn)
             if dup > 0:
-                operacoes_aplicadas.append({
-                    "operacao": "dedup",
-                    "detalhe": f"{dup} duplicatas removidas",
-                })
+                operacoes_aplicadas.append(
+                    {
+                        "operacao": "dedup",
+                        "detalhe": f"{dup} duplicatas removidas",
+                    }
+                )
 
         # 2. Converter tipos (detecta automaticamente)
         if "auto" in operacoes or "tipos" in operacoes:
@@ -70,11 +76,13 @@ class DataCleaner:
             if mapeamento:
                 conv = self._aplicar_conversoes(tabela_destino, conn, mapeamento)
                 if conv:
-                    operacoes_aplicadas.append({
-                        "operacao": "tipos",
-                        "detalhe": f"{len(conv)} colunas convertidas",
-                        "conversoes": conv,
-                    })
+                    operacoes_aplicadas.append(
+                        {
+                            "operacao": "tipos",
+                            "detalhe": f"{len(conv)} colunas convertidas",
+                            "conversoes": conv,
+                        }
+                    )
 
         # 3. Tratar nulos
         if "auto" in operacoes or "nulos" in operacoes:
@@ -83,13 +91,15 @@ class DataCleaner:
             if nulos_info:
                 trat = self._aplicar_tratamento_nulos(tabela_destino, conn, nulos_info)
                 if trat:
-                    operacoes_aplicadas.append({
-                        "operacao": "nulos",
-                        "detalhe": f"{len(trat)} colunas tratadas",
-                        "tratamentos": trat,
-                    })
+                    operacoes_aplicadas.append(
+                        {
+                            "operacao": "nulos",
+                            "detalhe": f"{len(trat)} colunas tratadas",
+                            "tratamentos": trat,
+                        }
+                    )
 
-        total_resultado = conn.execute(f"SELECT COUNT(*) FROM {tabela_destino}").fetchone()[0]
+        total_resultado = conn.execute(f"SELECT COUNT(*) FROM {destino}").fetchone()[0]
 
         return {
             "tabela_resultado": tabela_destino,
@@ -102,15 +112,15 @@ class DataCleaner:
         self, nome_tabela: str, conn: duckdb.DuckDBPyConnection
     ) -> dict[str, Any]:
         """Remove duplicatas de uma tabela, criando <nome>_limpa."""
+        nome_tabela = validar_identificador(nome_tabela)
         tabela_destino = f"{nome_tabela}_limpa"
-        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
+        destino = citar(tabela_destino)
+        origem = citar(nome_tabela)
+        conn.execute(f"DROP TABLE IF EXISTS {destino}")
 
-        total_antes = conn.execute(f"SELECT COUNT(*) FROM {nome_tabela}").fetchone()[0]
-        conn.execute(
-            f"CREATE TABLE {tabela_destino} AS "
-            f"SELECT DISTINCT * FROM {nome_tabela}"
-        )
-        total_depois = conn.execute(f"SELECT COUNT(*) FROM {tabela_destino}").fetchone()[0]
+        total_antes = conn.execute(f"SELECT COUNT(*) FROM {origem}").fetchone()[0]
+        conn.execute(f"CREATE TABLE {destino} AS SELECT DISTINCT * FROM {origem}")
+        total_depois = conn.execute(f"SELECT COUNT(*) FROM {destino}").fetchone()[0]
         removidas = total_antes - total_depois
 
         return {
@@ -125,9 +135,12 @@ class DataCleaner:
         mapeamento: dict[str, str],
     ) -> dict[str, Any]:
         """Converte tipos de colunas, criando <nome>_limpa."""
+        nome_tabela = validar_identificador(nome_tabela)
         tabela_destino = f"{nome_tabela}_limpa"
-        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
-        conn.execute(f"CREATE TABLE {tabela_destino} AS SELECT * FROM {nome_tabela}")
+        destino = citar(tabela_destino)
+        origem = citar(nome_tabela)
+        conn.execute(f"DROP TABLE IF EXISTS {destino}")
+        conn.execute(f"CREATE TABLE {destino} AS SELECT * FROM {origem}")
 
         conversoes = self._aplicar_conversoes(tabela_destino, conn, mapeamento)
 
@@ -150,35 +163,35 @@ class DataCleaner:
         - 'constante': preenche com 'NÃO_INFORMADO' (texto)
         - 'remover': remove linhas com nulo
         """
+        nome_tabela = validar_identificador(nome_tabela)
         tabela_destino = f"{nome_tabela}_limpa"
-        conn.execute(f"DROP TABLE IF EXISTS {tabela_destino}")
-        conn.execute(f"CREATE TABLE {tabela_destino} AS SELECT * FROM {nome_tabela}")
+        destino = citar(tabela_destino)
+        origem = citar(nome_tabela)
+        conn.execute(f"DROP TABLE IF EXISTS {destino}")
+        conn.execute(f"CREATE TABLE {destino} AS SELECT * FROM {origem}")
 
         tratamentos = []
         for coluna, estrategia in estrategias.items():
+            c = citar(validar_identificador(coluna))
             if estrategia == "remover":
-                conn.execute(
-                    f"DELETE FROM {tabela_destino} WHERE {coluna} IS NULL"
-                )
+                conn.execute(f"DELETE FROM {destino} WHERE {c} IS NULL")
                 tratamentos.append({"coluna": coluna, "estrategia": "remover"})
             elif estrategia == "mediana":
                 conn.execute(f"""
-                    UPDATE {tabela_destino} SET {coluna} = (
-                        SELECT MEDIAN({coluna}) FROM {tabela_destino} WHERE {coluna} IS NOT NULL
-                    ) WHERE {coluna} IS NULL
+                    UPDATE {destino} SET {c} = (
+                        SELECT MEDIAN({c}) FROM {destino} WHERE {c} IS NOT NULL
+                    ) WHERE {c} IS NULL
                 """)
                 tratamentos.append({"coluna": coluna, "estrategia": "mediana"})
             elif estrategia == "media":
                 conn.execute(f"""
-                    UPDATE {tabela_destino} SET {coluna} = (
-                        SELECT AVG({coluna}) FROM {tabela_destino} WHERE {coluna} IS NOT NULL
-                    ) WHERE {coluna} IS NULL
+                    UPDATE {destino} SET {c} = (
+                        SELECT AVG({c}) FROM {destino} WHERE {c} IS NOT NULL
+                    ) WHERE {c} IS NULL
                 """)
                 tratamentos.append({"coluna": coluna, "estrategia": "media"})
             elif estrategia == "constante":
-                conn.execute(
-                    f"UPDATE {tabela_destino} SET {coluna} = 'NAO_INFORMADO' WHERE {coluna} IS NULL"
-                )
+                conn.execute(f"UPDATE {destino} SET {c} = 'NAO_INFORMADO' WHERE {c} IS NULL")
                 tratamentos.append({"coluna": coluna, "estrategia": "constante"})
 
         return {
@@ -190,13 +203,16 @@ class DataCleaner:
 
     def _remover_duplicatas(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> int:
         """Remove duplicatas in-place (sobrescreve a tabela)."""
-        total_antes = conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+        tabela = validar_identificador(tabela)
+        t = citar(tabela)
+        total_antes = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
         temp = f"_dedup_{tabela}"
-        conn.execute(f"DROP TABLE IF EXISTS {temp}")
-        conn.execute(f"CREATE TABLE {temp} AS SELECT DISTINCT * FROM {tabela}")
-        conn.execute(f"DROP TABLE {tabela}")
-        conn.execute(f"ALTER TABLE {temp} RENAME TO {tabela}")
-        total_depois = conn.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
+        tmp = citar(temp)
+        conn.execute(f"DROP TABLE IF EXISTS {tmp}")
+        conn.execute(f"CREATE TABLE {tmp} AS SELECT DISTINCT * FROM {t}")
+        conn.execute(f"DROP TABLE {t}")
+        conn.execute(f"ALTER TABLE {tmp} RENAME TO {t}")
+        total_depois = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
         return total_antes - total_depois
 
     def _obter_colunas(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> list[str]:
@@ -215,11 +231,13 @@ class DataCleaner:
         """Detecta o tipo semântico de cada coluna para conversão."""
         mapeamento = {}
         cursor = conn.cursor()
+        t = citar(validar_identificador(tabela))
 
         for col in colunas:
             # Pega amostra
+            c = citar(validar_identificador(col))
             amostra = cursor.execute(
-                f"SELECT {col} FROM {tabela} WHERE {col} IS NOT NULL LIMIT 20"
+                f"SELECT {c} FROM {t} WHERE {c} IS NOT NULL LIMIT 20"
             ).fetchall()
             valores = [str(row[0]) for row in amostra if row[0] is not None]
 
@@ -252,14 +270,16 @@ class DataCleaner:
     ) -> list[dict]:
         """Aplica conversões de tipo SQL."""
         conversoes = []
+        t = citar(validar_identificador(tabela))
 
         for coluna, tipo in mapeamento.items():
+            c = citar(validar_identificador(coluna))
             if tipo == "NUMERIC_BR":
                 conn.execute(f"""
-                    ALTER TABLE {tabela} ALTER COLUMN {coluna} TYPE DOUBLE USING
+                    ALTER TABLE {t} ALTER COLUMN {c} TYPE DOUBLE USING
                     CAST(
                         REPLACE(REPLACE(REPLACE(
-                            CAST({coluna} AS VARCHAR), 'R$ ', ''
+                            CAST({c} AS VARCHAR), 'R$ ', ''
                         ), '.', ''), ',', '.')
                     AS DOUBLE)
                 """)
@@ -267,15 +287,15 @@ class DataCleaner:
 
             elif tipo == "NUMERIC_US":
                 conn.execute(f"""
-                    ALTER TABLE {tabela} ALTER COLUMN {coluna} TYPE DOUBLE USING
-                    CAST(REPLACE(CAST({coluna} AS VARCHAR), ',', '') AS DOUBLE)
+                    ALTER TABLE {t} ALTER COLUMN {c} TYPE DOUBLE USING
+                    CAST(REPLACE(CAST({c} AS VARCHAR), ',', '') AS DOUBLE)
                 """)
                 conversoes.append({"coluna": coluna, "de": "VARCHAR(US)", "para": "DOUBLE"})
 
             elif tipo == "DATE":
                 conn.execute(f"""
-                    ALTER TABLE {tabela} ALTER COLUMN {coluna} TYPE DATE USING
-                    CAST(CAST({coluna} AS VARCHAR) AS DATE)
+                    ALTER TABLE {t} ALTER COLUMN {c} TYPE DATE USING
+                    CAST(CAST({c} AS VARCHAR) AS DATE)
                 """)
                 conversoes.append({"coluna": coluna, "de": "VARCHAR", "para": "DATE"})
 
@@ -287,18 +307,23 @@ class DataCleaner:
         """Detecta nulos e sugere tratamento."""
         nulos_info = {}
         cursor = conn.cursor()
+        t = citar(validar_identificador(tabela))
+
+        # O total da tabela não muda dentro do laço: uma única varredura
+        # serve todas as colunas (antes era um COUNT(*) completo por coluna).
+        total = cursor.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
 
         for col in colunas:
-            total = cursor.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0]
-            nulos = cursor.execute(
-                f"SELECT COUNT(*) FROM {tabela} WHERE {col} IS NULL"
-            ).fetchone()[0]
+            c = citar(validar_identificador(col))
+            nulos = cursor.execute(f"SELECT COUNT(*) FROM {t} WHERE {c} IS NULL").fetchone()[0]
 
             if nulos == 0:
                 continue
 
             # Detecta se é numérico
-            tipo = cursor.execute(f"SELECT typeof({col}) FROM {tabela} WHERE {col} IS NOT NULL LIMIT 1").fetchone()
+            tipo = cursor.execute(
+                f"SELECT typeof({c}) FROM {t} WHERE {c} IS NOT NULL LIMIT 1"
+            ).fetchone()
             tipo_str = tipo[0] if tipo else "VARCHAR"
 
             is_numeric = tipo_str in ("DOUBLE", "FLOAT", "INTEGER", "BIGINT", "SMALLINT")
@@ -319,34 +344,36 @@ class DataCleaner:
         """Aplica tratamento de nulos."""
         tratamentos = []
 
+        t = citar(validar_identificador(tabela))
         for coluna, info in nulos_info.items():
             estrategia = info["estrategia"]
+            c = citar(validar_identificador(coluna))
 
             # Detecta tipo atual da coluna
             tipo_atual = conn.execute(
-                f"SELECT typeof({coluna}) FROM {tabela} WHERE {coluna} IS NOT NULL LIMIT 1"
+                f"SELECT typeof({c}) FROM {t} WHERE {c} IS NOT NULL LIMIT 1"
             ).fetchone()
             tipo_str = tipo_atual[0] if tipo_atual else "VARCHAR"
 
             if estrategia == "mediana" and info["is_numeric"]:
                 conn.execute(f"""
-                    UPDATE {tabela} SET {coluna} = (
-                        SELECT MEDIAN({coluna}) FROM {tabela} WHERE {coluna} IS NOT NULL
-                    ) WHERE {coluna} IS NULL
+                    UPDATE {t} SET {c} = (
+                        SELECT MEDIAN({c}) FROM {t} WHERE {c} IS NOT NULL
+                    ) WHERE {c} IS NULL
                 """)
             elif "DATE" in tipo_str.upper():
                 # Para colunas de data, remove linhas com nulo
-                conn.execute(f"DELETE FROM {tabela} WHERE {coluna} IS NULL")
+                conn.execute(f"DELETE FROM {t} WHERE {c} IS NULL")
                 estrategia = "remover_data"
             elif estrategia == "constante":
-                conn.execute(
-                    f"UPDATE {tabela} SET {coluna} = 'NAO_INFORMADO' WHERE {coluna} IS NULL"
-                )
+                conn.execute(f"UPDATE {t} SET {c} = 'NAO_INFORMADO' WHERE {c} IS NULL")
 
-            tratamentos.append({
-                "coluna": coluna,
-                "estrategia": estrategia,
-                "nulos_tratados": info["nulos"],
-            })
+            tratamentos.append(
+                {
+                    "coluna": coluna,
+                    "estrategia": estrategia,
+                    "nulos_tratados": info["nulos"],
+                }
+            )
 
         return tratamentos

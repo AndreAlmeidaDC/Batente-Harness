@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Schema ontológico: extração de tipos de entidade/relação via LLM. | sha256:d6e58a98
 """Schema ontológico: extração de tipos de entidade/relação via LLM.
 
 O schema é persistido em ``rag/schema/entities_types.json`` e usado para
@@ -16,8 +17,8 @@ import logging
 from pathlib import Path
 
 from rag import config
-from rag.llm import chamar_llm_json
 from rag.amostragem import amostrar_chunks
+from rag.llm import chamar_llm_json
 
 logger = logging.getLogger(__name__)
 
@@ -44,9 +45,7 @@ def _carregar_schema():
 def salvar_schema(schema: dict):
     """Persiste o schema ontológico no arquivo do app."""
     SCHEMA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SCHEMA_PATH.write_text(
-        json.dumps(schema, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    SCHEMA_PATH.write_text(json.dumps(schema, ensure_ascii=False, indent=2), encoding="utf-8")
     logger.info("Schema ontológico salvo em %s", SCHEMA_PATH)
 
 

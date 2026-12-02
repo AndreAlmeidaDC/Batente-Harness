@@ -25,6 +25,18 @@
     </div>
 </div>
 
+{% if terminal_motivo %}
+<div class="mb-6 p-4 rounded-xl border {% if sessao.status == 'FAILED' %}bg-red-50 border-red-200 text-red-800{% else %}bg-amber-50 border-amber-200 text-amber-800{% endif %}">
+    <div class="flex items-start gap-2">
+        <span class="material-symbols-outlined text-[18px] mt-0.5">{% if sessao.status == 'FAILED' %}error{% else %}info{% endif %}</span>
+        <div>
+            <div class="text-xs font-semibold uppercase tracking-wider mb-1">{% if sessao.status == 'FAILED' %}Motivo da falha{% else %}Motivo do encerramento{% endif %}</div>
+            <div class="text-sm">{{ terminal_motivo }}</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Timeline Vertical -->
 <div class="relative pl-8">
     <!-- Linha vertical -->
@@ -69,7 +81,9 @@
         </div>
     </div>
     {% empty %}
-    <div class="text-center text-on-surface-variant py-8">Nenhum evento na timeline.</div>
+    <div class="text-center text-on-surface-variant py-8">
+        {% if terminal_motivo %}Nenhum evento de trace registrado. O motivo acima indica a causa do encerramento.{% else %}Nenhum evento na timeline.{% endif %}
+    </div>
     {% endfor %}
 </div>
 

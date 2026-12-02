@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: preparar_dados — gera resumo natural para o agente LLM. | sha256:cfaa6b4a
 """Tool: preparar_dados — gera resumo natural para o agente LLM."""
 
 from __future__ import annotations

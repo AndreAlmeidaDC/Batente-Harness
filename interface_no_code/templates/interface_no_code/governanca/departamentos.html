@@ -1,57 +1,53 @@
 {% extends "base.html" %}
-{% block titulo %}Departamentos — Governanca{% endblock %}
-{% block header_titulo %}Governanca · Departamentos{% endblock %}
+{% block titulo %}Departamentos — Governança{% endblock %}
+{% block header_titulo %}Governança · Departamentos{% endblock %}
 {% block conteudo %}
 
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
     <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Departamentos</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Unidades organizacionais da empresa.</p>
+        <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">Departamentos</h2>
+        <p class="text-sm text-muted mt-1">Unidades organizacionais da Empresa (estrutura, escopo e permissões).</p>
     </div>
-    <div class="flex gap-3">
-        <a href="{% url 'interface_no_code:presets' %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors flex items-center gap-1">
-            <span class="material-symbols-outlined text-base">bolt</span> Presets
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'interface_no_code:presets' %}" class="px-4 py-2.5 bg-surface border border-line hover:bg-surface-muted text-ink text-sm font-semibold rounded-xl transition inline-flex items-center gap-1">
+            <span class="ms sm" aria-hidden="true">bolt</span> Presets
         </a>
-        <a href="{% url 'interface_no_code:departamento_novo' %}" class="bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
-            <span class="material-symbols-outlined text-base">add</span> Novo departamento
+        <a href="{% url 'interface_no_code:departamento_novo' %}" class="bg-accent text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:opacity-95 transition inline-flex items-center gap-1">
+            <span class="ms sm" aria-hidden="true">add</span> Novo departamento
         </a>
     </div>
 </div>
 
 <div class="space-y-3">
     {% for dep in departamentos %}
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center flex-shrink-0">
-                <span class="material-symbols-outlined">corporate_fare</span>
+    <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center flex-shrink-0">
+                <span class="ms" aria-hidden="true">corporate_fare</span>
             </div>
-            <div>
-                <h3 class="font-bold text-on-surface text-base m-0">{{ dep.name }}</h3>
-                <p class="text-xs text-on-surface-variant mt-0.5">{{ dep.description|default:"Sem descricao"|truncatechars:80 }}</p>
+            <div class="min-w-0">
+                <h3 class="font-semibold text-ink text-base m-0 truncate">{{ dep.name }}</h3>
+                <p class="text-xs text-muted mt-0.5 m-0">{{ dep.description|default:"Sem descrição"|truncatechars:100 }}</p>
             </div>
         </div>
-        <div class="flex items-center gap-4 flex-shrink-0">
-            <div class="flex items-center gap-4 text-xs text-on-surface-variant">
-                <span class="flex items-center gap-1">
-                    <span class="material-symbols-outlined text-sm">person</span> {{ dep.employees.count }}
-                </span>
-                <span class="flex items-center gap-1">
-                    <span class="material-symbols-outlined text-sm">smart_toy</span> {{ dep.agent_templates.count }}
-                </span>
+        <div class="flex items-center gap-4 flex-shrink-0 flex-wrap">
+            <div class="flex items-center gap-4 text-xs text-muted">
+                <span class="inline-flex items-center gap-1"><span class="ms sm" aria-hidden="true">person</span> {{ dep.employees.count }}</span>
+                <span class="inline-flex items-center gap-1"><span class="ms sm" aria-hidden="true">smart_toy</span> {{ dep.agent_templates.count }}</span>
                 {% if dep.supervisor_agent %}
-                <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">{{ dep.supervisor_agent.name }}</span>
+                <span class="px-2 py-0.5 rounded-full bg-accent-soft text-accent text-[10px] font-semibold border border-accent/20">{{ dep.supervisor_agent.name }}</span>
                 {% endif %}
             </div>
-            <a href="{% url 'interface_no_code:departamento_editar' dep.id %}" class="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Editar</a>
+            <a href="{% url 'interface_no_code:departamento_editar' dep.id %}" class="px-4 py-2 bg-surface-muted hover:bg-surface border border-line text-ink text-xs font-semibold rounded-lg transition">Editar</a>
         </div>
     </div>
     {% empty %}
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
-        <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2">corporate_fare</span>
-        <h3 class="text-base font-bold text-on-surface mb-1">Nenhum departamento criado</h3>
-        <p class="text-xs text-on-surface-variant mb-4">Crie o primeiro departamento para organizar seus agentes.</p>
-        <a href="{% url 'interface_no_code:departamento_novo' %}" class="inline-flex items-center gap-1 bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors">
-            <span class="material-symbols-outlined text-base">add</span> Novo departamento
+    <div class="bg-surface border border-line rounded-2xl p-12 text-center">
+        <span class="ms text-4xl text-muted/40 mb-2 block" aria-hidden="true">corporate_fare</span>
+        <h3 class="text-base font-semibold text-ink mb-1">Nenhum departamento criado</h3>
+        <p class="text-sm text-muted mb-4">Crie o primeiro departamento para organizar áreas e colaboradores.</p>
+        <a href="{% url 'interface_no_code:departamento_novo' %}" class="inline-flex items-center gap-1 bg-accent text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:opacity-95 transition">
+            <span class="ms sm" aria-hidden="true">add</span> Novo departamento
         </a>
     </div>
     {% endfor %}

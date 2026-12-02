@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app permissoes. | sha256:353dba68
 """Configuração do app permissoes."""
 
 from django.apps import AppConfig

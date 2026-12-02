@@ -1,10 +1,12 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: validação CPF/CNPJ por algoritmo | sha256:f2602b05
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação CPF/CNPJ algoritmo | sha256:e4169ec6
 """Tool nativa: validar_cpf_cnpj - Valida CPF ou CNPJ brasileiro por algoritmo."""
 
 from __future__ import annotations
 
 import re
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 
@@ -50,4 +52,9 @@ def validar_cpf_cnpj(documento: str, ctx: dict | None = None) -> dict:
         return {"documento": documento, "tipo": "CPF", "valido": _validar_cpf(doc)}
     if len(doc) == 14:
         return {"documento": documento, "tipo": "CNPJ", "valido": _validar_cnpj(doc)}
-    return {"documento": documento, "tipo": "desconhecido", "valido": False, "erro": "Tamanho inválido"}
+    return {
+        "documento": documento,
+        "tipo": "desconhecido",
+        "valido": False,
+        "erro": "Tamanho inválido",
+    }

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Cache LLM via Redis/django-redis | sha256:648e28a6
 """Cache de LLM — módulo de cache transparente para respostas de LLM.
 
 Fornece cache content-hash com Redis, isolado por tenant.
@@ -14,7 +15,6 @@ Uso:
 import hashlib
 import json
 import logging
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -104,9 +104,7 @@ class LLMCache:
             logger.debug("Erro ao buscar cache", exc_info=True)
             return None
 
-    def salvar(
-        self, tenant_id: str, chave: str, valor: dict, ttl: int = TTL_PADRAO
-    ) -> None:
+    def salvar(self, tenant_id: str, chave: str, valor: dict, ttl: int = TTL_PADRAO) -> None:
         """Salva resposta no cache.
 
         Args:
@@ -168,9 +166,7 @@ class LLMCache:
             chaves = redis.keys(padrao)
             return {
                 "chaves": len(chaves),
-                "tamanho_total": sum(
-                    len(redis.get(k) or b"") for k in chaves
-                ),
+                "tamanho_total": sum(len(redis.get(k) or b"") for k in chaves),
             }
         except Exception:
             logger.debug("Erro ao obter estatísticas", exc_info=True)

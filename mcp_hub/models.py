@@ -1,7 +1,10 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | McpPreset, McpServerConnector | sha256:69eb192d
 """Models do MCP Hub — Marketplace de conectores MCP."""
 
+import socket
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from multi_tenant.models import Department, Employee, Tenant
@@ -44,19 +47,22 @@ class McpPreset(models.Model):
     endpoint_url = models.URLField("URL do endpoint (SSE)", blank=True)
     icon = models.CharField("Icone (emoji)", max_length=10, blank=True, default="plug")
     requires_api_key = models.BooleanField("Requer API key", default=False)
-    api_key_env_var = models.CharField("Variavel de ambiente da API key", max_length=100, blank=True)
+    api_key_env_var = models.CharField(
+        "Variavel de ambiente da API key", max_length=100, blank=True
+    )
     config_fields = models.JSONField(
         "Campos de configuracao",
         default=list,
         blank=True,
         help_text=(
-            'Lista de campos para ativação dinâmica. '
+            "Lista de campos para ativação dinâmica. "
             'Ex: [{"name": "api_key", "label": "Chave da API", "type": "password", "required": true}]'
         ),
     )
     is_active = models.BooleanField("Ativo", default=True)
     is_system_base = models.BooleanField(
-        "Base do sistema", default=False,
+        "Base do sistema",
+        default=False,
         help_text=(
             "Presets marcados como base do sistema sao instalados "
             "automaticamente para todos os tenants (ativa ao criar tenant)."
@@ -97,7 +103,10 @@ class McpServerConnector(models.Model):
         verbose_name="Tenant",
     )
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, related_name="mcp_connectors", verbose_name="Departamento"
+        Department,
+        on_delete=models.PROTECT,
+        related_name="mcp_connectors",
+        verbose_name="Departamento",
     )
     name = models.CharField("Nome do servidor", max_length=200)
     transport_type = models.CharField("Transporte", max_length=20, choices=TRANSPORTE)
@@ -136,11 +145,62 @@ class McpServerConnector(models.Model):
         null=True,
         blank=True,
     )
+    # ── Health check automático e circuit breaker ───────────────────────
+    health_check_interval_s = models.PositiveIntegerField(
+        "Intervalo de health check (s)",
+        default=300,
+        help_text="Intervalo em segundos entre health checks automáticos.",
+    )
+    consecutive_failures = models.PositiveIntegerField(
+        "Falhas consecutivas",
+        default=0,
+    )
+    circuit_breaker_aberto_em = models.DateTimeField(
+        "Circuit breaker aberto em",
+        null=True,
+        blank=True,
+        help_text="Quando preenchido, operações são bloqueadas até este horário.",
+    )
+    latency_media_ms = models.PositiveIntegerField(
+        "Latência média (ms)",
+        default=0,
+        help_text="Latência média das últimas verificações de saúde.",
+    )
     is_active = models.BooleanField("Ativo", default=True)
 
     class Meta:
         verbose_name = "Servidor MCP"
         verbose_name_plural = "Servidores MCP"
+
+    def clean(self):
+        """Validação de campo único: endpoint_url deve resolver DNS (SSE/HTTP).
+
+        Para transportes SSE e STREAMABLE_HTTP, o hostname do endpoint_url
+        deve resolver via DNS antes de gravar. Isso evita conectores com
+        endereços inalcançáveis que falhariam em tempo de execução do agente.
+        STDIO não usa endpoint_url e fica isento.
+        """
+        super().clean()
+        transporte = self.transport_type
+        endpoint = (self.endpoint_url or "").strip()
+
+        if transporte in ("SSE", "STREAMABLE_HTTP") and endpoint:
+            # Extrai hostname da URL (formato: esquema://host[:porta]/caminho)
+            try:
+                sem_esquema = endpoint.split("://", 1)[-1]
+                hostname = sem_esquema.split("/", 1)[0].split(":", 1)[0]
+            except (IndexError, AttributeError):
+                raise ValidationError({"endpoint_url": f"URL inválida: {endpoint}"}) from None
+            if not hostname:
+                raise ValidationError(
+                    {"endpoint_url": f"Hostname não informado na URL: {endpoint}"}
+                ) from None
+            try:
+                socket.gethostbyname(hostname)
+            except OSError as exc:
+                raise ValidationError(
+                    {"endpoint_url": (f"Hostname '{hostname}' não resolve via DNS: {exc}")}
+                ) from exc
 
     def __str__(self):
         return f"{self.department.name} / {self.name}"
@@ -152,23 +212,31 @@ class McpActivationLog(models.Model):
     METODOS = (
         ("wizard", "Wizard manual"),
         ("copilot", "Copilot LLM"),
+        ("desinstalar", "Desinstalacao"),
     )
 
     id = models.BigAutoField(primary_key=True)
     employee = models.ForeignKey(
-        Employee, on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="mcp_activation_logs", verbose_name="Funcionario",
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="mcp_activation_logs",
+        verbose_name="Funcionario",
     )
     preset = models.ForeignKey(
-        McpPreset, on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name="activation_logs", verbose_name="Preset",
+        McpPreset,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="activation_logs",
+        verbose_name="Preset",
     )
     connector_id = models.UUIDField("Connector ID", null=True, blank=True)
-    metodo = models.CharField("Metodo", max_length=10, choices=METODOS)
+    metodo = models.CharField("Metodo", max_length=20, choices=METODOS)
     message_text = models.TextField(
-        "Mensagem do usuario", blank=True,
+        "Mensagem do usuario",
+        blank=True,
         help_text="Mensagem natural digitada no copilot (vazio se wizard)",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)

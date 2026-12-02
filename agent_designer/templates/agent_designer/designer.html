@@ -1,62 +1,77 @@
 {% extends "base.html" %}
-{% block titulo %}Designer de Agentes — Sovereign AI{% endblock %}
-{% block header_titulo %}Designer{% endblock %}
+{% block titulo %}{{ site_nome }} — Designer de Agentes{% endblock %}
+{% block header_titulo %}Designer de Agentes{% endblock %}
+
 {% block conteudo %}
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-    <div>
-        <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Designer de Agentes</h2>
-        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Crie, personifique e ajuste as habilidades dos seus agentes.</p>
-    </div>
-    <a href="{% url 'interface_no_code:criar_agente_wizard' %}" class="bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text text-button-text hover:bg-surface-deep transition-colors flex items-center gap-2 shadow-sm">
-        <span class="material-symbols-outlined">auto_fix</span>
-        Novo Agente com Wizard
-    </a>
-</div>
-
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    {% for template in templates %}
-    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.02)] flex flex-col justify-between hover:shadow-[0_4px_20px_rgba(15,23,42,0.05)] transition-all">
+<div class="max-w-6xl mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
-            <div class="flex justify-between items-start mb-4">
-                <div class="w-12 h-12 bg-primary-fixed rounded-xl flex items-center justify-center">
-                    <span class="material-symbols-outlined text-on-primary-fixed text-2xl">smart_toy</span>
-                </div>
-                <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if template.life_status == 'ATIVO' %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
-                    {{ template.get_life_status_display }}
-                </span>
-            </div>
-
-            <h3 class="font-headline-md text-xl font-bold text-on-surface mb-1">{{ template.name }}</h3>
-            <p class="text-xs text-on-surface-variant mb-4 font-medium">{{ template.role|default:"Assistente Geral" }} · {{ template.department.name }}</p>
-
-            {% if template.life_status == 'RASCUNHO' or template.life_status == 'DESATIVADO' %}
-            <div class="bg-warning-amber/10 border border-warning-amber/20 text-warning-amber text-xs p-3 rounded-lg mb-4">
-                <span class="font-semibold">Pendente:</span> {{ template.diagnostico_prontidao|join:", " }}
-            </div>
-            {% endif %}
+            <h2 class="font-head text-2xl font-bold text-ink m-0">Designer de Agentes</h2>
+            <p class="text-sm text-muted mt-1">Crie, personifique e ajuste as habilidades dos seus colaboradores digitais.</p>
         </div>
-
-        <div class="pt-4 border-t border-border-muted flex flex-wrap gap-2 justify-between items-center">
-            <div class="flex gap-2">
-                <a href="{% url 'interface_no_code:editar_agente' template.id %}" class="px-3 py-1.5 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Editar</a>
-                <a href="{% url 'interface_no_code:agendamentos_agente' template.id %}" class="px-3 py-1.5 bg-surface-container-high hover:bg-surface-variant text-on-surface text-xs font-semibold rounded-lg transition-colors">Tarefas</a>
-            </div>
-            {% if template.life_status == 'ATIVO' %}
-            <a href="{% url 'interface_no_code:status_agente' template.id 'pausar' %}" class="px-3 py-1.5 bg-warning-amber/10 text-warning-amber text-xs font-semibold rounded-lg hover:bg-warning-amber/20 transition-colors">Pausar</a>
-            {% else %}
-            <a href="{% url 'interface_no_code:status_agente' template.id 'ativar' %}" class="px-3 py-1.5 bg-success-vibrant/10 text-success-vibrant text-xs font-semibold rounded-lg hover:bg-success-vibrant/20 transition-colors">Ativar</a>
-            {% endif %}
-        </div>
-    </div>
-    {% empty %}
-    <div class="col-span-full bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
-        <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2">smart_toy</span>
-        <h3 class="text-lg font-bold text-on-surface mb-1">Nenhum agente criado</h3>
-        <p class="text-sm text-on-surface-variant mb-4">Crie e personifique o primeiro agente do seu departamento.</p>
-        <a href="{% url 'interface_no_code:criar_agente_wizard' %}" class="inline-flex items-center gap-2 bg-primary text-on-primary px-6 py-3 rounded-lg font-button-text hover:bg-surface-deep transition-colors">
-            <span class="material-symbols-outlined">add</span> Criar Agente
+        <a href="{% url 'interface_no_code:criar_agente_wizard' %}"
+           class="inline-flex items-center gap-2 bg-nav text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-nav/90 transition shadow-sm">
+            <span class="ms sm" aria-hidden="true">auto_fix_high</span>
+            Novo Agente com Wizard
         </a>
     </div>
-    {% endfor %}
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for template in templates %}
+        <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col justify-between hover:border-accent/40 transition">
+            <div>
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-11 h-11 bg-accent-soft text-accent rounded-xl flex items-center justify-center border border-accent/15">
+                        <span class="ms" aria-hidden="true">smart_toy</span>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if template.life_status == 'ATIVO' %}bg-success-soft text-success-ink{% elif template.life_status == 'RASCUNHO' %}bg-warning-soft text-warning-ink{% else %}bg-surface-muted text-muted{% endif %}">
+                        {{ template.get_life_status_display }}
+                    </span>
+                </div>
+
+                <h3 class="font-head text-lg font-bold text-ink mb-1">{{ template.name }}</h3>
+                <p class="text-xs text-muted mb-4 font-medium">{{ template.role|default:"Assistente Geral" }} · {{ template.department.name }}</p>
+
+                {% if template.life_status == 'RASCUNHO' or template.life_status == 'DESATIVADO' %}
+                {% with pendencias=template.diagnostico_prontidao %}
+                {% if pendencias %}
+                <div class="bg-warning-soft border border-warning/20 text-warning-ink text-xs p-3 rounded-xl mb-4">
+                    <span class="font-semibold">Pendente:</span> {{ pendencias|join:", " }}
+                </div>
+                {% endif %}
+                {% endwith %}
+                {% endif %}
+            </div>
+
+            <div class="pt-4 border-t border-line flex flex-wrap gap-2 justify-between items-center">
+                <div class="flex gap-2">
+                    <a href="{% url 'interface_no_code:editar_agente' template.id %}"
+                       class="px-3 py-1.5 bg-surface-muted border border-line hover:bg-surface text-ink text-xs font-semibold rounded-lg transition">Editar</a>
+                    <a href="{% url 'interface_no_code:agendamentos_agente' template.id %}"
+                       class="px-3 py-1.5 bg-surface-muted border border-line hover:bg-surface text-ink text-xs font-semibold rounded-lg transition">Tarefas</a>
+                </div>
+                {% if template.life_status == 'ATIVO' %}
+                <a href="{% url 'interface_no_code:status_agente' template.id 'pausar' %}"
+                   class="px-3 py-1.5 bg-warning-soft text-warning-ink text-xs font-semibold rounded-lg hover:bg-warning/20 transition">Pausar</a>
+                {% else %}
+                <a href="{% url 'interface_no_code:status_agente' template.id 'ativar' %}"
+                   class="px-3 py-1.5 bg-success-soft text-success-ink text-xs font-semibold rounded-lg hover:bg-success/20 transition">Ativar</a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full bg-surface border border-line rounded-2xl p-12 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-accent-soft text-accent flex items-center justify-center mx-auto mb-3">
+                <span class="ms lg" aria-hidden="true">smart_toy</span>
+            </div>
+            <h3 class="font-head text-lg font-bold text-ink mb-1">Nenhum agente criado</h3>
+            <p class="text-sm text-muted mb-5">Crie e personifique o primeiro colaborador digital do seu departamento.</p>
+            <a href="{% url 'interface_no_code:criar_agente_wizard' %}"
+               class="inline-flex items-center gap-2 bg-nav text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-nav/90 transition">
+                <span class="ms sm" aria-hidden="true">add</span> Criar Agente
+            </a>
+        </div>
+        {% endfor %}
+    </div>
 </div>
 {% endblock %}

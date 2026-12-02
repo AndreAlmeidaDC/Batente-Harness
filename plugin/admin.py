@@ -1,8 +1,9 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app plugin. | sha256:f39493d4
 """Admin do app plugin."""
 
 from django.contrib import admin
 
-from plugin.models import Plugin, PluginComponent, PluginTenantConfig, PluginAuditLog
+from plugin.models import Plugin, PluginAuditLog, PluginComponent, PluginTenantConfig
 
 
 @admin.register(Plugin)

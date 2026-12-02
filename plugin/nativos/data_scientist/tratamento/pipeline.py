@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | PipelineTratamento — orquestra as 4 etapas de tratamento de dados. | sha256:82f76b78
 """PipelineTratamento — orquestra as 4 etapas de tratamento de dados.
 
 Profiling → Limpeza → Anonimização → Resumo (preparação para LLM).
@@ -10,10 +11,10 @@ from typing import Any
 
 import duckdb
 
-from plugin.nativos.data_scientist.tratamento.profiler import DataProfiler
-from plugin.nativos.data_scientist.tratamento.cleaner import DataCleaner
 from plugin.nativos.data_scientist.tratamento.anonymizer import DataAnonymizer
+from plugin.nativos.data_scientist.tratamento.cleaner import DataCleaner
 from plugin.nativos.data_scientist.tratamento.preparador import PreparadorDados
+from plugin.nativos.data_scientist.tratamento.profiler import DataProfiler
 
 logger = logging.getLogger(__name__)
 
@@ -102,9 +103,7 @@ class PipelineTratamento:
 
     # ── Execução de cada etapa ───────────────────────────────────────
 
-    def _executar_profiling(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> dict[str, Any]:
+    def _executar_profiling(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         """Executa profiling da tabela."""
         resultado = self.profiler.perfilar(tabela, conn)
         return {
@@ -141,9 +140,7 @@ class PipelineTratamento:
             "tabela_anon": resultado["tabela_resultado"],
         }
 
-    def _executar_resumo(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> dict[str, Any]:
+    def _executar_resumo(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         """Gera resumo natural para LLM."""
         resultado = self.preparador.resumir_tabela(tabela, conn)
         return {
@@ -156,9 +153,7 @@ class PipelineTratamento:
 
     # ── Helpers ──────────────────────────────────────────────────────
 
-    def _tabela_existe(
-        self, tabela: str, conn: duckdb.DuckDBPyConnection
-    ) -> bool:
+    def _tabela_existe(self, tabela: str, conn: duckdb.DuckDBPyConnection) -> bool:
         """Verifica se tabela existe."""
         tabelas = [r[0] for r in conn.execute("SHOW TABLES").fetchall()]
         return tabela in tabelas

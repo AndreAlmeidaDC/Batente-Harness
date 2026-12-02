@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos presets MCP. | sha256:29dfa793
 """Testes dos presets MCP.
 
 Verifica que:
@@ -8,8 +9,8 @@ Verifica que:
 """
 
 import pytest
-from django.test import Client
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from mcp_hub.models import McpPreset, McpServerConnector
@@ -43,6 +44,7 @@ def supervisor_client(department):
     client = Client()
     user = User.objects.create_user(username="sup_test", password="sup123", is_staff=True)
     from multi_tenant.models import Employee
+
     Employee.objects.create(user=user, department=department, is_department_admin=True)
     client.force_login(user)
     return client
@@ -66,11 +68,13 @@ class TestSeedMcpPresets:
 
     def test_seed_creates_presets(self, db):
         from django.core.management import call_command
+
         call_command("seed_mcp_presets", verbosity=0)
         assert McpPreset.objects.count() >= 34
 
     def test_seed_is_idempotent(self, db):
         from django.core.management import call_command
+
         call_command("seed_mcp_presets", verbosity=0)
         count1 = McpPreset.objects.count()
         call_command("seed_mcp_presets", verbosity=0)
@@ -82,13 +86,9 @@ class TestMcpInstalarPreset:
     """T060: Instalação de preset deve criar McpServerConnector."""
 
     def test_instalar_preset(self, supervisor_client, department, preset):
-        response = supervisor_client.post(
-            reverse("mcp_hub:mcp_instalar_preset", args=[preset.id])
-        )
+        response = supervisor_client.post(reverse("mcp_hub:mcp_instalar_preset", args=[preset.id]))
         assert response.status_code == 302
-        assert McpServerConnector.objects.filter(
-            department=department, name="Test MCP"
-        ).exists()
+        assert McpServerConnector.objects.filter(department=department, name="Test MCP").exists()
 
     def test_instalar_preset_duplicado(self, supervisor_client, department, preset):
         McpServerConnector.objects.create(
@@ -98,11 +98,11 @@ class TestMcpInstalarPreset:
             transport_type="STDIO",
             command="npx",
         )
-        response = supervisor_client.post(
-            reverse("mcp_hub:mcp_instalar_preset", args=[preset.id])
-        )
+        response = supervisor_client.post(reverse("mcp_hub:mcp_instalar_preset", args=[preset.id]))
         assert response.status_code == 302
-        assert McpServerConnector.objects.filter(department=department, name="Test MCP").count() == 1
+        assert (
+            McpServerConnector.objects.filter(department=department, name="Test MCP").count() == 1
+        )
 
 
 class TestPresetsVerticaisBrasil:
@@ -116,9 +116,9 @@ class TestPresetsVerticaisBrasil:
 
     def test_tres_presets_criados(self):
         nomes = set(
-            McpPreset.objects.filter(
-                categoria__in=["fiscal", "agro", "juridico"]
-            ).values_list("nome", flat=True)
+            McpPreset.objects.filter(categoria__in=["fiscal", "agro", "juridico"]).values_list(
+                "nome", flat=True
+            )
         )
         assert nomes == {"Fiscal Brasil", "Agro Brasil", "Juridico Brasil"}
 
@@ -153,9 +153,7 @@ class TestPresetsVerticaisBrasil:
     def test_instalar_fiscal_cria_conector(self, supervisor_client, department):
         """Instalacao do preset Fiscal cria McpServerConnector ativo."""
         preset = McpPreset.objects.get(nome="Fiscal Brasil")
-        response = supervisor_client.post(
-            reverse("mcp_hub:mcp_instalar_preset", args=[preset.id])
-        )
+        response = supervisor_client.post(reverse("mcp_hub:mcp_instalar_preset", args=[preset.id]))
         assert response.status_code == 302
         assert McpServerConnector.objects.filter(
             department=department, name="Fiscal Brasil"
@@ -179,13 +177,12 @@ class TestGoogleWorkspacePresets:
     @pytest.fixture(autouse=True)
     def seed(self, db):
         from django.core.management import call_command
+
         call_command("seed_mcp_presets", verbosity=0)
 
     def test_8_google_presets_existem(self):
         nomes = set(
-            McpPreset.objects.filter(
-                nome__startswith="Google"
-            ).values_list("nome", flat=True)
+            McpPreset.objects.filter(nome__startswith="Google").values_list("nome", flat=True)
         )
         for nome, _, _ in self.EXPECTED:
             assert nome in nomes, f"Preset '{nome}' nao encontrado"
@@ -220,9 +217,7 @@ class TestGoogleWorkspacePresets:
     def test_instalar_sheets_cria_conector(self, supervisor_client, department):
         """Instalacao do Google Sheets (Oficial) redireciona para ativacao OAuth."""
         preset = McpPreset.objects.get(nome="Google Sheets (Oficial)")
-        response = supervisor_client.post(
-            reverse("mcp_hub:mcp_instalar_preset", args=[preset.id])
-        )
+        response = supervisor_client.post(reverse("mcp_hub:mcp_instalar_preset", args=[preset.id]))
         # Preset tem config_fields OAuth, entao redireciona para mcp_ativar_preset
         assert response.status_code == 302
         assert "/ativar/" in response.url
@@ -257,6 +252,7 @@ class TestMicrosoftPresets:
     @pytest.fixture(autouse=True)
     def seed(self, db):
         from django.core.management import call_command
+
         call_command("seed_mcp_presets", verbosity=0)
 
     def test_5_m365_remotos_existem(self):

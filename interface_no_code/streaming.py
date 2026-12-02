@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | SSE streaming chat | sha256:d8b88972
 """Streaming SSE — respostas em tempo real para o chat.
 
 Fornece streaming de respostas LLM via Server-Sent Events (SSE)
@@ -17,7 +18,7 @@ import json
 import logging
 import queue
 import threading
-from typing import Generator
+from collections.abc import Generator
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ class ProdutorStream:
 def consumir_stream(
     q: queue.Queue,
     timeout: float = 300.0,
-) -> Generator[str, None, None]:
+) -> Generator[str]:
     """Consome eventos de uma queue e gera strings SSE.
 
     Args:
@@ -146,9 +147,7 @@ class ControleRateLimit:
             tenant_id: ID do tenant
         """
         with self._lock:
-            self._contadores[tenant_id] = (
-                self._contadores.get(tenant_id, 0) + 1
-            )
+            self._contadores[tenant_id] = self._contadores.get(tenant_id, 0) + 1
 
     def registrar_fechamento(self, tenant_id: str) -> None:
         """Registra fechamento de stream.

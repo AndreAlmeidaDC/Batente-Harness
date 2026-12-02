@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app billing_byok. | sha256:0a066718
 """Admin do app billing_byok."""
 
 from django.contrib import admin
@@ -23,7 +24,13 @@ class BillingPlanAdmin(admin.ModelAdmin):
 class InvoiceAdmin(admin.ModelAdmin):
     """Administração de faturas."""
 
-    list_display = ("tenant", "billing_period_start", "billing_period_end", "total_amount", "is_paid")
+    list_display = (
+        "tenant",
+        "billing_period_start",
+        "billing_period_end",
+        "total_amount",
+        "is_paid",
+    )
 
 
 @admin.register(TenantByokConfig)

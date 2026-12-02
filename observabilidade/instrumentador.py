@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Instrumentacao OpenTelemetry + OpenInference para observabilidade LLM. | sha256:328ec0a0
 """Instrumentacao OpenTelemetry + OpenInference para observabilidade LLM.
 
 Configura o tracing automatico para chamadas LLM via LangChain

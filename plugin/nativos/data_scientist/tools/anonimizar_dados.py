@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: anonimizar_dados — anonimização de PII conforme LGPD. | sha256:7a4a1141
 """Tool: anonimizar_dados — anonimização de PII conforme LGPD."""
 
 from __future__ import annotations

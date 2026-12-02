@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Runtime Multi-Agente — agente_runtime/runtime_multi_agente.py | sha256:a89bfa69
 """Testes do Runtime Multi-Agente — agente_runtime/runtime_multi_agente.py
 
 Cobertura:
@@ -9,7 +10,6 @@ Cobertura:
 - Trace completo
 """
 
-import pytest
 from django.test import TestCase
 
 
@@ -18,17 +18,14 @@ class TesteModeloWorkflow(TestCase):
 
     def setUp(self):
         """Cria fixtures para os testes."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.department = Department.objects.create(
-            tenant=self.tenant, name="Dept Teste"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user,
             department=self.department,
@@ -102,9 +99,7 @@ class TesteModeloWorkflow(TestCase):
             created_by=self.employee,
             tenant=self.tenant,
         )
-        ativos = AgentWorkflow.objects.filter(
-            tenant=self.tenant, is_active=True
-        )
+        ativos = AgentWorkflow.objects.filter(tenant=self.tenant, is_active=True)
         self.assertEqual(ativos.count(), 1)
         self.assertEqual(ativos.first().nome, "Ativo")
 
@@ -114,17 +109,14 @@ class TesteRuntimeMultiAgente(TestCase):
 
     def setUp(self):
         """Cria fixtures para os testes."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
+
         from agente_runtime.models import AgentTemplate, AgentWorkflow, WorkflowAgent
+        from multi_tenant.models import Department, Employee, Tenant
 
         self.tenant = Tenant.objects.create(name="Tenant Teste")
-        self.department = Department.objects.create(
-            tenant=self.tenant, name="Dept Teste"
-        )
-        self.user = User.objects.create_user(
-            username="teste", password="teste123"
-        )
+        self.department = Department.objects.create(tenant=self.tenant, name="Dept Teste")
+        self.user = User.objects.create_user(username="teste", password="teste123")
         self.employee = Employee.objects.create(
             user=self.user,
             department=self.department,
@@ -191,8 +183,9 @@ class TesteRuntimeMultiAgente(TestCase):
 
     def testa_rollback_em_falha(self):
         """Falha em agente deve parar execução."""
-        from agente_runtime.runtime_multi_agente import RuntimeMultiAgente
         from unittest.mock import patch
+
+        from agente_runtime.runtime_multi_agente import RuntimeMultiAgente
 
         runtime = RuntimeMultiAgente()
         with patch.object(runtime, "_executar_agente") as mock_exec:
@@ -213,19 +206,16 @@ class TesteSubSessoes(TestCase):
 
     def testa_sub_sessao_com_parent(self):
         """Sub-sessão deve ter parent definido."""
-        from multi_tenant.models import Tenant, Department, Employee
         from django.contrib.auth.models import User
-        from agente_runtime.models import AgentTemplate, AgentSession
+
+        from agente_runtime.models import AgentSession, AgentTemplate
+        from multi_tenant.models import Department, Employee, Tenant
 
         tenant = Tenant.objects.create(name="Tenant Teste")
         dept = Department.objects.create(tenant=tenant, name="Dept")
         user = User.objects.create_user(username="teste", password="teste123")
-        employee = Employee.objects.create(
-            user=user, department=dept, is_tenant_admin=True
-        )
-        agente = AgentTemplate.objects.create(
-            name="Agente", department=dept, gates_config={}
-        )
+        employee = Employee.objects.create(user=user, department=dept, is_tenant_admin=True)
+        agente = AgentTemplate.objects.create(name="Agente", department=dept, gates_config={})
 
         sessao_pai = AgentSession.objects.create(
             agent_template=agente,

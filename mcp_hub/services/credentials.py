@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Servico de credenciais MCP via Vault. | sha256:15a47a8f
 """Servico de credenciais MCP via Vault.
 
 Encapsula o Vault existente (billing_byok.services.vault) para gerenciar
@@ -14,12 +15,15 @@ from __future__ import annotations
 import json
 import logging
 import time
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 
 import httpx
 
-from billing_byok.services.vault import VaultRefInvalida, obter_adaptador_vault
+from billing_byok.services.vault import (
+    VaultIndisponivel,
+    VaultRefInvalida,
+    obter_adaptador_vault,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,11 +52,27 @@ def _build_vault_refs(refs: dict[str, str]) -> str:
 class McpCredentialService:
     """Gerencia credenciais MCP de forma segura via Vault."""
 
-    def salvar_credencial(self, tenant_id: str, preset_nome: str, campo_nome: str, valor: str) -> str:
-        """Salva uma credencial no Vault e retorna a referencia."""
+    def salvar_credencial(
+        self, tenant_id: str, preset_nome: str, campo_nome: str, valor: str
+    ) -> str:
+        """Salva uma credencial no Vault e retorna a referencia.
+
+        Fail-closed: sem Vault configurado (``VAULT_MODE`` vazio) não há
+        onde gravar o segredo — falha alto em vez de AttributeError.
+        """
         vault = obter_adaptador_vault()
+        if vault is None:
+            raise VaultIndisponivel(
+                "VAULT_MODE vazio: não há Vault para gravar credenciais. "
+                "Configure VAULT_MODE=mock (dev) ou hashicorp (produção)."
+            )
         vault_ref = vault.set_secret(tenant_id, f"mcp_{preset_nome}_{campo_nome}", valor)
-        logger.info("Credencial salva no Vault: tenant=%s preset=%s campo=%s", tenant_id, preset_nome, campo_nome)
+        logger.info(
+            "Credencial salva no Vault: tenant=%s preset=%s campo=%s",
+            tenant_id,
+            preset_nome,
+            campo_nome,
+        )
         return vault_ref
 
     def obter_credencial(self, vault_ref: str) -> str:
@@ -104,13 +124,17 @@ class McpCredentialService:
 
         # token_expiry como string ISO
         if token_expiry > 0:
-            expiry_str = datetime.fromtimestamp(token_expiry, tz=timezone.utc).isoformat()
-            refs["token_expiry"] = self.salvar_credencial(tenant_id, preset_nome, "token_expiry", expiry_str)
+            expiry_str = datetime.fromtimestamp(token_expiry, tz=UTC).isoformat()
+            refs["token_expiry"] = self.salvar_credencial(
+                tenant_id, preset_nome, "token_expiry", expiry_str
+            )
 
         compound = _build_vault_refs(refs)
         logger.info(
             "OAuth credentials salvas: tenant=%s preset=%s campos=%s",
-            tenant_id, preset_nome, list(refs.keys()),
+            tenant_id,
+            preset_nome,
+            list(refs.keys()),
         )
         return compound
 
@@ -179,7 +203,11 @@ class McpCredentialService:
             return new_access_token
 
         except httpx.HTTPStatusError as exc:
-            logger.error("Google refresh falhou HTTP %s: %s", exc.response.status_code, exc.response.text[:200])
+            logger.error(
+                "Google refresh falhou HTTP %s: %s",
+                exc.response.status_code,
+                exc.response.text[:200],
+            )
             return None
         except Exception as exc:
             logger.error("Google refresh falhou: %s", exc)
@@ -228,7 +256,11 @@ class McpCredentialService:
             return new_access_token
 
         except httpx.HTTPStatusError as exc:
-            logger.error("Microsoft refresh falhou HTTP %s: %s", exc.response.status_code, exc.response.text[:200])
+            logger.error(
+                "Microsoft refresh falhou HTTP %s: %s",
+                exc.response.status_code,
+                exc.response.text[:200],
+            )
             return None
         except Exception as exc:
             logger.error("Microsoft refresh falhou: %s", exc)
@@ -247,7 +279,7 @@ class McpCredentialService:
             )
 
         new_expiry = time.time() + expires_in
-        expiry_str = datetime.fromtimestamp(new_expiry, tz=timezone.utc).isoformat()
+        expiry_str = datetime.fromtimestamp(new_expiry, tz=UTC).isoformat()
         if "token_expiry" in refs:
             vault.rotate_secret(refs["token_expiry"], expiry_str)
         else:
@@ -340,7 +372,9 @@ class McpCredentialService:
             return {}
         try:
             valor = self.obter_credencial(connector.api_key_vault_ref)
-            env_var = connector.preset_origin.api_key_env_var if connector.preset_origin else "API_KEY"
+            env_var = (
+                connector.preset_origin.api_key_env_var if connector.preset_origin else "API_KEY"
+            )
             return {env_var: valor}
         except Exception as exc:  # noqa: BLE001
             logger.warning("Falha ao injetar env vars para %s: %s", connector.name, exc)

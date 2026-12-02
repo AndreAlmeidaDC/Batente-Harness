@@ -1,0 +1,15 @@
+# Baseline do ratchet de lint (T191) — gerado por scripts/lint_ratchet.py --update
+# seleção: E,F,W,B,UP,I · ruff check --select E,F,W,B,UP,I (JSON)
+# E501 em linhas '# TRACE:' (metadado de rastreabilidade) não conta.
+# Formato: CODIGO QUANTIDADE
+B017 4
+B904 2
+B905 3
+E501 131
+E741 2
+F401 38
+F403 3
+F405 6
+F841 43
+I001 3
+W291 1

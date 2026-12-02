@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Bridge MCP → LangChain tools | sha256:1b9dcd45
 """Bridge MCP real via ``langchain-mcp-adapters``.
 
 Conecta a servidores MCP (STDIO local, SSE remoto ou Streamable HTTP com OAuth),
@@ -22,6 +23,9 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.sse import sse_client
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
+
+from permissoes.filtro_saida import validar_egress
+from permissoes.mcp_stdio import env_mcp_isolado, validar_comando_stdio
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +60,13 @@ def slugificar(nome: str) -> str:
 
 
 def _parametros_stdio(connector) -> StdioServerParameters:
-    return StdioServerParameters(command=connector.command, args=connector.args or [])
+    """T133: valida o binário (allowlist) e isola o ambiente antes do spawn."""
+    validar_comando_stdio(connector.command, connector.args or [])
+    return StdioServerParameters(
+        command=connector.command,
+        args=connector.args or [],
+        env=env_mcp_isolado(),
+    )
 
 
 def _montar_auth_headers(connector) -> dict[str, str]:
@@ -86,8 +96,12 @@ def _montar_auth_headers(connector) -> dict[str, str]:
 async def _com_sessao(connector):
     """Abre uma sessao MCP inicializada (STDIO, SSE ou Streamable HTTP) como context manager."""
     if connector.transport_type == "SSE":
+        validar_egress(connector.endpoint_url)
         headers = _montar_auth_headers(connector)
-        async with sse_client(connector.endpoint_url, headers=headers or None) as (read, write):
+        async with sse_client(connector.endpoint_url, headers=headers or None, timeout=10) as (
+            read,
+            write,
+        ):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 yield session
@@ -95,8 +109,9 @@ async def _com_sessao(connector):
         from mcp_hub.services.credentials import credential_service
 
         url = credential_service.resolver_endpoint_url(connector)
+        validar_egress(url)
         headers = _montar_auth_headers(connector)
-        async with streamablehttp_client(url, headers=headers) as (
+        async with streamablehttp_client(url, headers=headers, timeout=10) as (
             read,
             write,
             _,
@@ -179,6 +194,35 @@ def executar(connector, *, nome_ferramenta: str, argumentos: dict, tenant_id: st
     duracao_ms = int((time.monotonic() - inicio) * 1000)
     logger.info("MCP %s/%s executado em %sms", connector.name, nome_ferramenta, duracao_ms)
     return {"resultado": _normalizar_resultado(resultado)}
+
+
+def testar_conexao(connector, *, tenant_id: str) -> dict:
+    """Testa a conexão com um servidor MCP e retorna status + tools.
+
+    Usado pelo endpoint AJAX de teste de conexão (T085/T086).
+    """
+    checar_gate_plano(tenant_id)
+    inicio = time.monotonic()
+    try:
+        ferramentas = asyncio.run(_listar_async(connector))
+        duracao_ms = int((time.monotonic() - inicio) * 1000)
+        return {
+            "status": "ok",
+            "tools": [
+                {
+                    "name": f.nome if hasattr(f, "nome") else f.name,
+                    "description": getattr(f, "description", "") or "",
+                }
+                for f in ferramentas
+            ],
+            "duracao_ms": duracao_ms,
+        }
+    except McpNaoPermitido as exc:
+        return {"status": "bloqueado_plano", "erro": str(exc)}
+    except Exception as exc:  # noqa: BLE001
+        duracao_ms = int((time.monotonic() - inicio) * 1000)
+        logger.warning("Falha no teste de conexao MCP %s: %s", connector.name, exc)
+        return {"status": "erro", "erro": str(exc), "duracao_ms": duracao_ms}
 
 
 def tools_mcp_para_agente(agente, *, tenant_id: str) -> list[StructuredTool]:

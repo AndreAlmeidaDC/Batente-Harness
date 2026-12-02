@@ -1,8 +1,9 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço público do app RAG: recuperação híbrida e debug por etapa. | sha256:5698c44b
 """Serviço público do app RAG: recuperação híbrida e debug por etapa.
 
 Interface `recuperar_contexto` consumível por qualquer componente do
 Harness (context-pipeline, agent-runtime, outros modelos). Fallbacks
-graciosos: se o Neo4j ou a base vetorial estiverem indisponíveis, a
+graciosos: se o EpochDB (vetor ou grafo) estiver indisponível, a
 chamada não quebra.
 """
 
@@ -12,9 +13,9 @@ import time
 from django.utils import timezone
 
 from rag import geracao
-from rag.consulta_grafo import consultar_entidades, consultar_relacoes
 from rag.models import RagQueryLog
 from rag.recuperador import recuperar_chunks, recuperar_chunks_agente
+from rag.services.grafo_epochdb import consultar_entidades, consultar_relacoes
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ def recuperar_contexto_agente(
     incluir_grafo: bool = True,
     max_chars: int = 6000,
     camadas: list[str] | None = None,
+    capturar_chunks: bool = False,
 ) -> dict:
     """Recupera contexto do agente em união de camadas (vetor + grafo).
 
@@ -43,12 +45,16 @@ def recuperar_contexto_agente(
         agent_template: instância de `agente_runtime.AgentTemplate`.
         consulta: pergunta do usuário/modelo.
         top_k: quantidade de chunks vetoriais.
-        incluir_grafo: incluir conhecimento relacional do Neo4j.
+        incluir_grafo: incluir conhecimento relacional do EpochDB (triplas).
         max_chars: limite de caracteres do contexto montado.
         camadas: camadas a consultar (padrão: `rag_camadas` do agente).
+        capturar_chunks: se True, inclui a lista completa de chunks
+            recuperados na chave ``chunks_completos`` do retorno (usado
+            para rastreamento de auditoria).
 
     Returns:
         Dict com ``contexto``, ``etapas``, ``fontes`` e ``resposta``.
+        Quando ``capturar_chunks=True``, inclui também ``chunks_completos``.
     """
     inicio = time.monotonic()
     department = agent_template.department
@@ -67,9 +73,7 @@ def recuperar_contexto_agente(
         entidades = consultar_entidades(
             tenant_id=tenant_id, department_id=department_id, termo=consulta, limite=10
         )
-        relacoes = consultar_relacoes(
-            tenant_id=tenant_id, department_id=department_id, limite=10
-        )
+        relacoes = consultar_relacoes(tenant_id=tenant_id, department_id=department_id, limite=10)
     if not chunks and not entidades:
         modo = "grafo" if entidades or relacoes else "vetor"
 
@@ -90,16 +94,22 @@ def recuperar_contexto_agente(
         origem=f"recuperar_contexto_agente:{agent_template.name}",
     )
 
-    return {
+    retorno = {
         "contexto": contexto,
         "etapas": {
             "vetor": {"contagem": len(chunks), "amostras": chunks[:3]},
-            "grafo": {"contagem": len(entidades) + len(relacoes), "amostras": (entidades + relacoes)[:3]},
+            "grafo": {
+                "contagem": len(entidades) + len(relacoes),
+                "amostras": (entidades + relacoes)[:3],
+            },
             "duracao_ms": duracao,
         },
         "fontes": _montar_fontes(chunks, entidades, relacoes),
         "resposta": "",
     }
+    if capturar_chunks:
+        retorno["chunks_completos"] = chunks
+    return retorno
 
 
 def recuperar_contexto(
@@ -116,7 +126,7 @@ def recuperar_contexto(
         department: instância de `multi_tenant.Department`.
         consulta: pergunta do usuário/modelo.
         top_k: quantidade de chunks vetoriais.
-        incluir_grafo: incluir conhecimento relacional do Neo4j.
+        incluir_grafo: incluir conhecimento relacional do EpochDB.
         max_chars: limite de caracteres do contexto montado.
 
     Returns:
@@ -138,9 +148,7 @@ def recuperar_contexto(
         entidades = consultar_entidades(
             tenant_id=tenant_id, department_id=department_id, termo=consulta, limite=10
         )
-        relacoes = consultar_relacoes(
-            tenant_id=tenant_id, department_id=department_id, limite=10
-        )
+        relacoes = consultar_relacoes(tenant_id=tenant_id, department_id=department_id, limite=10)
     if not chunks and not entidades:
         modo = "grafo" if entidades or relacoes else "vetor"
 
@@ -165,7 +173,10 @@ def recuperar_contexto(
         "contexto": contexto,
         "etapas": {
             "vetor": {"contagem": len(chunks), "amostras": chunks[:3]},
-            "grafo": {"contagem": len(entidades) + len(relacoes), "amostras": (entidades + relacoes)[:3]},
+            "grafo": {
+                "contagem": len(entidades) + len(relacoes),
+                "amostras": (entidades + relacoes)[:3],
+            },
             "duracao_ms": duracao,
         },
         "fontes": _montar_fontes(chunks, entidades, relacoes),
@@ -256,15 +267,29 @@ def debug_pipeline(department, consulta: str, *, top_k: int = 10) -> dict:
 
 
 def _montar_fontes(chunks, entidades, relacoes) -> list[dict]:
-    """Converte resultados em lista de fontes citáveis."""
-    fontes = [
-        {
-            "tipo": "chunk",
-            "documento": c.get("source", "sem referência"),
-            "origem": c.get("source", ""),
-        }
-        for c in chunks[:5]
-    ]
+    """Converte resultados em lista de fontes citáveis com origem detalhada."""
+    fontes = []
+    for c in chunks[:8]:
+        fonte = c.get("documento") or c.get("source") or "sem referência"
+        rotulo = fonte
+        if c.get("pagina"):
+            rotulo = f"{fonte} (p. {c['pagina']})"
+        elif c.get("secao"):
+            rotulo = f"{fonte} (seção {c['secao']})"
+        fontes.append(
+            {
+                "tipo": "chunk",
+                "documento": fonte,
+                "rotulo": rotulo,
+                "origem": c.get("source", ""),
+                "pagina": c.get("pagina"),
+                "secao": c.get("secao"),
+                "trecho_inicio": c.get("trecho_inicio"),
+                "trecho_fim": c.get("trecho_fim"),
+                "score": c.get("score"),
+                "texto_previo": (c.get("texto", "") or "")[:200],
+            }
+        )
     for e in entidades[:5]:
         fontes.append({"tipo": "entidade", "nome": e.get("nome"), "relacao": ""})
     for r in relacoes[:5]:

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas. | sha256:e48b27c8
 """Views do app Ferramentas — gestao de tools REST + biblioteca de tools nativas."""
 
 import json
@@ -7,8 +8,8 @@ from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from ferramentas.models import RaizAutorizada, RestToolConfig
 from interface_no_code.permissoes_ui import departamento_do, requerir_supervisor
-from ferramentas.models import RestToolConfig
 
 logger = logging.getLogger(__name__)
 
@@ -58,13 +59,15 @@ def _obter_schema_caminas(tool_spec) -> list[dict]:
     if hasattr(tool_spec.esquema, "model_fields"):
         for nome, field in tool_spec.esquema.model_fields.items():
             campo_tipo = getattr(field.annotation, "__name__", str(field.annotation))
-            campos.append({
-                "nome": nome,
-                "tipo": campo_tipo,
-                "obrigatorio": field.is_required(),
-                "default": str(field.default) if field.default is not None else "",
-                "descricao": field.description or "",
-            })
+            campos.append(
+                {
+                    "nome": nome,
+                    "tipo": campo_tipo,
+                    "obrigatorio": field.is_required(),
+                    "default": str(field.default) if field.default is not None else "",
+                    "descricao": field.description or "",
+                }
+            )
     return campos
 
 
@@ -78,9 +81,7 @@ def ferramenta_lista(request):
 
     if busca:
         tools = tools.filter(
-            Q(nome__icontains=busca)
-            | Q(descricao__icontains=busca)
-            | Q(url__icontains=busca)
+            Q(nome__icontains=busca) | Q(descricao__icontains=busca) | Q(url__icontains=busca)
         )
 
     ativas = tools.filter(is_active=True)
@@ -89,15 +90,16 @@ def ferramenta_lista(request):
     # ── Agentes que usam ferramentas ────────────────────────────────────
     from agente_runtime.models import AgentTemplate
     from ferramentas.toolbus import listar_ferramentas
+
     agentes = AgentTemplate.objects.filter(department__tenant=depto.tenant)
     # Mapeia tool_name -> [agente1, agente2, ...]
     uso_por_tool: dict[str, list] = {}
     for ag in agentes:
-        for tool_name in (ag.tool_allowlist or []):
+        for tool_name in ag.tool_allowlist or []:
             if tool_name not in uso_por_tool:
                 uso_por_tool[tool_name] = []
         # Registra todos de uma vez
-        for tool_name in (ag.tool_allowlist or []):
+        for tool_name in ag.tool_allowlist or []:
             if ag.id not in [a.id for a in uso_por_tool.get(tool_name, [])]:
                 uso_por_tool.setdefault(tool_name, []).append(ag)
 
@@ -117,11 +119,13 @@ def ferramenta_lista(request):
         if hasattr(tool_spec.esquema, "model_fields"):
             for nome, field in tool_spec.esquema.model_fields.items():
                 campo_tipo = getattr(field.annotation, "__name__", str(field.annotation))
-                campos.append({
-                    "nome": nome,
-                    "tipo": campo_tipo,
-                    "obrigatorio": field.is_required(),
-                })
+                campos.append(
+                    {
+                        "nome": nome,
+                        "tipo": campo_tipo,
+                        "obrigatorio": field.is_required(),
+                    }
+                )
         # Agentes usando esta tool
         agentes_uso = uso_por_tool.get(tool_spec.nome, [])
         return {
@@ -281,6 +285,7 @@ def ferramenta_deletar(request, tool_id):
 
 # ── Biblioteca de Ferramentas Nativas ──────────────────────────────────────
 
+
 @requerir_supervisor
 def biblioteca_tools(request):
     """Biblioteca de ferramentas nativas do ToolBus."""
@@ -294,9 +299,9 @@ def biblioteca_tools(request):
     # Filtra por busca
     if busca:
         todas = [
-            t for t in todas
-            if busca.lower() in t.nome.lower()
-            or busca.lower() in t.descricao.lower()
+            t
+            for t in todas
+            if busca.lower() in t.nome.lower() or busca.lower() in t.descricao.lower()
         ]
 
     # Separa nativas de built-in
@@ -336,4 +341,134 @@ def biblioteca_tools(request):
             "categorias": CATEGORIAS_NATIVAS,
             "categoria_atual": categoria_filter,
         },
+    )
+
+
+# ── Raízes Autorizadas (ferramentas_os) ─────────────────────────────────────
+
+
+@requerir_supervisor
+def raizes_autorizadas_lista(request):
+    """Lista raízes autorizadas do departamento/tenant."""
+    depto = departamento_do(request)
+    busca = request.GET.get("q", "").strip()
+
+    raizes = RaizAutorizada.objects.filter(tenant=depto.tenant).select_related(
+        "department", "criado_por"
+    )
+
+    if busca:
+        raizes = raizes.filter(Q(caminho_absoluto__icontains=busca) | Q(modo__icontains=busca))
+
+    return render(
+        request,
+        "ferramentas/raizes_lista.html",
+        {"raizes": raizes, "departamento": depto, "busca": busca},
+    )
+
+
+@requerir_supervisor
+def raiz_autorizada_criar(request):
+    """Cria uma nova raiz autorizada."""
+    depto = departamento_do(request)
+    from multi_tenant.models import Department
+
+    departamentos = Department.objects.filter(tenant=depto.tenant)
+
+    if request.method == "POST":
+        caminho = request.POST.get("caminho_absoluto", "").strip()
+        modo = request.POST.get("modo", "leitura")
+        departamento_id = request.POST.get("department") or None
+        tamanho_max = int(request.POST.get("tamanho_max_arquivo_mb", 50) or 50)
+        profundidade_max = int(request.POST.get("profundidade_max", 5) or 5)
+        contagem_max = int(request.POST.get("contagem_max_listagem", 1000) or 1000)
+
+        if not caminho:
+            messages.error(request, "Caminho absoluto e obrigatorio.")
+        elif RaizAutorizada.objects.filter(tenant=depto.tenant, caminho_absoluto=caminho).exists():
+            messages.error(request, "Ja existe uma raiz para este caminho.")
+        else:
+            dept_obj = None
+            if departamento_id:
+                dept_obj = Department.objects.get(pk=departamento_id, tenant=depto.tenant)
+            RaizAutorizada.objects.create(
+                tenant=depto.tenant,
+                department=dept_obj,
+                caminho_absoluto=caminho,
+                modo=modo,
+                tamanho_max_arquivo_mb=tamanho_max,
+                profundidade_max=profundidade_max,
+                contagem_max_listagem=contagem_max,
+                criado_por=request.user,
+            )
+            messages.success(request, f"Raiz '{caminho}' criada com sucesso.")
+            return redirect("ferramentas:raizes_lista")
+
+    return render(
+        request,
+        "ferramentas/raiz_form.html",
+        {
+            "departamento": depto,
+            "departamentos": departamentos,
+            "modos": RaizAutorizada.MODO_CHOICES,
+        },
+    )
+
+
+@requerir_supervisor
+def raiz_autorizada_editar(request, raiz_id):
+    """Edita uma raiz autorizada existente."""
+    depto = departamento_do(request)
+    from multi_tenant.models import Department
+
+    raiz = get_object_or_404(RaizAutorizada, pk=raiz_id, tenant=depto.tenant)
+    departamentos = Department.objects.filter(tenant=depto.tenant)
+
+    if request.method == "POST":
+        raiz.caminho_absoluto = request.POST.get("caminho_absoluto", raiz.caminho_absoluto).strip()
+        raiz.modo = request.POST.get("modo", raiz.modo)
+        departamento_id = request.POST.get("department") or None
+        raiz.department = (
+            Department.objects.get(pk=departamento_id, tenant=depto.tenant)
+            if departamento_id
+            else None
+        )
+        raiz.tamanho_max_arquivo_mb = int(
+            request.POST.get("tamanho_max_arquivo_mb", raiz.tamanho_max_arquivo_mb)
+        )
+        raiz.profundidade_max = int(request.POST.get("profundidade_max", raiz.profundidade_max))
+        raiz.contagem_max_listagem = int(
+            request.POST.get("contagem_max_listagem", raiz.contagem_max_listagem)
+        )
+        raiz.ativo = request.POST.get("ativo") == "on"
+        raiz.save()
+        messages.success(request, f"Raiz '{raiz.caminho_absoluto}' atualizada.")
+        return redirect("ferramentas:raizes_lista")
+
+    return render(
+        request,
+        "ferramentas/raiz_form.html",
+        {
+            "departamento": depto,
+            "departamentos": departamentos,
+            "modos": RaizAutorizada.MODO_CHOICES,
+            "raiz": raiz,
+        },
+    )
+
+
+@requerir_supervisor
+def raiz_autorizada_excluir(request, raiz_id):
+    """Exclui uma raiz autorizada."""
+    depto = departamento_do(request)
+    raiz = get_object_or_404(RaizAutorizada, pk=raiz_id, tenant=depto.tenant)
+    if request.method == "POST":
+        nome = raiz.caminho_absoluto
+        raiz.delete()
+        messages.success(request, f"Raiz '{nome}' removida com sucesso.")
+        return redirect("ferramentas:raizes_lista")
+    return render(
+        request,
+        "ferramentas/raiz_confirmar_exclusao.html",
+        {"raiz": raiz, "departamento": depto},
     )

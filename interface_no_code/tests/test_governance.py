@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do vinculo Employee <-> GovernanceLevel. | sha256:c3813d51
 """Testes do vinculo Employee <-> GovernanceLevel.
 
 Verifica que:
@@ -9,17 +10,20 @@ Verifica que:
 
 import pytest
 from django.contrib.auth.models import User
-from django.test import TestCase, Client
-from multi_tenant.models import Employee, Department, GovernanceLevel, Tenant
+from django.test import Client
+
+from multi_tenant.models import Department, Employee, GovernanceLevel, Tenant
 
 
 @pytest.fixture
 def tenant(db):
     return Tenant.objects.create(name="Empresa Teste")
 
+
 @pytest.fixture
 def department(tenant):
     return Department.objects.create(name="Vendas", tenant=tenant)
+
 
 @pytest.fixture
 def governance_level(tenant):
@@ -29,6 +33,7 @@ def governance_level(tenant):
         pode_criar_agentes=True,
         pode_ver_auditoria=True,
     )
+
 
 @pytest.fixture
 def user_obj(db):
@@ -43,18 +48,24 @@ class TestEmployeeGovernanceLevel:
         assert emp.governance_level is None
 
     def test_employee_with_governance_level(self, department, user_obj, governance_level):
-        emp = Employee.objects.create(user=user_obj, department=department, governance_level=governance_level)
+        emp = Employee.objects.create(
+            user=user_obj, department=department, governance_level=governance_level
+        )
         emp.refresh_from_db()
         assert emp.governance_level == governance_level
 
     def test_governance_level_set_null_on_delete(self, department, user_obj, governance_level):
-        emp = Employee.objects.create(user=user_obj, department=department, governance_level=governance_level)
+        emp = Employee.objects.create(
+            user=user_obj, department=department, governance_level=governance_level
+        )
         governance_level.delete()
         emp.refresh_from_db()
         assert emp.governance_level is None
 
     def test_governance_level_reverse_relation(self, department, user_obj, governance_level):
-        emp = Employee.objects.create(user=user_obj, department=department, governance_level=governance_level)
+        emp = Employee.objects.create(
+            user=user_obj, department=department, governance_level=governance_level
+        )
         assert governance_level.employees.count() == 1
         assert governance_level.employees.first() == emp
 
@@ -64,17 +75,20 @@ class TestUsuarioFormGovernanceLevel:
 
     def test_form_has_governance_level_field(self, tenant):
         from interface_no_code.forms import UsuarioForm
+
         form = UsuarioForm(tenant=tenant)
         assert "governance_level" in form.fields
 
     def test_governance_level_queryset_filtered_by_tenant(self, tenant, governance_level):
         from interface_no_code.forms import UsuarioForm
+
         form = UsuarioForm(tenant=tenant)
         qs = form.fields["governance_level"].queryset
         assert qs.filter(pk=governance_level.pk).exists()
 
     def test_governance_level_is_optional(self, tenant):
         from interface_no_code.forms import UsuarioForm
+
         form = UsuarioForm(tenant=tenant)
         assert form.fields["governance_level"].required is False
 
@@ -84,6 +98,7 @@ class TestUsuarioFormExecutar:
 
     def test_executar_with_governance_level(self, tenant, department, governance_level):
         from interface_no_code.forms import UsuarioForm
+
         data = {
             "username": "novo_user",
             "nome_completo": "Novo Usuario",
@@ -101,6 +116,7 @@ class TestUsuarioFormExecutar:
 
     def test_executar_without_governance_level(self, tenant, department):
         from interface_no_code.forms import UsuarioForm
+
         data = {
             "username": "novo_user2",
             "nome_completo": "Novo Usuario 2",
@@ -121,9 +137,10 @@ class TestUsuarioFormView:
     """T054: View usuario_form deve renderizar campo governance_level."""
 
     def test_view_renders_governance_level(self, tenant, department):
-        from django.test import Client
         client = Client()
-        user_admin = User.objects.create_user(username="admin_test", password="admin123", is_staff=True)
+        user_admin = User.objects.create_user(
+            username="admin_test", password="admin123", is_staff=True
+        )
         Employee.objects.create(user=user_admin, department=department, is_tenant_admin=True)
         client.force_login(user_admin)
         response = client.get("/governanca/usuarios/novo/")
@@ -131,13 +148,16 @@ class TestUsuarioFormView:
         assert "governance_level" in response.content.decode()
 
     def test_view_edit_shows_governance_level(self, tenant, department, governance_level):
-        from django.test import Client
         client = Client()
-        user_admin = User.objects.create_user(username="admin_edit", password="admin123", is_staff=True)
+        user_admin = User.objects.create_user(
+            username="admin_edit", password="admin123", is_staff=True
+        )
         Employee.objects.create(user=user_admin, department=department, is_tenant_admin=True)
         client.force_login(user_admin)
         user_to_edit = User.objects.create_user(username="edit_user", password="edit123")
-        emp = Employee.objects.create(user=user_to_edit, department=department, governance_level=governance_level)
+        emp = Employee.objects.create(
+            user=user_to_edit, department=department, governance_level=governance_level
+        )
         response = client.get(f"/governanca/usuarios/{emp.pk}/editar/")
         assert response.status_code == 200
         content = response.content.decode()

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos de segurança, sandbox e auditoria. | sha256:1a2ffed4
 """Modelos de segurança, sandbox e auditoria."""
 
 import uuid
@@ -16,6 +17,8 @@ class SecurityEvent(models.Model):
         ("egress_negado", "Conexão de egress bloqueada"),
         ("sandbox_destruida", "Sandbox destruída"),
         ("decisao_aprovacao", "Decisão de aprovação registrada"),
+        ("processamento_externo_negado", "Processamento externo negado pela política"),
+        ("processamento_externo_autorizado", "Processamento externo autorizado pela política"),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

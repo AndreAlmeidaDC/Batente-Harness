@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes dos modos de execução (T043) e tarefas rotineiras (T044). | sha256:25f8712f
 """Testes dos modos de execução (T043) e tarefas rotineiras (T044).
 
 Não depende de fixtures globais; monta o tenant/departamento/agente no teste.
@@ -178,8 +179,11 @@ def test_gatilho_email_filtra_remetente():
         config={"from": "notas@fornecedor.com", "subject": "Fatura 1234"},
     )
     assert len(executadas) == 1
-    assert executar_agendamentos_por_gatilho(
-        "EMAIL",
-        config={"from": "marketing@outra.com", "subject": "Promoção"},
-    ) == []
+    assert (
+        executar_agendamentos_por_gatilho(
+            "EMAIL",
+            config={"from": "marketing@outra.com", "subject": "Promoção"},
+        )
+        == []
+    )
     assert AgendamentoExecucao.objects.filter(agendamento=tarefa).count() == 1

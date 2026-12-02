@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Runtime legado | sha256:fa651e95
 """Runtime do agente: orquestra a sessão com o grafo LangGraph.
 
 Cada execução usa o checkpointer durável (Postgres/SQLite) por `thread_id`
@@ -9,11 +10,13 @@ evento + custo, congela em aprovação humana via `interrupt()` e retoma por
 import logging
 import time
 
+from langgraph.types import Command
+
 from agente_runtime.auditoria.registro import registrar_evento, registrar_uso_llm
 from agente_runtime.grafo.checkpointer import configuracao_thread, obter_checkpointer
 from agente_runtime.grafo.loop import construir_grafo, solicitar_aprovacao
-from billing_byok.services.roteador import PROVEDORES_BYOK, RoteadorLLM, RoteamentoError
-from langgraph.types import Command
+from agente_runtime.grafo.modelo import hiperparametros_do_template
+from billing_byok.services.roteador import RoteadorLLM, RoteamentoError
 
 logger = logging.getLogger(__name__)
 
@@ -40,10 +43,14 @@ class RuntimeDoAgente:
             return {"status": "FAILED"}
         inicio = time.monotonic()
         try:
+            hyperparameters = hiperparametros_do_template(
+                estado.get("agent_template_id"), tenant_id
+            )
             resposta = self.roteador.chamar(
                 tenant_id,
                 estado["messages"],
-                max_tokens=1024,
+                max_tokens=(hyperparameters or {}).get("max_tokens", 1024),
+                hyperparameters=hyperparameters,
             )
         except RoteamentoError as exc:
             logger.warning("Falha de roteamento no turno %s: %s", estado["current_turn"], exc)
@@ -65,7 +72,12 @@ class RuntimeDoAgente:
             else provider
         )
         self._registrar_uso_llm(
-            estado, provider=provider or "desconhecido", modelo=modelo, uso=resposta["usage"], custo=custo, duracao_ms=duracao_ms
+            estado,
+            provider=provider or "desconhecido",
+            modelo=modelo,
+            uso=resposta["usage"],
+            custo=custo,
+            duracao_ms=duracao_ms,
         )
         return {
             "messages": [
@@ -146,23 +158,34 @@ class RuntimeDoAgente:
             sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
             sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
             sessao.state_data = {k: v for k, v in resultado.items() if k != "__interrupt__"}
-            sessao.save(
-                update_fields=["status", "current_turn", "accumulated_cost", "state_data"]
+            sessao.save(update_fields=["status", "current_turn", "accumulated_cost", "state_data"])
+            logger.info(
+                "Sessão %s congelada para aprovação no turno %s", sessao.id, sessao.current_turn
             )
-            logger.info("Sessão %s congelada para aprovação no turno %s", sessao.id, sessao.current_turn)
             return sessao.state_data
 
         sessao.status = resultado.get("status", "COMPLETED")
         sessao.current_turn = resultado.get("current_turn", sessao.current_turn)
         sessao.accumulated_cost = resultado.get("accumulated_cost", sessao.accumulated_cost)
         sessao.state_data = dict(resultado)
-        sessao.finished_at = None if sessao.status == "RUNNING" else sessao.finished_at or timezone_now()
+        sessao.finished_at = (
+            None if sessao.status == "RUNNING" else sessao.finished_at or timezone_now()
+        )
         sessao.save(
-            update_fields=["status", "current_turn", "accumulated_cost", "state_data", "finished_at"]
+            update_fields=[
+                "status",
+                "current_turn",
+                "accumulated_cost",
+                "state_data",
+                "finished_at",
+            ]
         )
         logger.info(
             "Sessão %s finalizada com status %s no turno %s (custo %.6f)",
-            sessao.id, sessao.status, sessao.current_turn, sessao.accumulated_cost,
+            sessao.id,
+            sessao.status,
+            sessao.current_turn,
+            sessao.accumulated_cost,
         )
         return sessao.state_data
 

@@ -62,12 +62,11 @@ from opentelemetry.sdk import trace as trace_sdk
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 
+
 def instrumentar():
     resource = Resource(attributes={"service.name": "harness-base-pme"})
     tracer_provider = trace_sdk.TracerProvider(resource=resource)
-    tracer_provider.add_span_processor(
-        SimpleSpanProcessor(OTLPSpanExporter())
-    )
+    tracer_provider.add_span_processor(SimpleSpanProcessor(OTLPSpanExporter()))
     trace_api.set_tracer_provider(tracer_provider)
     BeeAIInstrumentor().instrument()
 ```
@@ -178,13 +177,14 @@ from agente_runtime.models import CustoRecurso
 from datetime import timedelta
 from django.utils import timezone
 
-custos = CustoRecurso.objects.filter(
-    tenant_id=tenant_id,
-    created_at__gte=timezone.now() - timedelta(days=30)
-).values("provedor", "modelo").annotate(
-    total_custo=Sum("custo"),
-    total_tokens=Sum("quantidade")
-).order_by("-total_custo")
+custos = (
+    CustoRecurso.objects.filter(
+        tenant_id=tenant_id, created_at__gte=timezone.now() - timedelta(days=30)
+    )
+    .values("provedor", "modelo")
+    .annotate(total_custo=Sum("custo"), total_tokens=Sum("quantidade"))
+    .order_by("-total_custo")
+)
 ```
 
 ### Latência p50/p95/p99
@@ -194,9 +194,7 @@ from agente_runtime.models import AgentTraceEvent
 import statistics
 
 eventos = AgentTraceEvent.objects.filter(
-    tipo="llm",
-    duracao_ms__isnull=False,
-    created_at__gte=timezone.now() - timedelta(days=7)
+    tipo="llm", duracao_ms__isnull=False, created_at__gte=timezone.now() - timedelta(days=7)
 ).values_list("duracao_ms", flat=True)
 
 latencias = sorted(eventos)
@@ -211,11 +209,9 @@ p99 = statistics.quantiles(latencias, n=100)[98]
 from django.db.models import Count, Case, When, BooleanField
 
 stats = CustoRecurso.objects.filter(
-    recurso="llm",
-    created_at__gte=timezone.now() - timedelta(days=7)
+    recurso="llm", created_at__gte=timezone.now() - timedelta(days=7)
 ).aggregate(
-    total=Count("id"),
-    hits=Count(Case(When(cache_hit=True, then=1), output_field=BooleanField()))
+    total=Count("id"), hits=Count(Case(When(cache_hit=True, then=1), output_field=BooleanField()))
 )
 hit_rate = stats["hits"] / stats["total"] if stats["total"] > 0 else 0
 ```

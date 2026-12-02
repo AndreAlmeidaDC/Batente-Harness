@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Wizard de Criacao de Agente (4 etapas). | sha256:ae114fd9
 """Testes do Wizard de Criacao de Agente (4 etapas).
 
 Verifica que:
@@ -7,8 +8,8 @@ Verifica que:
 """
 
 import pytest
-from django.test import Client
 from django.contrib.auth.models import User
+from django.test import Client
 from django.urls import reverse
 
 from agente_runtime.models import AgentTemplate
@@ -61,6 +62,7 @@ class TestWizardCriaAgente:
             "persona_prompt": "Voce e um assistente.",
             "temperature": "0.5",
             "top_p": "0.9",
+            "top_k": "40",
             "max_tokens": "2048",
             "frequency_penalty": "0.1",
             "presence_penalty": "0.2",
@@ -71,6 +73,7 @@ class TestWizardCriaAgente:
         assert agente is not None
         assert agente.temperature == 0.5
         assert agente.top_p == 0.9
+        assert agente.top_k == 40
 
     def test_criar_agente_sem_nome(self, admin_client):
         data = {"nome": ""}

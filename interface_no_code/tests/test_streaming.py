@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes do Streaming SSE — interface_no_code/streaming.py | sha256:ff0eb6e1
 """Testes do Streaming SSE — interface_no_code/streaming.py
 
 Cobertura:
@@ -11,11 +12,8 @@ Cobertura:
 
 import json
 import queue
-import threading
-from unittest.mock import MagicMock, patch
 
-import pytest
-from django.test import TestCase, RequestFactory
+from django.test import TestCase
 
 
 class TesteFormatoSSE(TestCase):

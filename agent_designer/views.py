@@ -1,16 +1,15 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views do agent_designer — criação, edição e gerenciamento de agentes. | sha256:90e5835c
 """Views do agent_designer — criação, edição e gerenciamento de agentes."""
 
 import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from agente_runtime.models import AgentTemplate
 from interface_no_code.permissoes_ui import (
-    departamento_do,
     requerir_supervisor,
     scoped_templates,
     tenant_do,
@@ -18,6 +17,34 @@ from interface_no_code.permissoes_ui import (
 from multi_tenant.models import Department, Employee
 
 logger = logging.getLogger(__name__)
+
+
+def _sync_politica_atribuicoes_agente(request, tenant, *, mcp_ids=(), skill_ids=(), plugin_ids=()):
+    """Sincroniza atribuições do agente com o rascunho da Política de IA (best-effort)."""
+    try:
+        from interface_no_code.services.politica_sync import (
+            AVISO_PENDENTE_PUBLICACAO,
+            presets_de_conectores,
+            sincronizar_rascunho,
+        )
+
+        _rascunho, alterou = sincronizar_rascunho(
+            tenant,
+            mcp_preset_ids=presets_de_conectores(mcp_ids),
+            mcp_habilitar=bool(mcp_ids),
+            skills_ids=skill_ids,
+            skills_habilitar=bool(skill_ids),
+            plugins_ids=plugin_ids,
+            plugins_habilitar=bool(plugin_ids),
+        )
+    except Exception:
+        logger.exception(
+            "Falha ao sincronizar atribuições do agente com a Política de IA (tenant=%s)",
+            getattr(tenant, "id", None),
+        )
+        return
+    if alterou:
+        messages.warning(request, AVISO_PENDENTE_PUBLICACAO)
 
 
 @login_required
@@ -58,19 +85,21 @@ def criar_agente_wizard(request):
     employee = request.user.employee
     departamentos = Department.objects.filter(tenant=tenant)
     employees = Employee.objects.filter(department__tenant=tenant)
-    from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
-    from ferramentas.toolbus import HARNESS_TOOLS, listar_ferramentas
+    from ferramentas.toolbus import listar_ferramentas
+    from mcp_hub.models import McpServerConnector
     from plugin.models import PluginActivation
+
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
     plugin_activations = PluginActivation.objects.filter(
         department__tenant=tenant, is_active=True
     ).select_related("preset_origin")
-    from skills.models import Skill
     from skills.views import scoped_skills
+
     skills = scoped_skills(request).order_by("categoria", "nome")
     from billing_byok.models import TenantModelConfig
+
     llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
 
     # Ferramentas nativas (opcionais — o usuario seleciona)
@@ -89,7 +118,9 @@ def criar_agente_wizard(request):
 
         departamento = employee.department
         if department_id:
-            departamento = Department.objects.filter(tenant=tenant, pk=department_id).first() or departamento
+            departamento = (
+                Department.objects.filter(tenant=tenant, pk=department_id).first() or departamento
+            )
 
         dono = None
         if dono_id:
@@ -98,6 +129,7 @@ def criar_agente_wizard(request):
         # Hiperparametros
         temperature = float(request.POST.get("temperature", 0.7))
         top_p = float(request.POST.get("top_p", 1.0))
+        top_k = int(request.POST.get("top_k", 0))
         max_tokens = int(request.POST.get("max_tokens", 4096))
         frequency_penalty = float(request.POST.get("frequency_penalty", 0.0))
         presence_penalty = float(request.POST.get("presence_penalty", 0.0))
@@ -167,7 +199,17 @@ def criar_agente_wizard(request):
         model_config_id = request.POST.get("model_config_id", "")
         model_config = None
         if model_config_id:
-            model_config = TenantModelConfig.objects.filter(tenant=tenant, pk=model_config_id).first()
+            model_config = TenantModelConfig.objects.filter(
+                tenant=tenant, pk=model_config_id
+            ).first()
+
+        # Gestor (sub-agente)
+        agente_gestor_id = request.POST.get("agente_gestor_id", "")
+        agente_gestor = None
+        if agente_gestor_id:
+            agente_gestor = AgentTemplate.objects.filter(
+                department__tenant=tenant, pk=agente_gestor_id
+            ).first()
 
         template = AgentTemplate.objects.create(
             department=departamento,
@@ -175,6 +217,7 @@ def criar_agente_wizard(request):
             role=cargo,
             objetivos=objetivos,
             employee=dono,
+            agente_gestor=agente_gestor,
             persona_prompt=persona,
             tool_allowlist=tool_allowlist,
             rag_camadas=rag_camadas,
@@ -185,6 +228,7 @@ def criar_agente_wizard(request):
             life_status="RASCUNHO",
             temperature=temperature,
             top_p=top_p,
+            top_k=top_k,
             max_tokens=max_tokens,
             frequency_penalty=frequency_penalty,
             presence_penalty=presence_penalty,
@@ -196,26 +240,57 @@ def criar_agente_wizard(request):
             departamento.supervisor_agent = template
             departamento.save(update_fields=["supervisor_agent"])
 
-        # Vincular MCP servers selecionados
+        # Vincular MCP servers selecionados (apenas do tenant)
         mcp_ids = request.POST.getlist("mcp_servers")
         if mcp_ids:
-            template.mcp_servers.set(mcp_ids)
+            mcp_validos = McpServerConnector.objects.filter(
+                pk__in=mcp_ids, tenant=tenant
+            ).values_list("pk", flat=True)
+            template.mcp_servers.set(mcp_validos)
 
-        # Vincular plugins selecionados
+        # Vincular plugins selecionados (apenas do tenant)
         plugin_ids = request.POST.getlist("plugins")
         if plugin_ids:
-            template.plugins.set(plugin_ids)
+            plugins_validos = PluginActivation.objects.filter(
+                pk__in=plugin_ids, department__tenant=tenant
+            ).values_list("pk", flat=True)
+            template.plugins.set(plugins_validos)
 
-        # Vincular skills selecionadas
+        # Vincular skills selecionadas (apenas do escopo do usuário)
+        # `AgentSkill` também é usado no _sync_politica_atribuicoes_agente
+        # abaixo (mesmo sem skills no POST), então o import fica fora do `if`.
+        from skills.models import AgentSkill
+
         skill_ids = request.POST.getlist("skills")
         if skill_ids:
-            from skills.models import AgentSkill
-            for skill_id in skill_ids:
+            from skills.views import scoped_skills
+
+            skills_validas = (
+                scoped_skills(request).filter(pk__in=skill_ids).values_list("pk", flat=True)
+            )
+            for skill_id in skills_validas:
                 AgentSkill.objects.create(
                     agent_template=template,
                     skill_id=skill_id,
                     ativa=True,
                 )
+
+        # Kit Harness: compliance e segurança (LGPD, observabilidade, verificação)
+        from interface_no_code.services.equipe_kit import aplicar_kit_harness
+
+        aplicar_kit_harness(template)
+
+        _sync_politica_atribuicoes_agente(
+            request,
+            tenant,
+            mcp_ids=list(template.mcp_servers.values_list("pk", flat=True)),
+            skill_ids=list(
+                AgentSkill.objects.filter(agent_template=template).values_list(
+                    "skill_id", flat=True
+                )
+            ),
+            plugin_ids=list(template.plugins.values_list("pk", flat=True)),
+        )
 
         if is_gestor:
             messages.success(request, f"Agente '{nome}' criado como Gestor de Setor.")
@@ -223,16 +298,22 @@ def criar_agente_wizard(request):
             messages.success(request, f"Agente '{nome}' criado como rascunho.")
         return redirect("interface_no_code:designer")
 
-    return render(request, "agent_designer/wizard_novo_agente.html", {
-        "departamentos": departamentos,
-        "employees": employees,
-        "ferramentas": ferramentas,
-        "skills": skills,
-        "rest_tools": rest_tools,
-        "nativas_tools": nativas_tools,
-        "llm_configs": llm_configs,
-        "plugin_activations": plugin_activations,
-    })
+    agentes_gestores = AgentTemplate.objects.filter(department__tenant=tenant).order_by("name")
+    return render(
+        request,
+        "agent_designer/wizard_novo_agente.html",
+        {
+            "departamentos": departamentos,
+            "employees": employees,
+            "ferramentas": ferramentas,
+            "skills": skills,
+            "rest_tools": rest_tools,
+            "nativas_tools": nativas_tools,
+            "llm_configs": llm_configs,
+            "plugin_activations": plugin_activations,
+            "agentes_gestores": agentes_gestores,
+        },
+    )
 
 
 @requerir_supervisor
@@ -243,27 +324,33 @@ def editar_agente(request, template_id):
 
     departamentos = Department.objects.filter(tenant=tenant)
     employees = Employee.objects.filter(department__tenant=tenant)
-    from mcp_hub.models import McpServerConnector
     from ferramentas.models import RestToolConfig
-    from ferramentas.toolbus import HARNESS_TOOLS, listar_ferramentas
+    from ferramentas.toolbus import listar_ferramentas
+    from mcp_hub.models import McpServerConnector
     from plugin.models import PluginActivation
+
     ferramentas = McpServerConnector.objects.filter(tenant=tenant, is_active=True)
     rest_tools = RestToolConfig.objects.filter(tenant=tenant, is_active=True)
     plugin_activations = PluginActivation.objects.filter(
         department__tenant=tenant, is_active=True
     ).select_related("preset_origin")
     from skills.views import scoped_skills
+
     skills = scoped_skills(request).order_by("categoria", "nome")
     from billing_byok.models import TenantModelConfig
+
     llm_configs = TenantModelConfig.objects.filter(tenant=tenant)
 
     # Ferramentas nativas (opcionais — o usuario seleciona)
     nativas_tools = [t for t in listar_ferramentas() if t.categoria == "nativo"]
 
     from skills.models import AgentSkill
+
     mcp_server_ids = set(template.mcp_servers.values_list("id", flat=True))
     skill_ids = set(
-        AgentSkill.objects.filter(agent_template=template, ativa=True).values_list("skill_id", flat=True)
+        AgentSkill.objects.filter(agent_template=template, ativa=True).values_list(
+            "skill_id", flat=True
+        )
     )
     plugin_ids = set(template.plugins.values_list("id", flat=True))
 
@@ -324,7 +411,9 @@ def editar_agente(request, template_id):
 
         departamento = template.department
         if department_id:
-            departamento = Department.objects.filter(tenant=tenant, pk=department_id).first() or departamento
+            departamento = (
+                Department.objects.filter(tenant=tenant, pk=department_id).first() or departamento
+            )
 
         dono = template.employee
         if dono_id:
@@ -333,6 +422,7 @@ def editar_agente(request, template_id):
         # Hiperparametros
         temperature = float(request.POST.get("temperature", 0.7))
         top_p = float(request.POST.get("top_p", 1.0))
+        top_k = int(request.POST.get("top_k", 0))
         max_tokens = int(request.POST.get("max_tokens", 4096))
         frequency_penalty = float(request.POST.get("frequency_penalty", 0.0))
         presence_penalty = float(request.POST.get("presence_penalty", 0.0))
@@ -400,7 +490,21 @@ def editar_agente(request, template_id):
         model_config_id = request.POST.get("model_config_id", "")
         model_config = template.model_config
         if model_config_id:
-            model_config = TenantModelConfig.objects.filter(tenant=tenant, pk=model_config_id).first()
+            model_config = TenantModelConfig.objects.filter(
+                tenant=tenant, pk=model_config_id
+            ).first()
+
+        # Gestor (sub-agente)
+        agente_gestor_id = request.POST.get("agente_gestor_id", "")
+        agente_gestor = template.agente_gestor
+        if agente_gestor_id:
+            agente_gestor = (
+                AgentTemplate.objects.filter(department__tenant=tenant, pk=agente_gestor_id)
+                .exclude(pk=template.pk)
+                .first()
+            )
+        elif "agente_gestor_id" in request.POST:
+            agente_gestor = None
 
         # Atualizar template
         template.name = nome
@@ -408,6 +512,7 @@ def editar_agente(request, template_id):
         template.objetivos = objetivos
         template.department = departamento
         template.employee = dono
+        template.agente_gestor = agente_gestor
         template.persona_prompt = persona
         template.tool_allowlist = tool_allowlist
         template.rag_camadas = rag_camadas
@@ -416,31 +521,61 @@ def editar_agente(request, template_id):
         template.model_config = model_config
         template.temperature = temperature
         template.top_p = top_p
+        template.top_k = top_k
         template.max_tokens = max_tokens
         template.frequency_penalty = frequency_penalty
         template.presence_penalty = presence_penalty
         template.save()
 
-        # MCP servers
+        # MCP servers (apenas do tenant)
         mcp_novos = request.POST.getlist("mcp_servers")
-        template.mcp_servers.set(mcp_novos)
+        mcp_validos_edit = McpServerConnector.objects.filter(
+            pk__in=mcp_novos, tenant=tenant
+        ).values_list("pk", flat=True)
+        template.mcp_servers.set(mcp_validos_edit)
 
-        # Plugins
+        # Plugins (apenas do tenant)
         plugins_novos = request.POST.getlist("plugins")
-        template.plugins.set(plugins_novos)
+        plugins_validos_edit = PluginActivation.objects.filter(
+            pk__in=plugins_novos, department__tenant=tenant
+        ).values_list("pk", flat=True)
+        template.plugins.set(plugins_validos_edit)
 
-        # Skills
+        # Skills (apenas do escopo do usuário)
         skills_novas = request.POST.getlist("skills")
         AgentSkill.objects.filter(agent_template=template).delete()
-        for skill_id in skills_novas:
+        from skills.views import scoped_skills
+
+        skills_validas_edit = (
+            scoped_skills(request).filter(pk__in=skills_novas).values_list("pk", flat=True)
+        )
+        for skill_id in skills_validas_edit:
             AgentSkill.objects.create(
                 agent_template=template,
                 skill_id=skill_id,
                 ativa=True,
             )
 
+        _sync_politica_atribuicoes_agente(
+            request,
+            tenant,
+            mcp_ids=list(template.mcp_servers.values_list("pk", flat=True)),
+            skill_ids=list(
+                AgentSkill.objects.filter(agent_template=template).values_list(
+                    "skill_id", flat=True
+                )
+            ),
+            plugin_ids=list(template.plugins.values_list("pk", flat=True)),
+        )
+
         messages.success(request, f"Agente '{nome}' atualizado.")
         return redirect("interface_no_code:designer")
+
+    agentes_gestores = (
+        AgentTemplate.objects.filter(department__tenant=tenant)
+        .exclude(pk=template.pk)
+        .order_by("name")
+    )
 
     return render(
         request,
@@ -464,25 +599,25 @@ def editar_agente(request, template_id):
             "dna_analitico": dna_analitico,
             "dna_direto": dna_direto,
             "amostra_voz": amostra_voz,
+            "agentes_gestores": agentes_gestores,
         },
     )
 
 
-@login_required
+@requerir_supervisor
 @require_http_methods(["POST"])
 def compilar_skill(request, template_id):
     """Compila o SKILL.md do designer em um AgentSpec validado e o persiste."""
     from agente_runtime.especificacao.skill_parser import SkillInvalida, parsear_skill
     from skills.business import persistir_compilacao
 
-    template = get_object_or_404(AgentTemplate, pk=template_id)
+    template = get_object_or_404(scoped_templates(request), pk=template_id)
     skill_markdown = request.POST.get("skill_markdown", "").strip()
     if not skill_markdown:
         messages.error(request, "SKILL.md vazio.")
         return redirect("interface_no_code:designer")
 
     try:
-        from pathlib import Path
         spec = parsear_skill(_caminho_temporario(skill_markdown))
     except SkillInvalida as exc:
         messages.error(request, f"SKILL.md invalido: {exc}")
@@ -508,7 +643,11 @@ def _caminho_temporario(texto: str):
 def status_agente(request, template_id, acao):
     """Transicao de ciclo de vida: ativar / pausar / desativar."""
     template = get_object_or_404(scoped_templates(request), pk=template_id)
-    transicoes = {"ativar": template.ativar, "pausar": template.pausar, "desativar": template.desativar}
+    transicoes = {
+        "ativar": template.ativar,
+        "pausar": template.pausar,
+        "desativar": template.desativar,
+    }
     if acao not in transicoes:
         messages.error(request, "Acao invalida.")
         return redirect("interface_no_code:designer")

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Views da base de conhecimento RAG em camadas (empresa/departamento/agente). | sha256:b62279ea
 """Views da base de conhecimento RAG em camadas (empresa/departamento/agente)."""
 
 import logging
@@ -33,8 +34,8 @@ def documentos(request):
         .order_by("-created_at")
     )
 
-    from multi_tenant.models import Department
     from agente_runtime.models import AgentTemplate
+    from multi_tenant.models import Department
 
     departamentos = Department.objects.filter(tenant=tenant).order_by("name")
     agentes = AgentTemplate.objects.filter(department__tenant=tenant).order_by("name")

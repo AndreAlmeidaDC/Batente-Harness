@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Serviço de verificação com injeção de feedback de falha. | sha256:27c6c67f
 """Serviço de verificação com injeção de feedback de falha.
 
 Quando um artefato falha na verificação, injeta o feedback como novo

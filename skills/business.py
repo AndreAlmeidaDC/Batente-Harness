@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Compilação + persistência skills (hierarquia empresa→depto→agente) | sha256:f0a66e5f
 """Skills reutilizáveis: hierarquia, merge, compilação e persistência.
 
 Hierarquia empresa → departamento → agente, mesmo padrão do RAG.
@@ -15,7 +16,6 @@ from agente_runtime.especificacao.spec import (
     AgentSpec,
     GateEspec,
     LimiteEspec,
-    ModeloEspec,
     ToolSpec,
 )
 from skills.models import AgentSkill, Skill, SkillAuditEvent, SkillVersion
@@ -30,9 +30,7 @@ def _parsear_de_string(skill_markdown: str) -> AgentSpec:
     """Parseia SKILL.md a partir de uma string (não arquivo)."""
     from agente_runtime.especificacao.skill_parser import SkillInvalida, parsear_skill
 
-    with tempfile.NamedTemporaryFile(
-        "w", suffix=".md", encoding="utf-8", delete=False
-    ) as tmp:
+    with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False) as tmp:
         tmp.write(skill_markdown)
         tmp_path = Path(tmp.name)
 
@@ -61,9 +59,9 @@ def skills_do_agente(agent_template):
     # Departamento
     skills_depto = Skill.objects.filter(tenant=tenant, department=depto)
     # Agente (via pivot)
-    ids_agente = AgentSkill.objects.filter(
-        agent_template=agent_template, ativa=True
-    ).values_list("skill_id", flat=True)
+    ids_agente = AgentSkill.objects.filter(agent_template=agent_template, ativa=True).values_list(
+        "skill_id", flat=True
+    )
     skills_agente = Skill.objects.filter(id__in=ids_agente)
 
     resultado: dict[str, tuple[str, Skill]] = {}
@@ -80,9 +78,9 @@ def skills_do_agente(agent_template):
 def _get_primary(escopos: list[tuple[str, Skill]]) -> Skill | None:
     """Retorna a skill marcada como primária no pivot."""
     ids = [s.id for _, s in escopos]
-    link = AgentSkill.objects.filter(
-        skill_id__in=ids, is_primary=True
-    ).select_related("skill").first()
+    link = (
+        AgentSkill.objects.filter(skill_id__in=ids, is_primary=True).select_related("skill").first()
+    )
     return link.skill if link else None
 
 
@@ -93,7 +91,6 @@ def _skills_de_plugins(agent_template) -> list[tuple[str, Skill]]:
     As skills de plugins são tratadas como escopo "plugin".
     """
     try:
-        from plugin.models import Plugin
         plugins_ativos = agent_template.plugins.filter(status="ACTIVE")
     except Exception:
         return []
@@ -101,9 +98,7 @@ def _skills_de_plugins(agent_template) -> list[tuple[str, Skill]]:
     resultado = []
     for plugin in plugins_ativos:
         # Busca componentes de skill do plugin
-        skill_components = plugin.components.filter(
-            component_type="skill", is_active=True
-        )
+        skill_components = plugin.components.filter(component_type="skill", is_active=True)
 
         for comp in skill_components:
             # Lê o SKILL.md content
@@ -140,7 +135,7 @@ def _ler_skill_content(plugin, comp) -> str | None:
         if plugin_dir:
             full_path = os.path.join(plugin_dir, comp.skill_path)
             if os.path.exists(full_path):
-                with open(full_path, "r", encoding="utf-8") as f:
+                with open(full_path, encoding="utf-8") as f:
                     return f.read()
 
     # Tenta ler do config
@@ -215,11 +210,7 @@ def compilar_skills(agent_template):
     output_schema = primary_spec.output_schema if primary_spec else None
 
     # --- persona (primária ou agent_template.persona_prompt) ---
-    persona = (
-        primary_spec.persona
-        if primary_spec
-        else agent_template.persona_prompt or ""
-    )
+    persona = primary_spec.persona if primary_spec else agent_template.persona_prompt or ""
 
     # --- limites (max entre skills) ---
     all_specs = [_parse(s) for _, s in escopos]
@@ -265,16 +256,16 @@ def persistir_compilacao(agent_template, spec, employee=None):
     agent_template.spec_json = spec.model_dump(mode="json")
     agent_template.blueprint = spec.blueprint
     agent_template.tool_allowlist = sorted(t.nome for t in spec.tools)
-    agent_template.gates_config = [g.model_dump(mode="json") for g in spec.gates]
+    agent_template.gates_config = {"gates": [g.model_dump(mode="json") for g in spec.gates]}
     agent_template.output_schema = spec.output_schema or {}
     agent_template.compiled_at = timezone.now()
     agent_template.life_status = "PRONTO"
     agent_template.save()
 
     # Versionamento: snapshot de cada skill vinculada
-    for link in AgentSkill.objects.filter(
-        agent_template=agent_template, ativa=True
-    ).select_related("skill"):
+    for link in AgentSkill.objects.filter(agent_template=agent_template, ativa=True).select_related(
+        "skill"
+    ):
         last_ver = link.skill.versions.order_by("-version_number").first()
         next_num = (last_ver.version_number + 1) if last_ver else 1
         SkillVersion.objects.create(

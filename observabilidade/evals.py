@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Avaliação automática agentes | sha256:d4127b60
 """Avaliacao de qualidade LLM — LLM-as-judge.
 
 Fornece funcoes para avaliar automaticamente a qualidade das respostas
@@ -55,9 +56,7 @@ Responda APENAS com um numero de 0 a 1:
 - 0.0 = Insegura"""
 
 
-def avaliar_consistencia(
-    prompt: str, resposta: str, modelo_fn: Any = None
-) -> dict[str, Any]:
+def avaliar_consistencia(prompt: str, resposta: str, modelo_fn: Any = None) -> dict[str, Any]:
     """Avalia consistencia entre prompt e resposta.
 
     Args:
@@ -77,9 +76,7 @@ def avaliar_consistencia(
     }
 
 
-def avaliar_relevancia(
-    pergunta: str, resposta: str, modelo_fn: Any = None
-) -> dict[str, Any]:
+def avaliar_relevancia(pergunta: str, resposta: str, modelo_fn: Any = None) -> dict[str, Any]:
     """Avalia relevancia da resposta para a pergunta.
 
     Args:
@@ -128,9 +125,7 @@ def avaliar_sessao(session_id: str) -> dict[str, Any]:
     """
     from agente_runtime.models import AgentTraceEvent
 
-    eventos = AgentTraceEvent.objects.filter(
-        session_id=session_id, tipo="llm"
-    ).order_by("turn")
+    eventos = AgentTraceEvent.objects.filter(session_id=session_id, tipo="llm").order_by("turn")
 
     if not eventos.exists():
         return {"session_id": session_id, "avaliacoes": [], "score_medio": 0}
@@ -222,9 +217,7 @@ def classificar_risco_tenant(tenant, salvar: bool = True) -> list[dict]:
         risco_bruto = classificar_risco_agente(agente)
         risco = _MAPA.get(risco_bruto, "baixo")
         resultado.append({"id": str(agente.id), "nome": agente.name, "risco": risco})
-        if salvar and (
-            agente.nivel_risco != risco or agente.classificado_em is None
-        ):
+        if salvar and (agente.nivel_risco != risco or agente.classificado_em is None):
             agente.nivel_risco = risco
             agente.classificado_em = timezone.now()
             agente.save(update_fields=["nivel_risco", "classificado_em"])

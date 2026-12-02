@@ -36,6 +36,15 @@
             <input type="text" name="name" value="{{ tenant.name|default:'' }}" required class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="Ex: Empresa Demo" />
         </div>
 
+        <!-- CNPJ (apenas criacao) -->
+        {% if not tenant %}
+        <div>
+            <label class="block font-label-sm text-label-sm text-on-surface-variant mb-2">CNPJ (opcional)</label>
+            <input type="text" name="cnpj" value="{{ dados.cnpj|default:'' }}" class="w-full p-3 bg-surface-container-lowest border border-border-muted rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all" placeholder="00.000.000/0000-00" maxlength="18" />
+            <p class="font-caption text-caption text-on-surface-variant mt-1">Deixe em branco se o tenant ainda não possuir CNPJ.</p>
+        </div>
+        {% endif %}
+
         {% if not tenant %}
         <div class="grid md:grid-cols-2 gap-4 pt-2 border-t border-border-muted">
             <div>

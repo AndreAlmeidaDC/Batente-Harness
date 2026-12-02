@@ -1,15 +1,17 @@
-"""Modelos do app de RAG híbrido (vetor + grafo) do Harness Base PME.
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos do app de RAG híbrido (vetor + grafo) do Harness Base PME. | sha256:5852c7f4
+"""Modelos do app de RAG (EpochDB) do Harness Base PME.
 
 Este app é um componente independente de recuperação de conhecimento.
 Não importa código de `memoria`; cada departamento possui escopo próprio
-nos índices vetorial (ChromaDB) e de grafo (Neo4j).
+no índice EpochDB (vetor + triplas de grafo).
 """
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 
-from multi_tenant.models import Department
+from multi_tenant.models import Department, Employee, Tenant
 
 
 def _obter_modelos_embedding() -> list[tuple[str, str]]:
@@ -47,10 +49,11 @@ OVERLAP_TIPO_CHOICES = [
 
 
 class TenantRagConfig(models.Model):
-    """Configuracao de RAG (embeddings + chunking + Neo4j) por tenant.
+    """Configuracao de RAG (embeddings + chunking) por tenant.
 
     Quando existe, tem prioridade sobre as configuracoes globais do Django
-    settings. Quando nao existe, o sistema usa o default global.
+    settings. Quando nao existe, o sistema usa o default global. O grafo
+    de conhecimento vive nas triplas do EpochDB (feature 009).
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -77,6 +80,16 @@ class TenantRagConfig(models.Model):
         blank=True,
         default="",
         help_text="Chave de API necessaria quando o modelo e de provedor externo (OpenAI, Google, etc).",
+    )
+    embedding_vault_ref = models.CharField(
+        "Referencia de Vault (embeddings)",
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=(
+            "Referencia no vault da chave de embeddings; quando preenchida tem "
+            "prioridade sobre embedding_api_key. O segredo nunca sai do app/vault."
+        ),
     )
 
     # -- Chunking --
@@ -119,33 +132,6 @@ class TenantRagConfig(models.Model):
         help_text="Numero maximo de chunks recuperados por consulta.",
     )
 
-    # -- Neo4j --
-    neo4j_habilitado = models.BooleanField(
-        "Neo4j habilitado",
-        default=False,
-        help_text="Ativa indexacao no grafo de conhecimento Neo4j.",
-    )
-    neo4j_uri = models.CharField(
-        "URI do Neo4j",
-        max_length=255,
-        default="neo4j://localhost:7687",
-        blank=True,
-        help_text="URI de conexao com o Neo4j (ex: neo4j://localhost:7687).",
-    )
-    neo4j_username = models.CharField(
-        "Usuario Neo4j",
-        max_length=100,
-        default="neo4j",
-        blank=True,
-    )
-    neo4j_password = models.CharField(
-        "Senha Neo4j",
-        max_length=255,
-        default="",
-        blank=True,
-        help_text="Senha do Neo4j. Armazenada apenas para uso interno.",
-    )
-
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
 
@@ -153,8 +139,75 @@ class TenantRagConfig(models.Model):
         verbose_name = "Configuracao RAG"
         verbose_name_plural = "Configuracoes RAG"
 
+    def clean(self):
+        """Valida que o modelo escolhido casa com a dimensao do indice (T142).
+
+        Raises:
+            ValidationError: modelo desconhecido ou com dimensao
+                incompativel com ``rag.config.DIMENSAO_VETORIAL``.
+        """
+        from django.core.exceptions import ValidationError
+
+        from rag.embeddings import erro_dimensao_modelo
+
+        erro = erro_dimensao_modelo(self.modelo_embeddings)
+        if erro:
+            raise ValidationError({"modelo_embeddings": erro})
+
     def __str__(self):
         return f"RAG {self.tenant.name}: {self.modelo_embeddings}"
+
+
+class PoliticaProcessamentoExterno(models.Model):
+    """Politica corporativa de envio de conteudo a provedores externos (RN-02/RF-11).
+
+    Fonte autoritativa da politica (lacuna L-04): registro proprio do app
+    ``rag``, sem FK de tenant — configuracao de tenant/agente nunca a
+    sobrepoe. Ausencia de registro, ``habilitado=False`` ou provedor fora
+    da lista autorizada nega o envio (fail-closed).
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    habilitado = models.BooleanField(
+        "Processamento externo autorizado",
+        default=False,
+        help_text="Autoriza envio de conteudo a provedores externos (ex.: Gemini).",
+    )
+    provedores_autorizados = models.CharField(
+        "Provedores autorizados",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text=(
+            "Slugs externos autorizados, separados por virgula (ex.: gemini). Vazio = nenhum."
+        ),
+    )
+    atualizado_em = models.DateTimeField("Atualizado em", auto_now=True)
+    atualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Atualizado por",
+    )
+
+    class Meta:
+        verbose_name = "Politica de processamento externo"
+        verbose_name_plural = "Politicas de processamento externo"
+
+    @property
+    def provedores_lista(self) -> list[str]:
+        """Slugs autorizados, normalizados e sem vazios."""
+        return [
+            parte.strip().lower()
+            for parte in self.provedores_autorizados.split(",")
+            if parte.strip()
+        ]
+
+    def __str__(self):
+        estado = "autorizado" if self.habilitado else "negado"
+        return f"Processamento externo {estado}: {self.provedores_autorizados or 'nenhum'}"
 
 
 class RagDocumento(models.Model):
@@ -201,15 +254,35 @@ class RagDocumento(models.Model):
     document_name = models.CharField("Nome do documento", max_length=255)
     titulo = models.CharField("Titulo", max_length=500, blank=True, default="")
     autor = models.CharField("Autor", max_length=255, blank=True, default="")
-    fonte = models.CharField("Fonte", max_length=255, blank=True, default="",
-        help_text="Ex: URL, caminho original, sistema de origem.")
-    idioma = models.CharField("Idioma", max_length=10, blank=True, default="",
-        help_text="Codigo ISO 639-1 (ex: pt, en, es).")
+    fonte = models.CharField(
+        "Fonte",
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Ex: URL, caminho original, sistema de origem.",
+    )
+    idioma = models.CharField(
+        "Idioma",
+        max_length=10,
+        blank=True,
+        default="",
+        help_text="Codigo ISO 639-1 (ex: pt, en, es).",
+    )
     total_paginas = models.PositiveIntegerField("Total de paginas", null=True, blank=True)
-    data_criacao_doc = models.CharField("Data de criacao do documento", max_length=30, blank=True,
-        default="", help_text="Data original do documento (ex: 2024-01-15).")
-    tags = models.CharField("Tags", max_length=500, blank=True, default="",
-        help_text="Tags separadas por virgula para classificacao.")
+    data_criacao_doc = models.CharField(
+        "Data de criacao do documento",
+        max_length=30,
+        blank=True,
+        default="",
+        help_text="Data original do documento (ex: 2024-01-15).",
+    )
+    tags = models.CharField(
+        "Tags",
+        max_length=500,
+        blank=True,
+        default="",
+        help_text="Tags separadas por virgula para classificacao.",
+    )
     status = models.CharField("Status", max_length=20, choices=STATUS, default="PENDING")
     mime_type = models.CharField("Tipo MIME", max_length=50, blank=True)
     chunk_total = models.PositiveIntegerField("Total de chunks", default=0)
@@ -238,7 +311,9 @@ class RagChunk(models.Model):
     document = models.ForeignKey(
         RagDocumento, on_delete=models.CASCADE, related_name="rag_chunks", verbose_name="Documento"
     )
-    escopo = models.CharField("Escopo", max_length=20, choices=RagDocumento.ESCOPOS, default="departamento")
+    escopo = models.CharField(
+        "Escopo", max_length=20, choices=RagDocumento.ESCOPOS, default="departamento"
+    )
     tenant = models.ForeignKey(
         "multi_tenant.Tenant",
         on_delete=models.PROTECT,
@@ -265,10 +340,11 @@ class RagChunk(models.Model):
     )
     chunk_index = models.PositiveIntegerField("Indice do chunk")
     content = models.TextField("Conteudo")
-    chroma_id = models.CharField("ID no ChromaDB", max_length=64, unique=True)
+    chroma_id = models.CharField("ID do chunk", max_length=64, unique=True)
     source_reference = models.CharField("Referencia de origem", max_length=255, blank=True)
-    pagina = models.PositiveIntegerField("Pagina", null=True, blank=True,
-        help_text="Numero da pagina de origem (se aplicavel).")
+    pagina = models.PositiveIntegerField(
+        "Pagina", null=True, blank=True, help_text="Numero da pagina de origem (se aplicavel)."
+    )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     objects = models.Manager()
@@ -296,7 +372,10 @@ class RagQueryLog(models.Model):
 
     id = models.BigAutoField(primary_key=True)
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, related_name="rag_queries", verbose_name="Departamento"
+        Department,
+        on_delete=models.PROTECT,
+        related_name="rag_queries",
+        verbose_name="Departamento",
     )
     query = models.TextField("Consulta")
     modo = models.CharField("Modo", max_length=20, choices=MODO, default="hibrido")
@@ -317,3 +396,189 @@ class RagQueryLog(models.Model):
 
     def __str__(self):
         return f"{self.department.name} / {self.query[:60]}"
+
+
+class RagTrilhaConsulta(models.Model):
+    """Trilha de rastreamento de uma recuperação RAG dentro de um turno de sessão.
+
+    Vincula a consulta RAG à sessão do agente, registrando a decisão de política,
+    os chunks selecionados e a justificativa legal para fins de auditoria
+    (LGPD Art. 9º/11 e PL 2338 Art. 8º/14).
+    """
+
+    MODO = (
+        ("hibrido", "Híbrido"),
+        ("vetor", "Somente vetor"),
+        ("grafo", "Somente grafo"),
+    )
+
+    STATUS = (
+        ("ok", "Recuperado com sucesso"),
+        ("desligado", "RAG desligado (configuração)"),
+        ("indisponivel", "RAG indisponível (erro de backend)"),
+        ("erro", "Erro na recuperação"),
+    )
+
+    id = models.BigAutoField(primary_key=True)
+    sessao = models.ForeignKey(
+        "agente_runtime.AgentSession",
+        on_delete=models.CASCADE,
+        related_name="rag_trilhas",
+        verbose_name="Sessão",
+    )
+    turno = models.PositiveIntegerField("Turno")
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.PROTECT,
+        related_name="rag_trilhas",
+        verbose_name="Tenant",
+    )
+    department = models.ForeignKey(
+        Department,
+        on_delete=models.PROTECT,
+        related_name="rag_trilhas",
+        verbose_name="Departamento",
+    )
+    consulta_redigida = models.CharField(
+        "Consulta redigida",
+        max_length=200,
+        help_text="Consulta truncada e mascarada (sem PII).",
+    )
+    modo = models.CharField("Modo", max_length=20, choices=MODO, default="hibrido")
+    camadas = models.JSONField(
+        "Camadas",
+        default=list,
+        blank=True,
+        help_text="Camadas consultadas (ex: ['agente', 'departamento']).",
+    )
+    top_k_solicitado = models.PositiveIntegerField("Top-K solicitado", default=20)
+    top_k_retornado = models.PositiveIntegerField("Top-K retornado", default=0)
+    similaridade_minima = models.DecimalField(
+        "Similaridade mínima",
+        max_digits=4,
+        decimal_places=3,
+        default=0.500,
+    )
+    mmr_habilitado = models.BooleanField("MMR habilitado", default=False)
+    mmr_lambda = models.DecimalField(
+        "Lambda MMR",
+        max_digits=3,
+        decimal_places=2,
+        default=0.50,
+        blank=True,
+        null=True,
+    )
+    decisao_politica = models.JSONField(
+        "Decisão de política",
+        default=dict,
+        blank=True,
+        help_text="Serialização da decisão (provedor, modelo, fingerprint, etc.).",
+    )
+    duracao_ms = models.PositiveIntegerField("Duração (ms)", default=0)
+    resultados_count = models.PositiveIntegerField("Resultados", default=0)
+    status = models.CharField("Status", max_length=20, choices=STATUS, default="ok")
+    erro = models.TextField("Erro", blank=True)
+    justificativa_legal = models.TextField(
+        "Justificativa legal",
+        blank=True,
+        help_text="Preenchida pelo responsável de compliance.",
+    )
+    base_legal = models.CharField(
+        "Base legal",
+        max_length=100,
+        blank=True,
+        help_text="Ex: LGPD Art. 9º, II / PL 2338 Art. 8º.",
+    )
+    responsavel_compliance = models.ForeignKey(
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="rag_justificativas",
+        verbose_name="Responsável compliance",
+    )
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    objects = models.Manager()
+
+    class Meta:
+        verbose_name = "Trilha de consulta RAG"
+        verbose_name_plural = "Trilhas de consulta RAG"
+        indexes = [
+            models.Index(fields=["tenant", "created_at"]),
+            models.Index(fields=["sessao", "turno"]),
+            models.Index(fields=["status", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"Trilha #{self.id} / sessão {self.sessao_id.hex[:8]} / turno {self.turno}"
+
+
+class RagChunkSelecionado(models.Model):
+    """Chunk individual selecionado em uma consulta RAG, com critério de seleção.
+
+    Não duplica o texto do chunk: referencia RagChunk por FK. O texto está
+    disponível via RagChunk.content para exibição no dashboard de auditoria.
+    """
+
+    CRITERIO = (
+        ("top_k", "Top-K (similaridade)"),
+        ("mmr", "MMR (diversidade)"),
+        ("grafo", "Grafo de conhecimento"),
+        ("hibrido", "Híbrido (vetor + grafo)"),
+    )
+
+    id = models.BigAutoField(primary_key=True)
+    trilha = models.ForeignKey(
+        RagTrilhaConsulta,
+        on_delete=models.CASCADE,
+        related_name="chunks_selecionados",
+        verbose_name="Trilha",
+    )
+    chunk = models.ForeignKey(
+        RagChunk,
+        on_delete=models.PROTECT,
+        related_name="selecoes_trilha",
+        verbose_name="Chunk",
+    )
+    posicao_ranking = models.PositiveIntegerField("Posição no ranking")
+    score_similaridade = models.DecimalField(
+        "Score de similaridade",
+        max_digits=6,
+        decimal_places=4,
+        default=0.0,
+    )
+    passou_threshold = models.BooleanField("Passou threshold", default=False)
+    criterio_selecao = models.CharField(
+        "Critério de seleção",
+        max_length=20,
+        choices=CRITERIO,
+        default="top_k",
+    )
+    usado_no_contexto = models.BooleanField(
+        "Usado no contexto",
+        default=False,
+        help_text="Se o texto do chunk entrou no contexto enviado ao LLM.",
+    )
+    justificativa_chunk = models.TextField(
+        "Justificativa do chunk",
+        blank=True,
+        help_text="Por que este chunk específico foi selecionado.",
+    )
+    created_at = models.DateTimeField("Criado em", auto_now_add=True)
+
+    objects = models.Manager()
+
+    class Meta:
+        verbose_name = "Chunk selecionado (RAG)"
+        verbose_name_plural = "Chunks selecionados (RAG)"
+        indexes = [
+            models.Index(fields=["trilha", "posicao_ranking"]),
+            models.Index(fields=["chunk"]),
+        ]
+        unique_together = [("trilha", "chunk")]
+
+    def __str__(self):
+        return (
+            f"Trilha #{self.trilha_id} / chunk {self.chunk_id.hex[:8]} / pos {self.posicao_ranking}"
+        )

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | URLs do app de auditoria. | sha256:3b0bedac
 """URLs do app de auditoria."""
 
 from django.urls import path

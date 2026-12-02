@@ -1,10 +1,13 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: conversão CSV ↔ Excel | sha256:2f15deef
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: conversão CSV↔Excel | sha256:a974d092
 """Tool nativa: converter_csv_excel - Converte CSV para Excel ou Excel para CSV."""
 
 from __future__ import annotations
 
 from pathlib import Path
+
 from pydantic import BaseModel, Field
+
+from ferramentas.caminhos import com_caminhos
 from ferramentas.toolbus import registrar_tool
 
 
@@ -19,6 +22,7 @@ class ConverterCSVExcel(BaseModel):
     esquema=ConverterCSVExcel,
     categoria="nativo",
 )
+@com_caminhos("entrada", "saida", escrita=("saida",))
 def converter_csv_excel(entrada: str, saida: str, ctx: dict | None = None) -> dict:
     import pandas as pd
 

@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Métricas de supervisão de departamento (tool ''supervisao_departamento''). | sha256:bfc6b7c6
 """Métricas de supervisão de departamento (tool ``supervisao_departamento``).
 
 Agente supervisor consulta métricas operacionais do departamento: sessões
@@ -53,7 +54,9 @@ def consultar(*, department_id: str, metrica: str) -> dict:
             .values("recurso")
             .annotate(total=Sum("custo"))
         )
-        custos_lista = [{"recurso": c["recurso"], "custo_total": float(c["total"] or 0)} for c in custos]
+        custos_lista = [
+            {"recurso": c["recurso"], "custo_total": float(c["total"] or 0)} for c in custos
+        ]
         total = sum(c["custo_total"] for c in custos_lista)
         return {"total_usd": total, "por_recurso": custos_lista}
 

@@ -1,10 +1,12 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tool nativa Tier 1: validação chave NF-e módulo 11 | sha256:1253e2c2
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: validação chave NF-e | sha256:53a935ca
 """Tool nativa: validar_chave_nfe - Valida chave de acesso NF-e/NFC-e/NFSE com módulo 11."""
 
 from __future__ import annotations
 
 import re
+
 from pydantic import BaseModel, Field
+
 from ferramentas.toolbus import registrar_tool
 
 
@@ -21,7 +23,11 @@ class ValidarChaveNFe(BaseModel):
 def validar_chave_nfe(chave: str, ctx: dict | None = None) -> dict:
     numeros = re.sub(r"\D", "", chave)
     if len(numeros) != 44:
-        return {"chave": chave, "valida": False, "erro": f"Deve ter 44 dígitos (encontrado {len(numeros)})"}
+        return {
+            "chave": chave,
+            "valida": False,
+            "erro": f"Deve ter 44 dígitos (encontrado {len(numeros)})",
+        }
 
     soma = 0
     peso = 2

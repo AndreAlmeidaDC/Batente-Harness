@@ -42,9 +42,11 @@
 </div>
 
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+{{ nos|json_script:"grafo-nos" }}
+{{ arestas|json_script:"grafo-arestas" }}
 <script>
-    var nos = new vis.DataSet({{ nos_json|safe }});
-    var arestas = new vis.DataSet({{ arestas_json|safe }});
+    var nos = new vis.DataSet(JSON.parse(document.getElementById("grafo-nos").textContent));
+    var arestas = new vis.DataSet(JSON.parse(document.getElementById("grafo-arestas").textContent));
 
     var container = document.getElementById("grafo-network");
     var data = { nodes: nos, edges: arestas };

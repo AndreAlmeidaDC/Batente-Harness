@@ -1,9 +1,9 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Seed command para presets de plugins nativos. | sha256:82ed8274
 """Seed command para presets de plugins nativos."""
 
 from django.core.management.base import BaseCommand
 
 from plugin.models import PluginPreset
-
 
 PRESETS = [
     {
@@ -224,17 +224,9 @@ class Command(BaseCommand):
             )
             if was_created:
                 created += 1
-                self.stdout.write(
-                    self.style.SUCCESS(f"Criado: {obj.nome} ({obj.slug})")
-                )
+                self.stdout.write(self.style.SUCCESS(f"Criado: {obj.nome} ({obj.slug})"))
             else:
                 updated += 1
-                self.stdout.write(
-                    self.style.NOTICE(f"Atualizado: {obj.nome} ({obj.slug})")
-                )
+                self.stdout.write(self.style.NOTICE(f"Atualizado: {obj.nome} ({obj.slug})"))
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"\nTotal: {created} criados, {updated} atualizados"
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(f"\nTotal: {created} criados, {updated} atualizados"))

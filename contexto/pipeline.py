@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Pipeline de contexto em cinco camadas por volatilidade. | sha256:f52d238b
 """Pipeline de contexto em cinco camadas por volatilidade.
 
 Monta o contexto final do agente priorizando informações estáveis
@@ -5,7 +6,7 @@ Monta o contexto final do agente priorizando informações estáveis
 turno), e formata para o provedor ativo (XML ou JSON).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass

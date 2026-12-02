@@ -4,210 +4,182 @@
 {% block conteudo %}
 
 <style>
-    .mcp-search:focus { box-shadow: 0 0 0 2px var(--color-primary); }
-    .mcp-card { transition: all 0.2s ease; }
-    .mcp-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(15,23,42,0.08); }
-    .mcp-chip { transition: all 0.15s ease; cursor: pointer; }
-    .mcp-chip:hover { background: var(--color-primary-container); }
-    .mcp-chip.active { background: var(--color-primary); color: var(--color-on-primary); }
+    .mcp-search:focus { box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
+    .mcp-card { transition: transform .15s ease, box-shadow .15s ease; }
+    .mcp-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15,23,42,.08); }
+    .mcp-chip { transition: all .15s ease; cursor: pointer; }
+    .mcp-chip.active { background: #0f766e; color: #fff; border-color:#0f766e; }
     .mcp-badge { animation: pulse 2s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-    .tag-escritorio { background: #dbeafe; color: #1e40af; }
-    .tag-financeiro { background: #dcfce7; color: #166534; }
-    .tag-crm { background: #f3e8ff; color: #7c3aed; }
-    .tag-marketing { background: #ffedd5; color: #c2410c; }
-    .tag-gestao { background: #f1f5f9; color: #475569; }
-    .tag-busca { background: #cffafe; color: #0e7490; }
-    .tag-codigo { background: #fef3c7; color: #92400e; }
-    .tag-infra { background: #d1fae5; color: #065f46; }
-    .tag-dados { background: #dbeafe; color: #1e3a8a; }
-    .tag-monitor { background: #fee2e2; color: #991b1b; }
-    .tag-fiscal { background: #d1fae5; color: #14532d; }
-    .tag-juridico { background: #dbeafe; color: #1e3a8a; }
-    .tag-agro { background: #dcfce7; color: #166534; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+    .tag-escritorio{background:#dbeafe;color:#1e40af}.tag-financeiro{background:#dcfce7;color:#166534}.tag-crm{background:#f3e8ff;color:#7c3aed}.tag-marketing{background:#ffedd5;color:#c2410c}.tag-gestao{background:#f1f5f9;color:#475569}.tag-busca{background:#cffafe;color:#0e7490}.tag-codigo{background:#fef3c7;color:#92400e}.tag-infra{background:#d1fae5;color:#065f46}.tag-dados{background:#dbeafe;color:#1e3a8a}.tag-monitor{background:#fee2e2;color:#991b1b}.tag-fiscal{background:#d1fae5;color:#14532d}.tag-juridico{background:#dbeafe;color:#1e3a8a}.tag-agro{background:#dcfce7;color:#166534}
 </style>
 
 <div class="max-w-7xl mx-auto space-y-6">
-
-    <!-- Header -->
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-            <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">MCP Hub</h2>
-            <p class="font-body-md text-body-md text-on-surface-variant mt-1">Ative ferramentas externas com um clique. {{ total }} conectores disponiveis.</p>
+            <h2 class="font-head text-2xl md:text-3xl font-bold text-ink m-0">MCP Hub</h2>
+            <p class="text-sm text-muted mt-1">Integrações e ferramentas externas (MCP). Ative conectores e gerencie servidores. {{ total }} disponíveis.</p>
         </div>
-        <div class="flex items-center gap-2">
-            <a href="{% url 'mcp_hub:mcp_ajuda' %}" class="px-4 py-2.5 rounded-lg text-xs font-semibold border border-border-muted text-on-surface hover:bg-surface-variant/10 transition-colors flex items-center gap-1">
-                <span class="material-symbols-outlined text-base">help</span> Como Conectar
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'mcp_hub:mcp_ajuda' %}" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-line text-ink bg-surface hover:bg-surface-muted transition inline-flex items-center gap-1">
+                <span class="ms sm" aria-hidden="true">help</span> Como conectar
             </a>
-            <a href="{% url 'mcp_hub:mcp_novo' %}" class="bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors flex items-center gap-1">
-                <span class="material-symbols-outlined text-base">add</span> Novo Servidor
+            <a href="{% url 'mcp_hub:mcp_novo' %}" class="bg-accent text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:opacity-95 transition inline-flex items-center gap-1">
+                <span class="ms sm" aria-hidden="true">add</span> Novo servidor
             </a>
         </div>
     </div>
 
-    <!-- Barra de Busca -->
     <form method="get" class="relative">
-        <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
-        <input type="text" name="q" value="{{ busca }}" placeholder="Buscar por nome ou descreva o que precisa..."
-               class="mcp-search w-full pl-12 pr-4 py-3.5 rounded-xl border border-border-muted bg-surface-container-lowest text-on-surface text-sm focus:outline-none focus:border-primary transition-all">
+        <span class="ms absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">search</span>
+        <input type="text" name="q" value="{{ busca }}" placeholder="Buscar por nome ou descrever o que precisa..."
+               class="mcp-search w-full pl-12 pr-10 py-3.5 rounded-xl border border-line bg-surface text-ink text-sm focus:outline-none focus:border-accent transition">
         {% if busca %}<input type="hidden" name="segmento" value="{{ segmento_atual }}">{% endif %}
         {% if busca %}
-        <a href="{% url 'mcp_hub:mcp_lista' %}{% if segmento_atual %}?segmento={{ segmento_atual }}{% endif %}" class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
-            <span class="material-symbols-outlined text-xl">close</span>
+        <a href="{% url 'mcp_hub:mcp_lista' %}{% if segmento_atual %}?segmento={{ segmento_atual }}{% endif %}" class="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-ink" title="Limpar busca">
+            <span class="ms" aria-hidden="true">close</span>
         </a>
         {% endif %}
     </form>
 
-    <!-- Copilot Preview -->
     {% if copilot_result %}
-    <div class="copilot-preview bg-surface-container-lowest border border-primary/30 rounded-xl p-6">
-        <div class="flex items-center gap-3 mb-4">
-            <span class="material-symbols-outlined text-primary text-2xl">auto_awesome</span>
+    <div class="bg-surface border border-accent/30 rounded-2xl p-5">
+        <div class="flex items-center gap-3 mb-3">
+            <span class="ms text-accent text-2xl" aria-hidden="true">auto_awesome</span>
             <div>
-                <h3 class="font-bold text-on-surface text-base">Conector identificado: {{ copilot_result.preset_nome }}</h3>
-                <p class="text-xs text-on-surface-variant">Confianca: {{ copilot_result.confidence|floatformat:0 }}%</p>
+                <h3 class="font-semibold text-ink text-base m-0">Conector identificado: {{ copilot_result.preset_nome }}</h3>
+                <p class="text-xs text-muted m-0">Confiança: {{ copilot_result.confidence|floatformat:0 }}%</p>
             </div>
         </div>
-        <a href="{% url 'mcp_hub:mcp_ativar_preset' copilot_result.preset_id %}"
-           class="inline-flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-surface-deep transition-colors">
-            <span class="material-symbols-outlined text-base">open_in_new</span> Configurar
+        <a href="{% url 'mcp_hub:mcp_ativar_preset' copilot_result.preset_id %}" class="inline-flex items-center gap-2 bg-accent text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:opacity-95 transition">
+            <span class="ms sm" aria-hidden="true">open_in_new</span> Configurar
         </a>
     </div>
     {% endif %}
 
-    <!-- Servidores Instalados -->
-    <div>
+    <section>
         <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-base text-primary">check_circle</span>
-            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Instalados</h3>
-            <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">{{ servidores.count }}</span>
+            <span class="ms sm text-accent" aria-hidden="true">check_circle</span>
+            <h3 class="text-xs font-semibold text-muted uppercase tracking-wider m-0">Instalados</h3>
+            <span class="px-2 py-0.5 rounded-full bg-accent-soft text-accent text-xs font-semibold border border-accent/20">{{ servidores.count }}</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {% for s in servidores %}
-            <div class="mcp-card bg-surface-container-lowest border border-border-muted rounded-xl p-5 flex flex-col justify-between">
+            <div class="mcp-card bg-surface border border-line rounded-2xl p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex justify-between items-start mb-3">
-                        <div class="w-10 h-10 rounded-lg bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
-                            <span class="material-symbols-outlined">extension</span>
+                        <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
+                            <span class="ms" aria-hidden="true">extension</span>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if s.is_active %}bg-success-vibrant/10 text-success-vibrant{% else %}bg-surface-variant text-on-surface-variant{% endif %}">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold border {% if s.is_active %}bg-success-soft text-success border-success/20{% else %}bg-surface-muted text-muted border-line{% endif %}">
                             {% if s.is_active %}Ativo{% else %}Inativo{% endif %}
                         </span>
                     </div>
-                    <h4 class="font-bold text-on-surface text-base mb-1">{{ s.name }}</h4>
-                    <p class="text-xs text-on-surface-variant">{% if s.transport_type == "STDIO" %}Local (STDIO){% else %}Nuvem (SSE){% endif %}</p>
+                    <h4 class="font-semibold text-ink text-base mb-1">{{ s.name }}</h4>
+                    <p class="text-xs text-muted m-0">{% if s.transport_type == "STDIO" %}Local (STDIO){% else %}Nuvem (SSE){% endif %}</p>
                 </div>
-                <div class="pt-3 border-t border-border-muted mt-3 flex justify-between items-center">
-                    <a href="{% url 'mcp_hub:mcp_detalhe' s.id %}" class="text-xs font-semibold text-primary hover:underline">Detalhes</a>
+                <div class="pt-3 border-t border-line mt-3 flex justify-between items-center gap-2">
+                    <a href="{% url 'mcp_hub:mcp_detalhe' s.id %}" class="text-xs font-semibold text-accent hover:underline">Detalhes</a>
                     <div class="flex items-center gap-2">
-                        <a href="{% url 'mcp_hub:mcp_editar' s.id %}" class="text-xs font-semibold text-on-surface-variant hover:underline">Editar</a>
+                        <a href="{% url 'mcp_hub:mcp_editar' s.id %}" class="text-xs font-semibold text-muted hover:text-ink hover:underline">Editar</a>
                         <form method="post" action="{% url 'mcp_hub:mcp_desinstalar' s.id %}" onsubmit="return confirm('Remover este MCP do departamento?')">
                             {% csrf_token %}
-                            <button class="text-xs font-semibold text-danger-bold hover:underline" type="submit">Desinstalar</button>
+                            <button class="text-xs font-semibold text-danger hover:underline" type="submit">Desinstalar</button>
                         </form>
                     </div>
                 </div>
             </div>
             {% empty %}
-            <div class="col-span-full bg-surface-container-lowest border border-border-muted rounded-xl p-12 text-center">
-                <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-2">extension</span>
-                <h3 class="text-base font-bold text-on-surface mb-1">Nenhum conector configurado</h3>
-                <p class="text-xs text-on-surface-variant">Instale um preset da biblioteca abaixo.</p>
+            <div class="col-span-full bg-surface border border-line rounded-2xl p-10 text-center">
+                <span class="ms text-4xl text-muted/40 mb-2 block" aria-hidden="true">extension</span>
+                <h3 class="text-base font-semibold text-ink mb-1">Nenhum conector instalado</h3>
+                <p class="text-sm text-muted">Instale um preset da biblioteca abaixo ou adicione um servidor.</p>
             </div>
             {% endfor %}
         </div>
-    </div>
+    </section>
 
-    <!-- Filtros de Segmento -->
     {% if not busca %}
     <div class="flex flex-wrap gap-2">
-        <a href="{% url 'mcp_hub:mcp_lista' %}" class="mcp-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted {% if not segmento_atual %}active{% else %}bg-surface-container-high text-on-surface{% endif %}">Todos</a>
+        <a href="{% url 'mcp_hub:mcp_lista' %}" class="mcp-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-line {% if not segmento_atual %}active{% else %}bg-surface text-ink hover:bg-surface-muted{% endif %}">Todos</a>
         {% for key, label in segmentos.items %}
-        <a href="{% url 'mcp_hub:mcp_lista' %}?segmento={{ key }}" class="mcp-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-border-muted tag-{{ key }} {% if segmento_atual == key %}ring-2 ring-primary{% endif %}">{{ label }}</a>
+        <a href="{% url 'mcp_hub:mcp_lista' %}?segmento={{ key }}" class="mcp-chip px-3 py-1.5 rounded-full text-xs font-semibold border border-line tag-{{ key }} {% if segmento_atual == key %}ring-2 ring-accent{% endif %}">{{ label }}</a>
         {% endfor %}
     </div>
     {% endif %}
 
-    <!-- Biblioteca de Presets -->
-    <div>
+    <section>
         <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-base text-on-surface-variant">inventory_2</span>
-            <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                {% if busca %}Resultados da Busca ({{ total }}){% elif segmento_atual %}{{ segmentos|dictsort:segmento_atual|first }} ({{ total }}){% else %}Biblioteca ({{ total }}){% endif %}
+            <span class="ms sm text-muted" aria-hidden="true">inventory_2</span>
+            <h3 class="text-xs font-semibold text-muted uppercase tracking-wider m-0">
+                {% if busca %}Resultados da busca ({{ total }}){% elif segmento_atual %}{{ segmentos|dictsort:segmento_atual|first }} ({{ total }}){% else %}Biblioteca ({{ total }}){% endif %}
             </h3>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {% for item in itens %}
-            <div class="mcp-card bg-surface-container-lowest border border-border-muted rounded-xl p-5 flex flex-col justify-between">
+            <div class="mcp-card bg-surface border border-line rounded-2xl p-5 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center gap-2 mb-2">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
                         <span class="text-2xl">{{ item.preset.icon }}</span>
                         <span class="tag-{{ item.segmento_key }} px-2 py-0.5 rounded-full text-[10px] font-bold">{{ item.segmento_label }}</span>
                         {% if item.instalado %}
-                        <span class="mcp-badge px-2 py-0.5 rounded-full bg-success-vibrant/10 text-success-vibrant text-[10px] font-bold">ATIVO</span>
+                        <span class="mcp-badge px-2 py-0.5 rounded-full bg-success-soft text-success text-[10px] font-semibold border border-success/20">ATIVO</span>
                         {% endif %}
                     </div>
-                    <h4 class="font-bold text-on-surface text-sm mb-1">{{ item.preset.nome }}</h4>
-                    <p class="text-xs text-on-surface-variant mb-3 line-clamp-2">{{ item.preset.descricao }}</p>
-                    <div class="flex items-center gap-2 text-[11px] font-semibold text-on-primary-container">
-                        <span class="px-2 py-0.5 rounded bg-surface-container-high">{% if item.preset.transport_type == "STDIO" %}Local{% else %}Nuvem{% endif %}</span>
+                    <h4 class="font-semibold text-ink text-sm mb-1">{{ item.preset.nome }}</h4>
+                    <p class="text-xs text-muted mb-3 line-clamp-2">{{ item.preset.descricao }}</p>
+                    <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-muted">
+                        <span class="px-2 py-0.5 rounded bg-surface-muted border border-line">{% if item.preset.transport_type == "STDIO" %}Local{% else %}Nuvem{% endif %}</span>
                         {% if item.preset.requires_api_key %}
-                        <span class="px-2 py-0.5 rounded bg-warning-amber/15 text-warning-amber flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[10px]">key</span> Chave
-                        </span>
+                        <span class="px-2 py-0.5 rounded bg-warning-soft text-warning border border-warning/20 inline-flex items-center gap-1"><span class="ms" style="font-size:10px" aria-hidden="true">key</span> Chave</span>
                         {% endif %}
                     </div>
                 </div>
-                <div class="pt-3 mt-3 border-t border-border-muted">
+                <div class="pt-3 mt-3 border-t border-line">
                     {% if item.instalado %}
-                    <span class="block w-full py-2 text-center text-xs font-bold text-success-vibrant flex items-center justify-center gap-1">
-                        <span class="material-symbols-outlined text-sm">check_circle</span> Ativo
+                    <span class="block w-full py-2 text-center text-xs font-semibold text-success inline-flex items-center justify-center gap-1">
+                        <span class="ms sm" aria-hidden="true">check_circle</span> Ativo
                     </span>
                     {% else %}
                     <form method="post" action="{% url 'mcp_hub:mcp_instalar_preset' item.preset.id %}">
                         {% csrf_token %}
-                        <button class="w-full py-2 bg-primary text-on-primary text-xs font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center justify-center gap-1" type="submit">
-                            <span class="material-symbols-outlined text-sm">bolt</span> Ativar
+                        <button class="w-full py-2 bg-accent text-white text-xs font-semibold rounded-lg hover:opacity-95 transition inline-flex items-center justify-center gap-1" type="submit">
+                            <span class="ms sm" aria-hidden="true">bolt</span> Ativar
                         </button>
                     </form>
                     {% endif %}
                 </div>
             </div>
             {% empty %}
-            <div class="col-span-full bg-surface-container-lowest border border-border-muted rounded-xl p-8 text-center text-on-surface-variant text-sm">
-                {% if busca %}Nenhum MCP encontrado para "{{ busca }}".{% else %}Nenhum preset disponivel.{% endif %}
+            <div class="col-span-full bg-surface border border-line rounded-2xl p-8 text-center text-muted text-sm">
+                {% if busca %}Nenhum MCP encontrado para "{{ busca }}".{% else %}Nenhum preset disponível.{% endif %}
             </div>
             {% endfor %}
         </div>
 
-        <!-- Paginacao -->
         {% if itens.has_other_pages %}
         <div class="flex justify-center items-center gap-2 mt-8">
             {% if itens.has_previous %}
-            <a href="?page={{ itens.previous_page_number }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}"
-               class="px-3 py-2 rounded-lg border border-border-muted text-on-surface hover:bg-surface-variant/10 text-sm font-semibold transition-colors">
-                <span class="material-symbols-outlined text-sm">chevron_left</span>
+            <a href="?page={{ itens.previous_page_number }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}" class="px-3 py-2 rounded-lg border border-line text-ink hover:bg-surface-muted text-sm font-semibold transition inline-flex items-center">
+                <span class="ms sm" aria-hidden="true">chevron_left</span>
             </a>
             {% endif %}
             {% for num in itens.paginator.page_range %}
                 {% if itens.number == num %}
-                <span class="px-3 py-2 rounded-lg bg-primary text-on-primary text-sm font-bold">{{ num }}</span>
+                <span class="px-3 py-2 rounded-lg bg-accent text-white text-sm font-semibold">{{ num }}</span>
                 {% elif num > itens.number|add:"-3" and num < itens.number|add:"3" %}
-                <a href="?page={{ num }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}"
-                   class="px-3 py-2 rounded-lg border border-border-muted text-on-surface hover:bg-surface-variant/10 text-sm font-semibold transition-colors">{{ num }}</a>
+                <a href="?page={{ num }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}" class="px-3 py-2 rounded-lg border border-line text-ink hover:bg-surface-muted text-sm font-semibold transition">{{ num }}</a>
                 {% endif %}
             {% endfor %}
             {% if itens.has_next %}
-            <a href="?page={{ itens.next_page_number }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}"
-               class="px-3 py-2 rounded-lg border border-border-muted text-on-surface hover:bg-surface-variant/10 text-sm font-semibold transition-colors">
-                <span class="material-symbols-outlined text-sm">chevron_right</span>
+            <a href="?page={{ itens.next_page_number }}{% if busca %}&q={{ busca }}{% endif %}{% if segmento_atual %}&segmento={{ segmento_atual }}{% endif %}" class="px-3 py-2 rounded-lg border border-line text-ink hover:bg-surface-muted text-sm font-semibold transition inline-flex items-center">
+                <span class="ms sm" aria-hidden="true">chevron_right</span>
             </a>
             {% endif %}
         </div>
-        <p class="text-center text-xs text-on-surface-variant mt-2">Pagina {{ itens.number }} de {{ itens.paginator.num_pages }}</p>
+        <p class="text-center text-xs text-muted mt-2">Página {{ itens.number }} de {{ itens.paginator.num_pages }}</p>
         {% endif %}
-    </div>
-
+    </section>
 </div>
 {% endblock %}

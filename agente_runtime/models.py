@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Modelos de runtime do agente do Harness Base PME. | sha256:e5d4a956
 """Modelos de runtime do agente do Harness Base PME.
 
 Representam os templates de agente (designer no-code) e as sessões de
@@ -24,7 +25,10 @@ class AgentTemplate(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     department = models.ForeignKey(
-        Department, on_delete=models.PROTECT, related_name="agent_templates", verbose_name="Departamento"
+        Department,
+        on_delete=models.PROTECT,
+        related_name="agent_templates",
+        verbose_name="Departamento",
     )
     name = models.CharField("Nome do agente", max_length=200)
     role = models.CharField("Cargo", max_length=200, blank=True)
@@ -41,6 +45,15 @@ class AgentTemplate(models.Model):
         related_name="owned_agents",
         verbose_name="Funcionário dono",
         help_text="Vínculo opcional a um funcionário dono do agente",
+    )
+    agente_gestor = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="subagentes",
+        verbose_name="Agente gestor",
+        help_text="Agente gestor ao qual este colaborador se reporta (sub-agente).",
     )
     modo = models.CharField(
         "Modo de execução",
@@ -117,32 +130,78 @@ class AgentTemplate(models.Model):
         verbose_name="Criado por",
     )
     compiled_at = models.DateTimeField(
-        "Ultima compilacao", null=True, blank=True,
+        "Ultima compilacao",
+        null=True,
+        blank=True,
         help_text="Data/hora da ultima compilacao de skills",
     )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     # Hiperparametros de criatividade
     temperature = models.FloatField(
-        "Temperature", default=0.7,
+        "Temperature",
+        default=0.7,
         help_text="Controla a aleatoriedade (0.0-2.0). Menor = mais deterministico.",
     )
     top_p = models.FloatField(
-        "Top P", default=1.0,
+        "Top P",
+        default=1.0,
         help_text="Nucleus sampling (0.0-1.0). Menor = respostas mais focadas.",
     )
+    top_k = models.PositiveIntegerField(
+        "Top K",
+        default=0,
+        help_text="Amostragem por top-K (0 = desativado; ex.: 40 = so os 40 tokens mais provaveis).",
+    )
     max_tokens = models.PositiveIntegerField(
-        "Max Tokens", default=4096, blank=True,
+        "Max Tokens",
+        default=4096,
+        blank=True,
         help_text="Limite maximo de tokens na resposta.",
     )
     frequency_penalty = models.FloatField(
-        "Frequency Penalty", default=0.0,
+        "Frequency Penalty",
+        default=0.0,
         help_text="Penaliza tokens repetidos (-2.0 a 2.0).",
     )
     presence_penalty = models.FloatField(
-        "Presence Penalty", default=0.0,
+        "Presence Penalty",
+        default=0.0,
         help_text="Penaliza tokens ja presentes no contexto (-2.0 a 2.0).",
     )
+    # ── ReAct + Reflexão ─────────────────────────────────────────────
+    modo_reflexivo = models.BooleanField(
+        "Auto-avaliação (reflexão)",
+        default=False,
+        help_text="Ativa auto-avaliação da resposta final antes de encerrar a sessão.",
+    )
+    max_ciclos_reflexao = models.PositiveIntegerField(
+        "Máximo de ciclos de reflexão",
+        default=2,
+        help_text="Máximo de ciclos de auto-correção por sessão (0 desativa).",
+    )
+
+    @property
+    def hiperparametros(self) -> dict:
+        """Hiperparâmetros de amostragem deste agente para a chamada ao LLM.
+
+        Cada agente tem valores próprios; o runtime os repassa ao provedor
+        (formato LangChain ou corpo HTTP do ``RoteadorLLM``). Os valores
+        são limitados às faixas aceitas pelos provedores, de modo que um
+        POST fora do intervalo nunca derruba a chamada.
+
+        Returns:
+            Dict com ``temperature``, ``top_p``, ``top_k``, ``max_tokens``,
+            ``frequency_penalty`` e ``presence_penalty``.
+        """
+        return {
+            "temperature": min(max(float(self.temperature or 0.0), 0.0), 2.0),
+            "top_p": min(max(float(self.top_p or 0.0), 0.0), 1.0),
+            "top_k": max(int(self.top_k or 0), 0),
+            "max_tokens": max(int(self.max_tokens or 4096), 1),
+            "frequency_penalty": min(max(float(self.frequency_penalty or 0.0), -2.0), 2.0),
+            "presence_penalty": min(max(float(self.presence_penalty or 0.0), -2.0), 2.0),
+        }
 
     class Meta:
         verbose_name = "Template de agente"
@@ -168,6 +227,25 @@ class AgentTemplate(models.Model):
         self.is_active = False
         self.save(update_fields=["life_status", "is_active"])
 
+    def editar(self):
+        """Retorna o agente para RASCUNHO a partir de PRONTO (reabre edição).
+
+        Invalida ``spec_json`` (volta para dict vazio) e reseta
+        ``compiled_at``, forçando nova compilação e aprovação antes de
+        voltar a ATIVO. É uma operação idempotente: se o agente já está
+        em RASCUNHO, não altera nada. Agentes em ATIVO/PAUSADO/DESATIVADO
+        não são afetados por esta transição.
+
+        Útil quando o supervisor precisa ajustar persona, objetivos,
+        tools ou modelo LLM de um agente já aprovado.
+        """
+        if self.life_status != "PRONTO":
+            return
+        self.life_status = "RASCUNHO"
+        self.spec_json = {}
+        self.compiled_at = None
+        self.save(update_fields=["life_status", "spec_json", "compiled_at"])
+
     def diagnostico_prontidao(self):
         """Lista o que falta para o agente poder rodar."""
         faltando = []
@@ -181,8 +259,10 @@ class AgentTemplate(models.Model):
             faltando.append("configurar um modelo LLM")
         if self.compiled_at:
             from skills.models import AgentSkill
+
             stale = AgentSkill.objects.filter(
-                agent_template=self, ativa=True,
+                agent_template=self,
+                ativa=True,
                 skill__updated_at__gt=self.compiled_at,
             ).exists()
             if stale:
@@ -220,7 +300,17 @@ class AgentSession(models.Model):
     )
     status = models.CharField("Status", max_length=30, choices=STATUS, default="RUNNING")
     current_turn = models.PositiveIntegerField("Turno atual", default=0)
-    max_turns = models.PositiveIntegerField("Máximo de turnos", default=15)
+    max_turns = models.PositiveIntegerField(
+        "Teto absoluto de turnos (segurança)",
+        default=600,
+        help_text="Teto absoluto de segurança contra loop infinito. Não é mais o orçamento por input: o controle por input é o aviso de turnos (limite_aviso_turnos).",
+    )
+    limite_aviso_turnos = models.PositiveIntegerField(
+        "Aviso de turnos por input",
+        null=True,
+        blank=True,
+        help_text="Quantos turnos um único input do usuário pode consumir antes de avisar o humano (não bloqueante). Nulo = sem trava, começa sem limite por input.",
+    )
     budget_limit = models.DecimalField(
         "Limite de orçamento", max_digits=12, decimal_places=2, default=10.00
     )
@@ -240,16 +330,25 @@ class AgentSession(models.Model):
         help_text="Sessão pai quando esta é uma sub-sessão de workflow",
     )
     requirement_violations = models.PositiveIntegerField(
-        "Violações de requisitos", default=0,
-        help_text="Número de vezes que requisitos foram violados"
+        "Violações de requisitos",
+        default=0,
+        help_text="Número de vezes que requisitos foram violados",
     )
     usou_cache = models.BooleanField(
-        "Usou cache", default=False,
-        help_text="Se a sessão usou cache de LLM"
+        "Usou cache", default=False, help_text="Se a sessão usou cache de LLM"
     )
     subject = models.CharField(
-        "Assunto", max_length=200, blank=True, default="",
-        help_text="Assunto da conversa para facilitar identificação"
+        "Assunto",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Assunto da conversa para facilitar identificação",
+    )
+    aprovacao_expira_em = models.DateTimeField(
+        "Expiração da aprovação",
+        null=True,
+        blank=True,
+        help_text="Data/hora em que a decisão de WAITING_FOR_APPROVAL expira (sweeper falha a sessão)",
     )
 
     class Meta:
@@ -316,9 +415,7 @@ class AgentTraceEvent(models.Model):
     tipo = models.CharField("Tipo", max_length=30, choices=TIPOS)
     no = models.CharField("Nó", max_length=100, blank=True)
     detalhe = models.JSONField("Detalhe", default=dict, blank=True)
-    custo = models.DecimalField(
-        "Custo do evento", max_digits=12, decimal_places=6, default=0
-    )
+    custo = models.DecimalField("Custo do evento", max_digits=12, decimal_places=6, default=0)
     duracao_ms = models.IntegerField("Duração (ms)", null=True, blank=True)
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
@@ -365,27 +462,31 @@ class CustoRecurso(models.Model):
         Department, on_delete=models.SET_NULL, null=True, blank=True, related_name="custos_recurso"
     )
     agent_template = models.ForeignKey(
-        AgentTemplate, on_delete=models.SET_NULL, null=True, blank=True, related_name="custos_recurso"
+        AgentTemplate,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="custos_recurso",
     )
     session = models.ForeignKey(
-        AgentSession, on_delete=models.SET_NULL, null=True, blank=True, related_name="custos_recurso"
+        AgentSession,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="custos_recurso",
     )
     momento = models.CharField("Momento", max_length=30, choices=MOMENTOS)
     recurso = models.CharField("Recurso", max_length=30, choices=RECURSOS)
     provedor = models.CharField("Provedor", max_length=50, blank=True)
     modelo = models.CharField("Modelo", max_length=200, blank=True)
-    quantidade = models.DecimalField(
-        "Quantidade", max_digits=16, decimal_places=4, default=0
-    )
+    quantidade = models.DecimalField("Quantidade", max_digits=16, decimal_places=4, default=0)
     unidade = models.CharField("Unidade", max_length=20, blank=True)
     custo = models.DecimalField("Custo (USD)", max_digits=12, decimal_places=6, default=0)
     cache_hit = models.BooleanField(
-        "Cache hit", default=False,
-        help_text="Se a resposta veio do cache de LLM"
+        "Cache hit", default=False, help_text="Se a resposta veio do cache de LLM"
     )
     tokens_economizados = models.IntegerField(
-        "Tokens economizados", default=0,
-        help_text="Número de tokens economizados via cache"
+        "Tokens economizados", default=0, help_text="Número de tokens economizados via cache"
     )
     evento = models.ForeignKey(
         AgentTraceEvent,
@@ -455,13 +556,69 @@ class Agendamento(models.Model):
     )
     hora = models.IntegerField("Hora", default=9, choices=[(h, f"{h:02d}") for h in range(24)])
     minuto = models.IntegerField("Minuto", default=0, choices=[(m, f"{m:02d}") for m in range(60)])
-    gatilho_config = models.JSONField(
-        "Configuração do gatilho", default=dict, blank=True
-    )
+    gatilho_config = models.JSONField("Configuração do gatilho", default=dict, blank=True)
     prompt = models.TextField("Tarefa (instrução para a sessão)", blank=True)
     is_active = models.BooleanField("Ativo", default=True)
     next_run_at = models.DateTimeField("Próxima execução", null=True, blank=True)
     last_run_at = models.DateTimeField("Última execução", null=True, blank=True)
+    tempo_limite_s = models.PositiveIntegerField(
+        "Limite de tempo (s)",
+        default=300,
+        help_text="Tempo máximo de execução da tarefa antes de timeout.",
+    )
+    max_tentativas = models.PositiveIntegerField(
+        "Máximo de tentativas",
+        default=3,
+        help_text="Tentativas automáticas em caso de falha transitória.",
+    )
+    tentativa_atual = models.PositiveIntegerField(
+        "Tentativa atual", default=0, help_text="Contador de tentativas da execução em curso."
+    )
+    exclusiva = models.BooleanField(
+        "Execução exclusiva",
+        default=True,
+        help_text="Impede iniciar nova execução se houver uma em andamento para esta tarefa.",
+    )
+    orcamento_override = models.DecimalField(
+        "Orçamento (US$)",
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Orçamento específico desta tarefa (usa o do agente se vazio).",
+    )
+    aprovacao_automatica = models.BooleanField(
+        "Aprovação automática",
+        default=False,
+        help_text="Em sessões autônomas, aprova ferramentas mutáveis sem intervenção humana.",
+    )
+    resultado_ultima_execucao = models.TextField(
+        "Último resultado",
+        blank=True,
+        default="",
+        help_text="Resultado da última execução bem-sucedida (memória entre corridas).",
+    )
+    falhas_consecutivas = models.PositiveIntegerField(
+        "Falhas consecutivas",
+        default=0,
+        help_text="Contador de falhas seguidas (retrocede em sucesso).",
+    )
+    depende_de = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="dependentes",
+        verbose_name="Depende de",
+        help_text="Só executa após esta tarefa concluir com sucesso.",
+    )
+    webhook_token = models.CharField(
+        "Token do webhook",
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="Token opcional para autenticar chamadas ao endpoint de webhook desta tarefa.",
+    )
     created_at = models.DateTimeField("Criado em", auto_now_add=True)
 
     class Meta:
@@ -619,3 +776,47 @@ class WorkflowAgent(models.Model):
 
     def __str__(self):
         return f"{self.workflow.nome} / {self.papel} (ordem {self.ordem})"
+
+
+class SessionArtifact(models.Model):
+    """Arquivo gerado por uma tool durante uma sessão, disponível para download."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    session = models.ForeignKey(
+        AgentSession,
+        on_delete=models.CASCADE,
+        related_name="artifacts",
+        verbose_name="Sessão",
+    )
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="session_artifacts",
+        verbose_name="Tenant",
+    )
+    employee = models.ForeignKey(
+        Employee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="session_artifacts",
+        verbose_name="Funcionário",
+    )
+    nome_arquivo = models.CharField("Nome do arquivo", max_length=255)
+    caminho_absoluto = models.TextField("Caminho absoluto na sandbox")
+    mime_type = models.CharField("MIME type", max_length=120, blank=True)
+    tamanho_bytes = models.BigIntegerField("Tamanho (bytes)", default=0)
+    tool_nome = models.CharField("Tool", max_length=120, blank=True)
+    criado_em = models.DateTimeField("Criado em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Artefato da sessão"
+        verbose_name_plural = "Artefatos da sessão"
+        ordering = ["-criado_em"]
+        indexes = [
+            models.Index(fields=["session", "-criado_em"]),
+            models.Index(fields=["tenant", "-criado_em"]),
+        ]
+
+    def __str__(self):
+        return f"{self.nome_arquivo} ({self.session_id})"

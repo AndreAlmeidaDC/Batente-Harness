@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do app multi_tenant. | sha256:9f789338
 """Admin do app multi_tenant."""
 
 from django.contrib import admin
@@ -17,8 +18,8 @@ class TenantAdmin(admin.ModelAdmin):
 class DepartmentAdmin(admin.ModelAdmin):
     """Administração de departamentos."""
 
-    list_display = ("name", "tenant")
-    list_filter = ("tenant",)
+    list_display = ("name", "tenant", "kind", "matriz")
+    list_filter = ("tenant", "kind")
 
 
 @admin.register(Employee)

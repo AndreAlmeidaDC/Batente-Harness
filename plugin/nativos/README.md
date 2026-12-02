@@ -1,6 +1,6 @@
 # Plugins Nativos
 
-Plugins embarcados com o Harness Base PME. Estes plugins vêm pré-instalados e podem ser ativados por qualquer tenant.
+Plugins embarcados com o Batente. Estes plugins vêm pré-instalados e podem ser ativados por qualquer tenant.
 
 ## Plugins Disponíveis
 
@@ -90,6 +90,7 @@ plugin/nativos/meu_plugin/
 ```python
 # plugin/nativos/meu_plugin/tools/minha_tool.py
 
+
 def minha_tool(parametro: str, limite: int = 10) -> dict:
     """Descrição da tool para o LLM.
 
@@ -136,3 +137,11 @@ python -m pytest tests/ -v
 - **Tools**: função Python com docstring (descrição para o LLM)
 - **Schema**: inferido dos type hints ou declarado no manifest
 - **Testes**: isolados do Django (pytest.ini próprio)
+
+## Segurança e Governança (LGPD)
+
+- **Anonimização LGPD**: CPF → `***.***.***-XX`, email → hash SHA-256
+- **Detecção automática de PII**: profiling identifica dados pessoais
+- **Sandbox isolado**: execução de código Python em container efêmero
+- **PluginAuditLog**: todas as ações de plugin são registradas para auditoria
+- **Isolamento por tenant**: plugins não acessam dados de outros tenants

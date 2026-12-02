@@ -1,20 +1,25 @@
 # Harness Base PME - Dockerfile
 # Multi-stage build para produção
+#
+# Build:   DOCKER_BUILDKIT=1 docker build -t harness-base-pme:0.2.1 .
+# Produção: cp .env.producao .env && edite os segredos antes de subir.
 
 # ── Stage 1: Builder ──────────────────────────────────────────────
 FROM python:3.14-slim AS builder
 
-# Evita prompts interativos
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
 
-# Instala dependências do sistema
+# Instala dependências do sistema mínimas para compilar wheels
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
     curl \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Instala uv para gerenciamento de dependências
@@ -23,26 +28,26 @@ RUN pip install uv
 # Cria diretório de trabalho
 WORKDIR /app
 
-# Copia arquivos de dependência
+# Copia apenas arquivos de dependência para aproveitar cache de layer
 COPY pyproject.toml uv.lock ./
 
-# Instala dependências
+# Instala dependências do projeto (sem dev, sem o próprio projeto)
 RUN uv sync --frozen --no-dev --no-install-project
 
 # ── Stage 2: Runtime ──────────────────────────────────────────────
 FROM python:3.14-slim AS runtime
 
-# Evita prompts interativos
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DJANGO_SETTINGS_MODULE=harness_base_pme.settings.prod \
     PYTHONPATH=/app \
     PATH="/app/.venv/bin:$PATH"
 
-# Instala dependências de runtime
+# Instala apenas libpq5 (cliente PostgreSQL) e curl para healthcheck
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     curl \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Cria usuário não-root
@@ -54,11 +59,13 @@ WORKDIR /app
 # Copia dependências do builder
 COPY --from=builder /app/.venv /app/.venv
 
-# Copia código da aplicação
+# Copia código da aplicação (exceto itens grandes listados no .dockerignore)
 COPY . .
 
-# Coleta estáticos
-RUN python manage.py collectstatic --noinput 2>/dev/null || true
+# Coleta estáticos para o WhiteNoise servir em produção (T172).
+# Roda com o perfil dev pois collectstatic não precisa de banco nem segredos.
+RUN DJANGO_SETTINGS_MODULE=harness_base_pme.settings.dev \
+    python manage.py collectstatic --noinput --clear
 
 # Ajusta permissões
 RUN chown -R harness:harness /app

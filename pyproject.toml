@@ -1,6 +1,6 @@
 [project]
 name = "harness-base-pme"
-version = "0.1.0"
+version = "0.2.15"
 description = "Plataforma Agent Harness Multi-Tenant — PMEs criam agentes de IA no-code seguros com cobrança recorrente e BYOK."
 requires-python = ">=3.13"
 dependencies = [
@@ -17,9 +17,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "langgraph>=0.2.60",
     "mcp>=1.2",
-    "chromadb>=1.4.1",
     "fastembed>=0.5",
-    "neo4j>=6.0.3",
     "tiktoken>=0.8",
     "unidecode>=1.3",
     "markitdown[all]>=0.1",
@@ -46,40 +44,46 @@ dependencies = [
     "python-docx>=1.1",
     "python-pptx>=1.0",
     "dnspython>=2.6",
+    "gunicorn>=23",
+    "whitenoise>=6.8",
+    "epochdb==1.14.2",
+    "cryptography>=50.0.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8",
     "pytest-django>=4.9",
+    "pytest-timeout>=2.3",
+    "ruff>=0.16.0",
 ]
 
+# Projeto = aplicação Django servida a partir da árvore de código (uv sync, sem wheel).
+# Não há packaging: o que é distribuído é a imagem Docker (tag = HARNESS_VERSION).
 [tool.uv]
 package = false
 
-[tool.setuptools]
-packages = [
-    "a2a_hub",
-    "agente_runtime",
-    "auditoria",
-    "billing_byok",
-    "contexto",
-    "ferramentas",
-    "harness_base_pme",
-    "interface_no_code",
-    "mcp_hub",
-    "memoria",
-    "multi_tenant",
-    "observabilidade",
-    "permissoes",
-    "plugin",
-    "rag",
-    "skills",
-    "super_admin",
-    "verificacao",
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [
+    ".agents",
+    ".claude",
+    ".reversa",
+    ".opencode",
+    "_reversa_sdd",
+    "_reversa_docs",
+    "_reversa_forward",
+    "node_modules",
+    "**/migrations",
 ]
 
-[tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "harness_base_pme.settings.dev"
-python_files = ["test_*.py", "tests.py"]
-addopts = "--reuse-db -q"
+[tool.ruff.lint]
+# Gate mínimo do CI (críticos: syntax, undefined, redefined).
+# Expandir gradualmente para E/F completos — ver docs/standards/cicd.md.
+select = ["E9", "F63", "F7", "F82", "F811"]
+
+[tool.ruff.format]
+quote-style = "double"
+skip-magic-trailing-comma = false
+exclude = ["**/migrations"]

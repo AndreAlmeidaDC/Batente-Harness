@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titulo %}Configurações de Email{% endblock %}
+{% block header_titulo %}Configurações de Email{% endblock %}
+{% block conteudo %}
+<div class="max-w-4xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+            <h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface m-0">Configurações de Email</h2>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-1">Gerencie suas credenciais de IMAP/SMTP para habilitar o gatilho EMAIL das tarefas rotineiras dos agentes.</p>
+        </div>
+        <a href="{% url 'interface_no_code:email_config_novo' %}" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined">add</span> Nova configuração
+        </a>
+    </div>
+
+    {% if configs %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-6">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-border-muted">
+                        <th class="pb-3 font-semibold text-on-surface-variant">Provedor</th>
+                        <th class="pb-3 font-semibold text-on-surface-variant">Usuário IMAP</th>
+                        <th class="pb-3 font-semibold text-on-surface-variant">Servidor IMAP</th>
+                        <th class="pb-3 font-semibold text-on-surface-variant">Servidor SMTP</th>
+                        <th class="pb-3 font-semibold text-on-surface-variant">Status</th>
+                        <th class="pb-3 font-semibold text-on-surface-variant text-right">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for config in configs %}
+                    <tr class="border-b border-border-muted hover:bg-surface-container-high transition-colors">
+                        <td class="py-3 text-on-surface">
+                            <span class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[14px] text-primary">{{ config.provedor }}</span>
+                                {{ config.get_provedor_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 text-on-surface">{{ config.imap_usuario }}</td>
+                        <td class="py-3 text-on-surface-variant text-xs">{{ config.imap_host }}:{{ config.imap_port }}</td>
+                        <td class="py-3 text-on-surface-variant text-xs">{{ config.smtp_host }}:{{ config.smtp_port }}</td>
+                        <td class="py-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {% if config.ativo %}bg-success-vibrant/10 text-success-ink{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
+                                {% if config.ativo %}Ativo{% else %}Inativo{% endif %}
+                            </span>
+                        </td>
+                        <td class="py-3 text-right">
+                            <a href="{% url 'interface_no_code:email_config_editar' config.id %}" class="text-sm text-primary hover:underline mr-3">Editar</a>
+                            <form method="post" action="{% url 'interface_no_code:email_config_excluir' config.id %}" class="inline" onsubmit="return confirm('Excluir esta configuração de email?')">
+                                {% csrf_token %}
+                                <button type="submit" class="text-sm text-error hover:underline">Excluir</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-surface-container-lowest border border-border-muted rounded-xl p-8 text-center">
+        <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-3">email</span>
+        <h3 class="font-bold text-on-surface text-lg mb-2">Nenhuma configuração de email</h3>
+        <p class="text-on-surface-variant text-sm mb-4">Adicione uma configuração de email para habilitar o gatilho EMAIL das tarefas rotineiras.</p>
+        <a href="{% url 'interface_no_code:email_config_novo' %}" class="px-6 py-2.5 bg-primary text-on-primary text-sm font-semibold rounded-lg hover:bg-surface-deep transition-colors">Criar primeira configuração</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harness Base PME — Arquitetura de Grafo (Modelo no Centro)</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #f1f5f9; line-height: 1.6; }
+  .container { max-width: 1600px; margin: 0 auto; padding: 32px 24px; }
+  header { border-bottom: 1px solid #334155; padding-bottom: 20px; margin-bottom: 32px; }
+  header h1 { font-size: 1.75rem; margin-bottom: 6px; letter-spacing: -0.5px; }
+  header p { color: #94a3b8; font-size: 0.95rem; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 24px; margin-bottom: 28px; }
+  .card h3 { color: #38bdf8; margin-bottom: 16px; font-size: 1.2rem; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+  .mermaid { background: #0f172a; border-radius: 10px; padding: 24px; min-height: 700px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; font-size: 0.82rem; color: #94a3b8; }
+  .legend span { display: flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .dot-center { background: #22d3ee; }
+  .dot-tenant { background: #34d399; }
+  .dot-app { background: #a78bfa; }
+  .dot-mem { background: #fbbf24; }
+  .dot-obs { background: #ef4444; }
+  .dot-infra { background: #64748b; }
+  .full { width: 100%; }
+  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #334155; color: #64748b; font-size: 0.82rem; }
+  .badges { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { display: inline-block; background: #1e293b; border: 1px solid #334155; padding: 5px 12px; border-radius: 22px; font-size: 0.78rem; color: #cbd5e1; }
+  .intro { background: #1e293b; border-left: 4px solid #38bdf8; padding: 16px 20px; margin-bottom: 24px; border-radius: 0 10px 10px 0; font-size: 0.9rem; color: #cbd5e1; }
+  .intro b { color: #38bdf8; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Harness Base PME — Arquitetura de Grafo</h1>
+    <p>Plataforma multi-tenant de agentes no-code · Modelo LLM e sessão de agente no centro · Status: v0.2.0</p>
+    <div class="badges">
+      <span class="badge">multi-tenant</span><span class="badge">Django + Postgres</span><span class="badge">EpochDB (RAG)</span>
+      <span class="badge">Celery + Beat</span><span class="badge">Gunicorn + WhiteNoise</span><span class="badge">MCP / A2A</span>
+      <span class="badge">BYOK Vault</span><span class="badge">LGPD / PL 2338</span>
+    </div>
+  </header>
+
+  <div class="intro">
+    <b>Como ler este grafo:</b> o <b>modelo LLM (<i>TenantModelConfig</i>)</b> e a <b>sessão de agente (<i>AgentSession</i>)</b> estão no centro.
+    Todas as arestas são direcionadas e indicam fluxo de responsabilidade e dependência. Cores por domínio: centro (ciano), multi-tenant (verde), apps (roxo), memória/RAG (âmbar), auditoria (vermelho), infra (cinza).
+  </div>
+
+  <div class="card full">
+    <h3>🕸️ Grafo de Arquitetura — Conexões entre Domínios</h3>
+    <div class="mermaid" id="mainGraph">
+graph TB
+    %% ========== CENTRO (Modelo e Sessão) ==========
+    subgraph Centro["Núcleo — Modelo LLM + Sessão"]
+        direction TB
+        TM[("TenantModelConfig<br/>Modelo LLM por tenant<br/>provider · modelo · vault_ref")]
+        AS[("AgentSession<br/>Sessão de execução<br/>estado por passo")]
+    end
+
+    %% ========== MULTI-TENANT (Esquerda) ==========
+    subgraph MT["Multi-tenant"]
+        direction TB
+        T[("Tenant<br/>empresa cliente")]
+        D[("Department<br/>matriz / filial / setor")]
+        E[("Employee<br/>funcionário / papel")]
+        G[("GovernanceLevel<br/>nível de governança")]
+    end
+
+    %% ========== APPS DE DOMÍNIO (Direita) ==========
+    subgraph Apps["Apps de Domínio"]
+        direction TB
+        PLG[("Plugin / PluginPreset<br/>import zip · componentes<br/>tools · skills")]
+        MCP[("McpServerConnector<br/>servidores MCP")]
+        A2A[("A2aAgentCard /<br/>A2aConnector<br/>pontes A2A")]
+        RT[("RestToolConfig<br/>tools REST")]
+        SKL[("Skill / SkillBundle<br/>skills reutilizáveis<br/>catálogo")]
+    end
+
+    %% ========== MEMÓRIA / RAG (Abaixo Centro-Esquerda) ==========
+    subgraph Mem["Memória / RAG"]
+        direction TB
+        EM[("EpisodicMemory<br/>memória de sessão")]
+        SD[("SemanticDocument /<br/>SemanticChunk<br/>documentos vetorizados")]
+        RC[("TenantRagConfig<br/>config RAG por tenant")]
+        RD[("RagDocumento / RagChunk<br/>EpochDB embarcado")]
+    end
+
+    %% ========== AUDITORIA / OBSERVABILIDADE (Abaixo Centro-Direita) ==========
+    subgraph Obs["Auditoria / Observabilidade"]
+        direction TB
+        PA[("PluginAuditLog<br/>logs de auditoria plugins")]
+        TE[("AgentTraceEvent /<br/>SessionStep<br/>trace do ciclo ReAct")]
+        IO[("SessionIO<br/>entrada / saída de sessão")]
+        AN[("EventoAnonimização<br/>LGPD anonimização")]
+        VR[("VerificationResult<br/>verificações proativas")]
+    end
+
+    %% ========== INFRAESTRUTURA (Baixo) ==========
+    subgraph Infra["Infraestrutura"]
+        direction TB
+        PG[("postgres:16<br/>banco Django")]
+        RD[("redis:6379<br/>Celery broker")]
+        EB[("epochdb<br/>servidor EpochDB")]
+        CL[("celery worker + beat<br/>agendamentos")]
+        PX[("phoenix<br/>OTEL traces")]
+        VAULT[("Vault HashiCorp<br/>segredos BYOK")]
+        APP[("app:8000<br/>gunicorn + WhiteNoise")]
+    end
+
+    %% ========== RELACIONAMENTOS CENTRO ==========
+    TM --> |configura| AS
+    AS --> |usa| TM
+    E --> |dono de| AS
+
+    %% ========== MULTI-TENANT -> CENTRO ==========
+    T --> |possui| D
+    D --> |contém| E
+    D --> |define| G
+    T --> |contrata plano| TM
+    D --> |ativa apps| PLG
+    D --> |ativa apps| MCP
+
+    %% ========== CENTRO -> APPS ==========
+    AS --> |usa| PLG
+    AS --> |usa| MCP
+    AS --> |usa| A2A
+    AS --> |usa| RT
+    AS --> |usa| SKL
+
+    %% ========== APPS -> MULTI-TENANT ==========
+    PLG --> |ativa em| D
+    MCP --> |ativa em| D
+
+    %% ========== CENTRO -> MEMÓRIA / RAG ==========
+    AS --> |armazena| EM
+    AS --> |armazena| SD
+    AS --> |recupera via| RC
+    RC --> |usando| RD
+    EM --> |liga| SD
+
+    %% ========== CENTRO -> AUDITORIA ==========
+    AS --> |registra em| PA
+    AS --> |emite| TE
+    AS --> |grava| IO
+    TE --> |avalia| AN
+    TE --> |valida| VR
+    PA --> |alimenta| TE
+    IO --> |alimenta| TE
+
+    %% ========== CENTRO -> INFRA ==========
+    TM --> |persiste em| PG
+    AS --> |persiste em| PG
+    EM --> |persiste em| PG
+    SD --> |persiste em| PG
+    RC --> |usando| EB
+    AS --> |fila via| RD
+    CL --> |usa| RD
+    TM --> |chaves em| VAULT
+    APP --> |serve| TM
+    APP --> |serve| AS
+    APP --> |usa| PG
+    APP --> |usa| RD
+    APP --> |usa| EB
+    CL --> |traces| PX
+    APP --> |traces| PX
+
+    %% ========== STYLES ==========
+    style Centro fill:#22d3ee/15,stroke:#22d3ee,stroke-width:4px,stroke-dasharray: 8 4
+    style MT fill:#34d399/15,stroke:#34d399,stroke-width:2px
+    style Apps fill:#a78bfa/15,stroke:#a78bfa,stroke-width:2px
+    style Mem fill:#fbbf24/15,stroke:#fbbf24,stroke-width:2px
+    style Obs fill:#ef4444/15,stroke:#ef4444,stroke-width:2px
+    style Infra fill:#64748b/15,stroke:#64748b,stroke-width:2px
+
+    style TM fill:#22d3ee,stroke:#0891b2,stroke-width:3px,color:#0f172a,font-weight:bold
+    style AS fill:#a78bfa,stroke:#7e22ce,stroke-width:3px,color:#0f172a,font-weight:bold
+    style T fill:#34d399,stroke:#15803d,stroke-width:2px,color:#0f172a
+    style D fill:#34d399,stroke:#15803d,stroke-width:2px,color:#0f172a
+    style E fill:#34d399,stroke:#15803d,stroke-width:2px,color:#0f172a
+    style G fill:#34d399,stroke:#15803d,stroke-width:2px,color:#0f172a
+    style PLG fill:#a78bfa,stroke:#7e22ce,stroke-width:2px,color:#0f172a
+    style MCP fill:#a78bfa,stroke:#7e22ce,stroke-width:2px,color:#0f172a
+    style A2A fill:#a78bfa,stroke:#7e22ce,stroke-width:2px,color:#0f172a
+    style RT fill:#a78bfa,stroke:#7e22ce,stroke-width:2px,color:#0f172a
+    style SKL fill:#a78bfa,stroke:#7e22ce,stroke-width:2px,color:#0f172a
+    style EM fill:#fbbf24,stroke:#b45309,stroke-width:2px,color:#0f172a
+    style SD fill:#fbbf24,stroke:#b45309,stroke-width:2px,color:#0f172a
+    style RC fill:#fbbf24,stroke:#b45309,stroke-width:2px,color:#0f172a
+    style RD fill:#fbbf24,stroke:#b45309,stroke-width:2px,color:#0f172a
+    style PA fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
+    style TE fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
+    style IO fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
+    style AN fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
+    style VR fill:#ef4444,stroke:#b91c1c,stroke-width:2px,color:#fff
+    style PG fill:#64748b,stroke:#475569,stroke-width:2px,color:#fff
+    style RD fill:#64748b,stroke:#475569,stroke-width:2px,color:#fff
+    style EB fill:#64748b,stroke:#475569,stroke-width:2px,color:#fff
+    style CL fill:#64748b,stroke:#475569,stroke-width:2px,color:#fff
+    style PX fill:#64748b,stroke:#475569,stroke-width:2px,color:#fff
+    style VAULT fill:#64748b,stroke:#475569,stroke-width:2px,color:#fff
+    style APP fill:#38bdf8,stroke:#0891b2,stroke-width:3px,color:#0f172a,font-weight:bold
+  </div>
+  <div class="legend">
+    <span><span class="dot dot-center"></span> Centro — Modelo LLM / Sessão</span>
+    <span><span class="dot dot-tenant"></span> Multi-tenant</span>
+    <span><span class="dot dot-app"></span> Apps de domínio</span>
+    <span><span class="dot dot-mem" style="background:#fbbf24"></span> Memória / RAG</span>
+    <span><span class="dot dot-obs" style="background:#ef4444"></span> Auditoria / Observação</span>
+    <span><span class="dot dot-infra" style="background:#64748b"></span> Infraestrutura</span>
+  </div>
+  </div>
+
+  <div class="footer">
+    Harness Base PME · Arquitetura de grafo gerada para demonstração · Modelo LLM (<i>TenantModelConfig</i>) e sessão de agente (<i>AgentSession</i>) no centro do sistema · Fontes: models.py dos apps, docker-compose.yml, Dockerfile, AGENTS.md
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    securityLevel: 'loose',
+    flowchart: { htmlLabels: true, curve: 'basis', nodeSpacing: 50, rankSpacing: 60 },
+    graph: { rankdir: 'TB' }
+  });
+</script>
+</body>
+</html>

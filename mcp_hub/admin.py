@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Admin do MCP Hub. | sha256:7cd1eca1
 """Admin do MCP Hub."""
 
 from django.contrib import admin

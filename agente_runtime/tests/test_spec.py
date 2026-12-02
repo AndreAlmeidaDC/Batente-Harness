@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Testes de especificação de agente: AgentSpec e parser de SKILL.md. | sha256:6e94cbbc
 """Testes de especificação de agente: AgentSpec e parser de SKILL.md."""
 
 from pathlib import Path

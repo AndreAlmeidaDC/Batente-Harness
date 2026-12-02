@@ -1,18 +1,18 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Tools nativas Tier 1: alto valor, baixa complexidade (10 tools) | sha256:241d1de1
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tools nativas Tier 1: alto valor, baixa complexidade (10 tools) | sha256:6a24d3fe
 """Tier 1: Tools nativas de alto valor e baixa complexidade.
 
 Inclui: validação BR, formatação, conversão, leitura/escrita básicos.
 """
 
 from . import (
-    validar_cpf_cnpj,
+    buscar_cep,
+    converter_csv_excel,
+    converter_data_br,
     formatar_cpf_cnpj,
     formatar_moeda_br,
-    converter_data_br,
-    validar_chave_nfe,
-    buscar_cep,
-    ler_pdf,
-    ler_excel,
     gerar_excel,
-    converter_csv_excel,
+    ler_excel,
+    ler_pdf,
+    validar_chave_nfe,
+    validar_cpf_cnpj,
 )

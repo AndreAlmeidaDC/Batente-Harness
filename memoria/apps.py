@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Configuração do app memoria. | sha256:a847643a
 """Configuração do app memoria."""
 
 from django.apps import AppConfig

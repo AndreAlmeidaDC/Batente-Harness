@@ -1,16 +1,19 @@
-"""Tool: executar_codigo_sandbox — executa Python em sandbox isolado."""
+# TRACE: 008-alta-coesao-baixo-acoplamento | Tool: executar_codigo_sandbox — executa Python no sandbox do runtime (T136). | sha256:ce51292e
+"""Tool: executar_codigo_sandbox — executa Python no sandbox do runtime (T136).
+
+Delegação ao gateway único ``permissoes.sandbox``: sem provedor disponível o
+resultado é ``sucesso=False`` — o código **nunca** roda no processo principal
+(fallback local removido). O workspace do tenant (raiz T135) é montado em
+``/sandbox`` quando o contexto da sessão estiver disponível.
+"""
 
 from __future__ import annotations
 
 import logging
-import os
-import tempfile
-import subprocess
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
-DOCKER_IMAGE = "python:3.11-slim"
 TIMEOUT_SEGUNDOS = 60
 
 
@@ -19,107 +22,46 @@ def executar_codigo_sandbox(
     dependencias: list[str] | None = None,
     **kwargs: Any,
 ) -> dict[str, Any]:
-    """Executa código Python em um sandbox Docker isolado.
+    """Executa código Python em contêiner efêmero isolado (rede: none).
 
     Args:
         codigo: Código Python a executar.
-        dependencias: Pacotes pip extras (ex: ["pandas", "matplotlib"]).
+        dependencias: Pacotes pip extras (ex.: ["pandas", "matplotlib"]).
+        **kwargs: ``ctx`` da sessão (ToolBus) — usado p/ montar o workspace.
 
     Returns:
-        Dict com stdout, stderr e código de retorno.
+        Dict com ``sucesso``, ``stdout``, ``stderr``, ``retorno`` e
+        ``provider``; provedor indisponível vira ``provider="nenhum"``
+        com ``erro`` (fail-closed, nada executado).
     """
-    dependencias = dependencias or []
-
-    # Cria script temporário
-    script_content = _montar_script(codigo, dependencias)
-
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".py", delete=False, encoding="utf-8"
-    ) as f:
-        f.write(script_content)
-        script_path = f.name
+    from permissoes.sandbox import SandboxIndisponivel, obter_sandbox
 
     try:
-        resultado = _executar_docker(script_path)
-        return {
-            "sucesso": resultado["retorno"] == 0,
-            "stdout": resultado["stdout"],
-            "stderr": resultado["stderr"],
-            "retorno": resultado["retorno"],
-        }
-    finally:
-        os.unlink(script_path)
-
-
-def _montar_script(codigo: str, dependencias: list[str]) -> str:
-    """Monta script com instalação de deps + código do usuário."""
-    linhas = ["#!/usr/bin/env python3"]
-
-    if dependencias:
-        linhas.append("import subprocess, sys")
-        for dep in dependencias:
-            linhas.append(
-                f"subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', '{dep}'])"
-            )
-
-    linhas.append("")
-    linhas.append(codigo)
-    return "\n".join(linhas)
-
-
-def _executar_docker(script_path: str) -> dict[str, Any]:
-    """Executa script via Docker."""
-    cmd = [
-        "docker", "run", "--rm",
-        "--network", "none",
-        "--memory", "256m",
-        "--cpus", "0.5",
-        "-v", f"{script_path}:/app/script.py:ro",
-        DOCKER_IMAGE,
-        "python", "/app/script.py",
-    ]
-
-    try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
+        sandbox = obter_sandbox()
+        return sandbox.executar_codigo(
+            codigo,
+            dependencias=dependencias,
             timeout=TIMEOUT_SEGUNDOS,
+            workspace=_workspace_do_ctx(kwargs.get("ctx") or {}),
         )
+    except SandboxIndisponivel as exc:
+        logger.warning("Sandbox indisponível — código não executado: %s", exc)
         return {
-            "stdout": result.stdout,
-            "stderr": result.stderr,
-            "retorno": result.returncode,
-        }
-    except subprocess.TimeoutExpired:
-        return {
+            "sucesso": False,
             "stdout": "",
-            "stderr": f"Timeout após {TIMEOUT_SEGUNDOS}s",
+            "stderr": "",
             "retorno": -1,
+            "provider": "nenhum",
+            "erro": f"Sandbox indisponível: {exc}",
         }
-    except FileNotFoundError:
-        # Docker não disponível — fallback para execução local (perigoso!)
-        logger.warning("Docker não disponível, executando localmente (sem isolamento!)")
-        return _executar_local(script_path)
 
 
-def _executar_local(script_path: str) -> dict[str, Any]:
-    """Fallback: executa localmente (sem isolamento)."""
-    try:
-        result = subprocess.run(
-            ["python3", script_path],
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT_SEGUNDOS,
-        )
-        return {
-            "stdout": result.stdout,
-            "stderr": result.stderr,
-            "retorno": result.returncode,
-        }
-    except subprocess.TimeoutExpired:
-        return {
-            "stdout": "",
-            "stderr": f"Timeout após {TIMEOUT_SEGUNDOS}s",
-            "retorno": -1,
-        }
+def _workspace_do_ctx(ctx: dict) -> str | None:
+    """Raiz do tenant/department (T135) se existir no disco."""
+    tenant_id = ctx.get("tenant_id")
+    if not tenant_id:
+        return None
+    from ferramentas.caminhos import raiz_sandbox
+
+    raiz = raiz_sandbox(tenant_id, ctx.get("department_id"))
+    return str(raiz) if raiz.is_dir() else None
