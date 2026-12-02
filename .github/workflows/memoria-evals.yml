@@ -33,6 +33,9 @@ jobs:
           enable-cache: true
       - name: Sync dependências
         run: uv sync --frozen --group dev
+      - name: Configurar hnswlib para modo puro (sem AVX2)
+        run: echo "HNSWLIB_NO_NATIVE=1" >> $GITHUB_ENV
+
       - name: Rodar evals offline de memória
         run: |
           uv run python -m pytest \

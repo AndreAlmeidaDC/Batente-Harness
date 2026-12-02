@@ -133,6 +133,9 @@ jobs:
       - name: Migrations consistentes
         run: uv run python manage.py makemigrations --check --dry-run
 
+      - name: Configurar hnswlib para modo puro (sem AVX2)
+        run: echo "HNSWLIB_NO_NATIVE=1" >> $GITHUB_ENV
+
       - name: Pytest
         run: uv run python -m pytest -q
         env:
@@ -142,6 +145,3 @@ jobs:
           POSTGRES_DB: harness_base_pme
           POSTGRES_USER: harness
           POSTGRES_PASSWORD: harness
-          # hnswlib (dependência do EpochDB) pode travar com Illegal instruction
-          # em runners sem suporte a AVX2/AVX-512 (T183). Força modo puro.
-          HNSWLIB_NO_NATIVE: "1"
