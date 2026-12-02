@@ -41,8 +41,33 @@ venv/
 .reversa/config.user.toml
 _reversa_sdd/
 
-# Agentes e skills do OpenCode (instalados localmente, não versionados)
+# Agentes e skills do OpenCode / Mira (instalados localmente, não versionados)
+# .claude/skills/ e .agents/skills/ são recriados pelo instalador do Mira/Reversa
 .claude/skills/
+.agents/skills/
+.claude/workflows/*.js
+
+# hf_cache — cache puro de downloads do HuggingFace (xet logs)
+.hf_cache/
+
+# .mira — estado da instalação do Mira (regenerado por npx mira-animator update)
+# Mantém .mira/bin/ (AGENTS.md: version-notice.js no primeiro turno)
+.mira/state.json
+.mira/.update-check.json
+.mira/_config/
+
+# impecable/critique — saída datada da skill (timestamp no nome, nunca reutilizável)
+.impeccable/critique/
+
+# Log de execução do Mira Studio versionado por engano
+mira-templates/studio/mira-studio.log
+
+# Cache de testes e linters
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
+logs/
 
 # Junk de execução (T179): arquivos soltos criados por engano em dev
 _tmp_*
