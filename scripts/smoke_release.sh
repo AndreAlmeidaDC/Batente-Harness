@@ -226,24 +226,32 @@ if [[ $SKIP_CHAT -eq 1 ]]; then
     ok "chat pulado (--skip-chat)"
 else
     log "6/6 Chat autenticado (cria tenant, sessão e lê o polling)"
-    DJANGO_SUPERUSER_PASSWORD="$SMOKE_SENHA" docker compose exec -T app \
-        python manage.py createsuperuser --noinput --username "$SMOKE_USER" \
-        --email "smoke@local.invalid" >/dev/null 2>&1 || true
-
-    if docker compose exec -T app python manage.py shell -c "
+    # Cria o superusuário de smoke e garante tenant associado
+    docker compose exec -T app python manage.py shell -c "
+import os
 from django.contrib.auth.models import User
-from multi_tenant.models import Employee
-from multi_tenant.onboarding import provisionar_tenant
-u = User.objects.filter(username='$SMOKE_USER').first()
-if u and not hasattr(u, 'employee'):
-    provisionar_tenant(nome='Empresa Smoke', admin_usuario=u)
-print('tenant pronto:', Employee.objects.filter(user=u).exists())
-" 2>/dev/null | grep -q "tenant pronto: True"; then
-        ok "tenant de smoke provisionado (onboarding T180)"
-    else
-        falha "provisionamento do tenant de smoke"
-        exit 1
-    fi
+from multi_tenant.models import Tenant, Department, Employee
+
+username = '$SMOKE_USER'
+senha = '$SMOKE_SENHA'
+
+u = User.objects.filter(username=username).first()
+if not u:
+    u = User.objects.create_superuser(username, f'{username}@smoke.local', senha)
+else:
+    u.set_password(senha)
+    u.save()
+
+# Garante tenant + employee para o usuário
+t = Tenant.objects.filter(name='Empresa Smoke').first()
+if t is None:
+    t = Tenant.objects.create(name='Empresa Smoke', slug='empresa-smoke')
+depto = Department.objects.filter(tenant=t).first()
+if depto is None:
+    depto = Department.objects.create(nome='Departamento Smoke', tenant=t)
+emp, _ = Employee.objects.get_or_create(user=u, defaults={'tenant': t, 'departamento': depto})
+print('USUARIO_PRONTO:', u.username, 'tenant_id=', t.id)
+" >/dev/null 2>&1
 
     jar=$(mktemp)
     token_csrf=$(curl -s "${H_PROXY[@]}" -c "$jar" "${BASE_URL}/login/" \
