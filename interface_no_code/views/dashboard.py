@@ -39,8 +39,6 @@ def _coletar_tokens_por_dia(tenant, provedores_ativos: set[str], hoje, dias_sema
     """
     from django.db.models.functions import TruncDate
 
-    from agente_runtime.models import CustoRecurso
-
     inicio = hoje - timedelta(days=6)
     linhas = (
         CustoRecurso.objects.filter(

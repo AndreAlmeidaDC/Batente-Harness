@@ -10,7 +10,8 @@ from rag.contracts import ServidorIndisponivel, TenantDesconhecido, ValidacaoEpo
 from rag.services.cliente_epochdb import RemoteEpochDB
 
 TENANT = "11111111-1111-1111-1111-111111111111"
-URL = "http://epochdb:8080"
+HOST = "epochdb"
+PORT = 8080
 
 MEMORIA_JSON = {
     "id": "mem-1",
@@ -43,10 +44,10 @@ def _criar(requisicoes, respostas, **kwargs):
     kwargs.setdefault("tentativas", 3)
     kwargs.setdefault("espera", lambda segundos: None)
     return RemoteEpochDB(
-        url=URL,
+        host=HOST,
+        port=PORT,
         tenant_id=TENANT,
         namespace="sessao:a",
-        cliente=_cliente(requisicoes, respostas),
         **kwargs,
     )
 
@@ -174,7 +175,8 @@ def test_sem_servidor_vira_servidor_indisponivel():
         raise httpx.ConnectError("connection refused")
 
     cliente = RemoteEpochDB(
-        url=URL,
+        host=HOST,
+        port=PORT,
         tenant_id=TENANT,
         namespace="sessao:a",
         cliente=httpx.Client(transport=httpx.MockTransport(falhar)),
@@ -195,7 +197,8 @@ def test_timeout_vira_servidor_indisponivel_apos_as_tentativas():
         raise httpx.ReadTimeout("esgotou o tempo")
 
     cliente = RemoteEpochDB(
-        url=URL,
+        host=HOST,
+        port=PORT,
         tenant_id=TENANT,
         namespace="sessao:a",
         cliente=httpx.Client(transport=httpx.MockTransport(estourar)),

@@ -73,13 +73,19 @@ class EpochAdapter:
 
         if url:
             # Modo remoto: produção (app + Celery usam serviço epochdb)
+            # Extrair host e porta da URL (formato: http://host:port)
+            from urllib.parse import urlparse
+
+            parsed = urlparse(url)
+            host = parsed.hostname or "127.0.0.1"
+            port = parsed.port or 8080
+
             return RemoteEpochDB(
-                storage_dir=storage_dir,
-                tenant=self._tenant_id,
+                host=host,
+                port=port,
+                tenant_id=self._tenant_id,
                 namespace=self._namespace,
-                embedding_model=modelo_embedding,
-                dim=dimensao,
-                url=url,
+                timeout=10.0,
                 token=token_embedder,
             )
         # Modo embarcado: dev/teste, processo único (M08: bloqueado para gunicorn/Celery)
