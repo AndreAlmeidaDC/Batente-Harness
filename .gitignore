@@ -37,24 +37,20 @@ venv/
 *.swp
 *.swo
 
-# Reversa
-.reversa/config.user.toml
+# Reversa — estado/local config do instalador (não é fonte do projeto)
+.reversa/
 _reversa_sdd/
 
 # Agentes e skills do OpenCode / Mira (instalados localmente, não versionados)
-# .claude/skills/ e .agents/skills/ são recriados pelo instalador do Mira/Reversa
-.claude/skills/
+# .claude/, .agents/skills/ e .mira/ são recriados pelos instaladores
+.claude/
 .agents/skills/
-.claude/workflows/*.js
 
 # hf_cache — cache puro de downloads do HuggingFace (xet logs)
 .hf_cache/
 
 # .mira — estado da instalação do Mira (regenerado por npx mira-animator update)
-# Mantém .mira/bin/ (AGENTS.md: version-notice.js no primeiro turno)
-.mira/state.json
-.mira/.update-check.json
-.mira/_config/
+.mira/
 
 # impecable/critique — saída datada da skill (timestamp no nome, nunca reutilizável)
 .impeccable/critique/

@@ -147,5 +147,5 @@ def marca(request):
         "site_nome": getattr(settings, "SITE_NOME", "Batente"),
         "site_slogan_oficial": getattr(settings, "SITE_SLOGAN_OFICIAL", "IA que pega no Batente"),
         "site_slogan_informal": getattr(settings, "SITE_SLOGAN_INFORMAL", "Bora pro batente!"),
-        "site_versao": getattr(settings, "HARNESS_VERSION", "0.2.15"),
+        "site_versao": getattr(settings, "HARNESS_VERSION", "1.0.0"),
     }
