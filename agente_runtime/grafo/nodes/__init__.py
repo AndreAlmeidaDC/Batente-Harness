@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Nodes do grafo ReAct - Class-based com cache e testabilidade. | sha256:666c1fca
+# TRACE: 008-alta-coesao-baixo-acoplamento | Nodes do grafo ReAct - Class-based com cache e testabilidade. | sha256:9d4bdac5
 """Nodes do grafo ReAct - Class-based com cache e testabilidade."""
 
 from .agente_node import AgenteNode
@@ -8,6 +8,7 @@ from .base import BaseNode
 from .decidir_node import DecidirNode
 from .decidir_paralelo import DecidirParaleloNode
 from .decidir_reflexivo import DecidirReflexivoNode
+from .falha_ferramenta_node import FalhaFerramentaNode
 from .ferramenta_node import FerramentaNode
 from .gate_node import GateNode
 from .limite_node import LimiteNode
@@ -24,6 +25,7 @@ __all__ = [
     "DecidirParaleloNode",
     "DecidirReflexivoNode",
     "DesanonimizacaoNode",
+    "FalhaFerramentaNode",
     "FerramentaNode",
     "GateNode",
     "JoinNode",

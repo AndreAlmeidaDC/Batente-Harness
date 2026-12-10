@@ -221,5 +221,9 @@ def test_ferramenta_node_nao_mutavel_nao_exige_broker():
         "data_hora_atual", {"status": "not_required", "aprovado": True, "executar": True}
     )
     saida = node(estado)
-    # sem bind real a tool não existe, mas NÃO é bloqueada pelo broker
-    assert saida["messages"][0].content == "Ferramenta não encontrada: data_hora_atual"
+    # sem bind real a tool não existe, mas NÃO é bloqueada pelo broker.
+    # O conteúdo chega ao LLM com o status explícito (política de erro) e a
+    # contagem de tentativas.
+    assert saida["messages"][0].content == (
+        "[resultado da ferramenta: ERRO] (falha 1/3)\nFerramenta não encontrada: data_hora_atual"
+    )

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirParaleloNode: Roteamento condicional para blueprint com paralelismo. | sha256:51667ebc
+# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirParaleloNode: Roteamento condicional para blueprint com paralelismo. | sha256:ff16462e
 # TRACE: 008-alta-coesao-baixo-acoplamento | DecidirParaleloNode: roteamento condicional para execução paralela de sub-agentes | sha256:placeholder
 """DecidirParaleloNode: Roteamento condicional para blueprint com paralelismo.
 
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from langgraph.graph import END
 
+from agente_runtime.grafo.nodes.decidir_node import deve_encerrar_por_falhas
 from agente_runtime.grafo.nodes.decidir_reflexivo import DecidirReflexivoNode
 from agente_runtime.grafo.react_loop_helpers import EstadoReact
 
@@ -34,6 +35,8 @@ class DecidirParaleloNode(DecidirReflexivoNode):
             return "join"
 
         # 3. Se acabou de voltar do join (não há mais filhas pendentes) → segue reflexivo/padrão.
+        if tem_tools and deve_encerrar_por_falhas(estado):
+            return "falha_tool"
         if tem_tools and estado["current_turn"] < estado["max_turns"]:
             return "gate"
         if tem_tools:

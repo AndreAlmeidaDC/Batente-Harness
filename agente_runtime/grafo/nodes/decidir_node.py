@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `DecidirNode` — roteamento puro stateless | sha256:cda4807e
+# TRACE: 008-alta-coesao-baixo-acoplamento | `DecidirNode` — roteamento puro stateless | sha256:8107021e
 """DecidirNode: Roteamento condicional puro (stateless)."""
 
 from __future__ import annotations
@@ -7,6 +7,25 @@ from langgraph.graph import END
 
 from agente_runtime.grafo.nodes.base import BaseNode
 from agente_runtime.grafo.react_loop_helpers import EstadoReact
+
+
+def deve_encerrar_por_falhas(estado: dict) -> bool:
+    """True quando alguma tool chamada já atingiu o limite de falhas.
+
+    A política é por input: o contador ``falhas_tool`` é zerado no início de
+    cada mensagem do usuário. Ao atingir ``max_falhas_tool``, o grafo deixa
+    de repetir a mesma chamada e encerra com mensagem amigável.
+    """
+    mensagens = estado.get("messages") or []
+    if not mensagens:
+        return False
+    ultima = mensagens[-1]
+    chamadas = list(getattr(ultima, "tool_calls", None) or [])
+    if not chamadas:
+        return False
+    falhas = estado.get("falhas_tool") or {}
+    limite = int(estado.get("max_falhas_tool", 3) or 3)
+    return any(int(falhas.get(c.get("name", ""), 0)) >= limite for c in chamadas)
 
 
 class DecidirNode(BaseNode):
@@ -34,6 +53,11 @@ class DecidirNode(BaseNode):
             if estado.get("modo_reflexivo", False):
                 return "reflexao"
             return END
+
+        # Falhas repetidas da mesma tool: encerra graciosamente antes de
+        # repetir a chamada sem sucesso (evita loop infinito de erro).
+        if deve_encerrar_por_falhas(estado):
+            return "falha_tool"
 
         max_turns = int(estado.get("max_turns", 600))
         if int(estado["current_turn"]) >= max_turns:

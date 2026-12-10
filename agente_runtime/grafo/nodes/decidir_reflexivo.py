@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirReflexivoNode: Roteamento condicional para o blueprint reflexivo. | sha256:a0324802
+# TRACE: 008-alta-coesao-baixo-acoplamento | DecidirReflexivoNode: Roteamento condicional para o blueprint reflexivo. | sha256:c92f72d6
 # TRACE: 008-alta-coesao-baixo-acoplamento | `DecidirReflexivoNode` — roteamento para ReAct + reflexão | sha256:placeholder
 """DecidirReflexivoNode: Roteamento condicional para o blueprint reflexivo.
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from langgraph.graph import END
 
-from agente_runtime.grafo.nodes.decidir_node import DecidirNode
+from agente_runtime.grafo.nodes.decidir_node import DecidirNode, deve_encerrar_por_falhas
 from agente_runtime.grafo.react_loop_helpers import EstadoReact
 
 
@@ -22,6 +22,8 @@ class DecidirReflexivoNode(DecidirNode):
         ultima = estado["messages"][-1]
         tem_tools = bool(getattr(ultima, "tool_calls", None))
 
+        if tem_tools and deve_encerrar_por_falhas(estado):
+            return "falha_tool"
         if tem_tools and estado["current_turn"] < estado["max_turns"]:
             return "gate"
         if tem_tools:

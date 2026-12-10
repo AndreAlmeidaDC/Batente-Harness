@@ -91,8 +91,16 @@ def regras_configuradas(sessao) -> dict:
     else:
         limite_contexto = 8000
 
+    # Falhas consecutivas da mesma ferramenta antes do encerramento gracioso.
+    max_falhas = cfg.get("max_falhas_tool")
+    if isinstance(max_falhas, (int, float)) and int(max_falhas) >= 1:
+        max_falhas_tool = int(max_falhas)
+    else:
+        max_falhas_tool = 3
+
     return {
         "max_turns": max_turns,
+        "max_falhas_tool": max_falhas_tool,
         "budget_limit": float(sessao.budget_limit),
         "regras_requisitos": extrair_requisitos(cfg),
         "acao_requisito": str(acao),
@@ -280,6 +288,9 @@ class RuntimeReact:
                 "turno_inicio_input": sessao.current_turn,
                 "aviso_turnos_input_enviado": False,
                 "limite_aviso_turnos": regras.get("limite_aviso_turnos"),
+                # ── Falhas de ferramenta: contador reiniciado por input ──
+                "falhas_tool": {},
+                "max_falhas_tool": regras.get("max_falhas_tool", 3),
             }
         )
         return estado

@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:861adb9c
+# TRACE: 008-alta-coesao-baixo-acoplamento | `GraphCache` — fingerprint → CompiledGraph | sha256:a4ef0868
 """GraphCache: Cache de grafo compilado por fingerprint de tools + model_builder.
 
 Evita recompilação do StateGraph a cada sessão.
@@ -22,6 +22,7 @@ from agente_runtime.grafo.nodes import (
     DecidirParaleloNode,
     DecidirReflexivoNode,
     DesanonimizacaoNode,
+    FalhaFerramentaNode,
     FerramentaNode,
     GateNode,
     JoinNode,
@@ -96,6 +97,7 @@ class GraphCache:
         ferramenta_node = FerramentaNode(tools, runtime_ref)
         apos_gate_node = AposGateNode(tools, runtime_ref)
         limite_node = LimiteNode(tools, runtime_ref)
+        falha_tool_node = FalhaFerramentaNode(tools, runtime_ref)
         verificacao_proativa_node = VerificacaoProativaNode(tools, runtime_ref)
         anonimizacao_node = AnonimizacaoNode(tools, runtime_ref)
         desanonimizacao_node = DesanonimizacaoNode(tools, runtime_ref)
@@ -113,6 +115,7 @@ class GraphCache:
             builder.add_node("ferramenta", ferramenta_node)
             builder.add_node("reflexao", reflexao_node)
             builder.add_node("limite", limite_node)
+            builder.add_node("falha_tool", falha_tool_node)
 
             builder.add_edge("__start__", "anonimizacao")
             builder.add_edge("anonimizacao", "agente")
@@ -128,7 +131,13 @@ class GraphCache:
             builder.add_conditional_edges(
                 "decidir",
                 decidir_node,
-                {"gate": "gate", "limite": "limite", "reflexao": "reflexao", "__end__": END},
+                {
+                    "gate": "gate",
+                    "limite": "limite",
+                    "reflexao": "reflexao",
+                    "falha_tool": "falha_tool",
+                    "__end__": END,
+                },
             )
             builder.add_conditional_edges(
                 "gate", apos_gate_node, {"ferramenta": "ferramenta", "__end__": END}
@@ -142,6 +151,7 @@ class GraphCache:
             builder.add_edge("ferramenta", "desanonimizacao")
             builder.add_edge("desanonimizacao", "agente")
             builder.add_edge("limite", END)
+            builder.add_edge("falha_tool", END)
 
         elif blueprint == "react_paralelo":
             decidir_node = DecidirParaleloNode(tools, runtime_ref)
@@ -160,6 +170,7 @@ class GraphCache:
             builder.add_node("join", join_node)
             builder.add_node("reflexao", reflexao_node)
             builder.add_node("limite", limite_node)
+            builder.add_node("falha_tool", falha_tool_node)
 
             builder.add_edge("__start__", "anonimizacao")
             builder.add_edge("anonimizacao", "agente")
@@ -181,6 +192,7 @@ class GraphCache:
                     "reflexao": "reflexao",
                     "paralelo": "paralelo",
                     "join": "join",
+                    "falha_tool": "falha_tool",
                     "__end__": END,
                 },
             )
@@ -204,6 +216,7 @@ class GraphCache:
             builder.add_edge("ferramenta", "desanonimizacao")
             builder.add_edge("desanonimizacao", "agente")
             builder.add_edge("limite", END)
+            builder.add_edge("falha_tool", END)
         else:
             decidir_node = DecidirNode(tools, runtime_ref)
             reflexao_node = ReflexaoNode(tools, runtime_ref)
@@ -216,13 +229,20 @@ class GraphCache:
             builder.add_node("ferramenta", ferramenta_node)
             builder.add_node("reflexao", reflexao_node)
             builder.add_node("limite", limite_node)
+            builder.add_node("falha_tool", falha_tool_node)
 
             builder.add_edge("__start__", "anonimizacao")
             builder.add_edge("anonimizacao", "agente")
             builder.add_conditional_edges(
                 "agente",
                 decidir_node,
-                {"gate": "gate", "limite": "limite", "reflexao": "reflexao", "__end__": END},
+                {
+                    "gate": "gate",
+                    "limite": "limite",
+                    "reflexao": "reflexao",
+                    "falha_tool": "falha_tool",
+                    "__end__": END,
+                },
             )
             builder.add_conditional_edges(
                 "gate", apos_gate_node, {"ferramenta": "ferramenta", "__end__": END}
@@ -236,6 +256,7 @@ class GraphCache:
             builder.add_edge("ferramenta", "desanonimizacao")
             builder.add_edge("desanonimizacao", "agente")
             builder.add_edge("limite", END)
+            builder.add_edge("falha_tool", END)
 
         return builder.compile(checkpointer=obter_checkpointer())
 

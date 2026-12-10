@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:6ea91a8c
+# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:d48e25d4
 """FerramentaNode: Executa tool_calls, registra ToolCallLog, AgentTraceEvent, live_status."""
 
 from __future__ import annotations
@@ -9,6 +9,8 @@ import uuid
 from typing import Any
 
 from langchain_core.messages import ToolMessage
+from langchain_core.tools import BaseTool
+from pydantic import BaseModel, ValidationError
 
 from agente_runtime.grafo.nodes.base import BaseNode
 from agente_runtime.grafo.politica_guardrails import verificar_tool
@@ -22,206 +24,330 @@ from agente_runtime.services.anonimizacao import anonimizar_para_llm
 
 logger = logging.getLogger(__name__)
 
+# Marcadores que o LLM vê no ToolMessage — o system prompt ensina a interpretá-los.
+_PREFIXO_SUCESSO = "[resultado da ferramenta: SUCESSO]"
+_PREFIXO_ERRO = "[resultado da ferramenta: ERRO]"
+
+# Status de aprovação que significam bloqueio (T122 fail-closed).
+_STATUS_BLOQUEIO = {"denied", "forbidden", "not_found"}
+
+
+def _formatar_erro_validacao(exc: ValidationError) -> str:
+    """Resume uma ``ValidationError`` em uma linha legível para o LLM."""
+    detalhes = "; ".join(
+        f"{'.'.join(str(p) for p in erro.get('loc', ())) or 'args'}: {erro.get('msg', '')}"
+        for erro in exc.errors()[:5]
+    )
+    return detalhes or str(exc)
+
+
+def _validar_args_ferramenta(ferramenta, args: dict) -> tuple[bool, str]:
+    """Valida os argumentos contra o schema Pydantic da tool antes de executar.
+
+    Fail-closed na validação: quando o schema é um ``BaseModel`` e os
+    argumentos não batem, a tool não é invocada e o erro volta ao LLM com
+    motivo legível. Schemas em dict (alguns MCP) ficam para o LangChain
+    validar; a exceção resultante também é tratada como erro da tool.
+
+    Tools que são ``BaseTool`` do LangChain já validam em ``_parse_input``
+    antes de executar; validar aqui construiria o mesmo modelo duas vezes.
+
+    Returns:
+        ``(True, "")`` quando os args são válidos ou o schema não é BaseModel;
+        ``(False, motivo)`` quando a validação falha.
+    """
+    schema = getattr(ferramenta, "args_schema", None)
+    if schema is None or not isinstance(schema, type) or not issubclass(schema, BaseModel):
+        return True, ""
+    if isinstance(ferramenta, BaseTool):
+        return True, ""
+    try:
+        schema(**args)
+    except ValidationError as exc:
+        return False, _formatar_erro_validacao(exc)
+    except Exception as exc:  # noqa: BLE001 — schema exotico nao derruba a execucao
+        return False, str(exc)
+    return True, ""
+
+
+def _motivo_bloqueio_aprovacao(aprovacao: dict | None) -> str:
+    """Motivo do bloqueio vindo do gate/decisão, ou ``""`` quando liberado."""
+    if not aprovacao:
+        return ""
+    status = str(aprovacao.get("status") or "").lower()
+    bloqueado = (
+        status in _STATUS_BLOQUEIO
+        or aprovacao.get("executar") is False
+        or not aprovacao.get("aprovado", True)
+    )
+    if not bloqueado:
+        return ""
+    return str(
+        aprovacao.get("reason") or aprovacao.get("motivo") or aprovacao.get("status") or "bloqueado"
+    )
+
 
 class FerramentaNode(BaseNode):
     """Node que executa as tool_calls inline na thread principal."""
 
     def __call__(self, estado: EstadoReact) -> dict[str, Any]:
         # T122 fail-closed: gate/decisão bloqueando → zero execução
-        aprovacao = estado.get("aprovacao")
-        if aprovacao:
-            status = str(aprovacao.get("status") or "").lower()
-            if status in {"denied", "forbidden", "not_found"}:
-                return self._bloquear(estado, aprovacao)
-            if aprovacao.get("executar") is False:
-                return self._bloquear(estado, aprovacao)
-            if not aprovacao.get("aprovado", True):
-                return self._bloquear(estado, aprovacao)
+        motivo_bloqueio = _motivo_bloqueio_aprovacao(estado.get("aprovacao"))
+        if motivo_bloqueio:
+            return self._bloquear(estado, motivo_bloqueio)
 
         ultima = estado["messages"][-1]
         chamadas = list(getattr(ultima, "tool_calls", None) or [])
         por_nome = {t.name: t for t in self.tools}
         respostas = []
         live = estado.setdefault("live_status", {"phase": "idle", "steps": []})
+        falhas = dict(estado.get("falhas_tool") or {})
 
         for chamada in chamadas:
-            nome = chamada.get("name", "")
-            args = chamada.get("args", {})
-            id_chamada = chamada.get("id", f"call_{uuid.uuid4().hex[:12]}")
-            thought_signature = chamada.get("thought_signature")
-            ferramenta = por_nome.get(nome)
-            inicio_tool = time.monotonic()
+            respostas.append(self._executar_chamada(chamada, por_nome, estado, live, falhas))
 
-            # Guardrail de Política de IA: verificar tool antes do broker.
-            # Só aplica quando a tool existe no catálogo do node; se a tool nao
-            # existe, o fluxo normal ja trata ("Ferramenta nao encontrada").
-            politica = estado.get("politica_ia") or {}
-            categoria_tool = None
-            ok_politica, motivo_politica = True, ""
-            if ferramenta is not None:
-                categoria_tool = (getattr(ferramenta, "metadata", None) or {}).get("tool_category")
-                ok_politica, motivo_politica = verificar_tool(estado, nome, categoria_tool)
-            if not ok_politica:
-                conteudo = f"Execução bloqueada: {motivo_politica}"
-                logger.warning(
-                    "[S:%s] TOOL BLOQUEADA (política IA) | %s | %s",
-                    estado["session_id"][:8],
-                    nome,
-                    motivo_politica,
-                )
-                _adicionar_step(
-                    live,
-                    "tool",
-                    f"Bloqueou {nome} -> denied (política IA: {motivo_politica})",
-                    phase="tool",
-                    tool_name=nome,
-                    result="denied",
-                )
-                respostas.append(
-                    ToolMessage(
-                        content=conteudo,
-                        tool_call_id=id_chamada,
-                        name=nome,
-                    )
-                )
-                continue
+        # Uma gravação por execução do node: os steps já estão todos em ``live``.
+        _salvar_live_status(estado["session_id"], live)
+        return {"messages": respostas, "falhas_tool": falhas}
 
-            # T132: decisão do broker é obrigatória ANTES de invocar (fail-closed)
-            autorizada, motivo_bloqueio = _autorizada_por_broker(estado, nome)
-            resultado_eh_erro = False
+    # ── Execução de uma tool call ────────────────────────────────────────
 
-            if not autorizada:
-                conteudo = f"Execução bloqueada: {motivo_bloqueio}"
-                logger.warning(
-                    "[S:%s] TOOL BLOQUEADA (broker) | %s | %s",
-                    estado["session_id"][:8],
-                    nome,
-                    motivo_bloqueio,
-                )
-            elif ferramenta is None:
-                conteudo = f"Ferramenta não encontrada: {nome}"
-                resultado_eh_erro = True
-            else:
-                is_mcp_tool = nome.startswith("mcp_") or nome.startswith("mcp.")
-                is_skill_tool = "skill" in nome.lower()
-                is_a2a_tool = nome.startswith("a2a_") or "delegar" in nome.lower()
-                if is_mcp_tool:
-                    label_tool = f"Acessando MCP: {nome}"
-                elif is_skill_tool:
-                    label_tool = f"Acessando skill: {nome}"
-                elif is_a2a_tool:
-                    label_tool = f"Acessando agente (A2A): {nome}"
-                else:
-                    label_tool = f"Acessando ferramenta: {nome}"
-                _adicionar_step(
-                    live,
-                    "tool_call",
-                    label_tool,
-                    phase="tool",
-                    tool_name=nome,
-                )
-                _salvar_live_status(estado["session_id"], live)
-                try:
-                    resultado = ferramenta.invoke(args)
-                    resultado_eh_erro = isinstance(resultado, dict) and "erro" in resultado
-                    conteudo = resultado if isinstance(resultado, str) else str(resultado)
+    def _executar_chamada(
+        self,
+        chamada: dict,
+        por_nome: dict[str, Any],
+        estado: EstadoReact,
+        live: dict,
+        falhas: dict[str, int],
+    ) -> ToolMessage:
+        """Executa uma tool call e devolve a ``ToolMessage`` correspondente."""
+        nome = chamada.get("name", "")
+        args = chamada.get("args", {})
+        id_chamada = chamada.get("id", f"call_{uuid.uuid4().hex[:12]}")
+        thought_signature = chamada.get("thought_signature")
+        ferramenta = por_nome.get(nome)
+        inicio_tool = time.monotonic()
 
-                    # ── Anonimização PII antes de enviar para LLM externo ──
-                    # Se há dados sensíveis e o provedor é externo, anonimiza
-                    # o conteúdo para que o LLM nunca receba PII em texto plano.
-                    politica = estado.get("politica_ia") or {}
-                    rede_externa = politica.get("rede_externa_permitida", False)
-                    dados_sensiveis_externo = politica.get(
-                        "dados_sensiveis_externo_permitido", False
-                    )
-                    _anonimizacao_obrigatoria = politica.get("anonimizacao_obrigatoria", False)
+        # Guardrail de Política de IA: verificar tool antes do broker.
+        # Só aplica quando a tool existe no catálogo do node; se a tool nao
+        # existe, o fluxo normal ja trata ("Ferramenta nao encontrada").
+        bloqueio_politica = self._bloqueio_de_politica(estado, ferramenta, nome, live)
+        if bloqueio_politica:
+            return ToolMessage(content=bloqueio_politica, tool_call_id=id_chamada, name=nome)
 
-                    if rede_externa or dados_sensiveis_externo:
-                        from agente_runtime.services.anonimizacao import detectar_pii
+        # T132: decisão do broker é obrigatória ANTES de invocar (fail-closed)
+        autorizada, motivo_bloqueio = _autorizada_por_broker(estado, nome)
+        resultado_eh_erro = False
 
-                        pii_encontrada = detectar_pii(conteudo)
-                        if pii_encontrada:
-                            sessao_id = estado.get("session_id", "")
-                            if sessao_id:
-                                anon = anonimizar_para_llm(conteudo, sessao_id)
-                                conteudo = anon["texto_anonimizado"]
-                                # Guarda o mapa no state_data para exibição interna (nunca para o LLM)
-                                mapa_existente = estado.get("mapa_anonimizacao", {})
-                                mapa_existente[sessao_id] = anon["mapa_desmascaramento"]
-                                estado["mapa_anonimizacao"] = mapa_existente
-                                logger.info(
-                                    "[S:%s] PII anonimizada antes do LLM | %s | %d campos",
-                                    estado["session_id"][:8],
-                                    nome,
-                                    len(pii_encontrada),
-                                )
-                except Exception as exc:  # noqa: BLE001
-                    conteudo = f"Erro ao executar {nome}: {exc}"
-                    resultado_eh_erro = True
-
-            duracao_tool = int((time.monotonic() - inicio_tool) * 1000)
-
-            # Log da execução
-            is_mcp = nome.startswith("mcp_") or nome.startswith("mcp.")
-            tag_tool = "MCP" if is_mcp else "TOOL"
-            logger.info(
-                "[S:%s] %s %s | %dms | args=%s | resultado=%d chars",
+        if not autorizada:
+            conteudo = f"Execução bloqueada: {motivo_bloqueio}"
+            logger.warning(
+                "[S:%s] TOOL BLOQUEADA (broker) | %s | %s",
                 estado["session_id"][:8],
-                tag_tool,
                 nome,
-                duracao_tool,
-                str(args)[:100],
-                len(conteudo),
+                motivo_bloqueio,
+            )
+        elif ferramenta is None:
+            conteudo = f"Ferramenta não encontrada: {nome}"
+            resultado_eh_erro = True
+        else:
+            conteudo, resultado_eh_erro = self._executar_ferramenta(
+                ferramenta, args, estado, live, nome
             )
 
-            # Live status: tool step
-            if conteudo.startswith("Execução bloqueada"):
-                status_tool = "denied"
-            elif (
-                resultado_eh_erro
-                or "erro" in conteudo.lower()
-                or "não encontrada" in conteudo.lower()
-            ):
-                status_tool = "erro"
-            else:
-                status_tool = "ok"
+        duracao_tool = int((time.monotonic() - inicio_tool) * 1000)
+        self._logar_execucao(estado, nome, args, conteudo, duracao_tool)
+
+        # Live status: tool step. O status vem do sinal explícito, nunca de
+        # heurística sobre o texto (um sucesso pode citar "erro").
+        if conteudo.startswith("Execução bloqueada"):
+            status_tool = "denied"
+        elif resultado_eh_erro:
+            status_tool = "erro"
+        else:
+            status_tool = "ok"
+        _adicionar_step(
+            live,
+            "tool",
+            f"Executou {nome} -> {status_tool} ({len(conteudo)} chars)",
+            phase="tool",
+            tool_name=nome,
+            duration_ms=duracao_tool,
+            result_chars=len(conteudo),
+            result_preview=conteudo[:150],
+            result=status_tool,
+        )
+
+        # Contador de falhas por tool (política de encerramento).
+        # Só erro da própria tool conta; bloqueio (denied) não é falha.
+        if resultado_eh_erro:
+            falhas[nome] = int(falhas.get(nome, 0)) + 1
+        elif status_tool == "ok":
+            falhas[nome] = 0
+
+        # Status explícito para o LLM: o system prompt ensina a interpretar
+        # SUCESSO/ERRO e a decidir entre corrigir, pedir revisão humana ou
+        # aceitar o encerramento. Em erro, a contagem segue na mensagem.
+        if resultado_eh_erro:
+            limite_falhas = int(estado.get("max_falhas_tool", 3) or 3)
+            conteudo_llm = f"{_PREFIXO_ERRO} (falha {falhas[nome]}/{limite_falhas})\n{conteudo}"
+        elif status_tool == "ok":
+            conteudo_llm = f"{_PREFIXO_SUCESSO}\n{conteudo}"
+        else:
+            conteudo_llm = conteudo
+
+        mensagem_kwargs = {
+            "content": conteudo_llm,
+            "tool_call_id": id_chamada,
+            "name": nome,
+        }
+        if thought_signature:
+            mensagem_kwargs["additional_kwargs"] = {"thought_signature": thought_signature}
+        return ToolMessage(**mensagem_kwargs)
+
+    def _executar_ferramenta(
+        self,
+        ferramenta,
+        args: dict,
+        estado: EstadoReact,
+        live: dict,
+        nome: str,
+    ) -> tuple[str, bool]:
+        """Pré-valida, invoca e anonimiza; devolve ``(conteudo, erro)``."""
+        _adicionar_step(
+            live,
+            "tool_call",
+            self._rotulo_tool(nome),
+            phase="tool",
+            tool_name=nome,
+        )
+        # Grava antes da invocação para a UI mostrar o que está rodando
+        # enquanto tools demoradas executam.
+        _salvar_live_status(estado["session_id"], live)
+
+        valido, motivo_validacao = _validar_args_ferramenta(ferramenta, args)
+        if not valido:
             _adicionar_step(
                 live,
-                "tool",
-                f"Executou {nome} -> {status_tool} ({len(conteudo)} chars)",
+                "tool_validacao",
+                f"Validação falhou em {nome}: {motivo_validacao[:200]}",
                 phase="tool",
                 tool_name=nome,
-                duration_ms=duracao_tool,
-                result_chars=len(conteudo),
-                result_preview=conteudo[:150],
-                result=status_tool,
+                result="erro_validacao",
             )
-            _salvar_live_status(estado["session_id"], live)
+            return f"Erro de validação de argumentos em {nome}: {motivo_validacao}", True
 
-            # ToolMessage com thought_signature (Gemini)
-            tool_msg_kwargs = {
-                "content": conteudo,
-                "tool_call_id": id_chamada,
-                "name": nome,
-            }
-            if thought_signature:
-                tool_msg_kwargs["additional_kwargs"] = {"thought_signature": thought_signature}
+        try:
+            resultado = ferramenta.invoke(args)
+            resultado_eh_erro = isinstance(resultado, dict) and "erro" in resultado
+            conteudo = resultado if isinstance(resultado, str) else str(resultado)
+            return self._anonimizar(conteudo, estado, nome), resultado_eh_erro
+        except ValidationError as exc:
+            # ``BaseTool`` valida em ``_parse_input``; a mensagem é a mesma da
+            # pré-validação, só que emitida pelo próprio LangChain.
+            _adicionar_step(
+                live,
+                "tool_validacao",
+                f"Validação falhou em {nome}",
+                phase="tool",
+                tool_name=nome,
+                result="erro_validacao",
+            )
+            return (
+                f"Erro de validação de argumentos em {nome}: {_formatar_erro_validacao(exc)}",
+                True,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return f"Erro ao executar {nome}: {exc}", True
 
-            respostas.append(ToolMessage(**tool_msg_kwargs))
+    # ── Etapas auxiliares ────────────────────────────────────────────────
 
-        return {"messages": respostas}
+    def _bloqueio_de_politica(self, estado: EstadoReact, ferramenta, nome: str, live: dict) -> str:
+        """Conteúdo do bloqueio por política de IA, ou ``""`` se liberado."""
+        if ferramenta is None:
+            return ""
+        categoria_tool = (getattr(ferramenta, "metadata", None) or {}).get("tool_category")
+        ok_politica, motivo_politica = verificar_tool(estado, nome, categoria_tool)
+        if ok_politica:
+            return ""
+        logger.warning(
+            "[S:%s] TOOL BLOQUEADA (política IA) | %s | %s",
+            estado["session_id"][:8],
+            nome,
+            motivo_politica,
+        )
+        _adicionar_step(
+            live,
+            "tool",
+            f"Bloqueou {nome} -> denied (política IA: {motivo_politica})",
+            phase="tool",
+            tool_name=nome,
+            result="denied",
+        )
+        return f"Execução bloqueada: {motivo_politica}"
 
-    def _bloquear(self, estado: EstadoReact, aprovacao: dict) -> dict[str, Any]:
+    @staticmethod
+    def _rotulo_tool(nome: str) -> str:
+        """Rótulo humano do step conforme a origem da tool."""
+        if nome.startswith("mcp_") or nome.startswith("mcp."):
+            return f"Acessando MCP: {nome}"
+        if "skill" in nome.lower():
+            return f"Acessando skill: {nome}"
+        if nome.startswith("a2a_") or "delegar" in nome.lower():
+            return f"Acessando agente (A2A): {nome}"
+        return f"Acessando ferramenta: {nome}"
+
+    @staticmethod
+    def _logar_execucao(
+        estado: EstadoReact, nome: str, args: dict, conteudo: str, duracao_tool: int
+    ) -> None:
+        is_mcp = nome.startswith("mcp_") or nome.startswith("mcp.")
+        tag_tool = "MCP" if is_mcp else "TOOL"
+        logger.info(
+            "[S:%s] %s %s | %dms | args=%s | resultado=%d chars",
+            estado["session_id"][:8],
+            tag_tool,
+            nome,
+            duracao_tool,
+            str(args)[:100],
+            len(conteudo),
+        )
+
+    @staticmethod
+    def _anonimizar(conteudo: str, estado: EstadoReact, nome: str) -> str:
+        """Anonimiza PII antes de o conteúdo chegar a um LLM externo."""
+        politica = estado.get("politica_ia") or {}
+        rede_externa = politica.get("rede_externa_permitida", False)
+        dados_sensiveis_externo = politica.get("dados_sensiveis_externo_permitido", False)
+        if not (rede_externa or dados_sensiveis_externo):
+            return conteudo
+
+        from agente_runtime.services.anonimizacao import detectar_pii
+
+        pii_encontrada = detectar_pii(conteudo)
+        if not pii_encontrada:
+            return conteudo
+        sessao_id = estado.get("session_id", "")
+        if not sessao_id:
+            return conteudo
+        anon = anonimizar_para_llm(conteudo, sessao_id)
+        # Guarda o mapa no state_data para exibição interna (nunca para o LLM).
+        mapa_existente = estado.get("mapa_anonimizacao", {})
+        mapa_existente[sessao_id] = anon["mapa_desmascaramento"]
+        estado["mapa_anonimizacao"] = mapa_existente
+        logger.info(
+            "[S:%s] PII anonimizada antes do LLM | %s | %d campos",
+            estado["session_id"][:8],
+            nome,
+            len(pii_encontrada),
+        )
+        return anon["texto_anonimizado"]
+
+    def _bloquear(self, estado: EstadoReact, motivo: str) -> dict[str, Any]:
         """Responde às tools com bloqueio sem invocar nenhuma (T122)."""
         ultima = estado["messages"][-1]
         chamadas = list(getattr(ultima, "tool_calls", None) or [])
         live = estado.setdefault("live_status", {"phase": "idle", "steps": []})
-        motivo = str(
-            aprovacao.get("reason")
-            or aprovacao.get("motivo")
-            or aprovacao.get("status")
-            or "bloqueado"
-        )
         respostas = []
         for chamada in chamadas:
             nome = chamada.get("name", "")

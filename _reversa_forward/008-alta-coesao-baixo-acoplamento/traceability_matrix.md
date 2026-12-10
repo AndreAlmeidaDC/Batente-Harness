@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **706** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **708** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -964,3 +964,5 @@
 
 | `a2a_hub/tests/test_tool_a2a.py` | Testes da tool ''a2a_delegar'' (integração A2A -> runtime). | — | — | Não | — |
 | `ferramentas/tools_a2a.py` | Tool ''a2a_delegar'' — ponte entre o runtime do agente e o bridge A2A. | — | — | Não | — |
+| `agente_runtime/grafo/nodes/falha_ferramenta_node.py` | FalhaFerramentaNode: encerra o ciclo quando uma tool falha repetidamente. | — | — | Não | — |
+| `agente_runtime/tests/test_falha_tool.py` | Testes da pré-validação de argumentos e da política de erro de ferramenta. | — | — | Não | — |
