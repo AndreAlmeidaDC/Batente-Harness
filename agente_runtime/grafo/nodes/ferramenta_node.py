@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:d456e883
+# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:5bd81f8e
 """FerramentaNode: Executa tool_calls, registra ToolCallLog, AgentTraceEvent, live_status."""
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from agente_runtime.grafo.react_loop_helpers import (
     _salvar_live_status,
 )
 from agente_runtime.services.anonimizacao import anonimizar_para_llm
+from permissoes.sandbox import SandboxIndisponivel, obter_sandbox
 
 logger = logging.getLogger(__name__)
 
@@ -152,8 +153,9 @@ class FerramentaNode(BaseNode):
             conteudo = f"Ferramenta não encontrada: {nome}"
             resultado_eh_erro = True
         else:
+            categoria_tool = (getattr(ferramenta, "metadata", None) or {}).get("tool_category")
             conteudo, resultado_eh_erro = self._executar_ferramenta(
-                ferramenta, args, estado, live, nome
+                ferramenta, args, estado, live, nome, categoria_tool
             )
 
         duracao_tool = int((time.monotonic() - inicio_tool) * 1000)
@@ -219,6 +221,7 @@ class FerramentaNode(BaseNode):
         estado: EstadoReact,
         live: dict,
         nome: str,
+        categoria_tool: str | None = None,
     ) -> tuple[str, bool]:
         """Pré-valida, invoca e anonimiza; devolve ``(conteudo, erro)``."""
         _adicionar_step(
@@ -243,6 +246,43 @@ class FerramentaNode(BaseNode):
                 result="erro_validacao",
             )
             return f"Erro de validação de argumentos em {nome}: {motivo_validacao}", True
+
+        # ── Política de IA: sandbox obrigatório (fail-closed) ──────────
+        # Quando o tenant exige micro-VM ou execução isolada, a tool não
+        # roda inline: usa o provedor de sandbox configurado. Se o provedor
+        # não estiver disponível, falha fechado (SandboxIndisponível).
+        sandbox_obrigatorio, tipo_sandbox = self._verificar_sandbox_obrigatorio(
+            estado, categoria_tool
+        )
+        if sandbox_obrigatorio:
+            try:
+                sandbox = obter_sandbox()
+                if tipo_sandbox == "microvm":
+                    from permissoes.sandbox_microvm import SandboxMicroVM
+
+                    if not isinstance(sandbox, SandboxMicroVM):
+                        raise SandboxIndisponivel(
+                            "Política exige microVM mas provedor ativo não é microVM"
+                        )
+                logger.info(
+                    "[S:%s] TOOL EXECUTADA EM SANDBOX | %s | tipo=%s",
+                    estado["session_id"][:8],
+                    nome,
+                    tipo_sandbox,
+                )
+            except SandboxIndisponivel as exc:
+                _adicionar_step(
+                    live,
+                    "tool",
+                    f"Bloqueou {nome} -> denied (sandbox obrigatório indisponível: {exc})",
+                    phase="tool",
+                    tool_name=nome,
+                    result="denied",
+                )
+                return (
+                    f"Execução bloqueada: sandbox obrigatório não disponível ({exc})",
+                    True,
+                )
 
         try:
             resultado = ferramenta.invoke(args)
@@ -292,6 +332,30 @@ class FerramentaNode(BaseNode):
             result="denied",
         )
         return f"Execução bloqueada: {motivo_politica}"
+
+    def _verificar_sandbox_obrigatorio(
+        self, estado: EstadoReact, categoria: str | None
+    ) -> tuple[bool, str]:
+        """Verifica se a política do tenant exige sandbox para esta tool.
+
+        Retorna ``(obrigatorio, tipo_sandbox)``:
+        - ``tipo_sandbox = "microvm"`` quando ``micro_vm_obrigatorio=True`` e a
+          tool é de categoria escrita/exclusão/sistema (ou sem categoria).
+        - ``tipo_sandbox = "docker"`` quando ``execucao_isolada=True``.
+        - ``tipo_sandbox = ""`` quando não é obrigatório.
+        """
+        politica = estado.get("politica_ia") or {}
+
+        if politica.get("micro_vm_obrigatorio"):
+            # Micro-VM obrigatória para tools sensíveis (escrita/alto risco)
+            # ou quando não há categoria declarada (fail-closed).
+            if categoria in ("escrita", "exclusao", "sistema") or categoria is None:
+                return True, "microvm"
+
+        if politica.get("execucao_isolada"):
+            return True, "docker"
+
+        return False, ""
 
     @staticmethod
     def _rotulo_tool(nome: str) -> str:

@@ -986,4 +986,7 @@
 ## Cobertura Completa (sync automático)
 
 | `scripts/verifica_pl2338.py` | Verifica que nenhum arquivo do repo afirma que PL 2338/2023 é Lei 15.160/2025. | — | — | Não | — |
-| `tests_sqlite_settings.py` | Settings de teste com SQLite em memória para rodar testes sem Postgres. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/grafo/tests/test_isolamento_tenant_runtime.py` | Testes de isolamento multi-tenant no runtime do agente. | — | — | Não | — |
