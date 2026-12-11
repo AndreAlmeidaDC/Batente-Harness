@@ -7,7 +7,7 @@
 **Slogan oficial:** IA que pega no Batente  
 **Slogan informal:** Bora pro batente!
 
-**v1.0.0** | Python 3.13+ | Django 5.x | LangGraph | PostgreSQL + EpochDB 1.14.2 (RAG) + Redis  
+**v1.1.0** | Python 3.13+ | Django 5.x | LangGraph | PostgreSQL + EpochDB 1.14.2 (RAG) + Redis  
 **Status:** Feature 008 concluída (correções 2.0: 36/36) | Feature 009 concluída (EpochDB) | Governança de IA implementada | Memória: wildcard `*`, namespaces aninhados, Adaptive Query (EpochDB 1.14.2)
 
 ---
@@ -311,7 +311,7 @@ Crie o `.env` a partir do modelo de produção e ajuste todos os valores obrigat
 
 ```bash
 # 1) build da imagem com a tag do release
-HARNESS_VERSION=1.0.0 docker compose build app
+HARNESS_VERSION=1.1.0 docker compose build app
 
 # 2) subir banco e rodar migrações (janela única, antes de qualquer tráfego)
 docker compose up -d postgres
@@ -321,7 +321,7 @@ docker compose run --rm migrate
 docker compose up -d app celery celery-beat
 
 # 4) verificar o health
-curl -s http://127.0.0.1:8000/health/   # {"status":"ok","versao":"1.0.0",...}
+curl -s http://127.0.0.1:8000/health/   # {"status":"ok","versao":"1.1.0",...}
 ```
 
 Depois, crie o primeiro super user pelo navegador em `/super-admin/primeiro-acesso/`.
