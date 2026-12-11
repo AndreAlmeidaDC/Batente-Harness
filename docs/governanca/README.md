@@ -2,7 +2,7 @@
 
 > Batente — Plataforma Multi-Tenant de Agentes IA No-Code  
 > Versão: 0.2.0 · Data: 11/11/2026  
-> Base normativa: LGPD (Lei 13.709/2018), PL 2338/2023 (Lei 15.160/2025), ISO/IEC 42001:2023
+> Base normativa: LGPD (Lei 13.709/2018), PL 2338/2023 (projeto de lei em tramitação — não vigente), ISO/IEC 42001:2023
 
 ## 1. Visão Geral
 
@@ -13,7 +13,7 @@ Este conjunto de documentos estabelece o **Sistema de Gestão de IA (SGIA)** do 
 | `politica-ia.md` | Política oficial de IA — apresentada na instalação e referenciada pelos agentes | ISO 42001 (5.2) · PL 2338 Art. 5º |
 | `../politica-ia-canvas-e-enforcement.md` | Canvas único de edição da política (UX leigo) + enforcement fail-closed em runtime | Implementação dos controles desta política |
 | `escopo-sgia.md` | Escopo do Sistema de Gestão de IA (SGIA) | ISO 42001 (4.3) |
-| `gestao-risco.md` | Gestão de risco da IA — identificação, avaliação, tratamento e monitoramento | ISO 42001 (6.1.2, 8.1) · PL 2338 Art. 8º |
+| `gestao-risco.md` | Gestão de risco da IA — identificação, avaliação, tratamento e monitoramento | ISO 42001 (6.1.2, 8.1) · PL 2338 Art. 14 |
 | `lgpd.md` | Conformidade LGPD — direitos do titular, acesso, correção, eliminação, anonimização | LGPD 13.709/2018 |
 | `pl2338.md` | Conformidade PL 2338/2023 — avaliação de impacto, classificação de risco, direito à explicação | PL 2338/2023 |
 | `iso42001.md` | Implementação ISO/IEC 42001:2023 — controles do Anexo A e cláusulas | ISO/IEC 42001:2023 |

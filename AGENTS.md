@@ -38,6 +38,7 @@ Implementado e coberto por teste/gate — ao mexer em qualquer item, preserve a 
 | Política de IA: canvas único | `interface_no_code/views_ia.py`, `politica_ia/canvas.html` | `/politica-ia/` em 10 seções; GET não cria rascunho; erros por seção (`#ancora`); fluxo antigo redireciona |
 | Política de IA: gate de publicação | `interface_no_code/middleware.py` (`PoliticaIAGateMiddleware`) | sem política `ativo=True` no tenant, toda rota autenticada → `/politica-ia/` (política é a página inicial); publicar libera e cai na home; fora do gate: sem tenant, anônimos, login/logout/health/static/media/admin |
 | Política de IA: enforcement | `agente_runtime/grafo/politica_guardrails.py` | fail-closed no `AgenteNode` (provedor), `FerramentaNode` (tool), `bridge.delegar_tarefa` (A2A), `plugin/views.py` (6 pts) e `skills/views.py` (5 pts); sem política ativa ⇒ tudo bloqueado; `politica_ia` **declarada** em `EstadoReact` (o LangGraph descarta chaves não declaradas) |
+| Entrada como dado + erro de tool | `agente_runtime/grafo/react_loop_helpers.py` (`_montar_system_message`), `nodes/ferramenta_node.py`, `nodes/falha_ferramenta_node.py` | cláusula “dado vs. instrução” no prompt; pré-validação Pydantic antes de executar; marcador `SUCESSO`/`ERRO` na `ToolMessage`; contador `falhas_tool`/`max_falhas_tool` (default 3) encerra em `falha_tool` com mensagem amigável (`docs/entrada-dado-e-erro-ferramenta.md`) |
 
 Dívidas conhecidas (não "resolva" sem ação própria): nenhuma pendente de RAG.
 Resolvidas nesta ramificação: EpochDB como banco único do RAG (**feature 009

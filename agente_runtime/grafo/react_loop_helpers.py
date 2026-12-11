@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original. | sha256:658607d6
+# TRACE: 008-alta-coesao-baixo-acoplamento | Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original. | sha256:130c84d3
 """Helpers do react_loop: funções utilitárias extraídas do arquivo monolítico original.
 
 Mantém API idêntica para compatibilidade total.
@@ -17,6 +17,11 @@ from typing import Annotated
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict
+
+from agente_runtime.grafo.isolar_conteudo import (
+    INSTRUCAO_CONTEUDO_NAO_CONFIAVEL,
+    delimitar_conteudo_nao_confiavel,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1010,6 +1015,9 @@ def _montar_system_message(sessao, consulta: str = "", live: dict | None = None)
         "(o raciocínio fica nos passos internos de trace)."
     )
 
+    # 8d. Conteúdo de fontes externas (dado vs. instrução) — defesa em profundidade
+    partes.append(INSTRUCAO_CONTEUDO_NAO_CONFIAVEL())
+
     # 9. Memória episódica do funcionário (perfil e preferências retidas)
     employee_id = getattr(sessao, "employee_id", None) or ""
     if employee_id:
@@ -1028,7 +1036,12 @@ def _montar_system_message(sessao, consulta: str = "", live: dict | None = None)
                     else:
                         texto_valor = str(valor)
                     linhas.append(f"- **{m.key}**: {texto_valor}")
-                partes.append("## Memória do funcionário (contexto retido)\n" + "\n".join(linhas))
+                partes.append(
+                    "## Memória do funcionário (contexto retido)\n"
+                    + delimitar_conteudo_nao_confiavel(
+                        "\n".join(linhas), origem="memoria_funcionario", limite=4000
+                    )
+                )
         except Exception:  # noqa: BLE001
             logger.debug("Falha ao carregar memória episódica para employee %s", employee_id)
 
@@ -1055,7 +1068,12 @@ def _montar_system_message(sessao, consulta: str = "", live: dict | None = None)
         servico_memoria = MemoriaService(contexto=contexto_memoria)
         memoria_injetada = servico_memoria.injetar_contexto()
         if memoria_injetada:
-            partes.append("## Memória Agêntica (longo prazo)\n" + memoria_injetada)
+            partes.append(
+                "## Memória Agêntica (longo prazo)\n"
+                + delimitar_conteudo_nao_confiavel(
+                    memoria_injetada, origem="memoria_agentica", limite=4000
+                )
+            )
         if live is not None:
             trace = getattr(servico_memoria, "ultimo_trace_injecao", {}) or {}
             _adicionar_step(

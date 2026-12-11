@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | RuntimeReact refatorado: cache + batch + nodes | sha256:a374d58b
+# TRACE: 008-alta-coesao-baixo-acoplamento | RuntimeReact refatorado: cache + batch + nodes | sha256:d194a654
 """RuntimeReact refatorado: usa nodes class-based, GraphCache e BatchLiveStatus.
 
 Mantém API pública idêntica para compatibilidade.
@@ -14,6 +14,7 @@ from langgraph.types import Command
 
 from agente_runtime.grafo.checkpointer import configuracao_thread
 from agente_runtime.grafo.graph_cache import GraphCache
+from agente_runtime.grafo.isolar_conteudo import delimitar_conteudo_nao_confiavel
 from agente_runtime.grafo.live_status import BatchLiveStatus
 from agente_runtime.grafo.modelo import construir_chat_model
 from agente_runtime.grafo.politica_guardrails import carregar_politica_tenant
@@ -211,7 +212,11 @@ class RuntimeReact:
             _salvar_live_status(str(sessao.id), live)
 
         if rag_ctx:
-            system_msg = (system_msg or "") + "\n\n" + rag_ctx
+            system_msg = (
+                (system_msg or "")
+                + "\n\n"
+                + delimitar_conteudo_nao_confiavel(rag_ctx, origem="RAG", limite=4000)
+            )
         if system_msg:
             objetos.insert(0, SystemMessage(id="system-prompt", content=system_msg))
 

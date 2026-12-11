@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:d48e25d4
+# TRACE: 008-alta-coesao-baixo-acoplamento | `FerramentaNode` — execução tools + audit | sha256:d456e883
 """FerramentaNode: Executa tool_calls, registra ToolCallLog, AgentTraceEvent, live_status."""
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel, ValidationError
 
+from agente_runtime.grafo.isolar_conteudo import delimitar_conteudo_nao_confiavel
 from agente_runtime.grafo.nodes.base import BaseNode
 from agente_runtime.grafo.politica_guardrails import verificar_tool
 from agente_runtime.grafo.react_loop_helpers import (
@@ -192,7 +193,13 @@ class FerramentaNode(BaseNode):
             limite_falhas = int(estado.get("max_falhas_tool", 3) or 3)
             conteudo_llm = f"{_PREFIXO_ERRO} (falha {falhas[nome]}/{limite_falhas})\n{conteudo}"
         elif status_tool == "ok":
-            conteudo_llm = f"{_PREFIXO_SUCESSO}\n{conteudo}"
+            # Envelopa saída de tool (conteúdo externo) para prevenir injeção indireta.
+            # Mensagens de controle do harness (bloqueio, erro, não encontrada)
+            # ficam fora do envelope.
+            conteudo_envelopado = delimitar_conteudo_nao_confiavel(
+                conteudo, origem=f"tool_{nome}", limite=4000
+            )
+            conteudo_llm = f"{_PREFIXO_SUCESSO}\n{conteudo_envelopado}"
         else:
             conteudo_llm = conteudo
 

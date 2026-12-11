@@ -201,7 +201,7 @@ A documentação de governança está em [`docs/governanca/`](docs/governanca/).
 |-----------|-----------|-------|
 | [`politica-ia.md`](docs/governanca/politica-ia.md) | Política oficial de IA | ISO 42001 (5.2) · PL 2338 Art. 5º |
 | [`escopo-sgia.md`](docs/governanca/escopo-sgia.md) | Escopo do Sistema de Gestão de IA (SGIA) | ISO 42001 (4.3) |
-| [`gestao-risco.md`](docs/governanca/gestao-risco.md) | Gestão de risco da IA | ISO 42001 (6.1.2, 8.1) · PL 2338 Art. 8º |
+| [`gestao-risco.md`](docs/governanca/gestao-risco.md) | Gestão de risco da IA | ISO 42001 (6.1.2, 8.1) · PL 2338 Art. 14 |
 | [`lgpd.md`](docs/governanca/lgpd.md) | Conformidade LGPD — direitos do titular | LGPD 13.709/2018 |
 | [`pl2338.md`](docs/governanca/pl2338.md) | Conformidade PL 2338/2023 — avaliação de impacto, risco, explicação | PL 2338/2023 |
 | [`iso42001.md`](docs/governanca/iso42001.md) | Implementação ISO/IEC 42001:2023 | ISO/IEC 42001:2023 |
@@ -217,7 +217,7 @@ Portal acessível em `/compresa/`:
 - **Portabilidade**: via `/compresa/exportar/` (JSON)
 - **DPIA** (Relatório de Impacto): `/compresa/dpia/`
 
-> **Nota:** a plataforma implementa controles técnicos e rotinas de conformidade, mas isso **não constitui certificação externa** ISO/LGPD/PL 2338.
+> **Nota:** a plataforma implementa controles técnicos e rotinas de conformidade, mas isso **não constitui certificação externa** ISO/LGPD/PL 2338. O PL 2338/2023 é projeto de lei em tramitação; os controles descritos antecipam voluntariamente o texto aprovado no Senado e não decorrem de obrigação legal vigente.
 
 ---
 

@@ -30,8 +30,7 @@
 
 | Base legal | Quando se aplica |
 |-----------|-----------------|
-| **Legitimo interesse** (Art. 7o, IX) | Controle de custos, seguranca, auditoria |
-| **Obrigacao legal** (Art. 7o, II) | Cumprimento do PL 2338/2023 (registro de decisoes IA) |
+| **Legitimo interesse** (Art. 7o, IX) | Controle de custos, seguranca, auditoria, registro de decisoes IA (adesao voluntaria ao PL 2338/2023, nao vigente) |
 
 ### Art. 11 — Dados Sensiveis
 

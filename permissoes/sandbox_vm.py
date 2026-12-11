@@ -144,16 +144,20 @@ class SandboxVM(Sandbox):
         logger.info("Sandbox VM provisionada: %s", instance_id)
         return instance_id
 
-    def run_command(self, instance_id: str, command: str, timeout: int = 30) -> dict:
+    def run_command(
+        self,
+        instance_id: str,
+        argv: list[str],
+        timeout: int = 30,
+    ) -> dict:
         """Executa um comando na VM via SSH, validando allowlist e caminho."""
-        InterceptadorDePermissoes.validar_comando(command)
-        for token in command.split():
-            if token.startswith("/") and not token.startswith("//"):
-                InterceptadorDePermissoes.validar_caminho(token)
+        InterceptadorDePermissoes.validar_comando(" ".join(argv))
+        for token in argv[1:]:
+            InterceptadorDePermissoes.validar_caminho(token)
 
-        argv = self._ssh_opts() + ["sh", "-c", command]
+        argv_ssh = self._ssh_opts() + list(argv)
         try:
-            resultado = self._runner(argv, capture_output=True, text=True, timeout=timeout)
+            resultado = self._runner(argv_ssh, capture_output=True, text=True, timeout=timeout)
         except FileNotFoundError as exc:
             raise SandboxIndisponivel(
                 "SSH indisponível no ambiente — comando não executado."
@@ -218,12 +222,10 @@ class SandboxVM(Sandbox):
                     "SCP/SSH indisponível no ambiente — código não executado."
                 ) from exc
 
-            # Monta comando de execução na VM
-            comando_exec = f"python3 {script_remoto}"
-            if workspace:
-                comando_exec = f"cd {workspace} && {comando_exec}"
-
-            argv_ssh = self._ssh_opts() + ["sh", "-c", comando_exec]
+            # Executa o script na VM via SSH com argv vetorial (sem sh -c).
+            # O script já está em caminho absoluto (/tmp/harness_script.py),
+            # não há necessidade de `cd {workspace} && ...`.
+            argv_ssh = self._ssh_opts() + ["python3", script_remoto]
             try:
                 resultado = self._runner(argv_ssh, capture_output=True, text=True, timeout=timeout)
             except subprocess.TimeoutExpired:

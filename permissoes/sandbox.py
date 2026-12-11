@@ -143,15 +143,19 @@ class SandboxDocker(Sandbox):
         logger.info("Sandbox docker provisionada: %s", instance_id)
         return instance_id
 
-    def run_command(self, instance_id: str, command: str, timeout: int = 30) -> dict:
+    def run_command(
+        self,
+        instance_id: str,
+        argv: list[str],
+        timeout: int = 30,
+    ) -> dict:
         from permissoes.interceptador import InterceptadorDePermissoes
 
-        InterceptadorDePermissoes.validar_comando(command)
-        for token in command.split():
-            if token.startswith("/") and not token.startswith("//"):
-                InterceptadorDePermissoes.validar_caminho(token)
+        InterceptadorDePermissoes.validar_comando(" ".join(argv))
+        for token in argv[1:]:
+            InterceptadorDePermissoes.validar_caminho(token)
         resultado = self._runner(
-            ["docker", "exec", instance_id, "sh", "-c", command],
+            ["docker", "exec", instance_id, *argv],
             capture_output=True,
             text=True,
             timeout=timeout,

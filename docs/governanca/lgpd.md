@@ -85,8 +85,7 @@ A eliminação é **irreversível** e escopada por tenant (T181: nunca apaga dad
 
 | Base legal | Quando se aplica |
 |-----------|-----------------|
-| **Legítimo interesse** (Art. 7º, IX) | Controle de custos, segurança, auditoria |
-| **Obrigação legal** (Art. 7º, II) | Cumprimento do PL 2338/2023 (registro de decisões IA) |
+| **Legítimo interesse** (Art. 7º, IX) | Controle de custos, segurança, auditoria, registro de decisões IA (adesão voluntária ao PL 2338/2023, não vigente) |
 
 ---
 

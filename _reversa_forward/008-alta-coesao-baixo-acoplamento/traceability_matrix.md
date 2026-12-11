@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **708** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **717** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -964,5 +964,26 @@
 
 | `a2a_hub/tests/test_tool_a2a.py` | Testes da tool ''a2a_delegar'' (integração A2A -> runtime). | — | — | Não | — |
 | `ferramentas/tools_a2a.py` | Tool ''a2a_delegar'' — ponte entre o runtime do agente e o bridge A2A. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
 | `agente_runtime/grafo/nodes/falha_ferramenta_node.py` | FalhaFerramentaNode: encerra o ciclo quando uma tool falha repetidamente. | — | — | Não | — |
 | `agente_runtime/tests/test_falha_tool.py` | Testes da pré-validação de argumentos e da política de erro de ferramenta. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `agente_runtime/grafo/isolar_conteudo.py` | Isolamento de conteúdo não confiável injetado no prompt do LLM. | — | — | Não | — |
+| `agente_runtime/grafo/tests/test_envelope_integracao.py` | Testes de integração: system prompt real contém a instrução de delimitador, | — | — | Não | — |
+| `agente_runtime/grafo/tests/test_isolar_conteudo.py` | Testes de regressão para 'agente_runtime.grafo.isolar_conteudo'. | — | — | Não | — |
+| `agente_runtime/grafo/tests/test_seguranca_input.py` | Testes de regressão para 'seguranca_input.py' com detecção em dois níveis. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `permissoes/execucao.py` | Validação unificada de execução de comandos na sandbox. | — | — | Não | — |
+| `permissoes/tests/test_execucao_segura.py` | Testes de regressão para 'permissoes.executar.validar_execucao' e | — | — | Não | — |
+| `tests/test_pl2338_nao_e_lei.py` | Teste anti-regressão: garante que o PL 2338/2023 não seja afirmado como "Lei 15.160/2025". | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `scripts/verifica_pl2338.py` | Verifica que nenhum arquivo do repo afirma que PL 2338/2023 é Lei 15.160/2025. | — | — | Não | — |
+| `tests_sqlite_settings.py` | Settings de teste com SQLite em memória para rodar testes sem Postgres. | — | — | Não | — |

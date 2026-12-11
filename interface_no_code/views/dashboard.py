@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | `home`, `painel_executivo` | sha256:b71dfb61
+# TRACE: 008-alta-coesao-baixo-acoplamento | `home`, `painel_executivo` | sha256:e0f45831
 """Views de dashboard: home e painel executivo.
 
 Este módulo contém as views do dashboard principal (home) e do painel executivo.
@@ -15,7 +15,7 @@ from django.db.models import Count, Q, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
-from agente_runtime.models import AgentSession, AgentTemplate, SessionStep, CustoRecurso
+from agente_runtime.models import AgentSession, AgentTemplate, CustoRecurso, SessionStep
 from billing_byok.models import TenantModelConfig
 
 logger = logging.getLogger(__name__)
@@ -118,8 +118,6 @@ def home(request):
 
     # Se não houver modelos configurados, buscar dos dados
     if not provedores_ativos:
-        from agente_runtime.models import CustoRecurso
-
         ultimos_provedores = (
             CustoRecurso.objects.filter(tenant=tenant, recurso="llm")
             .values_list("provedor", flat=True)

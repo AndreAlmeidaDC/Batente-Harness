@@ -241,12 +241,16 @@ class SandboxMicroVM(Sandbox):
 
     # ── Execução ─────────────────────────────────────────────────
 
-    def run_command(self, instance_id: str, command: str, timeout: int = 30) -> dict:
+    def run_command(
+        self,
+        instance_id: str,
+        argv: list[str],
+        timeout: int = 30,
+    ) -> dict:
         """Executa um comando na microVM, validando allowlist e caminho."""
-        InterceptadorDePermissoes.validar_comando(command)
-        for token in command.split():
-            if token.startswith("/") and not token.startswith("//"):
-                InterceptadorDePermissoes.validar_caminho(token)
+        InterceptadorDePermissoes.validar_comando(" ".join(argv))
+        for token in argv[1:]:
+            InterceptadorDePermissoes.validar_caminho(token)
 
         # Executa dentro da microVM (via console serial ou agente guest)
         # Como a microVM não tem agente guest por padrão, usamos uma

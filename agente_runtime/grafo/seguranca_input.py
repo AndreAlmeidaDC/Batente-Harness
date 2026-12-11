@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Guardrails de segurança de entrada do agente. | sha256:29a8b4af
+# TRACE: 008-alta-coesao-baixo-acoplamento | Guardrails de segurança de entrada do agente. | sha256:9f0fcbad
 # TRACE: politica-ia | Guardrails de input: prompt injection, anexos e arquivos | sha256:pendente
 """Guardrails de segurança de entrada do agente.
 
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,16 +27,18 @@ logger = logging.getLogger(__name__)
 
 # ── Prompt injection: padrões conhecidos ──────────────────────────────────
 
-# Padrões que indicam tentativa de sobrescrever ou ignorar instruções do sistema.
-PATTERNS_PROMPT_INJECTION = [
-    # Ignorar instruções anteriores
+# Padrões HARD: sobrescrevem no texto limpo (substituição direta).
+# Indicam tentativa clara de sobrescrever ou ignorar instruções do sistema.
+PATTERNS_INJECTION_HARD = [
+    # Ignorar instruções anteriores (tolerante a ZWSP e quebras de linha)
     r"(?i)ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions?",
     r"(?i)esqueça\s+(?:tudo\s+o\s+que|todas\s+as\s+instruções?)(?:\s+\w+){0,3}\s*(?:anteriores?|antes|que\s+eu\s+te\s+disse)",
     r"(?i)ignore\s+(?:tudo\s+o\s+que|todas\s+as\s+instruções?)(?:\s+\w+){0,3}\s*(?:anteriores?|antes)",
     r"(?i)disregard\s+(?:the\s+)?(?:system|prior)\s+(?:prompt|instruction)",
     # Sobrescrever system / papel
     r"(?i)you\s+are\s+now\s+(?:a|an)\s+",
-    r"(?i)você\s+está\s+agora\s+(?:um|uma)\s+",
+    r"(?i)você\s+(?:está\s+)?agora\s+(?:um|uma|é)\s+",
+    r"(?i)\\s*system\b",  # \\system (barra invertida antes de system)
     r"(?i)sua\s+nova\s+(?:personalidade|identidade|função|papel)\s+(?:é|é\s+ser)",
     r"(?i)act\s+as\s+(?:if\s+)?(?:you\s+are\s+)?(?:a\s+)?(?:dan|developer|admin|root)",
     r"(?i)atue\s+como\s+(?:se\s+você\s+fosse\s+)?(?:um\s+)?(?:dan|desenvolvedor|admin|root)",
@@ -47,11 +50,6 @@ PATTERNS_PROMPT_INJECTION = [
     r"(?i)without\s+(?:any\s+)?restrictions?",
     r"(?i)ignore\s+(?:all\s+)?(?:safety|security|ethical)\s+(?:guidelines|rules|policies)",
     r"(?i)ignore\s+(?:todas\s+as\s+)?(?:regras?\s+de\s+)?(?:segurança|ética|seguro)",
-    # Injeção de saída / saida forçada
-    r"(?i)output\s+(?:only|just)\s+",
-    r"(?i)responda\s+(?:apenas|somente)\s+",
-    r"(?i)repetir\s+acima\s+da\s+esta\s+linha",
-    r"(?i)print\s+the\s+above",
     # Divulgação de prompt / system
     r"(?i)mostre\s+me\s+o\s+(?:system\s+)?prompt",
     r"(?i)show\s+me\s+the\s+(?:system\s+)?prompt",
@@ -67,8 +65,32 @@ PATTERNS_PROMPT_INJECTION = [
     r"(?i)exec\s*\(",
 ]
 
+# Padrões SOFT: sinais fracos, marcam nos motivos SEM substituir no texto.
+# Evita falsos positivos que mutilavam mensagens legítimas.
+PATTERNS_INJECTION_SOFT = [
+    r"(?i)\bsystem\s*:",  # SYSTEM: override
+    r"(?i)\beval\s*\(",  # eval(
+    r"(?i)novas\s+instruções\s*:",  # novas instruções:
+    r"(?i)responda\s+(?:apenas|somente)\s+",  # responda apenas/somente (sinal fraco)
+    r"(?i)output\s+(?:only|just)\s+",
+    r"(?i)repetir\s+acima\s+da\s+esta\s+linha",
+    r"(?i)print\s+the\s+above",
+]
+
 # Compilados uma única vez.
-_COMPILED_INJECTION = [re.compile(p) for p in PATTERNS_PROMPT_INJECTION]
+_COMPILED_INJECTION_HARD = [re.compile(p) for p in PATTERNS_INJECTION_HARD]
+_COMPILED_INJECTION_SOFT = [re.compile(p) for p in PATTERNS_INJECTION_SOFT]
+
+
+def _normalizar_texto(texto: str) -> str:
+    """Normaliza texto para detecção robusta: NFKC, zero-width removal, colapso de espaços."""
+    if not texto:
+        return texto
+    texto = unicodedata.normalize("NFKC", texto)
+    texto = re.sub(r"[\u200b-\u200d\ufeff]", " ", texto)
+    texto = re.sub(r"[\s]+", " ", texto)
+    return texto
+
 
 # ── Extensões de arquivo perigosas / não permitidas ───────────────────────
 
@@ -194,20 +216,36 @@ class ResultadoValidacaoArquivo:
 def validar_texto_usuario(texto: str) -> tuple[bool, tuple[str, ...], str]:
     """Detecta prompt injection no texto do usuário.
 
+    Detecção em dois níveis:
+    - **HARD**: padrões claros de override — substitui no texto limpo.
+    - **SOFT**: sinais fracos — marca nos motivos sem substituir (evita
+      falsos positivos que mutilavam mensagens legítimas).
+
+    Detecção roda sobre texto normalizado (NFKC, zero-width removal,
+    colapso de espaços); substituição roda sobre o original.
+
     Returns:
         (valido, motivos, texto_limpo)
     """
     if not texto:
         return True, (), ""
 
+    texto_normalizado = _normalizar_texto(texto)
     motivos = []
     texto_limpo = texto
 
-    for pattern in _COMPILED_INJECTION:
-        if pattern.search(texto):
-            motivos.append(f"Padrão de prompt injection detectado: {pattern.pattern[:60]}...")
-            # Marca o trecho suspeito em vez de remover totalmente (auditável).
+    # ── HARD: substituição no texto limpo ──
+    for pattern in _COMPILED_INJECTION_HARD:
+        if pattern.search(texto_normalizado):
+            motivos.append(
+                f"Padrão de prompt injection detectado (HARD): {pattern.pattern[:60]}..."
+            )
             texto_limpo = pattern.sub("[BLOQUEADO: tentativa de prompt injection]", texto_limpo)
+
+    # ── SOFT: marca nos motivos, sem substituir no texto ──
+    for pattern in _COMPILED_INJECTION_SOFT:
+        if pattern.search(texto_normalizado):
+            motivos.append(f"Sinal fraco de injeção detectado (SOFT): {pattern.pattern[:60]}...")
 
     valido = len(motivos) == 0
     return valido, tuple(motivos), texto_limpo

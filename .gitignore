@@ -45,10 +45,9 @@ _reversa_refactor/
 _reversa_sdd/
 
 # Agentes e skills do OpenCode / Mira (instalados localmente, não versionados)
-# .claude/, .agents/skills/, skills/ e .mira/ são recriados pelos instaladores
+# .claude/, .agents/skills/ e .mira/ são recriados pelos instaladores
 .claude/
 .agents/skills/
-skills/
 
 # Decks gerados pelo Mira (saída do pipeline, não fonte do projeto)
 decks/

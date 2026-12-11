@@ -1,4 +1,5 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Validação de comandos MCP STDIO e isolamento de ambiente do subprocesso (T133). | sha256:983326b0
+# TRACE: 008-alta-coesao-baixo-acoplamento | Validação de comandos MCP STDIO e isolamento de ambiente do subprocesso (T133). | sha256:96ae1a0d
+# TRACE: 008 | Validação MCP STDIO e isolamento de ambiente subprocesso (T133). | sha256:983326b0
 """Validação de comandos MCP STDIO e isolamento de ambiente do subprocesso (T133).
 
 Servidores MCP STDIO são processos filhos do host: sem validação, qualquer
@@ -18,6 +19,8 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Mapping, Sequence
+
+from permissoes.execucao import PermissaoNegada, validar_execucao
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +156,14 @@ def validar_comando_stdio(command: object, args: object = None) -> None:
             _bloquear(comando, f"arg '{arg}' embute código no {binario} (recusado)")
     if binario == "deno" and args and args[0] == "eval":  # type: ignore[union-attr]
         _bloquear(comando, "'deno eval' executa código arbitrário (recusado)")
+
+    # Camada adicional de defesa em profundidade: núcleo unificado
+    # (metacaracteres de shell, path fail-closed, allowlist de intenção).
+    try:
+        argv = [comando] + (list(args) if args else [])
+        validar_execucao(argv)
+    except PermissaoNegada as exc:
+        _bloquear(comando, f"núcleo unificado rejeitou: {exc}")
 
 
 def env_mcp_isolado(base: Mapping[str, str] | None = None) -> dict[str, str]:

@@ -5,7 +5,7 @@
 **Data do teste:** 11/11/2026  
 **Ambiente:** Produção-like (Docker Compose + PostgreSQL 16 + Redis + EpochDB)  
 **Usuário simulado:** `demo` / `admin123` (Super Admin, Tenant "Empresa Demo")  
-**Base regulatória:** LGPD (Lei 13.709/2018), PL 2338/2023 (Lei 15.160/2025), ISO/IEC 42001:2023  
+**Base regulatória:** LGPD (Lei 13.709/2018), PL 2338/2023 (projeto de lei em tramitação — não vigente), ISO/IEC 42001:2023  
 
 ---
 
@@ -148,7 +148,7 @@ Evidências capturadas: logs do servidor (`runserver.log`), respostas HTTP, head
 - Portabilidade: via `/compresa/exportar/` (JSON)
 - DPIA (Art. 26): `/compresa/dpia/`
 
-### 4.2 PL 2338/2023 (Lei 15.160/2025 — IA)
+### 4.2 PL 2338/2023 (projeto de lei em tramitação — não vigente)
 
 | Requisito PL 2338 | Status | Evidência |
 |-------------------|--------|-----------|

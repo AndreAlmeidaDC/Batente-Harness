@@ -275,6 +275,7 @@ def test_wildcard_nao_cruza_fronteira_do_tenant(fachada_epochdb, usuario_tenant)
 
         # Isolamento físico por tenant preservado: diretórios separados
         from pathlib import Path
+
         from django.conf import settings
 
         storage_dir = Path(str(getattr(settings, "EPOCHDB_STORAGE_DIR", "data/epochdb")))

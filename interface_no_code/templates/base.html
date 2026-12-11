@@ -120,14 +120,15 @@
 <div class="flex h-screen overflow-hidden">
     <!-- Sidebar desktop -->
     <aside class="hidden md:flex w-[260px] shrink-0 bg-nav text-slate-200 flex-col border-r border-slate-800/60">
-        <div class="px-4 pt-5 pb-4 flex items-center gap-3 border-b border-white/10">
-            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-                <img src="{% static 'images/batente/batente-logo-fundo-escuro.svg' %}" alt="Marca" class="w-full h-full object-contain"/>
+        <div class="px-4 pt-5 pb-4 flex flex-col gap-2 border-b border-white/10">
+            <div class="flex items-center">
+                <img src="{% static 'images/batente/batente-logo-fundo-escuro.png' %}" alt="Batente" class="h-10 w-auto max-w-full object-contain"/>
             </div>
-            <div class="min-w-0">
-                <div class="font-head font-bold text-white truncate" title="{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
+            <div class="min-w-0 space-y-0.5">
+                <div class="font-head font-bold text-white">{{ site_nome }}</div>
+                <div class="text-[11px] text-nav-muted truncate" title="{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
                 <div class="text-[11px] text-nav-muted">{{ site_slogan_oficial }}</div>
-                <div class="text-[10px] text-nav-muted/60">vlatest</div>
+                <div class="text-[10px] text-nav-muted/60">v{{ site_versao }}</div>
             </div>
         </div>
         <nav class="flex-1 overflow-y-auto px-2 py-3 space-y-0.5" aria-label="Navegação principal">
@@ -304,16 +305,19 @@
 <!-- Mobile Sidebar Drawer -->
 <div id="mobile-sidebar" class="fixed inset-0 z-[60] bg-nav/95 backdrop-blur-sm md:hidden hidden" aria-hidden="true">
     <div class="h-full w-[86%] max-w-[320px] bg-nav text-slate-200 p-4 flex flex-col shadow-soft">
-        <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center"><img src="{% static 'images/batente/batente-logo-fundo-escuro.svg' %}" alt="Marca" class="w-full h-full object-contain"/></div>
-                <div class="min-w-0">
-                    <div class="font-head font-bold text-white truncate">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
+        <div class="flex items-start justify-between mb-4 pb-3 border-b border-white/10">
+            <div class="flex flex-col items-start gap-2 min-w-0">
+                <div class="flex items-center">
+                    <img src="{% static 'images/batente/batente-logo-fundo-escuro.png' %}" alt="Batente" class="h-10 w-auto max-w-full object-contain"/>
+                </div>
+                <div class="min-w-0 space-y-0.5">
+                    <div class="font-head font-bold text-white">{{ site_nome }}</div>
+                    <div class="text-[11px] text-nav-muted truncate" title="{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}">{% if request.tenant %}Batente da Empresa {{ request.tenant.name }}{% else %}Empresa{% endif %}</div>
                     <div class="text-[11px] text-nav-muted">{{ site_slogan_oficial }}</div>
-                    <div class="text-[10px] text-nav-muted/60">vlatest</div>
+                    <div class="text-[10px] text-nav-muted/60">v{{ site_versao }}</div>
                 </div>
             </div>
-            <button id="mobile-sidebar-close" aria-label="Fechar menu" class="icon-btn !bg-white/5 !border-white/10 !text-slate-200">
+            <button id="mobile-sidebar-close" aria-label="Fechar menu" class="icon-btn !bg-white/5 !border-white/10 !text-slate-200 shrink-0">
                 <span class="ms" aria-hidden="true">close</span>
             </button>
         </div>
