@@ -1,4 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Limite de tentativas por IP (login e registro) — item 23 da auditoria 2.0. | sha256:ca12a4d9
+# TRACE: 008-alta-coesao-baixo-acoplamento | Limite de tentativas por IP (login e registro) — item 23 da auditoria 2.0. | sha256:6ab8b238
 """Limite de tentativas por IP (login e registro) — item 23 da auditoria 2.0.
 
 Contador em ``django.core.cache`` (LocMem no padrão; Redis se configurado) —
@@ -10,8 +10,8 @@ autenticação: o helper é best-effort e registra em log.
 from __future__ import annotations
 
 import logging
-import os
 
+from django.conf import settings
 from django.core.cache import cache
 from django.http import HttpRequest
 
@@ -24,12 +24,14 @@ LIMITES: dict[str, tuple[int, int]] = {
 }
 
 
-#: IPs de proxy confiável que podem definir o X-Forwarded-For. Vazio (padrão):
-#: o header é ignorado — um cliente pode forjar XFF e burlar o throttle
-#: (issue #17). Em produção atrás de proxy, configure ``THROTTLE_PROXY_IPS``.
-THROTTLE_PROXY_IPS: frozenset[str] = frozenset(
-    s.strip() for s in os.environ.get("THROTTLE_PROXY_IPS", "").split(",") if s.strip()
-)
+def _proxies_confiaveis() -> frozenset[str]:
+    """IPs de proxy confiável (``settings.THROTTLE_PROXY_IPS``).
+
+    Vazio (padrão): o ``X-Forwarded-For`` é ignorado — um cliente pode forjar
+    o header e burlar o throttle (#17). Em produção atrás de proxy, declare os
+    IPs em ``THROTTLE_PROXY_IPS`` (``.env``).
+    """
+    return frozenset(getattr(settings, "THROTTLE_PROXY_IPS", ()) or ())
 
 
 def ip_do_request(request: HttpRequest) -> str:
@@ -44,12 +46,13 @@ def ip_do_request(request: HttpRequest) -> str:
     """
     remoto = request.META.get("REMOTE_ADDR", "desconhecido")
     xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if xff and remoto in THROTTLE_PROXY_IPS:
+    proxies = _proxies_confiaveis()
+    if xff and remoto in proxies:
         # Da direita para a esquerda: o último hop é o mais confiável
         # (anexado pelo proxy que vemos); proxies confiáveis anteriores
         # também são descartados.
         for candidato in reversed([p.strip() for p in xff.split(",") if p.strip()]):
-            if candidato not in THROTTLE_PROXY_IPS:
+            if candidato not in proxies:
                 return candidato
     return remoto
 
