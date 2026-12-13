@@ -144,6 +144,7 @@ def checar_producao(
     debug_ambiente,
     sandbox_provider: str = "",
     vault_mode: str = "",
+    caches: dict | None = None,
 ) -> None:
     """Recusa configurações inseguras no startup do servidor de produção.
 
@@ -154,6 +155,9 @@ def checar_producao(
         debug_ambiente: valor de ``DEBUG`` vindo do ambiente (antes do override).
         sandbox_provider: valor de ``SANDBOX_PROVIDER`` (vazio = não checado).
         vault_mode: valor de ``VAULT_MODE`` (exigido ``hashicorp`` em produção).
+        caches: dict de ``CACHES`` a validar. ``None`` (default) desliga a
+            checagem, mantendo a função pura e testável sem depender do estado
+            global do processo; ``prod.py`` passa ``settings.CACHES``.
 
     Raises:
         ImproperlyConfigured: com a lista de problemas encontrados.
@@ -206,6 +210,18 @@ def checar_producao(
             "produção (risco de escape). Configure um provedor efêmero (e2b/daytona) ou "
             "desative o sandbox."
         )
+
+    # CACHES: Redis obrigatório em produção (T178, analogia ao checkpointer).
+    # O backend chega por parâmetro para manter a função pura: o settings de
+    # produção passa ``settings.CACHES`` explicitamente. Sem ``caches`` a
+    # checagem é desligada (testes de outras regras não dependem do cache).
+    if caches is not None and not debug_ambiente:
+        caches_backend = str((caches.get("default") or {}).get("BACKEND", ""))
+        if "locmem" in caches_backend:
+            problemas.append(
+                "CACHES backend é locmem em produção: use Redis compartilhado entre workers "
+                "(rate limit, deduplicação de auditoria, idempotência de gate devem ser globais)."
+            )
 
     if problemas:
         raise ImproperlyConfigured(
