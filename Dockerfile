@@ -7,12 +7,16 @@
 # ── Stage 1: Builder ──────────────────────────────────────────────
 FROM python:3.14-slim AS builder
 
+# hnswlib (dependência do EpochDB) compila do sdist. Sem HNSWLIB_NO_NATIVE o
+# binário sai com -march=native e a imagem quebra (SIGSEGV/Illegal instruction)
+# em host com CPU diferente de quem buildou (T183).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
+    UV_LINK_MODE=copy \
+    HNSWLIB_NO_NATIVE=1
 
 # Instala dependências do sistema mínimas para compilar wheels
 RUN apt-get update && apt-get install -y --no-install-recommends \

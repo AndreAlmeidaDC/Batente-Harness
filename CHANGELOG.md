@@ -8,12 +8,27 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ## [1.2.1] - 2026-12-13
 
-Correção test-only sobre a 1.2.0. Sem mudança de comportamento de produção.
+Patch de testes e de robustez de build sobre a 1.2.0. Sem mudança de comportamento
+para o usuário final.
 
 ### Added
 - **#23 / PR #28**: teste de regressão do dashboard (`interface_no_code/tests/test_dashboard_home.py`).
   `GET /` responde 200 tanto com `TenantModelConfig` ativo quanto sem — trava o
   `UnboundLocalError` do import local de `CustoRecurso` (caminho que antes estourava 500).
+
+### Fixed
+- **T183 — CI/coleta**: `hnswlib` (dependência do EpochDB) compila do sdist; o build
+  usava `-march=native` e o wheel cacheado derrubava o pytest com SIGSEGV em runner de
+  CPU diferente. `HNSWLIB_NO_NATIVE=1` passa ao nível do workflow (antes era definido
+  só depois do `uv sync`) e o job de testes purga o wheel antigo do cache antes de
+  sincronizar. O ratchet agora imprime início e fim da saída quando o pytest não
+  chega a executar, em vez de só o fim.
+- **Dockerfile**: `HNSWLIB_NO_NATIVE=1` no estágio de build — a imagem passa a ser
+  portável entre hosts com CPUs diferentes.
+
+### Changed
+- Baseline do ratchet de lint congelado em 229 achados (a dívida já tinha caído de
+  236 para 229 na 1.2.0, mas o arquivo ainda registrava 236).
 
 ## [1.2.0] - 2026-12-12
 

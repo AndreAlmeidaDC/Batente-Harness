@@ -14,6 +14,10 @@ env:
   DJANGO_SECRET_KEY: ci-not-a-secret
   DEBUG: "True"
   ALLOWED_HOSTS: localhost,127.0.0.1
+  # hnswlib (dependência do EpochDB) é compilada do sdist. Sem esta variável o
+  # build usa -march=native e o wheel cacheado quebra (SIGSEGV/Illegal
+  # instruction) em runner/CPU diferente de quem compilou (T183).
+  HNSWLIB_NO_NATIVE: "1"
 
 jobs:
   lint:
@@ -121,6 +125,12 @@ jobs:
         with:
           enable-cache: true
 
+      # O uv guarda em cache o wheel compilado do sdist. Um wheel gerado antes
+      # desta configuração ainda carrega -march=native; purgar só o hnswlib
+      # força o rebuild no modo puro sem descartar o cache dos demais pacotes.
+      - name: Purga wheel nativo do hnswlib (T183)
+        run: uv cache clean hnswlib
+
       - name: Sync dependências
         run: uv sync --frozen --group dev
 
@@ -132,9 +142,6 @@ jobs:
 
       - name: Migrations consistentes
         run: uv run python manage.py makemigrations --check --dry-run
-
-      - name: Configurar hnswlib para modo puro (sem AVX2)
-        run: echo "HNSWLIB_NO_NATIVE=1" >> $GITHUB_ENV
 
       # Roda a suíte inteira e compara com scripts/pytest-baseline.txt:
       # falha nova bloqueia o PR; corrigir uma dívida só reduz a lista.
