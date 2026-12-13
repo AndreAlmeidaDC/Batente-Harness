@@ -1,5 +1,4 @@
-# TRACE: 008-alta-coesao-baixo-acoplamento | Ratchet de testes: falhas legadas podem diminuir, nunca aumentar. | sha256:b7bf7d6b
-# TRACE: 008-alta-coesao-baixo-acoplamento | Ratchet de testes: falhas legadas podem diminuir, nunca aumentar. | sha256:pendente
+# TRACE: 008-alta-coesao-baixo-acoplamento | Ratchet de testes: falhas legadas podem diminuir, nunca aumentar. | sha256:1a317e9d
 """Ratchet de testes: falhas legadas podem diminuir, nunca aumentar.
 
 Espelha o ``scripts/lint_ratchet.py`` para a suíte de testes. O repositório
@@ -114,7 +113,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if codigo not in (0, 1, CODIGO_SEM_TESTES) or (codigo != 0 and not atuais):
         print("❌ O pytest não chegou a executar a suíte (erro interno/coleta).", file=sys.stderr)
-        print(saida[-4000:], file=sys.stderr)
+        # O início da saída traz a causa (ex.: "Fatal Python error", módulo que
+        # falhou ao importar); o fim traz o resumo. Sem os dois, um crash nativo
+        # vira só um dump de stack ilegível.
+        if len(saida) > 6000:
+            print("--- início da saída ---", file=sys.stderr)
+            print(saida[:3000], file=sys.stderr)
+            print("--- fim da saída ---", file=sys.stderr)
+            print(saida[-3000:], file=sys.stderr)
+        else:
+            print(saida, file=sys.stderr)
         return 2
 
     novas = sorted(set(atuais) - set(baseline))

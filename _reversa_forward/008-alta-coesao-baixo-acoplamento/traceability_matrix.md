@@ -2,7 +2,7 @@
 
 > Identificador: `008-alta-coesao-baixo-acoplamento`
 > Data: `2026-09-21`
-> Total de arquivos mapeados: **723** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
+> Total de arquivos mapeados: **724** (exceto tooling do Reversa, node_modules e migrations — mesma fronteira do ruff)
 
 ---
 
@@ -1005,3 +1005,7 @@
 ## Cobertura Completa (sync automático)
 
 | `scripts/pytest_ratchet.py` | Ratchet de testes: falhas legadas podem diminuir, nunca aumentar. | — | — | Não | — |
+
+## Cobertura Completa (sync automático)
+
+| `interface_no_code/tests/test_dashboard_home.py` | Regressão do dashboard (issue #23): 200 com e sem provedores configurados. | — | — | Não | — |
