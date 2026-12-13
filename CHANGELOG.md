@@ -6,6 +6,15 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-13
+
+Correção test-only sobre a 1.2.0. Sem mudança de comportamento de produção.
+
+### Added
+- **#23 / PR #28**: teste de regressão do dashboard (`interface_no_code/tests/test_dashboard_home.py`).
+  `GET /` responde 200 tanto com `TenantModelConfig` ativo quanto sem — trava o
+  `UnboundLocalError` do import local de `CustoRecurso` (caminho que antes estourava 500).
+
 ## [1.2.0] - 2026-12-12
 
 Consolidação de segurança e processo. As versões seguintes incrementam o patch em 1

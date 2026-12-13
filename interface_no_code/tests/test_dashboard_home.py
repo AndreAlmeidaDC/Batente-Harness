@@ -1,3 +1,4 @@
+# TRACE: 008-alta-coesao-baixo-acoplamento | Regressão do dashboard (issue #23): 200 com e sem provedores configurados. | sha256:b996ab47
 """Regressão do dashboard (issue #23): 200 com e sem provedores configurados.
 
 O bug: import local de CustoRecurso dentro de `if not provedores_ativos`
