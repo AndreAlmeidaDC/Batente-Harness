@@ -6,6 +6,30 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-13
+
+Correção de segurança sobre a 1.2.1.
+
+### Security
+- **#21 / PR #26**: a regex de fórmula Excel em `PATTERNS_CONTEUDO_PERIGOSO`
+  (`agente_runtime/grafo/seguranca_input.py`) bloqueava anexos legítimos ao casar
+  qualquer `palavra-MAIÚSCULAS` (ex.: `PWNED-ATTACH`) e deixava fórmulas passarem.
+  Agora exige `=` no início seguido de função em maiúsculas com parêntese
+  (`=HYPERLINK(...)`, `=+CONCATENATE(...)`).
+- **Bypass fechado na validação**: o Excel não diferencia maiúsculas, então
+  `=hyperlink(...)` executava sem ser detectado. As funções de
+  exfiltração/phishing (`HYPERLINK`, `WEBSERVICE`, `IMPORTXML`, `IMPORTDATA`,
+  `IMPORTHTML`, `IMPORTFEED`, `INDIRECT`, `EXEC`, `CALL`) ganharam regra
+  case-insensitive, sem reintroduzir o falso positivo em prosa (`= funcao(x)`).
+- Teste do contribuidor revisado: a asserção final era tautológica e não provava
+  o motivo do bloqueio; agora verifica a mensagem de conteúdo perigoso e cobre as
+  variantes em minúsculas.
+
+### Changed
+- Proteção da `main` ativada no GitHub (3 checks obrigatórios, force-push e
+  deleção bloqueados) e `docs/governanca/gestao-branches.md` atualizado com o
+  estado real.
+
 ## [1.2.1] - 2026-12-13
 
 Patch de testes e de robustez de build sobre a 1.2.0. Sem mudança de comportamento

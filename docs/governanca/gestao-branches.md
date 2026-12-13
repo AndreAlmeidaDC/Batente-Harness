@@ -38,18 +38,23 @@ feat/*  fix/*  hotfix/*  docs/*
               main  ──▶  tag vX.Y.Z
 ```
 
-## Estado real da proteção (2026-12-12)
+## Estado real da proteção (2026-12-13)
 
-A tabela de regras acima descreve o **estado desejado**. O estado verificado é outro:
+Proteção ativa na `main` (verificada pela API):
 
-| Regra | Estado verificado | Ação |
-|---|---|---|
-| PR obrigatório na `main` | ❌ inexistente (`Branch not protected`) | ativar |
-| Checks obrigatórios (`Ruff lint + format`, `Deploy (compose e imagem)`, `Testes pytest`) | ❌ não exigidos | ativar |
-| 1 aprovação mínima | ❌ não exigida | ativar |
-| Force-push bloqueado | ❌ permitido | ativar |
+| Regra | Estado verificado |
+|---|---|
+| PR obrigatório na `main` | ✅ ativo (push direto recusado) |
+| Checks obrigatórios (`Ruff lint + format`, `Deploy (compose e imagem)`, `Testes pytest`) | ✅ exigidos |
+| Force-push e deleção da branch | ✅ bloqueados |
+| Resolução de conversas antes do merge | ✅ exigida |
+| Regras aplicadas também a admins | ✅ (`enforce_admins`) |
+| Aprovação mínima | 0 (mantenedor único; autoaprovação não é possível) |
+| Branch atualizada antes do merge | não exigida (`strict: false`) — o squash merge parte da `main` |
 
-Enquanto a proteção não estiver ativa, o processo depende de disciplina e não de gate.
+Enquanto o projeto tiver um único mantenedor, a qualidade é garantida pelos três checks
+obrigatórios e pela revisão de processo (issue → vermelho → PR → verde), não pela contagem
+de aprovações. Com um segundo mantenedor, elevar `required_approving_review_count` para 1.
 
 ## Regras de proteção (GitHub)
 
@@ -57,7 +62,7 @@ Enquanto a proteção não estiver ativa, o processo depende de disciplina e nã
 - Exigir Pull Request antes de merge.
 - Exigir status checks verdes com os nomes reais dos jobs: `Ruff lint + format`,
   `Deploy (compose e imagem)`, `Testes pytest`.
-- Exigir pelo menos 1 aprovação.
+- Exigir aprovação de outra pessoa (0 enquanto houver um único mantenedor).
 - Bloquear push direto e force-push.
 - Exigir branch atualizada antes do merge.
 
@@ -83,19 +88,20 @@ Enquanto a proteção não estiver ativa, o processo depende de disciplina e nã
 
 ## Situação atual e migração recomendada
 
-Estado observado em 2026-12-12:
+Estado observado em 2026-12-13:
 
-- `main` local **1 commit à frente** de `origin/main` (`6adce68`), ainda não enviado.
-- 5 PRs de correção validadas (`#25`–`#29`), de fork, com CI parado em `action_required`.
-- `main` **sem proteção** no GitHub.
+- Release **1.2.0** publicada (tag + GitHub Release), consolidando segurança e processo.
+- `main` **protegida**: 3 checks obrigatórios, force-push/deleção bloqueados.
+- PRs #25–#29 validadas e sendo incorporadas uma por patch (`1.2.1`, `1.2.2`, …).
+- `uv.lock` dessincronizado na `main` antiga foi resolvido (PR #15 fechado como obsoleto).
 - `dev` **89 commits atrás** da `main`; não é mais base de nada.
 
 ### Passos seguros
 
 1. **Enviar o commit local em branch + PR** (nunca push direto): `fix/v1.2.0-issues-7-10-11-12`.
-2. **Ativar a proteção da `main`** com os três checks reais e 1 aprovação.
+2. ~~**Ativar a proteção da `main`** com os três checks reais.~~ Feito em 2026-12-13.
 3. **Aprovar os runs** das PRs de fork antes de avaliar; sem isso não há gate.
-4. **Mergear as 5 PRs validadas** em squash, uma por vez, rodando o teste pós-merge.
+4. **Mergear as PRs validadas** em squash, uma por vez, rodando o teste pós-merge.
 5. **Encerrar o legado:** fechar `#15`, `#16` e a issue `#14` como obsoletas; extrair
    apenas os deltas reais de `#2`, `#3`, `#4` e `#6`.
 
