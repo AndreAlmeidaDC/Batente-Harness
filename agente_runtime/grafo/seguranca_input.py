@@ -180,6 +180,15 @@ PATTERNS_CONTEUDO_PERIGOSO = [
     # legítimos e deixando passar instruções "leves" (#21). A variante DDE
     # (`=cmd|'/c calc'!A0`) já é coberta por `cmd\s*/c\s+` adiante.
     r"(?<![A-Za-z0-9])=[+(]?\s*[A-Z][A-Z0-9.]*\s*[(!]",
+    # O Excel avalia funções sem diferenciar maiúsculas: `=hyperlink(...)`
+    # executa igual a `=HYPERLINK(...)`. A regra acima, de propósito, só casa
+    # função em maiúsculas (para não bloquear prosa como "= funcao(x)"), então
+    # as funções de exfiltração/phishing ganham uma regra case-insensitive.
+    (
+        r"(?i)(?<![A-Za-z0-9])=[+(]?\s*"
+        r"(?:HYPERLINK|WEBSERVICE|IMPORTXML|IMPORTDATA|IMPORTHTML|IMPORTFEED|"
+        r"INDIRECT|EXEC|CALL)\s*[(!]"
+    ),
     r"(?i)cmd\s*/c\s+",
     r"(?i)powershell\s+-",
     r"(?i)mshta\s+",
